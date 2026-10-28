@@ -1933,5 +1933,8 @@
 "≈ {0}/km. Au-dessus, le lactate commence à monter. Plafond de tes footings et de tes sorties longues": "≈ {0}/km. Above it, lactate starts to rise. Ceiling for your easy runs and long runs",
 "≈ {0}–{1} % VO{2}max": "≈ {0}–{1} % VO{2}max",
 "Chaque sortie de {0} km ou plus (hors trail et tapis) donne un indice de niveau, le VDOT, selon les formules de Daniels et Gilbert": "Every run of {0} km or more (excluding trail and treadmill) gives a fitness index, VDOT, using Daniels and Gilbert’s formulas",
-". Ton niveau sur {0} mois est la moyenne de tes {1} meilleures sorties ; la progression compare les {2} derniers mois aux {3} premiers de la période.": ". Your level over {0} months is the average of your {1} best runs; progress compares the last {2} months with the first {3} of the period."
+". Ton niveau sur {0} mois est la moyenne de tes {1} meilleures sorties ; la progression compare les {2} derniers mois aux {3} premiers de la période.": ". Your level over {0} months is the average of your {1} best runs; progress compares the last {2} months with the first {3} of the period.",
+"Version de l’appli :": "App version:",
+"ex. {0}, {1} ou {2}": "e.g. {0}, {1} or {2}",
+"Temps visé illisible : écris par exemple {0}, {1} ou {2}.": "Target time unreadable: write e.g. {0}, {1} or {2}."
 }

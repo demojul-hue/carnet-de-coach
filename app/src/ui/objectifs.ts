@@ -19,7 +19,14 @@ export const RP={5000:{taper:1,spec:5,rec:1,peak:1.0},10000:{taper:1,spec:6,rec:
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
 export let RUNS_PREF=store.get('coach-runs')||'auto';
 export let PHILO=store.get('coach-philo')||'equilibre';
-export const parseHMS=s=>{if(!s)return null;const p=String(s).trim().replace(/[hH]/g,':').split(':').filter(x=>x!=='').map(Number);if(!p.length||p.some(isNaN))return null;return p.length===3?p[0]*3600+p[1]*60+p[2]:p.length===2?p[0]*60+p[1]:null};
+// Temps saisi au clavier du téléphone : « 1:12:00 », « 1.12.00 », « 1,12,00 », « 1 12 00 », « 1h12 » ou les chiffres seuls (« 11200 », « 3830 »).
+// Le pavé numérique d'Android n'a pas de deux-points : tous ces séparateurs valent « : ».
+export const parseHMS=s=>{if(!s)return null;const hasH=/\d\s*h/i.test(String(s));let t=String(s).trim().toLowerCase().replace(/\s*(min|mn)\s*/g,':').replace(/[hm'’″"]/g,':').replace(/s$/,'').replace(/[.,;\s\-]+/g,':').replace(/:+/g,':').replace(/^:|:$/g,'');
+  if(/^\d{3,6}$/.test(t)){const d=t.padStart(t.length>4?6:4,'0');t=d.length===6?`${d.slice(0,2)}:${d.slice(2,4)}:${d.slice(4)}`:`${d.slice(0,2)}:${d.slice(2)}`}
+  const p=t.split(':').map(Number);if(!p.length||p.some(x=>isNaN(x)||x<0))return null;
+  if(p.length===3)return p[1]<60&&p[2]<60?p[0]*3600+p[1]*60+p[2]:null;if(p.length===2)return p[1]<60?(hasH?p[0]*3600+p[1]*60:p[0]*60+p[1]):null;return null};
+/** Écriture normale d'un temps : 1:12:00 ou 38:30. */
+export const fmtHMS=sec=>{const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 export const wkStartU=t=>{const d=new Date(t);const dow=(d.getUTCDay()+6)%7;return Math.floor(t/DAY)*DAY-dow*DAY};
 export const DOW=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 export const PH={
@@ -160,7 +167,7 @@ export function renderObjectifs(A){
       <div class="field"><label for="gDate">Date</label><input id="gDate" type="date" min="${today}" required></div>
       <div class="field"><label for="gDist">Distance</label><select id="gDist"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></select></div>
       <div class="field"><label for="gName">Nom (option)</label><input id="gName" type="text" placeholder="Semi de Lille"></div>
-      <div class="field"><label for="gTarget">Temps visé (option)</label><input id="gTarget" type="text" inputmode="numeric" placeholder="1:12:00"><span class="hint">h:mm:ss ou mm:ss</span></div>
+      <div class="field"><label for="gTarget">Temps visé (option)</label><input id="gTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="1:12:00"><span class="hint">ex. 1:12:00, 1.12.00 ou 11200</span></div>
       <div class="field"><label for="gPrio">Priorité</label><select id="gPrio"><option value="A">A · objectif principal</option><option value="B">B · préparation</option><option value="C">C · course-séance</option></select></div>
       <div class="field"><label for="gPhilo">Philosophie</label><select id="gPhilo"><option value="equilibre" ${PHILO==='equilibre'?'selected':''}>Équilibrée</option><option value="volume" ${PHILO==='volume'?'selected':''}>Kilomètres d’abord</option></select><span class="hint">${PHILO==='volume'?'Gros volume, 1 séance dure':'2 séances de qualité'}</span></div>
       <div class="field"><label for="gRuns">Sorties / semaine</label><select id="gRuns">${['auto',3,4,5,6,7].map(v=>`<option value="${v}" ${String(RUNS_PREF)===String(v)?'selected':''}>${v==='auto'?'Auto ('+Math.max(3,Math.min(7,Math.round(d3.median(A.weeks.slice(-12),w=>w.n)||3)))+')':v}</option>`).join('')}</select><span class="hint">Pour tout le plan</span></div>
@@ -179,11 +186,11 @@ export function renderObjectifs(A){
    :`<div class="card"><p>${ev.length?'Toutes tes échéances sont passées ou à plus de 13 mois.':'Aucune échéance pour le moment.'} Ajoute une course pour voir la ligne du temps et le plan.</p></div>`}`;
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
-    const tg=$('#gTarget').value.trim();if(tg&&!parseHMS(tg)){err.textContent='Temps visé illisible : écris par exemple 1:12:00 ou 38:30.';err.hidden=false;return}
+    const tg0=$('#gTarget').value.trim();const tgS=tg0?parseHMS(tg0):null;if(tg0&&!tgS){err.textContent='Temps visé illisible : écris par exemple 1:12:00, 1.12.00 ou 11200.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     const G1={date:d,dist:+$('#gDist').value,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
-  $('#gAdd').addEventListener('click',addGoal);$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
+  $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=parseHMS(e.target.value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});
   document.querySelectorAll('#objectifs [data-del]').forEach(b=>b.addEventListener('click',()=>{GOALS.splice(+b.dataset.del,1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A)}));

@@ -59,12 +59,14 @@ writeFileSync(join(DIST, 'artifact.html'), withApp(shell, coreJs));
 let pwa = shell;
 pwa = replaceOnce(pwa, '<title>Carnet de coach</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', '', 'en-tête d’aperçu');
 pwa = rd('app/pwa/head.html') + pwa;
+pwa = replaceOnce(pwa, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="carnet-version" content="${version}-${stamp}">`, 'version');
 pwa = replaceOnce(pwa, '</style>', rd('app/pwa/extra.css') + '</style>\n</head>\n<body>', 'fin des styles');
 pwa = replaceOnce(pwa, '<span id="bibDate">Analyse dans ton navigateur · rien n’est envoyé</span>',
   '<span id="bibDate">Tes données restent sur ton téléphone</span><span class="ios-hint" id="iosHint" hidden>Pour installer : Partager › Sur l’écran d’accueil</span>', 'bandeau');
 pwa = replaceOnce(pwa, '<button class="btn ghost" id="editBtn" type="button" hidden>Modifier le profil ou changer de fichier</button>',
   '<div class="actions"><button class="btn" id="syncBtn" type="button" hidden>Synchroniser ma montre</button><button class="btn ghost" id="editBtn" type="button" hidden>Modifier le profil ou changer de fichier</button><button class="btn ghost" id="installBtn" type="button" hidden>Installer l’appli</button><span class="state" id="syncState"></span></div>', 'boutons');
 pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>\n  </section>', '      <p class="err" id="errTxt" hidden></p>\n    </div>\n' + rd('app/pwa/sync-panel.html') + '  </section>', 'panneau de synchro');
+pwa = replaceOnce(pwa, '<summary>Options avancées</summary>', `<summary>Options avancées</summary>\n        <p class="small muted"><span>Version de l’appli :</span> <span class="mono" translate="no">${version}-${stamp}</span></p>`, 'version affichée');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
 // onglet « Groupes » (compte, amis, défis) : seulement dans l'appli installable, qui a un serveur

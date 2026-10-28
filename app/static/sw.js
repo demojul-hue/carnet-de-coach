@@ -13,7 +13,8 @@ const SHELL = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // cache: 'reload' : on prend les fichiers sur le réseau, jamais une ancienne copie du navigateur
+  event.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
@@ -36,6 +37,17 @@ self.addEventListener('fetch', (event) => {
   const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
   const cacheable = appFile || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
   if (!cacheable) return;
+  // La page de l'appli : réseau d'abord (la dernière version s'affiche dès qu'il y a du réseau), copie locale hors connexion
+  // ou si le réseau met plus de 4 secondes à répondre.
+  if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname === root || url.pathname.endsWith('/index.html')))) {
+    event.respondWith(caches.open(VERSION).then(async (cache) => {
+      const net = fetch(req, { cache: 'no-store' }).then((res) => { if (res && res.ok) cache.put('./index.html', res.clone()); return res; });
+      const slow = new Promise((ok) => setTimeout(ok, 4000)).then(() => cache.match('./index.html'));
+      try { return (await Promise.race([net, slow])) || (await net); }
+      catch { return (await cache.match('./index.html')) || Response.error(); }
+    }));
+    return;
+  }
   event.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const cached = await cache.match(req, { ignoreSearch: url.origin === self.location.origin });
