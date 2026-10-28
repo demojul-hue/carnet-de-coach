@@ -1,0 +1,91 @@
+// Faux Garmin (API personnelle) et faux COROS (OAuth + MCP) pour tester tout le circuit en local.
+// Usage : node scripts/e2e/mock-upstream.mjs [port]   → Garmin sur /garmin, COROS sur /coros
+import http from 'node:http';
+import zlib from 'node:zlib';
+import { encodeFit, syntheticRun } from './fit.mjs';
+
+const PORT = +(process.argv[2] || 8790); const BASE = `http://127.0.0.1:${PORT}`;
+const DAY = 86400000; const today = Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
+const iso = (t) => new Date(t).toISOString().slice(0, 10);
+const jwt = () => { const b = (o) => Buffer.from(JSON.stringify(o)).toString('base64url'); return `${b({ alg: 'none' })}.${b({ exp: Math.floor(Date.now() / 1000) + 86400 })}.x`; };
+function zip(name, data) {
+  const raw = zlib.deflateRawSync(data); const nb = Buffer.from(name);
+  const lh = Buffer.alloc(30); lh.writeUInt32LE(0x04034b50, 0); lh.writeUInt16LE(8, 8); lh.writeUInt32LE(raw.length, 18); lh.writeUInt32LE(data.length, 22); lh.writeUInt16LE(nb.length, 26);
+  const cd = Buffer.alloc(46); cd.writeUInt32LE(0x02014b50, 0); cd.writeUInt16LE(8, 10); cd.writeUInt32LE(raw.length, 20); cd.writeUInt32LE(data.length, 24); cd.writeUInt16LE(nb.length, 28);
+  const eocd = Buffer.alloc(22); eocd.writeUInt32LE(0x06054b50, 0); eocd.writeUInt16LE(1, 8); eocd.writeUInt16LE(1, 10); eocd.writeUInt32LE(46 + nb.length, 12); eocd.writeUInt32LE(30 + nb.length + raw.length, 16);
+  return Buffer.concat([lh, nb, raw, cd, nb, eocd]);
+}
+// 90 jours de sorties : footings, une séance et une sortie longue par semaine.
+const RUNS = []; for (let k = 90; k >= 1; k -= 1) {
+  const t = today - k * DAY + 6.5 * 3600e3; const dow = new Date(t).getUTCDay();
+  if (dow === 2 || dow === 5) continue;
+  const km = dow === 0 ? 18 + (k % 3) * 2 : dow === 3 ? 12 : 8 + (k % 4); const pace = dow === 3 ? 270 : dow === 0 ? 315 : 320 - (k % 5) * 3;
+  RUNS.push({ id: 7000000 + k, t, km, pace, dow, coros: k % 2 === 0 });
+}
+const runOf = (id) => RUNS.find((r) => String(r.id) === String(id) || 'C' + r.id === String(id));
+const fitZip = (r) => zip(`${r.id}_ACTIVITY.fit`, encodeFit(syntheticRun(r.t, r.km, r.pace, r.id)));
+const send = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
+const readBody = (req) => new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c).toString())); });
+
+const COROS_TOOLS = [
+  { name: 'querySportRecords', inputSchema: { type: 'object', properties: { startDate: { type: 'string' }, endDate: { type: 'string' }, limit: { type: 'integer', maximum: 100 } } } },
+  { name: 'queryActivityFitFileDownloadUrls', inputSchema: { type: 'object', properties: { labelId: { type: 'string' }, sportType: { type: 'integer' } } } },
+  { name: 'querySleepHrv', inputSchema: { type: 'object', properties: { startDate: { type: 'string' }, endDate: { type: 'string' } } } },
+  { name: 'queryRestingHeartRate', inputSchema: { type: 'object', properties: { days: { type: 'integer' } } } },
+  { name: 'queryUserInfo', inputSchema: { type: 'object', properties: {} } },
+  { name: 'queryFitnessAssessmentOverview', inputSchema: { type: 'object', properties: {} } },
+  { name: 'createScheduledWorkout', inputSchema: { type: 'object', required: ['date', 'course'], properties: { date: { type: 'string' }, course: { type: 'object', required: ['name', 'sportType', 'sections'], properties: {
+    name: { type: 'string' }, sportType: { type: 'integer', enum: [1, 2, 5] }, description: { type: 'string' },
+    sections: { type: 'array', minItems: 1, items: { type: 'object', required: ['sectionType'], properties: { sectionType: { type: 'string', enum: ['warmup', 'training', 'rest', 'cooldown'] }, repeat: { type: 'integer' }, durationSeconds: { type: 'integer' }, distanceMeters: { type: 'integer' }, paceLow: { type: 'integer' }, paceHigh: { type: 'integer' } } } } } } } } },
+];
+const created = [];
+function corosTool(name, args) {
+  const ymd = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
+  if (name === 'querySportRecords') {
+    const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T23:59:59Z');
+    return { structuredContent: { records: RUNS.filter((r) => r.coros && r.t >= a && r.t <= b).map((r) => ({ labelId: 'C' + r.id, sportType: 100, name: 'Course', startTime: Math.round(r.t / 1000), distance: r.km * 100000, totalTime: r.km * r.pace * 100, avgHr: 148 })) } };
+  }
+  if (name === 'queryActivityFitFileDownloadUrls') return { content: [{ type: 'text', text: `File: ${BASE}/coros/fit/${args.labelId}.zip` }] };
+  if (name === 'querySleepHrv') { const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T00:00:00Z'); let t = ''; for (let x = a; x <= b; x += DAY) t += `${iso(x)}\nAverage HRV: ${x > today - 6 * DAY ? 44 + (x / DAY) % 3 : 56 + (x / DAY) % 7} ms\nNormal Range: 50-64 ms\n\n`; return { content: [{ type: 'text', text: t }] }; }
+  if (name === 'queryRestingHeartRate') { let t = 'Resting Heart Rate\n'; for (let i = args.days || 7; i >= 0; i--) t += `${iso(today - i * DAY)}: ${i < 6 ? 49 : 45} bpm\n`; return { content: [{ type: 'text', text: t }] }; }
+  if (name === 'queryUserInfo') return { content: [{ type: 'text', text: 'Height: 178 cm\nWeight: 64.0 kg\nBirthday: 1996-03-02\nGender: Male' }] };
+  if (name === 'queryFitnessAssessmentOverview') return { content: [{ type: 'text', text: 'Fitness Assessment\nVO2max: 63\nRunning Performance: 101%\nThreshold Pace: 3:38 /km\nRace Predictor\n5K: 16:20\n10K: 34:05\nHalf Marathon: 1:15:40\nMarathon: 2:39:50' }] };
+  if (name === 'createScheduledWorkout') { created.push(args); return { content: [{ type: 'text', text: `Workout scheduled on ${args.date}.` }] }; }
+  return { isError: true, content: [{ type: 'text', text: 'unknown tool' }] };
+}
+
+http.createServer(async (req, res) => {
+  const u = new URL(req.url, BASE); const p = u.pathname; const body = req.method === 'POST' ? await readBody(req) : '';
+  try {
+    // ---------- Garmin
+    if (p === '/garmin/personalapitoken-service/personal-api/personal-api-key/token') return req.headers.authorization === 'ApiKey test-garmin-key' ? send(res, 200, jwt(), 'text/plain') : send(res, 401, '');
+    if (p.startsWith('/garmin/') && !/^Bearer /.test(req.headers.authorization || '')) return send(res, 401, '');
+    if (p === '/garmin/activitylist-service/activities/search/activities') {
+      const a = Date.parse(u.searchParams.get('startDate') + 'T00:00:00Z'), b = Date.parse(u.searchParams.get('endDate') + 'T23:59:59Z'); const s = +u.searchParams.get('start'), l = +u.searchParams.get('limit');
+      const list = RUNS.filter((r) => !r.coros && r.t >= a && r.t <= b).reverse().slice(s, s + l).map((r) => ({ activityId: r.id, activityName: r.dow === 0 ? 'Sortie longue' : r.dow === 3 ? 'Seuil' : 'Footing', activityType: { typeKey: 'running' },
+        startTimeGMT: new Date(r.t).toISOString().slice(0, 19).replace('T', ' '), distance: r.km * 1000, duration: r.km * r.pace, movingDuration: r.km * r.pace, averageHR: 147, maxHR: 168, elevationGain: 35 }));
+      return send(res, 200, list);
+    }
+    let m = p.match(/^\/garmin\/download-service\/files\/activity\/(\d+)$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
+    m = p.match(/^\/garmin\/hrv-service\/hrv\/daily\/([\d-]+)\/([\d-]+)$/);
+    if (m) { const out = []; for (let x = Date.parse(m[1]); x <= Date.parse(m[2]); x += DAY) out.push({ calendarDate: iso(x), lastNightAvg: 57 + (x / DAY) % 6, weeklyAvg: 58, status: 'BALANCED', baseline: { balancedLow: 50, balancedUpper: 65 } }); return send(res, 200, { hrvSummaries: out }); }
+    if (p === '/garmin/usersummary-service/v2/dailysummaries') { const out = []; for (let x = Date.parse(u.searchParams.get('startDate')); x <= Date.parse(u.searchParams.get('endDate')); x += DAY) out.push({ calendarDate: iso(x), heartRate: { restingValue: 45 + (x / DAY) % 2 } }); return send(res, 200, out); }
+    if (p === '/garmin/sleep-service/sleep/dailySleepSummariesByDate') { const out = []; for (let x = Date.parse(u.searchParams.get('startDate')); x <= Date.parse(u.searchParams.get('endDate')); x += DAY) out.push({ calendarDate: iso(x), sleepTimeSeconds: 27000 + (x / DAY % 4) * 900, sleepScores: { overall: { value: 78 } } }); return send(res, 200, out); }
+    if (p === '/garmin/userprofile-service/userprofile/settings') return send(res, 200, { userData: { gender: 'MALE', weight: 64000, height: 178, birthDate: '1996-03-02' } });
+    if (p === '/garmin/biometric-service/heartRateZones/v2') return send(res, 200, [{ sport: 'RUNNING', maxHeartRateUsed: 195, restingHeartRateUsed: 45 }]);
+    // ---------- COROS
+    if (p === '/coros/.well-known/openid-configuration') return send(res, 200, { issuer: BASE + '/coros' });
+    if (p === '/coros/connect/register') return send(res, 201, { client_id: 'mock-client' });
+    if (p === '/coros/oauth2/authorize') { const r = new URL(u.searchParams.get('redirect_uri')); r.searchParams.set('code', 'mock-code'); r.searchParams.set('state', u.searchParams.get('state')); res.writeHead(302, { Location: r.toString() }); return res.end(); }
+    if (p === '/coros/oauth2/token') return send(res, 200, { access_token: 'mock-access', refresh_token: 'mock-refresh', expires_in: 3600 });
+    if (p === '/coros/mcp') {
+      if (req.headers.authorization !== 'Bearer mock-access') return send(res, 401, '');
+      const msg = JSON.parse(body);
+      const result = msg.method === 'tools/list' ? { tools: COROS_TOOLS } : msg.method === 'tools/call' ? corosTool(msg.params.name, msg.params.arguments || {}) : {};
+      return send(res, 200, `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n\n`, 'text/event-stream');
+    }
+    m = p.match(/^\/coros\/fit\/(C\d+)\.zip$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
+    if (p === '/_created') return send(res, 200, created);
+    send(res, 404, 'mock: ' + p, 'text/plain');
+  } catch (e) { send(res, 500, String(e), 'text/plain'); }
+}).listen(PORT, '127.0.0.1', () => console.log(`mock upstream ${BASE} · ${RUNS.length} sorties`));

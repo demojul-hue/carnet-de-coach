@@ -1,0 +1,37 @@
+# Vérifications à chaque envoi et à chaque demande de fusion :
+# tests du serveur, construction de l'appli, puis parcours complet dans un vrai navigateur.
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+        working-directory: worker
+      - run: npm test
+        working-directory: worker
+      - run: node scripts/build.mjs
+      - uses: actions/upload-artifact@v4
+        with: { name: carnet-de-coach, path: dist/, retention-days: 14 }
+
+  e2e:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci && npm --prefix worker ci
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build.mjs
+      - run: mkdir -p e2e-out && E2E_LOGS=$PWD/e2e-out bash scripts/e2e/all.sh e2e-out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: e2e, path: e2e-out/, retention-days: 7 }
