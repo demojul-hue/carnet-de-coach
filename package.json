@@ -1,0 +1,15 @@
+{
+  "name": "carnet-de-coach",
+  "private": true,
+  "description": "Carnet de coach : analyse d’entraînement course à pied (Strava, Garmin, COROS), basée sur la littérature scientifique.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm --prefix worker test",
+    "e2e": "node scripts/build.mjs && bash scripts/e2e/all.sh",
+    "dev:worker": "npm --prefix worker run dev"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  },
+  "engines": { "node": ">=20" }
+}

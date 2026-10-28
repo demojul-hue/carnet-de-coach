@@ -1,0 +1,8 @@
+img{max-width:100%}
+body::before{background:var(--night)}
+.hero-in{padding-top:max(20px,calc(env(safe-area-inset-top,0px) + 10px))}
+.wrap{padding-bottom:max(96px,calc(env(safe-area-inset-bottom,0px) + 40px))}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.actions .state{font-size:13px;color:var(--ink-2)}
+.ok-txt{color:var(--grass)}
+.ios-hint{background:rgba(255,255,255,.1);border-radius:999px;padding:5px 12px;font-size:12.5px;color:var(--night-ink)}

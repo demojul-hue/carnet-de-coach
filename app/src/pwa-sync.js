@@ -1,0 +1,180 @@
+
+/* =====================================================================
+   APPLI : stockage local et synchronisation montre
+   ===================================================================== */
+const IDB={db:null,
+  open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const r=indexedDB.open('carnet-coach',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
+  async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+  async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+async function saveData(){try{await IDB.set('data',DATA)}catch(e){console.warn('Sauvegarde locale impossible',e)}}
+const sameRun=(a,b)=>Math.abs(a.date-b.date)<10*60000&&Math.abs(a.km-b.km)<0.5;
+function mergeRuns(base,extra){const out=base.slice();extra.forEach(r=>{if(!out.some(x=>sameRun(x,r)))out.push(r)});out.sort((a,b)=>a.date-b.date);return out}
+const ICU_TYPE={Run:'Run',TrailRun:'Trail Run',VirtualRun:'Virtual Run',Treadmill:'Run'};
+function syncCfg(){return store.get('coach-sync')||{}}
+let SYNC_MSG_AT=0;
+// Chaque phrase dans son propre élément : la traduction se fait phrase par phrase.
+function setParts(el,msg){const parts=(Array.isArray(msg)?msg:[msg]).filter(Boolean);el.replaceChildren(...parts.flatMap((t,i)=>{const sp=document.createElement('span');sp.textContent=t;return i?[document.createTextNode(' '),sp]:[sp]}))}
+function showSync(msg,kind){SYNC_MSG_AT=Date.now();const el=$('#syncTxt');if(el){setParts(el,msg);el.className='small '+(kind==='err'?'err':kind==='ok'?'ok-txt':'muted')}const s=$('#syncState');if(s)setParts(s,msg)}
+function lastSyncLbl(){const c=syncCfg();return c.last?`Dernière synchro : ${new Date(c.last).toLocaleString(LOCS[LANG]||'fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'Jamais synchronisé'}
+async function syncWatch(){
+  const cfg=syncCfg();if(!cfg.url||!cfg.token)throw new Error('Renseigne l’adresse de ton serveur et ton code d’accès (étape 3).');
+  const base=cfg.url.trim().replace(/\/+$/,'');const H={Authorization:'Bearer '+cfg.token.trim()};
+  const p=profile();const hrG=p.hrMax||(p.sex==='F'?206-0.88*p.age:208-0.7*p.age);
+  // une source connectée depuis la dernière synchro (ex. COROS) : on récupère tout son historique
+  let connected=[];try{const st=await fetch(`${base}/status`,{headers:H,cache:'no-store'});if(st.ok){const j=await st.json();connected=Object.entries(j).filter(([k,v])=>v&&(v.connected||(k!=='coros'&&v.configured))).map(([k])=>k)}}catch(e){}
+  const newSource=connected.some(k=>!(cfg.seen||[]).includes(k));
+  const full=Date.now()-Math.min(p.months>=999?3650:p.months*30.44,730)*DAY;
+  const since=DATA&&DATA.runs.length&&!newSource?DATA.lastDate-3*DAY:full;
+  const iso=t=>new Date(t).toISOString().slice(0,10);
+  showSync('Connexion à ton serveur…');
+  let res;try{res=await fetch(`${base}/activities?oldest=${iso(since)}&newest=${iso(Date.now()+DAY)}`,{headers:H,cache:'no-store'})}catch(e){throw new Error('Serveur injoignable : vérifie l’adresse et ta connexion internet.')}
+  if(res.status===401)throw new Error('Code d’accès refusé par ton serveur : vérifie qu’il est identique à APP_TOKEN dans Cloudflare.');
+  if(res.status===403)throw new Error('Ton serveur refuse l’adresse de cette appli : vérifie ALLOWED_ORIGIN dans Cloudflare.');
+  if(res.status===409||res.status===502){const t=await res.text().catch(()=>'');throw new Error(t||'Aucune source connectée : ajoute ta clé Garmin ou connecte COROS.')}
+  if(!res.ok)throw new Error(`Ton serveur répond avec l’erreur ${res.status}.`);
+  const list=await res.json();
+  const srcErr=(list&&list.errors)||[];
+  const acts=(Array.isArray(list)?list:(list.activities||[])).filter(a=>RUN_RE.test(ICU_TYPE[a.type]||String(a.type||'')));
+  const known=DATA?DATA.runs:[];const fresh=[];let streamed=0,skipped=0,pending=0;
+  const getFit=async(r,srcId)=>{try{const f=await fetch(`${base}/activity/${encodeURIComponent(srcId)}/fit`,{headers:H,cache:'no-store'});if(f.status===429){r.fitPending=true;return 'quota'}
+      if(f.ok){let b=new Uint8Array(await f.arrayBuffer());if(b[0]===0x1f&&b[1]===0x8b)b=await gunzip(b);if(b[0]===0x50&&b[1]===0x4b){const z=await openZip(new Blob([b]));const fn=z.names.find(n=>/\.fit$/i.test(n));if(fn)b=await z.read(fn)}
+        const st=decodeFit(b);if(st){Object.assign(r,streamStats(st,hrG));r.hasStream=true;r.fitPending=false;streamed++;return 'ok'}}r.fitPending=f.status>=500;return 'none'}catch(e){r.fitPending=true;return 'err'}};
+  const quotaHit=new Set();
+  for(let i=0;i<acts.length;i++){const a=acts[i];
+    const date=Date.parse(a.start_date||(a.start_date_local?a.start_date_local+'Z':''));const dist=+(a.distance??a.icu_distance)||0;const mov=+(a.moving_time??a.elapsed_time)||0;
+    if(!date||dist<500||!mov)continue;
+    const r={id:'w-'+a.id,srcId:a.id,source:a.source||'intervals',date,name:String(a.name||'Course à pied').slice(0,80),km:dist/1000,mov:Math.min(mov,dist/1000*600),elapsed:+a.elapsed_time||null,
+      hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,file:'',src:'montre'};
+    if(known.some(x=>sameRun(x,r))||fresh.some(x=>sameRun(x,r))){skipped++;continue}
+    showSync(`Téléchargement ${i+1} / ${acts.length} · ${dFmt(date)}`);
+    if(a.fit===false){r.noFit=true}else if(quotaHit.has(r.source))r.fitPending=true;else if(await getFit(r,a.id)==='quota')quotaHit.add(r.source);
+    fresh.push(r);
+  }
+  // reprise des fichiers .fit en attente (quota COROS, coupure réseau)
+  if(DATA){for(const r of DATA.runs.filter(x=>x.fitPending&&x.srcId).slice(-90)){if(quotaHit.has(r.source))continue;showSync(`Reprise des fichiers détaillés · ${dFmt(r.date)}`);const k=await getFit(r,r.srcId);if(k==='quota')quotaHit.add(r.source)}}
+  if(!DATA)DATA={runs:[],lastDate:0,streamed:0,cutoff:since};
+  DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;DATA.streamed=(DATA.streamed||0)+streamed;
+  pending=DATA.runs.filter(x=>x.fitPending).length;
+  if(!DATA.runs.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
+  await syncExtras(base,H,connected);
+  cfg.last=Date.now();if(connected.length)cfg.seen=connected;store.set('coach-sync',cfg);await saveData();
+  showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':'Déjà à jour.',
+    pending>1?`${pending} fichiers détaillés en attente (quota de la montre), récupérés aux prochaines synchros.`:pending?'1 fichier détaillé en attente (quota de la montre), récupéré à la prochaine synchro.':'',
+    srcErr.length?'Attention :':'',...srcErr.map(e=>e.message),lastSyncLbl()],srcErr.length?'err':'ok');
+  refreshStatus();
+  return fresh.length;
+}
+/* ---- santé (VFC, FC de repos, sommeil), profil et évaluation de la montre */
+async function syncExtras(base,H,connected){
+  const iso=t=>new Date(t).toISOString().slice(0,10);
+  try{const r=await fetch(`${base}/wellness?oldest=${iso(Date.now()-60*DAY)}&newest=${iso(Date.now())}`,{headers:H,cache:'no-store'});
+    if(r.ok){const j=await r.json();const map=new Map((DATA.wellness||[]).map(d=>[d.date,d]));(j.days||[]).forEach(d=>map.set(d.date,{...map.get(d.date),...d}));
+      DATA.wellness=[...map.values()].sort((a,b)=>a.date.localeCompare(b.date)).slice(-400)}}catch(e){console.warn('VFC',e)}
+  try{const r=await fetch(`${base}/profile`,{headers:H,cache:'no-store'});if(r.ok)applyWatchProfile(await r.json())}catch(e){console.warn('profil',e)}
+  if(connected.includes('coros')){try{const r=await fetch(`${base}/assessment`,{headers:H,cache:'no-store'});if(r.ok){const j=await r.json();DATA.assessment={text:j.text||'',at:Date.now()}}}catch(e){}}
+}
+/** Remplit les champs vides du profil avec les données de la montre (sans écraser une saisie). */
+function applyWatchProfile(pr){
+  const src=Object.assign({},pr.coros||{},pr.garmin||{});const auto=new Set(store.get('coach-auto')||[]);
+  const set=(id,v)=>{const el=$('#'+id);if(!el||v==null||v==='')return;if(el.value&&!auto.has(id))return;el.value=v;auto.add(id);el.dispatchEvent(new Event('input',{bubbles:true}))};
+  if(src.birthDate){const b=Date.parse(src.birthDate);if(b)set('pAge',Math.floor((Date.now()-b)/(365.25*DAY)))}
+  set('pHeight',src.heightCm);set('pWeight',src.weightKg);if(src.sex)set('pSex',src.sex);set('pMax',src.hrMax);
+  const rh=(DATA&&DATA.wellness||[]).filter(d=>d.restingHr>0).slice(-7).map(d=>d.restingHr).sort((a,b)=>a-b);
+  set('pRest',rh.length>=3?rh[Math.floor(rh.length/2)]:src.hrRest);
+  store.set('coach-auto',[...auto]);
+}
+let SYNCING=false;
+async function runSync(silent){
+  if(SYNCING)return;SYNCING=true;const btns=[$('#syncBtn'),$('#syncSave')].filter(Boolean);btns.forEach(b=>b.disabled=true);
+  try{const n=await syncWatch();const p=profile();if((n||!window.__A)&&profileOk(p))render(analyse(DATA,p));validate()}
+  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false}}
+  finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi()}
+}
+function updateSyncUi(){const c=syncCfg();const has=!!(c.url&&c.token);const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
+async function refreshStatus(){const c=syncCfg();const el=$('#srcStatus');if(!el||!c.url||!c.token)return;
+  try{const r=await fetch(c.url.replace(/\/+$/,'')+'/status',{headers:{Authorization:'Bearer '+c.token},cache:'no-store'});if(!r.ok)return;const s=await r.json();
+    el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
+    $('#corosBtn').hidden=!(s.coros&&s.coros.configured);$('#corosBtn').textContent=s.coros&&s.coros.connected?'Reconnecter COROS':'Connecter COROS'}catch(e){}}
+(function initSyncUi(){
+  $('#corosBtn').addEventListener('click',()=>{const c=syncCfg();if(!c.url||!c.token){showSync('Enregistre d’abord l’adresse et le code d’accès.','err');return}
+    window.open(c.url.replace(/\/+$/,'')+'/coros/login?token='+encodeURIComponent(c.token),'_blank','noopener');showSync('Autorise l’accès dans la page COROS, puis reviens ici et appuie sur Synchroniser.');setTimeout(refreshStatus,15000)});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
+  refreshStatus();
+  const c=syncCfg();if($('#sUrl'))$('#sUrl').value=c.url||'';if($('#sToken'))$('#sToken').value=c.token||'';
+  $('#syncSave').addEventListener('click',()=>{const url=$('#sUrl').value.trim(),token=$('#sToken').value.trim();
+    if(!/^(https:\/\/\S+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?\S*)$/i.test(url)){showSync('L’adresse doit commencer par https://','err');return}
+    if(token.length<12){showSync('Le code d’accès doit faire au moins 12 caractères.','err');return}
+    if(!profileOk(profile())){showSync('Remplis d’abord ton profil (étape 1).','err');return}
+    store.set('coach-sync',{...syncCfg(),url,token});runSync(false)});
+  $('#syncBtn').addEventListener('click',()=>runSync(false));
+  window.addEventListener('online',()=>{const c=syncCfg();if(c.url&&window.__A&&Date.now()-(c.last||0)>3600e3)runSync(true)});
+})();
+// installation
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('#installBtn');if(b)b.hidden=false});
+$('#installBtn').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;$('#installBtn').hidden=true});
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone){const h=$('#iosHint');if(h)h.hidden=false}
+if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service worker',e))}
+// au lancement : reprendre les données enregistrées
+(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&d.runs.length){DATA=d;validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(c.url&&c.token&&navigator.onLine&&Date.now()-(c.last||0)>3600e3)runSync(true)}}}catch(e){console.warn(e)}updateSyncUi()})();
+
+/* ---- diagnostic de la connexion */
+(function(){const box=$('#syncDiag');const btn=$('#diagBtn');if(!btn)return;
+  btn.addEventListener('click',async()=>{const c=syncCfg();if(!c.url||!c.token){showSync('Enregistre d’abord l’adresse et le code d’accès.','err');return}
+    btn.disabled=true;box.hidden=false;box.innerHTML='<li>Test en cours…</li>';
+    try{const r=await fetch(c.url.replace(/\/+$/,'')+'/diag',{headers:{Authorization:'Bearer '+c.token},cache:'no-store'});
+      if(r.status===401)throw new Error('Code d’accès refusé par ton serveur : vérifie qu’il est identique à APP_TOKEN dans Cloudflare.');
+      if(r.status===403)throw new Error('Ton serveur refuse l’adresse de cette appli : vérifie ALLOWED_ORIGIN dans Cloudflare.');
+      if(!r.ok)throw new Error(`Ton serveur répond avec l’erreur ${r.status}.`);
+      const j=await r.json();const L={garmin_token:'Garmin · clé',garmin_activities:'Garmin · sorties',coros_tools:'COROS · outils',coros_activities:'COROS · sorties',sources:'Sources'};
+      box.innerHTML=`<li><b>Serveur</b><span class="chip ok">version ${esc(j.version||'?')}</span>${j.kv?'':'<span class="chip warn">sans espace KV : COROS indisponible</span>'}</li>`+j.checks.map(x=>`<li><b>${esc(L[x.name]||x.name)}</b>${x.ok?`<span class="chip ok">OK</span> <span class="small muted">${x.name==='coros_tools'?esc(String(x.detail||'').split(' : ')[0])+' <span translate="no">'+esc(String(x.detail||'').split(' : ')[1]||'')+'</span>':esc(String(x.detail||''))} · ${x.ms} ms</span>`:`<span class="chip bad">échec</span> <span class="small">${esc(x.error||'')}</span>`}</li>`).join('')}
+    catch(e){box.innerHTML=`<li><span class="chip bad">échec</span> ${esc(e.message||String(e))}</li>`}
+    finally{btn.disabled=false}})})();
+
+/* ---- envoi des séances du plan vers le calendrier COROS (expérimental) */
+const paceOf=s=>{const m=String(s||'').match(/(\d+):(\d{2})\/km/);return m?+m[1]*60+ +m[2]:null};
+const nb=x=>parseFloat(String(x).replace(',','.'));
+function sessionSteps(d,w){const t=sessType(d);const det=d.det||'';const pc=w.pc;const E=[Math.round(pc.E[0]),Math.round(pc.E[1])];
+  const band=p=>p?{paceLow:Math.round(p)-3,paceHigh:Math.round(p)+3}:{};
+  const wu=nb((det.match(/^([\d.,]+) km d’éch/)||[])[1]||0);const half=wu?Math.round(wu*500):0;
+  const warm=half?[{kind:'warmup',label:'Échauffement',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];const cool=half?[{kind:'cooldown',label:'Retour au calme',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];
+  const rep=(n,a,r)=>({kind:'repeat',label:a.label,reps:n,steps:[a,r]});
+  let m;
+  switch(t){
+    case'T':m=det.match(/(\d+) × (\d+) min à ([\d:]+\/km)/);if(m)return[...warm,rep(+m[1],{kind:'active',label:'Seuil',durationS:+m[2]*60,...band(paceOf(m[3]))},{kind:'recovery',label:'Récupération',durationS:60}),...cool];break;
+    case'I':m=det.match(/(\d+) × (\d+) m à ([\d:]+\/km)/);if(m)return[...warm,rep(+m[1],{kind:'active',label:'VO2max',distanceM:+m[2],...band(paceOf(m[3]))},{kind:'recovery',label:'Récupération',durationS:150}),...cool];break;
+    case'R':m=det.match(/(\d+) × 400 m à ([\d:]+\/km)/);if(m)return[...warm,rep(+m[1],{kind:'active',label:'Vitesse',distanceM:400,...band(paceOf(m[2]))},{kind:'recovery',label:'Récupération',distanceM:400}),...cool];break;
+    case'HM':case'K10':case'K5':m=det.match(/(\d+) × ([\d.,]+) km à ([\d:]+\/km)/);if(m)return[...warm,rep(+m[1],{kind:'active',label:d.title,distanceM:Math.round(nb(m[2])*1000),...band(paceOf(m[3]))},{kind:'recovery',label:'Récupération',durationS:t==='K10'?90:120}),...cool];break;
+    case'M':m=det.match(/([\d.,]+) km à ([\d:]+\/km)/);if(m){const e=Math.max(1,(d.km-nb(m[1]))/2);return[{kind:'warmup',label:'Facile',distanceM:Math.round(e*1000),paceLow:E[0],paceHigh:E[1]},{kind:'active',label:'Allure marathon',distanceM:Math.round(nb(m[1])*1000),...band(paceOf(m[2]))},{kind:'cooldown',label:'Facile',distanceM:Math.round(e*1000),paceLow:E[0],paceHigh:E[1]}]}break;
+    case'Lq':m=det.match(/([\d.,]+) derniers à ([\d:]+\/km)/);if(m){const q=nb(m[1]);return[{kind:'active',label:'Facile',distanceM:Math.round((d.km-q)*1000),paceLow:E[0],paceHigh:E[1]},{kind:'active',label:'Allure marathon',distanceM:Math.round(q*1000),...band(paceOf(m[2]))}]}break;
+    case'cotes':{m=det.match(/(\d+) × (\d+) s/);const n=m?+m[1]:8,sec=m?+m[2]:20;return[{kind:'warmup',label:'Footing',distanceM:Math.round(Math.max(3,d.km-1)*1000),paceLow:E[0],paceHigh:E[1]},rep(n,{kind:'active',label:'Côte',durationS:sec},{kind:'recovery',label:'Retour en marchant',durationS:90})]}
+    case'opener':return[{kind:'warmup',label:'Footing',durationS:1500,paceLow:E[0],paceHigh:E[1]},rep(4,{kind:'active',label:'Allure course',durationS:60},{kind:'recovery',label:'Trot',durationS:60})];
+  }
+  return[{kind:'active',label:d.title,distanceM:Math.round((d.km||0)*1000),paceLow:t==='MLR'?Math.round(pc.E[0]*0.98):E[0],paceHigh:t==='MLR'?Math.round(pc.E[0]*1.06):E[1]}]}
+function upcomingSessions(A,nDays){const out=[];if(!A.plan)return out;const sw=swaps();const t0=A.today-DAY/2,t1=A.today+nDays*DAY;
+  A.plan.W.forEach(w=>w.days.forEach((d0,k)=>{const t=w.t+k*DAY;if(t<t0||t>t1)return;const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;
+    if(d.k==='X'||d.k==='R'||!d.km)return;out.push({date:key,name:trStr(d.title)+' · '+nf1.format(d.km)+' km',description:trStr(String(d.det||'').replace(/<[^>]+>/g,'')),steps:sessionSteps(d,w)})}));
+  return out}
+async function pushCoros(A,box,dry){const c=syncCfg();const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const sessions=upcomingSessions(A,n);
+  const out=box.querySelector('.push-out');if(!sessions.length){out.innerHTML='<p class="small">Aucune séance à envoyer sur cette période.</p>';return}
+  out.innerHTML='<p class="small muted">Envoi en cours…</p>';
+  try{const r=await fetch(c.url.replace(/\/+$/,'')+'/coros/workouts',{method:'POST',headers:{Authorization:'Bearer '+c.token,'Content-Type':'application/json'},body:JSON.stringify({sessions,dryRun:dry})});
+    if(!r.ok)throw new Error(await r.text().catch(()=>'')||`erreur ${r.status}`);
+    const j=await r.json();const okN=j.results.filter(x=>x.ok).length;const bad=j.results.filter(x=>!x.ok);
+    out.innerHTML=`<div class="tw"><table><thead><tr><th>Date</th><th>Séance</th><th>État</th></tr></thead><tbody>${j.results.map((x,i)=>`<tr><td>${dFmt(Date.parse(x.date+'T00:00:00Z'))}</td><td>${esc((sessions[i]||{}).name||'')}</td><td>${x.ok?(x.dryRun?'<span class="chip info">prête</span>':'<span class="chip ok">envoyée</span>'):`<span class="chip bad">refusée</span> <span class="small">${esc(x.error||(x.issues||[]).slice(0,2).join(' · '))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
+      +(dry&&okN&&!bad.length?`<button type="button" class="btn" data-push-go>Envoyer ${okN} séance${okN>1?'s':''} sur ma montre</button>`:'')
+      +(!dry&&okN?`<p class="small">Séances ajoutées à ton calendrier COROS. Elles arrivent sur la montre à la prochaine synchronisation de l’appli COROS.</p>`:'')
+      +(j.schema?`<p class="small">COROS demande un format de séance que le carnet ne sait pas encore remplir. Copie le diagnostic et envoie-le pour qu’on adapte le carnet.</p><button type="button" class="btn ghost sm" data-push-copy>Copier le diagnostic</button>`:'');
+    const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false));
+    const cp=out.querySelector('[data-push-copy]');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({schema:j.schema,sample:j.results[0]},null,1));cp.textContent='Diagnostic copié'}catch(e){cp.textContent='Copie impossible'}})}
+  catch(e){out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
+function addPushUi(A){const tools=document.querySelector('#plan .tools');const st=window.__SYNC_STATUS;if(!tools||!A.plan||!st||!st.coros||!st.coros.connected||document.querySelector('#pushBtn'))return;
+  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre COROS</button>');
+  tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre COROS</b>
+    <p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
+    <div class="seg" role="group" aria-label="Période"><label style="padding:6px 12px"><input type="radio" name="pushDays" value="7" checked> 7 jours</label><label style="padding:6px 12px"><input type="radio" name="pushDays" value="14"> 14 jours</label></div>
+    <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`);
+  const box=$('#pushBox');$('#pushBtn').addEventListener('click',()=>{box.hidden=!box.hidden});
+  box.querySelector('[data-push-preview]').addEventListener('click',()=>pushCoros(A,box,true))}
+{const _rp=renderPlan;renderPlan=function(A){_rp(A);try{addPushUi(A)}catch(e){console.warn(e)}}}
