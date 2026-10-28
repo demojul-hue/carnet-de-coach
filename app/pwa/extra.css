@@ -12,3 +12,5 @@ body::before{background:var(--night)}
 .adv{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
 .adv summary{cursor:pointer;font-size:13px;color:var(--ink-2)}
 .adv[open] summary{margin-bottom:8px}
+.setup.watch-first>:not(#watchPanel){display:none}
+.linkbtn{background:none;border:0;padding:6px 0;margin-top:6px;color:var(--tartan);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

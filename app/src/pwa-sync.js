@@ -20,7 +20,13 @@ async function detectServer(){if(location.protocol!=='https:'&&!/^(localhost|127
   try{const r=await fetch(new URL('hello',location.href),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.app!=='carnet-sync')return;
     SERVED=new URL('./',location.href).href.replace(/\/+$/,'');window.__SERVED=j;
     // l'appli est servie par un serveur de synchro : la connexion de la montre devient la première étape
-    if(!window.__A){const panel=$('#watchPanel');const setup=$('#setup');if(panel&&setup&&setup.firstElementChild!==panel){setup.prepend(panel);$('#watchEyebrow').textContent='Le plus simple · ta montre'}}
+    // premier lancement : seul le bouton de connexion est montré ; profil et export Strava restent accessibles par un lien
+    if(!window.__A){const panel=$('#watchPanel');const setup=$('#setup');if(panel&&setup&&setup.firstElementChild!==panel){setup.prepend(panel);$('#watchEyebrow').textContent='Le plus simple · ta montre'}
+      if(setup&&!hasAccess()&&!DATA){setup.classList.add('watch-first');$('#stravaAlt').hidden=false;
+        const bs=$('#bibSub');if(bs)setParts(bs,'Connecte ta montre pour commencer : c’est juste en dessous.');
+        const iosSafari=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
+        setParts($('#syncTxt'),iosSafari?['Sur iPhone, installe d’abord l’appli : Partager › Sur l’écran d’accueil.','Ouvre-la depuis l’icône, puis connecte ta montre : Safari et l’appli installée ne partagent pas leurs données.']
+          :'Une seule fois : connecte ta montre. Ensuite, l’appli se met à jour toute seule à chaque ouverture.')}}
     updateSyncUi();refreshStatus();claimPending()}catch(e){}}
 let SYNC_MSG_AT=0;
 // Chaque phrase dans son propre élément : la traduction se fait phrase par phrase.
@@ -101,7 +107,7 @@ async function runSync(silent){
   if(SYNCING)return;SYNCING=true;const btns=[$('#syncBtn'),$('#syncSave')].filter(Boolean);btns.forEach(b=>b.disabled=true);
   try{const n=await syncWatch();const p=profile();
     if(profileOk(p)){if(n||!window.__A)render(analyse(DATA,p))}
-    else{$('#setup').hidden=false;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
+    else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
   catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false}}
   finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi()}
@@ -146,6 +152,7 @@ async function garminConnect(){const base=srvBase();const key=$('#gKey').value.t
   catch(e){showSync(e.message||String(e),'err')}finally{btn.disabled=false}}
 (function initSyncUi(){
   $('#corosBtn').addEventListener('click',corosConnect);
+  $('#stravaAlt').addEventListener('click',()=>{$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})});
   $('#garminBtn').addEventListener('click',()=>{const b=$('#garminBox');b.hidden=!b.hidden;if(!b.hidden)$('#gKey').focus()});
   $('#garminSave').addEventListener('click',garminConnect);
   $('#gKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();garminConnect()}});
