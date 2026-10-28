@@ -74,7 +74,7 @@ http.createServer(async (req, res) => {
     if (p === '/garmin/activitylist-service/activities/search/activities') {
       const a = Date.parse(u.searchParams.get('startDate') + 'T00:00:00Z'), b = Date.parse(u.searchParams.get('endDate') + 'T23:59:59Z'); const s = +u.searchParams.get('start'), l = +u.searchParams.get('limit');
       const list = RUNS.filter((r) => !r.coros && r.t >= a && r.t <= b).reverse().slice(s, s + l).map((r) => ({ activityId: r.id, activityName: r.dow === 0 ? 'Sortie longue' : r.dow === 3 ? 'Seuil' : 'Footing', activityType: { typeKey: 'running' },
-        startTimeGMT: new Date(r.t).toISOString().slice(0, 19).replace('T', ' '), distance: r.km * 1000, duration: r.km * r.pace, movingDuration: r.km * r.pace, averageHR: 147, maxHR: 168, elevationGain: 35 }));
+        startTimeGMT: new Date(r.t).toISOString().slice(0, 19).replace('T', ' '), distance: r.km * 1000, duration: r.km * r.pace, movingDuration: r.km * r.pace, averageHR: 147, maxHR: 168, elevationGain: 35, startLatitude: 50.6326, startLongitude: 5.5797 }));
       return send(res, 200, list);
     }
     let m = p.match(/^\/garmin\/download-service\/files\/activity\/(\d+)$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }

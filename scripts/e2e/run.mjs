@@ -21,6 +21,15 @@ const newPhone = async () => {
   const cdp = await ctx.newCDPSession(page); await cdp.send('WebAuthn.enable');
   await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  // fausse météo Open-Meteo : 9 °C le matin, 27 °C l'après-midi pour les jours à venir, vent 18 km/h
+  await page.route(/open-meteo\.com/, (r) => {
+    const u = new URL(r.request().url()); const DAYMS = 86400e3; const t0 = Math.floor(Date.now() / DAYMS) * DAYMS;
+    const a = u.searchParams.get('start_date') ? Date.parse(u.searchParams.get('start_date')) : t0 - +u.searchParams.get('past_days') * DAYMS;
+    const b = u.searchParams.get('end_date') ? Date.parse(u.searchParams.get('end_date')) + DAYMS : t0 + +u.searchParams.get('forecast_days') * DAYMS;
+    const time = [], T = [], RH = [], WS = [], WD = [], PR = [];
+    for (let t = a; t < b; t += 3600e3) { const h = new Date(t).getUTCHours(); const fut = t >= t0; time.push(new Date(t).toISOString().slice(0, 16)); T.push(fut ? (h >= 12 && h <= 19 ? 27 : 16) : 9 + 6 * Math.sin((h - 9) / 24 * 2 * Math.PI)); RH.push(60); WS.push(18); WD.push(240); PR.push(0); }
+    r.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ hourly: { time, temperature_2m: T, relative_humidity_2m: RH, wind_speed_10m: WS, wind_direction_10m: WD, precipitation: PR } }) });
+  });
   return page;
 };
 // Connexion COROS comme sur un vrai téléphone : bouton, page COROS (simulée), retour à l'appli.
@@ -83,6 +92,10 @@ const st = await p.textContent('#srcStatus'); ok(/Garmin/.test(st) && /COROS/.te
 await p.waitForFunction(() => { const b = document.querySelector('#syncBtn'); return b && !b.disabled; }, null, { timeout: 180000 }); await p.waitForTimeout(800);
 await p.click('#lanes button[aria-controls="forme"]'); await p.waitForTimeout(500);
 ok(await p.isVisible('#forme .watch'), 'Forme : carte « ta montre » affichée');
+await p.waitForFunction(() => window.__A && window.__A.runs.filter((r) => r.wx).length > 20, null, { timeout: 30000 });
+const wx = await p.evaluate(() => { const r = window.__A.runs.filter((x) => x.wx); return { n: r.length, pos: window.__A.runs.filter((x) => x.pos).length, cost: r.some((x) => x.wx.cost > 0), rows: document.querySelectorAll('#forme .wxcard .wxt tbody tr').length, days: document.querySelectorAll('#forme .wxcard .wx-day').length }; });
+ok(wx.n > 20 && wx.pos > 0 && wx.rows > 0 && wx.days >= 5, `météo : ${wx.n} sorties avec leurs conditions, prévisions sur ${wx.days} jours, position venue des sorties Garmin`);
+if (SHOTS) await p.locator('#forme .wxcard').screenshot({ path: SHOTS + '/e2e_meteo.png' });
 if (SHOTS) await p.locator('#forme .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
 
 await p.click('#lanes button[aria-controls="objectifs"]'); await p.waitForTimeout(400);
@@ -91,6 +104,7 @@ await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); awai
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await p.click('#lanes button[aria-controls="plan"]'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
+ok(await p.isVisible('#plan .wxlog') && /27 °C/.test(await p.textContent('#plan .wxlog')), 'plan : séances des jours chauds ralenties (carte « Adapté à la météo »)');
 const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));
 ok(longOnSunday, 'plan : séances seulement mardi, jeudi, samedi, dimanche ; sortie longue le dimanche');
 await p.click('#pushBtn'); await p.click('[data-push-preview]'); await p.waitForSelector('#pushBox [data-push-go], #pushBox .err, #pushBox .chip.bad', { timeout: 30000 });
@@ -110,7 +124,7 @@ ok(true, `plan dynamique : ${adj.items} ajustement(s) expliqué(s), ${adj.tiles}
 if (adj.tiles) { await p.click('#plan .tile.adj'); ok(await p.isVisible('#plan .adjbox'), 'séance ajustée : raison et séance prévue au départ affichées'); }
 if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png', animations: 'disabled' });
 await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
-ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.locator('#plan .tile.adj').count()) === 0, 'retour au plan statique : aucun ajustement du plan dynamique');
+ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.evaluate(() => window.__A.plan.W.flatMap((w) => w.days).flatMap((d) => d.adj || []).filter((x) => !['bilan', 'météo'].includes(x.rule)).length)) === 0, 'retour au plan statique : aucun ajustement du plan dynamique (bilan et météo restent)');
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
 
 // renforcement : séances de la semaine, bibliothèque, variante selon le matériel
@@ -155,7 +169,7 @@ ok(/^[A-Za-z0-9_-]{8,24}$/.test(code), 'groupe créé, code : ' + code);
 
 // déconnexion puis reconnexion par passkey sur le même téléphone
 await p.click('#tLogout'); await p.waitForSelector('#pkLogin', { timeout: 15000 });
-await p.click('#pkLogin'); await p.waitForSelector('.tprofile .tp-user', { timeout: 20000 });
+await p.click('#pkLogin'); await p.waitForSelector('.tprofile .tp-user', { timeout: 20000 }); await p.waitForSelector('.tboardcard', { timeout: 20000 }).catch(() => {});
 ok((await p.textContent('.tp-user')).trim() === 'julien' && (await p.isVisible('.tboardcard')), 'reconnexion par passkey : même compte, même groupe');
 
 // Sarah : un autre téléphone, arrivée par le lien d'invitation

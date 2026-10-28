@@ -25,7 +25,7 @@ test('Bilan vide : le plan ne change pas', () => {
 
 test('Feu vert médical : un « oui » marque les séances dures ; douleur dans la poitrine = consulter', () => {
   const r = run({ 'med.heart': true });
-  assert.ok(r.plan.W[0].days[1].det.includes('accord de ton médecin'));
+  assert.ok((r.plan.W[0].days[1].notes || []).some((n) => n.includes('accord de ton médecin')));
   assert.equal(effectsOf({ 'med.heart': true, 'med.ok': true }, {}, MON).medical, false, 'accord du médecin');
   const f = effectsOf({ 'med.chest': true }, {}, MON).flags[0];
   assert.equal(f.level, 'medical'); assert.match(JSON.stringify(f.parts), /112/);

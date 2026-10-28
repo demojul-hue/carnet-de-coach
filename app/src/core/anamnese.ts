@@ -310,9 +310,10 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   // 7. fréquence cardiaque non fiable, asthme, accord médical, ravitaillement
   for (const w of W) w.days.forEach((d) => {
     if (E.hrUnreliable) d.det = d.det.replace(/, FC < \d+/g, ', en aisance respiratoire (effort 3 à 4 sur 10)');
-    if (d.k === 'Q' && E.asthma && !/asthme/.test(d.det)) d.det += ' · échauffement allongé de 5 min (asthme d’effort)';
-    if (d.k === 'Q' && E.medical && !/médecin/.test(d.det)) d.det += ' · seulement avec l’accord de ton médecin';
-    if (d.k === 'L' && E.fuelTip && (d.km * paceOf(d, w)) / 60 > 90 && !/ravitaill/.test(d.det)) d.det += ' · mange 2 à 3 h avant et emporte de quoi te ravitailler (30 à 60 g de glucides par heure)';
+    const add = (x: string) => { (d.notes ||= []).includes(x) || d.notes!.push(x); };
+    if (d.k === 'Q' && E.asthma) add('Échauffement allongé de 5 min (asthme d’effort).');
+    if (d.k === 'Q' && E.medical) add('Seulement avec l’accord de ton médecin.');
+    if (d.k === 'L' && E.fuelTip && (d.km * paceOf(d, w)) / 60 > 90) add('Mange 2 à 3 h avant et emporte de quoi te ravitailler (30 à 60 g de glucides par heure).');
   });
   if (E.hrUnreliable) note(null, tk, ['Ton traitement ralentit le cœur : les footings se guident à l’aisance respiratoire, pas à la fréquence cardiaque.'], ['parq']);
 

@@ -19,13 +19,14 @@ export type Kind = 'Q' | 'E' | 'L' | 'R' | 'X';
 /** Morceau de message : texte fixe, ou nom de séance (affiché en gras, traduit à part). */
 export type Part = string | { b: string };
 export interface Adjust { rule: Rule; reason: string; parts: Part[]; src: string[]; from?: { title: string; km: number; det: string } }
-export interface PlanDay { k: Kind; title: string; det: string; km: number; z: string; strength?: boolean; dbl?: number; adj?: Adjust[] }
+/** notes : consignes ajoutées par le bilan ou la météo, affichées (et traduites) à part du détail de la séance. */
+export interface PlanDay { k: Kind; title: string; det: string; km: number; z: string; strength?: boolean; dbl?: number; adj?: Adjust[]; notes?: string[] }
 export interface Paces { E: [number, number]; T: number; I: number; R: number; M?: number; HM?: number; K10?: number; K5?: number }
 export interface PlanWeek { t: number; phase: string; days: PlanDay[]; pc: Paces; total?: number; [k: string]: unknown }
 export interface Plan { W: PlanWeek[]; [k: string]: unknown }
 export interface RunLite { date: number; km: number; mov: number; hrAvg?: number | null; mms?: Record<string, number> | null; rpe?: number | null }
 export interface Readiness { hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null; tsb?: number | null; acwr?: number | null }
-export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité' | 'bilan';
+export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité' | 'bilan' | 'météo';
 export interface LogEntry { date: string; rule: Rule; reason: string; parts: Part[]; src: string[] }
 /** cautious : vie chargée (sommeil court, stress, travail de nuit…) d'après le bilan : seuils de fatigue plus prudents. */
 export interface Ctx { today: number; runs: RunLite[]; readiness: Readiness; done?: Set<string>; cautious?: boolean }

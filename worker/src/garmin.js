@@ -50,6 +50,7 @@ export async function garminActivities(env, oldest, newest) {
         distance: a.distance, moving_time: a.movingDuration || a.duration, elapsed_time: a.elapsedDuration || a.duration,
         average_heartrate: a.averageHR ?? null, max_heartrate: a.maxHR ?? null, total_elevation_gain: a.elevationGain ?? 0,
         cadence: a.averageRunningCadenceInStepsPerMinute ?? null,
+        start_latlng: a.startLatitude != null && a.startLongitude != null ? [a.startLatitude, a.startLongitude] : null,
         hr_zones_s: [1, 2, 3, 4, 5].map((i) => a['hrTimeInZone_' + i] ?? null),
         rpe: a.directWorkoutRpe != null ? a.directWorkoutRpe / 10 : null,
       });

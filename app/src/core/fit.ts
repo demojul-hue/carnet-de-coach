@@ -7,7 +7,7 @@ export function decodeFit(buf){
   if(buf.length<14)return null;
   const hs=buf[0];if(String.fromCharCode(buf[8],buf[9],buf[10],buf[11])!=='.FIT')return null;
   const end=Math.min(buf.length,hs+dv.getUint32(4,true));
-  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[];
+  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[];let pos=null;
   function readData(def,p0,cts){
     if(p0+def.size>end)return end;
     let q=p0;
@@ -15,6 +15,9 @@ export function decodeFit(buf){
     let ts=cts,dist=null,hr=null,spd=null,esp=null,cad=null;
     for(const f of def.fields){const n=f[0],s=f[1];
       if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF){ts=v;lastTs=v}}
+      // position du départ (semicercles → degrés), pour la météo de la sortie
+      else if(n===0&&s===4&&!pos){const la=dv.getInt32(q,def.le);if(la!==0x7FFFFFFF&&la!==0)pos=[la*180/2147483648,null]}
+      else if(n===1&&s===4&&pos&&pos[1]==null){const lo=dv.getInt32(q,def.le);if(lo!==0x7FFFFFFF)pos[1]=lo*180/2147483648}
       else if(n===5&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)dist=v/100}
       else if(n===3&&s>=1){const v=buf[q];if(v!==0xFF&&v>0)hr=v}
       else if(n===6&&s===2){const v=dv.getUint16(q,def.le);if(v!==0xFFFF)spd=v/1000}
@@ -34,7 +37,7 @@ export function decodeFit(buf){
       else{const def=defs[h&0x0f];if(!def)break;p=readData(def,p,null)}
     }
   }catch(e){}
-  return T.length>30?{T,D,H,S,C}:null;
+  return T.length>30?{T,D,H,S,C,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null}:null;
 }
 export const BEST_D=[1000,1500,3000,5000,10000,21097.5,42195];
 export const MMS_T=[60,180,300,600,1200,1800,3600,5400,7200];
@@ -76,5 +79,5 @@ export function streamStats(st,hrG){
       if(i60<n-1&&t[i60]-t[i]>=55&&t[i]-t[ib]>=50){const vb=(d[i]-d[ib])/(t[i]-t[ib]),va=(d[i60]-d[i])/(t[i60]-t[i]);
         if(vb>3.2&&va<0.6*vb){let pk=i;const ie=idxAt(t[i]+12);for(let k=i;k<=ie;k++)if((st.H[k]||0)>(st.H[pk]||0))pk=k;const ip=idxAt(t[pk]+60);if(st.H[ip]&&t[ip]-t[pk]>=55&&t[ip]-t[pk]<=70)hrr.push(st.H[pk]-st.H[ip]);i=idxAt(t[i]+150);continue}}}
       i++}}
-  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr};
+  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,...(st.pos?{pos:st.pos}:{})};
 }

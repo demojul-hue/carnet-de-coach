@@ -56,6 +56,16 @@ Le plan suit les réponses, et chaque changement est expliqué dans la carte **A
 
 Les réponses sont chiffrées sur le téléphone avec le code de secours, puis gardées avec le compte : personne d’autre ne peut les lire, pas même l’administrateur du serveur. Sur un nouveau téléphone, le code de secours les déverrouille. Pour les modifier : **★ Groupes › Mon bilan d’athlète**, ou le lien dans la carte du plan.
 
+**Météo :**
+L’appli récupère la météo de chaque sortie (température, humidité, vent) auprès d’Open-Meteo. Elle utilise la position du départ quand la montre la donne, sinon ta position habituelle, toujours arrondie à 10 km. Elle en déduit le ralentissement dû aux conditions :
+- chaleur et humidité : WBGT estimé ; la performance baisse au-delà d’environ 12 °C de WBGT, davantage pour les coureurs plus lents (Mantzios 2022, Ely 2007) ;
+- vent : le vent de face coûte plus que le vent de dos ne rend (Pugh 1971, Davies 1980).
+
+Ce que ça change :
+- **Analyse** : ton niveau (VDOT) et tes allures de référence sont calculés sur l’allure « par temps idéal ». Une sortie lente par 28 °C ne fait donc pas baisser ta forme.
+- **Plan** : les séances dures et les sorties longues des 7 prochains jours sont ralenties selon les prévisions, à ton heure habituelle (bilan), avec un horaire plus frais proposé. Par stress thermique dangereux (WBGT ≥ 28 °C), la séance dure devient un footing court.
+- **Acclimatation** : la carte Météo de l’onglet Forme compte tes sorties par temps chaud des 14 derniers jours.
+
 **Compte, amis et défis (onglet ★ Groupes) :**
 1. Connecte d’abord ta montre, puis crée ton compte : un nom d’utilisateur et une **passkey** (Face ID, empreinte ou code du téléphone). Il n’y a ni mot de passe ni adresse e-mail.
 2. Note le **code de secours** affiché une seule fois. Si tu perds ton téléphone, il te rend ton compte : sur le nouveau téléphone, touche **Déjà un compte ? › J’ai perdu mon téléphone**.

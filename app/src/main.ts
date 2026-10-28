@@ -20,6 +20,7 @@ import './ui/theme';
 import './ui/explain';
 import './ui/renfo';
 import './ui/bilan-sheet.svelte';
+import './ui/weather';
 import { HOOKS, store } from './core/util';
 import { bilanDone } from './ui/bilan';
 import { openBilan, bilanOpen } from './ui/bilan-sheet.svelte';

@@ -10,6 +10,8 @@ import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
+import { applyWeather } from '../core/weather';
+import { forecast } from './weather';
 import { CHARTS } from './explain';
 
 /* =====================================================================
@@ -54,6 +56,8 @@ export const planMode=()=>store.get('coach-plan-mode')==='dynamic'?'dynamic':'st
 export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
   const E=bilanEffects(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
+  // prévisions météo des 7 prochains jours : allures des séances dures ajustées (chaleur, vent)
+  const fc=forecast();if(fc)try{const r=applyWeather(P,fc,A.vdot,A.today);P={...r.plan,wxLog:r.log}}catch(e){console.error(e)}
   if(planMode()!=='dynamic')return P;
   try{const r=adaptPlan(P,{today:A.today,runs:A.runs.map(x=>({date:x.date,km:x.km,mov:x.mov,hrAvg:x.hrAvg,mms:x.mms||null,rpe:x.rpe||null})),readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet(),cautious:E.cautious});
     return{...r.plan,dynamic:true,log:r.log}}catch(e){console.error(e);return P}}

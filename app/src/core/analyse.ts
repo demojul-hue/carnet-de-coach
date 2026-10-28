@@ -35,7 +35,9 @@ export function analyse(D,p){
       if(tot>r.mov*0.4){r.z=z;r.trimp=tr*(r.mov/Math.max(tot,1))}}
     if(r.trimp==null&&r.hrAvg)r.trimp=r.mov/60*trimpW(r.hrAvg);
     // VDOT de la sortie
-    r.cond=CM[runKey(r)]||0;const cf=1/(1+COND[r.cond].p);r.movAdj=r.mov*cf;
+    r.cond=CM[runKey(r)]||0;
+    // conditions : celles choisies à la main, sinon la météo de la sortie (chaleur, humidité, vent ; ui/weather.ts)
+    const cf=1/(1+(r.cond?COND[r.cond].p:(r.wx&&r.wx.cost>0?Math.min(r.wx.cost,0.15):0)));r.movAdj=r.mov*cf;
     const c=[];if(r.best)for(const L of [5000,10000,21097.5,42195])if(r.best[L])c.push({d:L,t:r.best[L]*cf,v:vdotOf(L,r.best[L]*cf)});
     if(r.km>=4.8)c.push({d:r.km*1000,t:r.movAdj,v:vdotOf(r.km*1000,r.movAdj),whole:true});
     const ok=c.filter(x=>x.v>25&&x.v<85);r.perf=ok.sort((a,b)=>b.v-a.v)[0]||null;r.vd=r.perf?r.perf.v:null;

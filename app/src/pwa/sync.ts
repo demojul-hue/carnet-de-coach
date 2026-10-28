@@ -74,7 +74,7 @@ export async function syncWatch(onReady){
     const date=Date.parse(a.start_date||(a.start_date_local?a.start_date_local+'Z':''));const dist=+(a.distance??a.icu_distance)||0;const mov=+(a.moving_time??a.elapsed_time)||0;
     if(!date||dist<500||!mov)continue;
     const r={id:'w-'+a.id,srcId:a.id,source:a.source||'intervals',date,name:String(a.name||'Course à pied').slice(0,80),km:dist/1000,mov:Math.min(mov,dist/1000*600),elapsed:+a.elapsed_time||null,
-      hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,rpe:+a.rpe||null,file:'',src:'montre'};
+      hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,rpe:+a.rpe||null,file:'',src:'montre',...(Array.isArray(a.start_latlng)&&a.start_latlng.length===2?{pos:[+(+a.start_latlng[0]).toFixed(4),+(+a.start_latlng[1]).toFixed(4)]}:{})};
     if(known.some(x=>sameRun(x,r))||fresh.some(x=>sameRun(x,r))){skipped++;continue}
     if(a.fit===false)r.noFit=true;else r.fitPending=true;
     fresh.push(r);
@@ -266,3 +266,5 @@ HOOKS.plan.push(A=>addPushUi(A));
 HOOKS.render.push(()=>updateSyncUi());
 // nouvel export Strava : on garde les sorties déjà venues de la montre, la santé et le bilan
 HOOKS.zip.push(async prev=>{if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src==='montre'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()});
+// météo ajoutée aux sorties : on garde les données à jour sur le téléphone
+window.addEventListener('carnet-weather',()=>{saveData()});

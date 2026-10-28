@@ -465,6 +465,8 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
 .adjlog ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
 .adjlog li{display:grid;grid-template-columns:auto auto 1fr;gap:6px 10px;align-items:baseline}
 @media (max-width:520px){.adjlog li{grid-template-columns:auto 1fr}.adjlog li>span:last-child{grid-column:1/-1}}
+.wx-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0}.wx-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center;min-width:0}.wx-day .chip{font-size:11px;padding:2px 6px;white-space:nowrap}.wx-t{font-family:var(--f-data);font-weight:700;font-size:18px}.wxt td,.wxt th{white-space:nowrap}
+@media (max-width:520px){.wx-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 
 <header class="hero" id="hero">
