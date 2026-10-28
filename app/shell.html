@@ -467,6 +467,59 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
 @media (max-width:520px){.adjlog li{grid-template-columns:auto 1fr}.adjlog li>span:last-child{grid-column:1/-1}}
 .wx-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:10px 0}.wx-day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:center;min-width:0}.wx-day .chip{font-size:11px;padding:2px 6px;white-space:nowrap}.wx-t{font-family:var(--f-data);font-weight:700;font-size:18px}.wxt td,.wxt th{white-space:nowrap}
 @media (max-width:520px){.wx-days{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ===== navigation de l'appli (ui/nav.ts) ===== */
+.appbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid var(--line)}
+.appbar .brand{display:flex;align-items:center;gap:10px;font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:-.01em;flex:0 0 auto;white-space:nowrap}
+.appbar .brand i{display:inline-block;width:24px;height:13px;border-radius:7px;border:2px solid var(--tartan);position:relative;flex:none}
+.appbar .brand i::after{content:"";position:absolute;inset:3px 6px;border-radius:2px;background:var(--tartan)}
+#appState{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appbar-btn{width:44px;height:44px;border-radius:50%;border:0;background:var(--panel-2);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.appbar-btn:disabled{opacity:.6}.appbar-btn.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:space-around;padding:6px max(6px,env(safe-area-inset-left,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(6px,env(safe-area-inset-right,0px));background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-top:1px solid var(--line)}
+.tabbar button{flex:1;max-width:120px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:var(--ink-2);font:600 11.5px/1.1 var(--f-body);cursor:pointer;border-radius:14px;-webkit-tap-highlight-color:transparent}
+.tabbar button[aria-current="true"]{color:var(--tartan)}
+.tabbar button[aria-current="true"] .ti{background:color-mix(in srgb,var(--tartan) 14%,transparent)}
+.tabbar .ti{display:grid;place-items:center;width:56px;height:30px;border-radius:15px;transition:background .2s}
+body.app-ready .hero,body.app-ready #intro,body.app-ready #editBtn,body.app-ready .wrap>.actions{display:none!important}
+body.app-ready .wrap{padding-top:12px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+body.app-ready .lanes{top:calc(61px + env(safe-area-inset-top,0px));justify-content:flex-start;border-radius:999px}
+body.app-ready .lanes.single{display:none}
+body.app-ready .lanes button{flex:0 0 auto}
+body.app-ready .lanes button .n{display:none}
+body.app-ready .tabhead .eyebrow{display:none}
+body.app-ready .tabhead[data-n]::before{display:none}
+body.app-ready .tabhead{padding-top:8px}
+.moi-prefs .langs{background:var(--panel-2);border-color:var(--line)}
+.moi-prefs .langs button{color:var(--ink-2);min-height:36px;padding:6px 12px}
+.moi-prefs .langs button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.moi-prefs .themebtn{color:var(--ink);background:var(--panel-2);border-color:var(--line);min-height:36px}
+.moi-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+.moi-list li{border-bottom:1px solid var(--line)}.moi-list li:last-child{border-bottom:0}
+.moi-list li>button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:14px 44px 14px 16px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;position:relative;min-height:56px}
+.moi-list li>button::after{content:"›";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:22px;color:var(--ink-2)}
+.moi-prefs{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;flex-wrap:wrap}
+.moi-prefs .prefs{display:flex;gap:10px;align-items:center;color:var(--ink)}
+.moi-h{margin:22px 0 8px}
+.moi-setup .setup{margin:0}
+@media (min-width:1000px){
+  .tabbar{position:sticky;top:calc(61px + env(safe-area-inset-top,0px));bottom:auto;justify-content:center;gap:6px;border-top:0;border-bottom:1px solid var(--line);padding:4px 16px}
+  .tabbar button{flex:0 0 auto;max-width:none;flex-direction:row;gap:8px;font-size:14.5px;min-height:44px;padding:0 14px}
+  .tabbar .ti{width:auto;height:auto;background:none!important}
+  body.app-ready .lanes{top:calc(115px + env(safe-area-inset-top,0px))}
+  body.app-ready .wrap{padding-bottom:64px}
+}
+.today{display:flex;flex-direction:column;gap:12px;margin-bottom:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--tartan) 9%,var(--panel)),var(--panel) 60%)}
+.td-hello{margin:0;font-size:15px;color:var(--ink-2)}.td-hello b{color:var(--ink)}
+.td-s{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel)}
+.td-s.big{border-left:4px solid var(--tartan)}.td-s.k-X{border-left-color:var(--line-2)}
+.td-when{font-size:12.5px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+.td-s.big .td-title{font-family:var(--f-display);font-size:24px;line-height:1.15}
+.td-km{font-family:var(--f-data);font-weight:650}.td-det{margin:4px 0 0}
+.td-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.td-stats>div{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--panel-2)}
+.td-stats b{font-family:var(--f-data);font-size:22px}
 </style>
 
 <header class="hero" id="hero">
@@ -497,6 +550,7 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
     </div>
   </div>
 </header>
+<div class="appbar" id="appbar" hidden><span class="brand"><i></i><span id="appTitle">Aujourd’hui</span></span><span class="small muted" id="appState"></span><button type="button" class="appbar-btn" id="appSync" aria-label="Synchroniser" hidden><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5M3 21v-5h5"/></svg></button></div>
 <div class="wrap">
 
 
@@ -557,6 +611,7 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
     <button role="tab" id="t-objectifs" aria-controls="objectifs" aria-selected="false"><span class="n">7</span>Objectifs</button>
     <button role="tab" id="t-plan" aria-controls="plan" aria-selected="false"><span class="n">8</span>Plan</button>
     <button role="tab" id="t-renfo" aria-controls="renfo" aria-selected="false"><span class="n">9</span>Renfo</button>
+    <button role="tab" id="t-moi" aria-controls="moi" aria-selected="false"><span class="n">11</span>Profil</button>
     <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false"><span class="n">10</span>Sources</button>
   </nav>
 
@@ -570,8 +625,11 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
     <section class="tab" id="objectifs" role="tabpanel" aria-labelledby="t-objectifs" hidden></section>
     <section class="tab" id="plan" role="tabpanel" aria-labelledby="t-plan" hidden></section>
     <section class="tab" id="renfo" role="tabpanel" aria-labelledby="t-renfo" hidden></section>
+    <section class="tab" id="moi" role="tabpanel" aria-labelledby="t-moi" hidden></section>
     <section class="tab srcs" id="sources" role="tabpanel" aria-labelledby="t-sources" hidden></section>
   </main>
+  <!-- navigation de l'appli : barre d'onglets en bas (mobile), en haut sur grand écran ; remplie par ui/nav.ts -->
+  <nav class="tabbar" id="tabbar" aria-label="Navigation principale" hidden></nav>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>

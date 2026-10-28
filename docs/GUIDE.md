@@ -2,6 +2,15 @@
 
 ## Pour les coureurs : installer l’appli et connecter sa montre
 
+**Se repérer dans l’appli :** la barre du bas a 5 rubriques, comme dans les applis de sport :
+- **Aujourd’hui** : la séance du jour et celle de demain, ton niveau, ta forme, puis le détail de ta forme et la météo.
+- **Plan** : le plan semaine par semaine, tes objectifs et le renforcement (onglets en haut).
+- **Progrès** : évolution, leviers pour progresser, projections, statistiques, labo.
+- **Groupes** : amis, groupes et défis.
+- **Moi** : ton bilan d’athlète, ton compte, tes sources de données (montre, Strava, profil), la langue, le thème et les sources scientifiques.
+
+Toucher à nouveau la rubrique active ramène à sa première page.
+
 1. Sur ton téléphone, ouvre l’adresse de l’appli (par exemple `https://carnet-sync.demojul.workers.dev`).
 2. Installe-la :
    - **iPhone** (Safari) : *Partager › Sur l’écran d’accueil* ;

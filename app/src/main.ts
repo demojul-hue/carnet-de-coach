@@ -21,6 +21,8 @@ import './ui/explain';
 import './ui/renfo';
 import './ui/bilan-sheet.svelte';
 import './ui/weather';
+import './ui/nav';
+import './ui/today';
 import { HOOKS, store } from './core/util';
 import { bilanDone } from './ui/bilan';
 import { openBilan, bilanOpen } from './ui/bilan-sheet.svelte';

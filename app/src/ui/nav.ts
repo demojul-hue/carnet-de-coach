@@ -1,0 +1,98 @@
+// Navigation de l'appli, pensée pour le téléphone (comme Strava ou les applis de sport) :
+//  · barre d'onglets en bas avec 5 rubriques : Aujourd'hui, Plan, Progrès, Groupes, Moi ;
+//  · dans une rubrique, ses pages en onglets défilants en haut (la barre #lanes, filtrée) ;
+//  · barre du haut compacte (titre de la rubrique, synchronisation) à la place du grand en-tête une fois l'analyse prête.
+// Les pages restent celles de toujours (#forme, #plan…) et selectTab(id) reste le seul moyen d'en changer.
+import { $, HOOKS, store } from '../core/util';
+import { selectTab } from './render';
+
+interface Sec { id: string; label: string; tabs: string[]; icon: string }
+const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+export const SECS: Sec[] = [
+  { id: 'jour', label: 'Aujourd’hui', tabs: ['forme'], icon: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
+  { id: 'progres', label: 'Progrès', tabs: ['evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
+  { id: 'groupes', label: 'Groupes', tabs: ['equipe'], icon: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.4 5 4.4"/>') },
+  { id: 'moi', label: 'Moi', tabs: ['moi', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
+];
+export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || SECS[0];
+const last: Record<string, string> = store.get('coach-nav-last') || {};
+
+/** Onglets réellement présents (l'onglet Groupes n'existe que dans l'appli installée). */
+const present = (s: Sec) => s.tabs.filter((t) => document.getElementById(t));
+
+function buildTabbar() {
+  const bar = $('#tabbar') as HTMLElement | null; if (!bar || bar.childElementCount) return;
+  bar.innerHTML = SECS.filter((s) => present(s).length).map((s) => `<button type="button" data-sec="${s.id}" aria-label="${s.label}"><span class="ti">${s.icon}</span><span class="tl">${s.label}</span></button>`).join('');
+  bar.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest('[data-sec]') as HTMLElement | null; if (!b) return;
+    const s = SECS.find((x) => x.id === b.dataset.sec)!; const cur = document.body.dataset.sec;
+    const tabs = present(s);
+    // deuxième appui sur la rubrique active : retour à sa première page, en haut
+    const target = cur === s.id ? tabs[0] : (last[s.id] && tabs.includes(last[s.id]) ? last[s.id] : tabs[0]);
+    selectTab(target); window.scrollTo({ top: 0, behavior: cur === s.id ? 'smooth' : 'auto' });
+  });
+  bar.hidden = false;
+}
+/** Met à jour rubrique active, titre, onglets visibles. */
+export function syncNav(tab: string) {
+  const s = secOf(tab); document.body.dataset.sec = s.id; last[s.id] = tab; store.set('coach-nav-last', last);
+  document.querySelectorAll('#tabbar [data-sec]').forEach((b) => b.setAttribute('aria-current', String((b as HTMLElement).dataset.sec === s.id)));
+  document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const i = s.tabs.indexOf(b.getAttribute('aria-controls') || ''); (b as HTMLElement).hidden = i < 0; (b as HTMLElement).style.order = String(i); });
+  const lanes = $('#lanes') as HTMLElement | null; if (lanes) lanes.classList.toggle('single', present(s).length < 2);
+  const t = $('#appTitle'); if (t) t.textContent = s.label;
+}
+/** Passe en mode appli : barre du haut et barre d'onglets, grand en-tête masqué. */
+function appMode() {
+  if (document.body.classList.contains('app-ready')) return;
+  document.body.classList.add('app-ready');
+  const ab = $('#appbar') as HTMLElement | null; if (ab) ab.hidden = false;
+  buildTabbar();
+  // synchronisation depuis la barre du haut (appli installée)
+  const sb = $('#syncBtn') as HTMLButtonElement | null, as = $('#appSync') as HTMLButtonElement | null;
+  if (sb && as) {
+    as.hidden = false; as.addEventListener('click', () => sb.click());
+    const upd = () => { as.disabled = sb.disabled; as.classList.toggle('spin', sb.disabled); const st = $('#syncState'), ap = $('#appState'); if (st && ap && ap.innerHTML !== st.innerHTML) ap.innerHTML = st.innerHTML; }; // morceaux déjà traduits, un par élément
+    new MutationObserver(upd).observe(sb, { attributes: true }); const st = $('#syncState'); if (st) new MutationObserver(upd).observe(st, { childList: true, subtree: true, characterData: true }); upd();
+  }
+}
+/** Page « Moi » : profil, bilan, données et réglages ; le panneau de profil et de sources y est déplacé. */
+function buildMoi() {
+  const moi = $('#moi') as HTMLElement | null; if (!moi) return;
+  if (!moi.querySelector('.moi-list')) {
+    const install = $('#installBtn') as HTMLElement | null;
+    moi.innerHTML = `<div class="tabhead"><span class="eyebrow">Moi</span><h2>Profil et réglages</h2></div>
+      <ul class="moi-list">
+        <li><button type="button" data-gobilan><b>Mon bilan d’athlète</b><span class="small muted">Santé, blessures, emploi du temps, sommeil : ce qui adapte ton plan</span></button></li>
+        <li class="moi-acct" hidden><button type="button" data-gotab="equipe"><b>Mon compte</b><span class="small muted">Photo, nom d’utilisateur, passkeys, amis</span></button></li>
+        <li><button type="button" data-gotab="sources"><b>Sources scientifiques</b><span class="small muted">Chaque calcul renvoie à l’étude dont il vient</span></button></li>
+        <li class="moi-prefs"><div><b>Langue et thème</b></div></li>
+        ${install ? '<li class="moi-install" hidden><button type="button" data-install><b>Installer l’appli</b><span class="small muted">Sur l’écran d’accueil, comme une vraie appli</span></button></li>' : ''}
+      </ul>
+      <h3 class="moi-h">Ma montre, mon profil, mes fichiers</h3>
+      <div class="moi-setup"></div>`;
+    const prefs = document.querySelector('.hero .prefs'); if (prefs) moi.querySelector('.moi-prefs')!.appendChild(prefs);
+    if (document.getElementById('equipe')) (moi.querySelector('.moi-acct') as HTMLElement).hidden = false;
+    moi.addEventListener('click', (e) => {
+      const g = (e.target as HTMLElement).closest('[data-gotab]') as HTMLElement | null; if (g) { selectTab(g.dataset.gotab!); window.scrollTo({ top: 0 }); }
+      if ((e.target as HTMLElement).closest('[data-install]') && install) install.click();
+    });
+    if (install) new MutationObserver(() => { const li = moi.querySelector('.moi-install') as HTMLElement | null; if (li) li.hidden = install.hidden; }).observe(install, { attributes: true });
+  }
+  const setup = $('#setup') as HTMLElement | null; const slot = moi.querySelector('.moi-setup');
+  if (setup && slot && setup.parentElement !== slot) slot.appendChild(setup);
+  if (setup) setup.hidden = false;
+  const li = moi.querySelector('.moi-install') as HTMLElement | null; const install = $('#installBtn') as HTMLElement | null; if (li && install) li.hidden = install.hidden;
+}
+
+(HOOKS.render as Array<(A: unknown, h?: string) => void>).push((_A, h) => {
+  appMode(); buildMoi();
+  const cur = document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls') || h || 'forme';
+  syncNav(cur);
+});
+(HOOKS.tab as Array<(id: string) => void>).push((id) => { syncNav(id); if (id === 'moi') buildMoi(); });
+// « Modifier le profil » (ancien bouton, utilisé aussi par l'appli installée) : ouvre la page Moi
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('#editBtn'); if (!b || !document.body.classList.contains('app-ready')) return;
+  e.stopImmediatePropagation(); selectTab('moi'); window.scrollTo({ top: 0 });
+}, true);

@@ -32,6 +32,14 @@ const newPhone = async () => {
   });
   return page;
 };
+// navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
+const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', equipe: 'groupes', moi: 'moi', sources: 'moi' };
+const go = async (page, id) => {
+  if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
+  await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
+  const b = page.locator(`#lanes button[aria-controls="${id}"]`);
+  if ((await b.getAttribute('aria-selected')) !== 'true') await b.click();
+};
 // Connexion COROS comme sur un vrai téléphone : bouton, page COROS (simulée), retour à l'appli.
 const connectCoros = async (page) => {
   await page.click('#corosBtn');
@@ -79,7 +87,7 @@ const nCoros = await p.evaluate(() => window.__A.runs.length);
 ok(nCoros > 20, `sorties COROS importées sans rien saisir : ${nCoros}`);
 
 // 2. ajout de Garmin au même compte
-await p.click('#editBtn'); await p.click('#garminBtn'); await p.fill('#gKey', 'test-garmin-key-0123'); await p.click('#garminSave');
+await go(p, 'moi'); await p.click('#garminBtn'); await p.fill('#gKey', 'test-garmin-key-0123'); await p.click('#garminSave');
 await p.waitForFunction((n) => window.__A && window.__A.runs.length > n, nCoros, { timeout: 180000 });
 await p.waitForTimeout(800);
 const s = await p.evaluate(() => { const r = window.__A.runs; return { n: r.length, src: [...new Set(r.map((x) => x.source))], streams: r.filter((x) => x.hasStream).length, pending: r.filter((x) => x.fitPending).length, well: window.__A.wellness.length, assess: !!window.__A.assessment } });
@@ -90,7 +98,7 @@ const st = await p.textContent('#srcStatus'); ok(/Garmin/.test(st) && /COROS/.te
 
 // fin de la synchro (fichiers détaillés en arrière-plan) avant de parcourir les onglets
 await p.waitForFunction(() => { const b = document.querySelector('#syncBtn'); return b && !b.disabled; }, null, { timeout: 180000 }); await p.waitForTimeout(800);
-await p.click('#lanes button[aria-controls="forme"]'); await p.waitForTimeout(500);
+await go(p, 'forme'); await p.waitForTimeout(500);
 ok(await p.isVisible('#forme .watch'), 'Forme : carte « ta montre » affichée');
 await p.waitForFunction(() => window.__A && window.__A.runs.filter((r) => r.wx).length > 20, null, { timeout: 30000 });
 const wx = await p.evaluate(() => { const r = window.__A.runs.filter((x) => x.wx); return { n: r.length, pos: window.__A.runs.filter((x) => x.pos).length, cost: r.some((x) => x.wx.cost > 0), rows: document.querySelectorAll('#forme .wxcard .wxt tbody tr').length, days: document.querySelectorAll('#forme .wxcard .wx-day').length }; });
@@ -98,11 +106,11 @@ ok(wx.n > 20 && wx.pos > 0 && wx.rows > 0 && wx.days >= 5, `météo : ${wx.n} so
 if (SHOTS) await p.locator('#forme .wxcard').screenshot({ path: SHOTS + '/e2e_meteo.png' });
 if (SHOTS) await p.locator('#forme .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
 
-await p.click('#lanes button[aria-controls="objectifs"]'); await p.waitForTimeout(400);
+await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
 await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
-await p.click('#lanes button[aria-controls="plan"]'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
+await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
 ok(await p.isVisible('#plan .wxlog') && /27 °C/.test(await p.textContent('#plan .wxlog')), 'plan : séances des jours chauds ralenties (carte « Adapté à la météo »)');
 const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));
@@ -116,7 +124,7 @@ ok(created.length > 0 && created.every((c) => /^\d{8}$/.test(c.date) && c.course
 if (!created.length) console.log(prev);
 
 // plan dynamique : bascule, carte des ajustements, retour au plan statique
-await p.click('#lanes button[aria-controls="plan"]');
+await go(p, 'plan');
 ok(await p.isVisible('#plan [data-pmode="static"][aria-pressed="true"]'), 'plan statique par défaut');
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog:not(.bilanlog)', { timeout: 10000 });
 const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog:not(.bilanlog) li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog:not(.bilanlog)').innerText.slice(0, 200) }));
@@ -128,7 +136,7 @@ ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.evaluate(() 
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
 
 // renforcement : séances de la semaine, bibliothèque, variante selon le matériel
-await p.click('#lanes button[aria-controls="renfo"]'); await p.waitForSelector('#renfo .rf-lib .rf-card');
+await go(p, 'renfo'); await p.waitForSelector('#renfo .rf-lib .rf-card');
 const rf = await p.evaluate(() => ({ cards: document.querySelectorAll('#renfo .rf-card').length, sessions: document.querySelectorAll('#renfo .rf-session').length, first: document.querySelector('#renfo .rf-session .rf-ex span')?.textContent }));
 ok(rf.cards === 20 && rf.sessions >= 1, `renforcement : ${rf.sessions} séance(s) cette semaine, ${rf.cards} exercices illustrés`);
 await p.click('#renfo .rf-prefs button:has-text("Sans matériel")'); await p.waitForTimeout(200);
@@ -139,16 +147,16 @@ await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Pliométrie
 ok((await p.locator('#renfo .rf-card').count()) === 4, 'filtre pliométrie : 4 exercices');
 await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Tout")');
 if (SHOTS) await p.locator('#renfo').screenshot({ path: SHOTS + '/e2e_renfo.png', animations: 'disabled' });
-await p.click('#lanes button[aria-controls="plan"]'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
+await go(p, 'plan'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
 if (await rfTile.count()) { await rfTile.click(); ok(await p.isVisible('#plan .renfo-day'), 'plan : séance de renforcement détaillée le jour prévu'); }
 
-await p.click('#editBtn').catch(() => {}); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
+await go(p, 'moi'); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
 const diag = await p.locator('#syncDiag').innerText().catch(() => ''); ok(/coros_tools/.test(diag) || diag.split('\n').length >= 3, 'diagnostic affiché');
 
 // 3. comptes, amis, groupes et défis
 const createAccount = async (page, user) => {
-  await page.click('#lanes button[aria-controls="equipe"]');
+  await go(page, 'equipe');
   await page.waitForSelector('#aUser', { timeout: 30000 });
   await page.fill('#aUser', user); await page.click('#aCreate');
   await page.waitForSelector('.trecovery .rcode', { timeout: 20000 }).catch(async (e) => { console.log('onglet Groupes :', (await page.textContent('#equipe')).replace(/\s+/g, ' ').slice(-500)); throw e; });
@@ -156,7 +164,7 @@ const createAccount = async (page, user) => {
   await page.click('#recDone'); await page.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
   return code;
 };
-await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForSelector('.tprofile .tp-user', { timeout: 30000 });
+await go(p, 'equipe'); await p.waitForSelector('.tprofile .tp-user', { timeout: 30000 });
 ok((await p.textContent('.tp-user')).trim() === 'julien', 'onglet Groupes : le compte créé à l’accueil');
 const png = await p.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } });
 await p.setInputFiles('#tPhoto', { name: 'moi.png', mimeType: 'image/png', buffer: png });
@@ -188,14 +196,14 @@ ok(/COROS · connecté/.test(st2) && /Garmin · non configuré/.test(st2), 'Sara
 // amis : Julien cherche Sarah, elle accepte ; puis il l'invite dans son groupe
 await p.fill('#fSearch', 'sar'); await p.waitForSelector('[data-add="sarah"]', { timeout: 10000 }); await p.click('[data-add="sarah"]');
 await p.waitForSelector('.tfriends .chip:has-text("demande envoyée")', { timeout: 10000 });
-await q.click('#lanes button[aria-controls="forme"]'); await q.click('#lanes button[aria-controls="equipe"]');
+await go(q, 'forme'); await go(q, 'equipe');
 await q.waitForSelector('[data-accept="julien"]', { timeout: 15000 }); await q.click('[data-accept="julien"]');
 await q.waitForSelector('.tfriends .flist b:has-text("julien")', { timeout: 10000 });
 ok(true, 'amis : demande envoyée par Julien, acceptée par Sarah');
-await p.click('#lanes button[aria-controls="forme"]'); await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForSelector('#tInvite', { timeout: 15000 });
+await go(p, 'forme'); await go(p, 'equipe'); await p.waitForSelector('#tInvite', { timeout: 15000 });
 await p.click('#tInvite'); await p.waitForSelector('.tpick input[type=checkbox]', { timeout: 10000 });
 await p.check('.tpick input[type=checkbox]'); await p.click('#tSendInv'); await p.waitForSelector('.tgroups .ok-txt', { timeout: 10000 });
-await q.click('#lanes button[aria-controls="forme"]'); await q.click('#lanes button[aria-controls="equipe"]');
+await go(q, 'forme'); await go(q, 'equipe');
 await q.waitForSelector('[data-ginv]', { timeout: 15000 });
 ok(/julien/.test(await q.textContent('.tinvite')), 'Sarah reçoit l’invitation de Julien dans le groupe');
 await q.click('[data-ginv]'); await q.waitForSelector('.tboardcard', { timeout: 30000 });
@@ -204,7 +212,7 @@ await q.click('[data-ginv]'); await q.waitForSelector('.tboardcard', { timeout: 
 const podiumOf = async (page) => page.evaluate(() => [...document.querySelectorAll('.podium .pod')].map((x) => [x.className.match(/p\d/)[0], x.querySelector('b').textContent, x.querySelector('.pod-pct').textContent.trim()]));
 let pod = [];
 for (let i = 0; i < 30; i++) {
-  await p.click('#lanes button[aria-controls="forme"]'); await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForTimeout(1500);
+  await go(p, 'forme'); await go(p, 'equipe'); await p.waitForTimeout(1500);
   pod = await podiumOf(p); if (pod.filter(([, n]) => n !== '—').length >= 2) break;
 }
 const first = pod.find(([c]) => c === 'p1') || [], second = pod.find(([c]) => c === 'p2') || [];
@@ -233,7 +241,7 @@ await r3.waitForSelector('.trecovery .rcode', { timeout: 20000 });
 const rec2 = (await r3.textContent('.trecovery .rcode')).trim();
 await r3.click('#recDone');
 await r3.waitForSelector('#report:not([hidden])', { timeout: 180000 }); // la montre de Julien est déjà reliée au compte : ses sorties arrivent
-await r3.click('#lanes button[aria-controls="equipe"]'); await r3.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
+await go(r3, 'equipe'); await r3.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
 await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
 await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
 ok((await r3.textContent('.tp-user')).trim() === 'julien' && rec2 !== recJulien && (await r3.isVisible('.tboardcard')), 'code de secours : compte, montre et groupe retrouvés, nouveau code donné');
@@ -241,10 +249,17 @@ const back = await r3.evaluate(() => { const a = JSON.parse(localStorage.getItem
 ok(back.done && back.inj === 'achille' && back.days.length > 0 && !(await r3.isVisible('.bsheet')), 'nouveau téléphone : bilan déchiffré avec le code de secours, rien à refaire');
 await r3.context().close();
 
+// captures sur téléphone : les écrans principaux avec la nouvelle navigation
+if (SHOTS) {
+  await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
+  for (const id of ['forme', 'plan', 'stats', 'equipe', 'moi']) { await go(p, id); await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/m_${id}.png` }); }
+  await p.setViewportSize({ width: 1280, height: 900 });
+}
+ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 5 rubriques, grand en-tête remplacé par la barre du haut');
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();
 for (const tab of await p.$$eval('#lanes button[aria-controls]', (bs) => bs.map((x) => x.getAttribute('aria-controls')))) {
-  await p.click(`#lanes button[aria-controls="${tab}"]`); await p.waitForTimeout(250);
+  await go(p, tab); await p.waitForTimeout(250);
   for (const k of await p.evaluate(() => window.__i18nScan())) keys.add(k);
 }
 const { readFileSync, writeFileSync } = await import('node:fs');

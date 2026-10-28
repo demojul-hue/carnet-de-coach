@@ -127,7 +127,7 @@ export async function runSync(silent){
     if(profileOk(p)){if(n||!shown||DATA.streamed)show()}
     else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
-  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
+  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){if(document.body.classList.contains('app-ready'))selectTab('moi');$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
   finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi();if(SYNC_AGAIN!==null){const s2=SYNC_AGAIN;SYNC_AGAIN=null;setTimeout(()=>runSync(s2),0)}}
 }
 export function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
