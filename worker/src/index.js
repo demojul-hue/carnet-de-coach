@@ -7,26 +7,30 @@
  *   - COROS  : serveur MCP officiel, autorisation OAuth 2.0 (lecture + envoi de séances, expérimental) ;
  *   - intervals.icu : option.
  *
+ * Accès : chaque personne se connecte en reliant sa montre (bouton « Connecter ma COROS » ou clé Garmin
+ * collée dans l'appli). Le serveur crée alors une session ; aucun code à saisir. Voir src/session.js.
+ *
  * Variables (voir docs/GUIDE.md) :
- *   APP_TOKEN (secret)       code d'accès de l'appli, 20 caractères ou plus
+ *   APP_TOKEN (secret)       option : code d'accès « propriétaire » (ancien mode, clés dans les secrets)
  *   ALLOWED_ORIGIN (texte)   option : autres adresses de l'appli, séparées par des virgules
  *                            (l'appli servie par ce serveur est toujours autorisée)
- *   GARMIN_API_KEY (secret)  option
+ *   GARMIN_API_KEY (secret)  option, pour le mode propriétaire uniquement
  *   COROS_REGION (texte)     option : eu, us ou cn si la redirection automatique pose problème
  *   INTERVALS_API_KEY (secret) option
- * Liaison KV nommée « KV » : obligatoire pour COROS, conseillée pour Garmin.
+ * Liaison KV nommée « KV » : obligatoire (sessions, jetons COROS, clés Garmin).
  */
-import { HttpError, kvGet, safeEqual, DATE_RE, iso, DAY } from './util.js';
+import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
+import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
 
 const VERSION = '3.0.0';
 
-function page(msg, ok = true) {
+function page(msg, ok = true, back) {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carnet de coach</title>
 <body style="font-family:system-ui,sans-serif;background:#0E1B2C;color:#EAF0F8;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">
-<div><div style="font-size:52px;line-height:1">${ok ? '✓' : '✕'}</div><h1 style="font-size:22px;font-weight:600">${msg}</h1><p style="color:#9FB0C6">Tu peux fermer cette page et revenir à l’appli.</p></div>`,
+<div><div style="font-size:52px;line-height:1">${ok ? '✓' : '✕'}</div><h1 style="font-size:22px;font-weight:600">${msg}</h1><p style="color:#9FB0C6">Reviens dans l’appli : elle se met à jour toute seule.</p>${back ? `<p><a href="${back}" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#3B6CF6;color:#fff;text-decoration:none;font-weight:600">Retour à l’appli</a></p>` : ''}</div>`,
     { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
@@ -36,7 +40,7 @@ export default {
     const allowed = (env.ALLOWED_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
     // L'appli servie par ce même serveur est toujours autorisée ; ALLOWED_ORIGIN ajoute d'autres adresses.
     const okOrigin = !origin || origin === url.origin || allowed.includes(origin);
-    const cors = { 'Access-Control-Allow-Origin': origin && okOrigin ? origin : (allowed[0] || '*'), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    const cors = { 'Access-Control-Allow-Origin': origin && okOrigin ? origin : (allowed[0] || url.origin), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
     const reply = (body, status = 200, extra = {}) => new Response(body, { status, headers: { ...cors, 'Cache-Control': 'no-store', ...extra } });
     const json = (o, status = 200) => reply(JSON.stringify(o), status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -45,106 +49,143 @@ export default {
       if (!DATE_RE.test(oldest) || !DATE_RE.test(newest) || oldest > newest) throw new HttpError(400, 'Dates invalides (format AAAA-MM-JJ).');
       return [oldest, newest];
     };
+    const body = async () => { try { return await request.json(); } catch (e) { throw new HttpError(400, 'Corps JSON attendu.'); } };
+    const post = request.method === 'POST';
 
     try {
       if (request.method === 'OPTIONS') return reply(null, 204);
-      if (!env.APP_TOKEN || env.APP_TOKEN.length < 12) return reply('Serveur mal configuré : APP_TOKEN manquant ou trop court (12 caractères minimum).', 500);
-      const hasCoros = !!env.KV;
+      const P = url.pathname;
+
+      // --- présentation : permet à l'appli de savoir qu'elle est servie par un serveur de synchro
+      if (P === '/hello') return json({ app: 'carnet-sync', version: VERSION, accounts: !!env.KV });
 
       // --- connexion COROS : pages ouvertes par le navigateur, sans en-tête d'autorisation
-      if (url.pathname === '/coros/login') {
-        if (!safeEqual(url.searchParams.get('token'), env.APP_TOKEN)) return page('Code d’accès incorrect', false);
-        if (!hasCoros) return page('Ajoute d’abord l’espace de stockage KV au serveur (voir le guide).', false);
-        return Response.redirect(await corosLoginUrl(env, url.origin + '/coros/callback'), 302);
+      if (P === '/coros/login') {
+        if (!env.KV) return page('Ajoute d’abord l’espace de stockage KV au serveur (voir le guide).', false);
+        const redirect = url.origin + '/coros/callback';
+        if (url.searchParams.has('token')) { // ancien mode propriétaire
+          if (!env.APP_TOKEN || !safeEqual(url.searchParams.get('token'), env.APP_TOKEN)) return page('Code d’accès incorrect', false);
+          const to = await corosLoginUrl(env, redirect);
+          await kvPut(env, 'login:' + new URL(to).searchParams.get('state'), { owner: true }, 900);
+          return Response.redirect(to, 302);
+        }
+        const linkId = url.searchParams.get('link'); const link = await getLink(env, linkId);
+        if (!link || link.done) return page('Lien de connexion expiré : relance la connexion depuis l’appli.', false);
+        const uid = link.uid || newUid();
+        const to = await corosLoginUrl(await userEnv(env, uid), redirect);
+        await kvPut(env, 'login:' + new URL(to).searchParams.get('state'), { uid, link: linkId }, 900);
+        return Response.redirect(to, 302);
       }
-      if (url.pathname === '/coros/callback') {
+      if (P === '/coros/callback') {
         if (url.searchParams.get('error')) return page('Autorisation COROS refusée', false);
-        try { await corosCallback(env, url.searchParams.get('state') || '', url.searchParams.get('code')); }
-        catch (e) { return page(e.message, false); }
-        return page('COROS est connecté');
+        const state = url.searchParams.get('state') || ''; const login = await kvGet(env, 'login:' + state);
+        if (!login) return page('Lien de connexion expiré : relance la connexion depuis l’appli.', false);
+        await kvDel(env, 'login:' + state);
+        try {
+          if (login.owner) await corosCallback(env, state, url.searchParams.get('code'));
+          else { await corosCallback(await userEnv(env, login.uid), state, url.searchParams.get('code')); await completeLink(env, login.link, login.uid); }
+        } catch (e) { return page(e.message, false); }
+        return page('COROS est connecté', true, url.origin + '/');
+      }
+
+      if (!okOrigin) return reply('Origine non autorisée : ajoute l’adresse de l’appli dans ALLOWED_ORIGIN.', 403);
+      const who = await identify(request, env);
+
+      // --- création de compte et connexion, sans code
+      if (P === '/session/link' && post) {
+        if (!env.KV) return reply('Ajoute d’abord l’espace de stockage KV au serveur.', 501);
+        return json({ link: await createLink(env, who && !who.owner ? who.uid : null) });
+      }
+      if (P === '/session/claim' && post) { const b = await body(); return json(await claimLink(env, b.link)); }
+      if (P === '/garmin/connect' && post) {
+        if (!env.KV) return reply('Ajoute d’abord l’espace de stockage KV au serveur.', 501);
+        if (who && who.owner) return reply('En mode propriétaire, la clé Garmin se met dans les secrets Cloudflare (GARMIN_API_KEY).', 409);
+        const key = String((await body()).key || '').trim();
+        if (key.length < 16 || key.length > 400 || /\s/.test(key)) return reply('Clé Garmin invalide : copie-la en entier depuis Garmin Connect.', 400);
+        const uid = who ? who.uid : newUid(); const ue = await userEnv(env, uid);
+        await kvDel(ue, 'garmin_token');
+        await garminToken({ ...ue, GARMIN_API_KEY: key }, true); // vérifie la clé auprès de Garmin
+        await kvPut(ue, 'garmin_key', key);
+        return json({ ok: true, token: who ? undefined : await createSession(env, uid) });
       }
 
       // --- routes protégées
-      if (!okOrigin) return reply('Origine non autorisée : ajoute l’adresse de l’appli dans ALLOWED_ORIGIN.', 403);
-      if (!safeEqual((request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''), env.APP_TOKEN)) return reply('Code d’accès refusé', 401);
-      const garmin = !!env.GARMIN_API_KEY, icu = !!env.INTERVALS_API_KEY;
-      const corosOn = hasCoros && (await corosConnected(env));
+      if (!who) return reply('Connecte ta montre depuis l’appli (ou vérifie ton code d’accès).', 401);
+      const E = who.env; const hasKV = !!env.KV;
+      const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY;
+      const corosOn = hasKV && (await corosConnected(E));
 
-      if (url.pathname === '/ping') return json({ ok: true, version: VERSION });
+      if (P === '/ping') return json({ ok: true, version: VERSION });
+      if (P === '/logout' && post) { if (who.token) await deleteSession(env, who.token); return json({ ok: true }); }
+      if (P === '/garmin/disconnect' && post) { if (!who.owner) { await kvDel(E, 'garmin_key'); await kvDel(E, 'garmin_token'); } return json({ ok: true }); }
 
-      if (url.pathname === '/status') {
-        const q = corosOn ? await corosQuota(env) : null;
-        return json({ version: VERSION, garmin: { configured: garmin }, coros: { configured: hasCoros, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu } });
+      if (P === '/status') {
+        const q = corosOn ? await corosQuota(E) : null;
+        return json({ version: VERSION, account: who.owner ? 'owner' : 'user', garmin: { configured: garmin, canConnect: hasKV && !who.owner },
+          coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu } });
       }
 
       // Diagnostic détaillé, utilisé par le bouton « Tester la connexion » de l'appli.
-      if (url.pathname === '/diag') {
-        const out = { version: VERSION, kv: hasCoros, checks: [] };
+      if (P === '/diag') {
+        const out = { version: VERSION, kv: hasKV, checks: [] };
         const check = async (name, fn) => { const t0 = Date.now(); try { const detail = await fn(); out.checks.push({ name, ok: true, ms: Date.now() - t0, detail }); } catch (e) { out.checks.push({ name, ok: false, ms: Date.now() - t0, error: e.message }); } };
         if (garmin) {
-          await check('garmin_token', async () => { await garminToken(env, true); return 'jeton obtenu'; });
-          await check('garmin_activities', async () => { const a = await garminActivities(env, iso(Date.now() - 14 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 14 jours`; });
+          await check('garmin_token', async () => { await garminToken(E, true); return 'jeton obtenu'; });
+          await check('garmin_activities', async () => { const a = await garminActivities(E, iso(Date.now() - 14 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 14 jours`; });
         }
         if (corosOn) {
-          await check('coros_tools', async () => { const t = await coros.tools(env, true); return `${Object.keys(t).length} outils : ${Object.keys(t).sort().join(', ')}`; });
-          await check('coros_activities', async () => { const a = await corosActivities(env, iso(Date.now() - 14 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 14 jours`; });
+          await check('coros_tools', async () => { const t = await coros.tools(E, true); return `${Object.keys(t).length} outils : ${Object.keys(t).sort().join(', ')}`; });
+          await check('coros_activities', async () => { const a = await corosActivities(E, iso(Date.now() - 14 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 14 jours`; });
         }
-        if (!garmin && !corosOn && !icu) out.checks.push({ name: 'sources', ok: false, error: 'Aucune source : ajoute GARMIN_API_KEY ou connecte COROS.' });
+        if (!garmin && !corosOn && !icu) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : connecte COROS ou ajoute ta clé Garmin.' });
         return json(out);
       }
 
-      if (url.pathname === '/activities') {
+      if (P === '/activities') {
         const [oldest, newest] = range(); const jobs = []; const errors = [];
         const add = (name, p) => jobs.push(p.catch((e) => { errors.push({ source: name, message: e.message }); return []; }));
-        if (garmin) add('garmin', garminActivities(env, oldest, newest).then((l) => l.map((a) => ({ ...a, fit: true }))));
-        if (corosOn) add('coros', corosActivities(env, oldest, newest));
-        if (icu) add('intervals', icuActivities(env, oldest, newest));
-        if (!jobs.length) return reply('Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.', 409);
+        if (garmin) add('garmin', garminActivities(E, oldest, newest).then((l) => l.map((a) => ({ ...a, fit: true }))));
+        if (corosOn) add('coros', corosActivities(E, oldest, newest));
+        if (icu) add('intervals', icuActivities(E, oldest, newest));
+        if (!jobs.length) return reply(who.owner ? 'Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.' : 'Aucune montre connectée : appuie sur « Connecter ma COROS » ou ajoute ta clé Garmin.', 409);
         const activities = (await Promise.all(jobs)).flat().sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
         return json({ activities, errors });
       }
 
       // Santé quotidienne fusionnée par date : VFC, FC de repos, sommeil.
-      if (url.pathname === '/wellness') {
+      if (P === '/wellness') {
         const [oldest, newest] = range(); const parts = []; const errors = [];
-        if (garmin) parts.push(garminWellness(env, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'garmin', message: e.message }] })));
-        if (corosOn) parts.push(corosWellness(env, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'coros', message: e.message }] })));
+        if (garmin) parts.push(garminWellness(E, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'garmin', message: e.message }] })));
+        if (corosOn) parts.push(corosWellness(E, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'coros', message: e.message }] })));
         const map = {};
         for (const r of await Promise.all(parts)) { errors.push(...r.errors); for (const d of r.days) map[d.date] = { ...map[d.date], ...d }; }
         return json({ days: Object.values(map).sort((a, b) => a.date.localeCompare(b.date)), errors });
       }
 
-      if (url.pathname === '/profile') {
+      if (P === '/profile') {
         const out = {};
-        if (garmin) Object.assign(out, { garmin: await garminProfile(env) });
-        if (corosOn) Object.assign(out, { coros: await corosProfile(env).catch((e) => ({ error: e.message })) });
+        if (garmin) Object.assign(out, { garmin: await garminProfile(E).catch((e) => ({ error: e.message })) });
+        if (corosOn) Object.assign(out, { coros: await corosProfile(E).catch((e) => ({ error: e.message })) });
         return json(out);
       }
 
-      if (url.pathname === '/assessment') {
+      if (P === '/assessment') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await corosAssessment(E)); }
+      if (P === '/coros/tools') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await coros.tools(E, url.searchParams.has('refresh'))); }
+      if (P === '/coros/disconnect' && post) { await corosDisconnect(E); return json({ ok: true }); }
+      if (P === '/coros/workouts' && post) {
         if (!corosOn) return reply('COROS n’est pas connecté.', 409);
-        return json(await corosAssessment(env));
+        const b = await body(); if (!Array.isArray(b.sessions)) return reply('Liste de séances attendue.', 400);
+        return json(await corosPushWorkouts(E, b.sessions, b.dryRun !== false));
       }
 
-      if (url.pathname === '/coros/tools') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await coros.tools(env, url.searchParams.has('refresh'))); }
-
-      if (url.pathname === '/coros/disconnect' && request.method === 'POST') { await corosDisconnect(env); return json({ ok: true }); }
-
-      if (url.pathname === '/coros/workouts' && request.method === 'POST') {
-        if (!corosOn) return reply('COROS n’est pas connecté.', 409);
-        let body; try { body = await request.json(); } catch (e) { return reply('Corps JSON attendu.', 400); }
-        if (!Array.isArray(body.sessions)) return reply('Liste de séances attendue.', 400);
-        return json(await corosPushWorkouts(env, body.sessions, body.dryRun !== false));
-      }
-
-      const m = url.pathname.match(/^\/activity\/([^/]+)\/fit$/);
+      const m = P.match(/^\/activity\/([^/]+)\/fit$/);
       if (m && request.method === 'GET') {
         const full = decodeURIComponent(m[1]); const [src, ...rest] = full.split(':'); const id = rest.join(':');
         if (!/^[A-Za-z0-9_.-]{1,80}$/.test(id)) return reply('Identifiant invalide', 400);
         let bytes;
-        if (src === 'garmin' && garmin) bytes = await garminFit(env, id);
-        else if (src === 'coros' && corosOn) bytes = await corosFit(env, id);
-        else if (src === 'icu' && icu) bytes = await icuFit(env, id);
+        if (src === 'garmin' && garmin) bytes = await garminFit(E, id);
+        else if (src === 'coros' && corosOn) bytes = await corosFit(E, id);
+        else if (src === 'icu' && icu) bytes = await icuFit(E, id);
         else return reply('Source inconnue ou non configurée', 404);
         return reply(bytes, 200, { 'Content-Type': 'application/vnd.ant.fit' });
       }

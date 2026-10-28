@@ -58,7 +58,7 @@ http.createServer(async (req, res) => {
   const u = new URL(req.url, BASE); const p = u.pathname; const body = req.method === 'POST' ? await readBody(req) : '';
   try {
     // ---------- Garmin
-    if (p === '/garmin/personalapitoken-service/personal-api/personal-api-key/token') return req.headers.authorization === 'ApiKey test-garmin-key' ? send(res, 200, jwt(), 'text/plain') : send(res, 401, '');
+    if (p === '/garmin/personalapitoken-service/personal-api/personal-api-key/token') return req.headers.authorization === 'ApiKey test-garmin-key-0123' ? send(res, 200, jwt(), 'text/plain') : send(res, 401, '');
     if (p.startsWith('/garmin/') && !/^Bearer /.test(req.headers.authorization || '')) return send(res, 401, '');
     if (p === '/garmin/activitylist-service/activities/search/activities') {
       const a = Date.parse(u.searchParams.get('startDate') + 'T00:00:00Z'), b = Date.parse(u.searchParams.get('endDate') + 'T23:59:59Z'); const s = +u.searchParams.get('start'), l = +u.searchParams.get('limit');

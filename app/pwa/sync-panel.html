@@ -1,13 +1,26 @@
-    <div class="panel" style="grid-column:1/-1">
-      <div class="eyebrow">Étape 3 · ta montre (option)</div>
-      <h2>Synchronisation</h2>
-      <p class="muted small">Ta montre Garmin ou COROS › ton serveur Cloudflare › cette appli, sans intermédiaire. Le guide de mise en route explique chaque étape. L’export Strava reste utile pour charger tout ton historique une première fois.</p>
+    <div class="panel watch-panel" id="watchPanel" style="grid-column:1/-1">
+      <div class="eyebrow" id="watchEyebrow">Étape 3 · ta montre (option)</div>
+      <h2>Ta montre</h2>
+      <p class="muted small">Connecte ta montre : tes sorties, ta récupération et ton profil arrivent tout seuls, puis se mettent à jour à chaque ouverture de l’appli.</p>
       <div id="srcStatus" style="display:flex;gap:8px;flex-wrap:wrap"></div>
-      <div class="fields">
-        <div class="field" style="grid-column:span 2"><label for="sUrl">Adresse de ton serveur</label><input id="sUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://carnet-sync.ton-nom.workers.dev"></div>
-        <div class="field"><label for="sToken">Code d’accès</label><input id="sToken" type="password" autocomplete="off" placeholder="ton APP_TOKEN"></div>
+      <div class="actions" id="connectActions" hidden>
+        <button class="btn" id="corosBtn" type="button">Connecter ma COROS</button>
+        <button class="btn ghost" id="garminBtn" type="button">Connecter Garmin</button>
       </div>
-      <div class="actions"><button class="btn" id="syncSave" type="button">Enregistrer et synchroniser</button><button class="btn ghost" id="corosBtn" type="button" hidden>Connecter COROS</button><button class="btn ghost" id="diagBtn" type="button">Tester la connexion</button></div>
-      <ul class="diag" id="syncDiag" hidden></ul>
-      <p class="small muted" id="syncTxt">Sans serveur, utilise l’export Strava (étape 2).</p>
+      <div class="garmin-box" id="garminBox" hidden>
+        <p class="small">Garmin ne propose pas de bouton de connexion aux particuliers. Une seule fois : ouvre <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">ta page Garmin Connect</a>, crée une clé, copie-la et colle-la ici.</p>
+        <div class="fields"><div class="field" style="grid-column:span 2"><label for="gKey">Clé Garmin</label><input id="gKey" type="password" autocomplete="off" placeholder="colle ta clé ici"></div></div>
+        <div class="actions"><button class="btn" id="garminSave" type="button">Valider</button></div>
+      </div>
+      <p class="small muted" id="syncTxt">Sans montre, utilise l’export Strava (étape 2).</p>
+      <details class="adv" id="advBox">
+        <summary>Options avancées</summary>
+        <p class="small muted">Pour utiliser un autre serveur, ou le mode propriétaire avec un code d’accès.</p>
+        <div class="fields">
+          <div class="field" style="grid-column:span 2"><label for="sUrl">Adresse du serveur</label><input id="sUrl" type="url" inputmode="url" autocomplete="off" placeholder="https://carnet-sync.ton-nom.workers.dev"></div>
+          <div class="field"><label for="sToken">Code d’accès</label><input id="sToken" type="password" autocomplete="off" placeholder="option"></div>
+        </div>
+        <div class="actions"><button class="btn ghost" id="syncSave" type="button">Enregistrer et synchroniser</button><button class="btn ghost" id="diagBtn" type="button">Tester la connexion</button><button class="btn ghost" id="logoutBtn" type="button" hidden>Déconnecter ce téléphone</button></div>
+        <ul class="diag" id="syncDiag" hidden></ul>
+      </details>
     </div>

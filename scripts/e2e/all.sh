@@ -11,7 +11,6 @@ trap cleanup EXIT
 [ -f dist/app/index.html ] || node scripts/build.mjs
 node scripts/e2e/mock-upstream.mjs 8790 > "$LOGS/mock.log" 2>&1 & PIDS+=($!)
 (cd worker && exec npx wrangler dev --port 8787 --ip 127.0.0.1 --persist-to "$STATE/kv" \
-  --var APP_TOKEN:test-token-tres-long-0123456789 --var GARMIN_API_KEY:test-garmin-key \
   --var GARMIN_BASE_URL:http://127.0.0.1:8790/garmin --var COROS_MCP_BASE:http://127.0.0.1:8790/coros) > "$LOGS/worker.log" 2>&1 & PIDS+=($!)
 
 for i in $(seq 1 60); do

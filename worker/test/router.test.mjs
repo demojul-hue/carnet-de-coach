@@ -29,7 +29,7 @@ test('Routeur : code d’accès, origine et préflight CORS', async () => {
   r = await worker.fetch(req('/ping'), env);
   assert.equal(r.status, 200); assert.equal((await r.json()).ok, true);
   r = await worker.fetch(req('/ping'), { ...env, APP_TOKEN: 'court' });
-  assert.equal(r.status, 500);
+  assert.equal(r.status, 401, 'code trop court : mode propriétaire désactivé');
 });
 
 test('Routeur : état des sources', async () => {
