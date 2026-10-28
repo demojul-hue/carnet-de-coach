@@ -630,6 +630,9 @@ const cite=(...ids)=>`<sup class="ref">${ids.map(id=>`<a href="#src-${id}" data-
    OUTILS
    ===================================================================== */
 const $=s=>document.querySelector(s);
+// Points d'accroche : les modules optionnels (synchro montre, équipes) s'y branchent au lieu de remplacer des fonctions.
+const HOOKS={render:[],tab:[],plan:[],zip:[]};
+function runHooks(k,...a){for(const f of HOOKS[k]){try{f(...a)}catch(e){console.warn(e)}}}
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fT=s=>{if(s==null||!isFinite(s))return'—';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
 const fP=spk=>{if(spk==null||!isFinite(spk))return'—';spk=Math.round(spk);return`${Math.floor(spk/60)}:${String(spk%60).padStart(2,'0')}`}; // s par km -> m:ss
@@ -802,7 +805,7 @@ $('#runBtn').addEventListener('click',async()=>{
   const p=profile();if(!profileOk(p))return;
   $('#errTxt').hidden=true;$('#runBtn').disabled=true;
   try{
-    if(ZIPFILE){DATA=await importZip(ZIPFILE,p.months);ZIPFILE=null}
+    if(ZIPFILE){const prev=DATA;DATA=await importZip(ZIPFILE,p.months);ZIPFILE=null;for(const f of HOOKS.zip)await f(prev)}
     render(analyse(DATA,p));
   }catch(e){console.error(e);const unread=e&&(e.name==='NotReadableError'||e.name==='NotFoundError'||/could not be read|permission/i.test(e.message||''));
     if(unread){ZIPFILE=null;$('#dropTxt').textContent='Choisis à nouveau le fichier .zip';}
@@ -1179,7 +1182,8 @@ const ZN=[
  {n:'Z4 · Seuil anaérobie',p:'Autour du second seuil (VT2/LT2, ≈ vitesse critique).',use:'Fractionné au seuil (ex. 5–6 × 6 min, 10 × 1 000 m, 25–30 min de tempo), allure 10 km à semi. Fait reculer le seuil, travail clé des Norvégiens en double séance.'},
  {n:'Z5 · VO2max / anaérobie',p:'Au-dessus de VT2, jusqu’à la VMA.',use:'Fractionné court à long (ex. 5 × 1 000 m, 6 × 800 m, 30/30) à allure 3–5 km. Développe la VO2max. 1 séance par semaine maximum hors préparation piste.'}
 ];
-function render(A){
+function render(A){const h0=location.hash.slice(1);render0(A);runHooks('render',A,h0)}
+function render0(A){
   window.__A=A;
   $('#intro').hidden=true;$('#lanes').hidden=false;$('#report').hidden=false;
   countUp($('#bibNum'),A.vdot);$('#bibNum').style.opacity='1';$('#setup').hidden=true;$('#editBtn').hidden=false;$('#bibName').textContent=A.p.name;
@@ -1196,7 +1200,8 @@ function render(A){
 $('#editBtn').addEventListener('click',()=>{const s=$('#setup');s.hidden=!s.hidden;$('#editBtn').textContent=s.hidden?'Modifier le profil ou changer de fichier':'Masquer le profil'});
 document.querySelectorAll('#lanes button').forEach(b=>b.addEventListener('click',()=>selectTab(b.getAttribute('aria-controls'))));
 let drawn={};
-function selectTab(id){
+function selectTab(id){selectTab0(id);runHooks('tab',id)}
+function selectTab0(id){
   document.querySelectorAll('#lanes button').forEach(b=>b.setAttribute('aria-selected',String(b.getAttribute('aria-controls')===id)));
   document.querySelectorAll('#report .tab').forEach(s=>s.hidden=s.id!==id);
   try{history.replaceState(null,'','#'+id)}catch(e){}
@@ -2149,7 +2154,8 @@ function raceDay(A,g){
    <div class="card s12"><h3>La dernière semaine</h3><div class="check">
     ${['Volume réduit, intensité gardée : ne rattrape aucune séance manquée '+cite('bosquet2007'),'Deux bonnes nuits avant la veille : la nuit d’avant compte moins '+cite('fullagar2015'),'Rien de nouveau le jour J : chaussures, gels, petit-déjeuner déjà testés','Petit-déjeuner riche en glucides 3 h avant le départ '+cite('thomas2016'),'Prépare tes affaires et ton tableau de marche la veille','Météo chaude : vise 2 à 3 % plus lent que prévu '+cite('ely2007','racinais2015')].map((t,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}"><span>${t}</span></label>`).join('')}</div></div></div>`;
 }
-function renderPlan(A){
+function renderPlan(A){renderPlan0(A);runHooks('plan',A)}
+function renderPlan0(A){
   const P=A.plan;
   if(!P){$('#plan').innerHTML=`<div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2></div><div class="card"><p>Ajoute au moins une course à venir dans l’onglet 7 · Objectifs : le plan se construit à partir de ta date et de ta distance.</p><button class="btn" type="button" id="goObj">Ajouter une échéance</button></div>`;$('#goObj').addEventListener('click',()=>selectTab('objectifs'));return}
   if(PLAN_W>=P.W.length)PLAN_W=0;

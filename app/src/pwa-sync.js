@@ -251,4 +251,7 @@ function addPushUi(A){const tools=document.querySelector('#plan .tools');const s
     <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`);
   const box=$('#pushBox');$('#pushBtn').addEventListener('click',()=>{box.hidden=!box.hidden});
   box.querySelector('[data-push-preview]').addEventListener('click',()=>pushCoros(A,box,true))}
-{const _rp=renderPlan;renderPlan=function(A){_rp(A);try{addPushUi(A)}catch(e){console.warn(e)}}}
+HOOKS.plan.push(A=>addPushUi(A));
+HOOKS.render.push(()=>updateSyncUi());
+// nouvel export Strava : on garde les sorties déjà venues de la montre, la santé et le bilan
+HOOKS.zip.push(async prev=>{if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src==='montre'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()});

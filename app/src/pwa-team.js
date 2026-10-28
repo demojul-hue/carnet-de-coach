@@ -100,5 +100,5 @@ function renderTeam(){const el=$('#equipe');if(!el)return;
 // confirmation sans boîte de dialogue bloquante : deuxième appui dans les 4 secondes
 let LEAVE_AT=0;function confirmLeave(name){if(Date.now()-LEAVE_AT<4000){LEAVE_AT=0;return true}LEAVE_AT=Date.now();TEAM.msg=`Appuie encore une fois sur « Quitter cette équipe » pour confirmer.`;renderTeam();return false}
 function openTeam(){renderTeam();if(hasAccess())teamLoad()}
-{const _st=selectTab;selectTab=function(id){_st(id);if(id==='equipe')openTeam()}}
-{const _r=render;render=function(A){const h=location.hash.slice(1);_r(A);if(h==='equipe'||(store.get('coach-team-invite')&&!window.__TEAM_INV_SHOWN)){window.__TEAM_INV_SHOWN=true;selectTab('equipe')}}}
+HOOKS.tab.push(id=>{if(id==='equipe')openTeam()});
+HOOKS.render.push((A,h)=>{if(h==='equipe'||(store.get('coach-team-invite')&&!window.__TEAM_INV_SHOWN)){window.__TEAM_INV_SHOWN=true;selectTab('equipe')}});
