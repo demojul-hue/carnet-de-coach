@@ -191,7 +191,7 @@ await r3.click('#recDone');
 await r3.waitForSelector('#report:not([hidden])', { timeout: 180000 }); // la montre de Julien est déjà reliée au compte : ses sorties arrivent
 await r3.click('#lanes button[aria-controls="equipe"]'); await r3.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
 await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
-console.log('  (r3)', (await r3.textContent('.tp-user')).trim(), rec2 !== recJulien, await r3.isVisible('.tboardcard'));
+await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
 ok((await r3.textContent('.tp-user')).trim() === 'julien' && rec2 !== recJulien && (await r3.isVisible('.tboardcard')), 'code de secours : compte, montre et groupe retrouvés, nouveau code donné');
 await r3.context().close();
 

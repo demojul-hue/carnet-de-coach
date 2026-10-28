@@ -21,11 +21,11 @@ app/shell.html         gabarit HTML et styles de l’appli
 app/src/main.ts        point d’entrée (aperçu et fichier autonome) ; main-pwa.ts pour l’appli installable
 app/src/core/          calculs sans interface : sources, Daniels, CSV, FIT, zip, analyse, labo
 app/src/ui/            interface : graphiques, onglets, objectifs, plan, langues, thème
-app/src/pwa/           appli installable : synchro montre, envoi des séances, équipes
+app/src/pwa/           appli installable : synchro montre, envoi des séances ; social/ : compte (passkeys), amis, groupes
 app/pwa/, app/static/  en-tête, panneau de synchro, manifeste, service worker, icônes, bibliothèques
 i18n/en.json, pt.json  traductions (clé = phrase française, chiffres masqués en {0}, {1}…)
 scripts/build.mjs      assemble les modules avec Vite et construit les trois versions dans dist/
-worker/                serveur Cloudflare : Garmin (API personnelle), COROS (MCP + OAuth), équipes, appli
+worker/                serveur Cloudflare : Garmin (API personnelle), COROS (MCP + OAuth), comptes, amis, groupes, appli
 scripts/e2e/           fausses montres, encodeur .fit, test de bout en bout
 ```
 

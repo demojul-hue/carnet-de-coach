@@ -42,11 +42,18 @@ Le plan statique reste disponible à tout moment.
 
 Choisis ton matériel (sans matériel, haltères, salle) et ton niveau : les exercices s’adaptent. La bibliothèque compte 20 exercices illustrés, avec consignes, intérêt pour la course et sources.
 
-**Concours « Most Improved Runner » (onglet ★) :**
-1. Choisis un nom d’utilisateur et une photo.
-2. Crée une équipe, puis touche **Inviter des coureurs** pour envoyer le lien. Tu peux aussi donner le code de l’équipe, que les autres saisissent dans **Rejoindre avec un code**.
+**Compte, amis et défis (onglet ★ Groupes) :**
+1. Connecte d’abord ta montre, puis crée ton compte : un nom d’utilisateur et une **passkey** (Face ID, empreinte ou code du téléphone). Il n’y a ni mot de passe ni adresse e-mail.
+2. Note le **code de secours** affiché une seule fois. Si tu perds ton téléphone, il te rend ton compte : sur le nouveau téléphone, touche **Déjà un compte ? › J’ai perdu mon téléphone**.
+3. Sur un autre appareil, touche **Me connecter avec ma passkey**. Tu peux aussi ajouter une passkey depuis ton profil.
+4. Cherche tes amis par leur nom d’utilisateur et envoie une demande : ils doivent l’accepter.
+5. Crée un groupe, puis **Inviter des amis**. Tu peux aussi partager le lien ou le code du groupe.
 
-Le serveur calcule la progression de chacun à partir de sa montre. Le niveau correspond aux 2 meilleures sorties de 3 km ou plus sur 3 mois (VDOT de Daniels). La progression compare les 3 premiers mois et les 3 derniers mois de la période. Deux classements sont proposés : sur 12 mois glissants, et par saison civile, avec un podium archivé en fin d’année. Tes coéquipiers ne voient que ton nom, ta photo, tes deux niveaux et ta progression.
+Défis d’un groupe :
+- **Most Improved Runner.** Le niveau correspond aux 2 meilleures sorties de 3 km ou plus sur 3 mois (VDOT de Daniels). La progression compare les 3 premiers mois et les 3 derniers mois de la période. Il y a deux classements : sur 12 mois glissants, et par saison civile, avec un podium archivé en fin d’année.
+- **Défis du mois** : kilomètres, jours courus et plus longue sortie, pour le mois en cours et le précédent.
+
+Le serveur calcule tout à partir des montres. Tes amis ne voient que ton nom, ta photo et tes résultats aux défis, jamais tes sorties.
 
 ---
 
