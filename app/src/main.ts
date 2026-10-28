@@ -1,0 +1,20 @@
+// Point d'entrée de l'appli (aperçu et fichier autonome) : les modules sont chargés dans l'ordre d'origine.
+import './core/sources';
+import './core/util';
+import './core/csv';
+import './core/fit';
+import './ui/setup';
+import './core/zip';
+import './core/analyse';
+import './core/labo';
+import './ui/charts';
+import './ui/render';
+import './ui/extras';
+import './ui/illustrations';
+import './ui/watch';
+import './ui/tabs';
+import './ui/objectifs';
+import './ui/plan';
+import './ui/i18n';
+import './ui/theme';
+import './ui/explain';

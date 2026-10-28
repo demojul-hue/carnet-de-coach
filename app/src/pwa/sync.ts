@@ -1,22 +1,33 @@
+// @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
+import { $, DAY, HOOKS, LANG, LOCS, dFmt, esc, nf1, store } from '../core/util';
+import { RUN_RE } from '../core/csv';
+import { decodeFit, streamStats } from '../core/fit';
+import { DATA, __set_DATA, profile, profileOk, validate } from '../ui/setup';
+import { gunzip, openZip } from '../core/zip';
+import { analyse } from '../core/analyse';
+import { render, selectTab } from '../ui/render';
+import { SWAP, swaps } from '../ui/extras';
+import { dayKey, sessType } from '../ui/plan';
+import { trStr } from '../ui/i18n';
 
 /* =====================================================================
    APPLI : stockage local et synchronisation montre
    ===================================================================== */
-const IDB={db:null,
+export const IDB={db:null,
   open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const r=indexedDB.open('carnet-coach',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
   async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
-async function saveData(){try{await IDB.set('data',DATA)}catch(e){console.warn('Sauvegarde locale impossible',e)}}
-const sameRun=(a,b)=>Math.abs(a.date-b.date)<10*60000&&Math.abs(a.km-b.km)<0.5;
-function mergeRuns(base,extra){const out=base.slice();extra.forEach(r=>{if(!out.some(x=>sameRun(x,r)))out.push(r)});out.sort((a,b)=>a.date-b.date);return out}
-const ICU_TYPE={Run:'Run',TrailRun:'Trail Run',VirtualRun:'Virtual Run',Treadmill:'Run'};
-function syncCfg(){return store.get('coach-sync')||{}}
+export async function saveData(){try{await IDB.set('data',DATA)}catch(e){console.warn('Sauvegarde locale impossible',e)}}
+export const sameRun=(a,b)=>Math.abs(a.date-b.date)<10*60000&&Math.abs(a.km-b.km)<0.5;
+export function mergeRuns(base,extra){const out=base.slice();extra.forEach(r=>{if(!out.some(x=>sameRun(x,r)))out.push(r)});out.sort((a,b)=>a.date-b.date);return out}
+export const ICU_TYPE={Run:'Run',TrailRun:'Trail Run',VirtualRun:'Virtual Run',Treadmill:'Run'};
+export function syncCfg(){return store.get('coach-sync')||{}}
 // Serveur de synchro : celui qui sert l'appli (détecté par /hello) ou une adresse saisie dans les options avancées.
-let SERVED='';
-function srvBase(){const c=syncCfg();return(c.url||SERVED||'').trim().replace(/\/+$/,'')}
-function authH(extra){const c=syncCfg();return Object.assign(c.token?{Authorization:'Bearer '+c.token.trim()}:{},extra||{})}
-function hasAccess(){return!!(srvBase()&&syncCfg().token)}
-async function detectServer(){if(location.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
+export let SERVED='';
+export function srvBase(){const c=syncCfg();return(c.url||SERVED||'').trim().replace(/\/+$/,'')}
+export function authH(extra){const c=syncCfg();return Object.assign(c.token?{Authorization:'Bearer '+c.token.trim()}:{},extra||{})}
+export function hasAccess(){return!!(srvBase()&&syncCfg().token)}
+export async function detectServer(){if(location.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
   try{const r=await fetch(new URL('hello',location.href),{cache:'no-store'});if(!r.ok)return;const j=await r.json();if(j.app!=='carnet-sync')return;
     SERVED=new URL('./',location.href).href.replace(/\/+$/,'');window.__SERVED=j;
     // l'appli est servie par un serveur de synchro : la connexion de la montre devient la première étape
@@ -28,12 +39,12 @@ async function detectServer(){if(location.protocol!=='https:'&&!/^(localhost|127
         setParts($('#syncTxt'),iosSafari?['Sur iPhone, installe d’abord l’appli : Partager › Sur l’écran d’accueil.','Ouvre-la depuis l’icône, puis connecte ta montre : Safari et l’appli installée ne partagent pas leurs données.']
           :'Une seule fois : connecte ta montre. Ensuite, l’appli se met à jour toute seule à chaque ouverture.')}}
     updateSyncUi();refreshStatus();claimPending()}catch(e){}}
-let SYNC_MSG_AT=0;
+export let SYNC_MSG_AT=0;
 // Chaque phrase dans son propre élément : la traduction se fait phrase par phrase.
-function setParts(el,msg){const parts=(Array.isArray(msg)?msg:[msg]).filter(Boolean);el.replaceChildren(...parts.flatMap((t,i)=>{const sp=document.createElement('span');sp.textContent=t;return i?[document.createTextNode(' '),sp]:[sp]}))}
-function showSync(msg,kind){SYNC_MSG_AT=Date.now();const el=$('#syncTxt');if(el){setParts(el,msg);el.className='small '+(kind==='err'?'err':kind==='ok'?'ok-txt':'muted')}const s=$('#syncState');if(s)setParts(s,msg)}
-function lastSyncLbl(){const c=syncCfg();return c.last?`Dernière synchro : ${new Date(c.last).toLocaleString(LOCS[LANG]||'fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'Jamais synchronisé'}
-async function syncWatch(onReady){
+export function setParts(el,msg){const parts=(Array.isArray(msg)?msg:[msg]).filter(Boolean);el.replaceChildren(...parts.flatMap((t,i)=>{const sp=document.createElement('span');sp.textContent=t;return i?[document.createTextNode(' '),sp]:[sp]}))}
+export function showSync(msg,kind){SYNC_MSG_AT=Date.now();const el=$('#syncTxt');if(el){setParts(el,msg);el.className='small '+(kind==='err'?'err':kind==='ok'?'ok-txt':'muted')}const s=$('#syncState');if(s)setParts(s,msg)}
+export function lastSyncLbl(){const c=syncCfg();return c.last?`Dernière synchro : ${new Date(c.last).toLocaleString(LOCS[LANG]||'fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'Jamais synchronisé'}
+export async function syncWatch(onReady){
   const cfg=syncCfg();if(!hasAccess())throw new Error('Connecte d’abord ta montre (bouton « Connecter ma COROS » ou « Connecter Garmin »).');
   const base=srvBase();const H=authH();
   // profil vide (premier lancement) : on le remplit depuis la montre avant d'analyser les sorties
@@ -68,7 +79,7 @@ async function syncWatch(onReady){
     if(a.fit===false)r.noFit=true;else r.fitPending=true;
     fresh.push(r);
   }
-  if(!DATA)DATA={runs:[],lastDate:0,streamed:0,cutoff:since};
+  if(!DATA)__set_DATA({runs:[],lastDate:0,streamed:0,cutoff:since});
   DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;
   if(!DATA.runs.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
   // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
@@ -87,7 +98,7 @@ async function syncWatch(onReady){
   return fresh.length;
 }
 /* ---- santé (VFC, FC de repos, sommeil), profil et évaluation de la montre */
-async function syncExtras(base,H,connected){
+export async function syncExtras(base,H,connected){
   const iso=t=>new Date(t).toISOString().slice(0,10);
   try{const r=await fetch(`${base}/wellness?oldest=${iso(Date.now()-60*DAY)}&newest=${iso(Date.now())}`,{headers:H,cache:'no-store'});
     if(r.ok){const j=await r.json();const map=new Map((DATA.wellness||[]).map(d=>[d.date,d]));(j.days||[]).forEach(d=>map.set(d.date,{...map.get(d.date),...d}));
@@ -96,7 +107,7 @@ async function syncExtras(base,H,connected){
   if(connected.includes('coros')){try{const r=await fetch(`${base}/assessment`,{headers:H,cache:'no-store'});if(r.ok){const j=await r.json();DATA.assessment={text:j.text||'',at:Date.now()}}}catch(e){}}
 }
 /** Remplit les champs vides du profil avec les données de la montre (sans écraser une saisie). */
-function applyWatchProfile(pr){
+export function applyWatchProfile(pr){
   const src=Object.assign({},pr.coros||{},pr.garmin||{});const auto=new Set(store.get('coach-auto')||[]);
   const set=(id,v)=>{const el=$('#'+id);if(!el||v==null||v==='')return;if(el.value&&!auto.has(id))return;el.value=v;auto.add(id);el.dispatchEvent(new Event('input',{bubbles:true}))};
   if(src.birthDate){const b=Date.parse(src.birthDate);if(b)set('pAge',Math.floor((Date.now()-b)/(365.25*DAY)))}
@@ -105,8 +116,8 @@ function applyWatchProfile(pr){
   set('pRest',rh.length>=3?rh[Math.floor(rh.length/2)]:src.hrRest);
   store.set('coach-auto',[...auto]);
 }
-let SYNCING=false,SYNC_AGAIN=null;
-async function runSync(silent){
+export let SYNCING=false,SYNC_AGAIN=null;
+export async function runSync(silent){
   // une demande pendant une synchro (ex. Garmin ajoutée pendant le téléchargement COROS) est rejouée juste après
   if(SYNCING){SYNC_AGAIN=SYNC_AGAIN===false||!silent?false:true;return}SYNCING=true;const btns=[$('#syncBtn'),$('#syncSave')].filter(Boolean);btns.forEach(b=>b.disabled=true);
   // nouveau rendu en gardant l'onglet et la position de lecture
@@ -119,8 +130,8 @@ async function runSync(silent){
   catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
   finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi();if(SYNC_AGAIN!==null){const s2=SYNC_AGAIN;SYNC_AGAIN=null;setTimeout(()=>runSync(s2),0)}}
 }
-function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
-async function refreshStatus(){const el=$('#srcStatus');const base=srvBase();if(!el||!base)return;
+export function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
+export async function refreshStatus(){const el=$('#srcStatus');const base=srvBase();if(!el||!base)return;
   const acts=$('#connectActions');if(acts)acts.hidden=false;$('#logoutBtn').hidden=!syncCfg().token;
   if(!syncCfg().token){el.innerHTML='';$('#corosBtn').textContent='Connecter ma COROS';$('#garminBtn').hidden=false;return}
   try{const r=await fetch(base+'/status',{headers:authH(),cache:'no-store'});
@@ -130,7 +141,7 @@ async function refreshStatus(){const el=$('#srcStatus');const base=srvBase();if(
     $('#corosBtn').hidden=!(s.coros&&s.coros.configured);$('#corosBtn').textContent=s.coros&&s.coros.connected?'Reconnecter COROS':'Connecter ma COROS';
     $('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||!!(s.garmin&&s.garmin.configured)}catch(e){}}
 /* ---- connexion sans code : lien secret créé par l'appli, récupéré au retour de la page COROS */
-async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l’appli depuis l’adresse de ton serveur, ou renseigne-la dans les options avancées.','err');$('#advBox').open=true;return}
+export async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l’appli depuis l’adresse de ton serveur, ou renseigne-la dans les options avancées.','err');$('#advBox').open=true;return}
   const c=syncCfg();
   // mode propriétaire (code d'accès) : ancienne connexion, rattachée aux secrets du serveur
   if(c.token&&window.__SYNC_STATUS&&window.__SYNC_STATUS.account==='owner'){window.open(base+'/coros/login?token='+encodeURIComponent(c.token),'_blank','noopener');showSync('Autorise l’accès dans la page COROS, puis reviens ici et appuie sur Synchroniser.');return}
@@ -139,8 +150,8 @@ async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l�
     showSync('Autorise l’accès dans la page COROS, puis reviens ici : la synchronisation démarre toute seule.');
     location.href=base+'/coros/login?link='+encodeURIComponent(link)}
   catch(e){showSync(e.message||String(e),'err')}}
-let CLAIMING=false,CLAIM_T=0;
-async function claimPending(){const c=syncCfg();const p=c.pending;if(!p||CLAIMING)return;const base=srvBase();if(!base)return;
+export let CLAIMING=false,CLAIM_T=0;
+export async function claimPending(){const c=syncCfg();const p=c.pending;if(!p||CLAIMING)return;const base=srvBase();if(!base)return;
   if(Date.now()-p.at>15*60e3){delete c.pending;store.set('coach-sync',c);return}
   CLAIMING=true;
   try{const r=await fetch(base+'/session/claim',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link:p.link})});const j=r.ok?await r.json():{status:'error'};
@@ -149,7 +160,7 @@ async function claimPending(){const c=syncCfg();const p=c.pending;if(!p||CLAIMIN
     else if(j.status==='expired'){delete cur.pending;store.set('coach-sync',cur)}
     else{clearTimeout(CLAIM_T);CLAIM_T=setTimeout(()=>{if(!document.hidden)claimPending()},3000)}}
   catch(e){}finally{CLAIMING=false}}
-async function garminConnect(){const base=srvBase();const key=$('#gKey').value.trim();if(!base)return;
+export async function garminConnect(){const base=srvBase();const key=$('#gKey').value.trim();if(!base)return;
   if(key.length<16){showSync('Colle la clé Garmin en entier.','err');return}
   const btn=$('#garminSave');btn.disabled=true;showSync('Vérification de la clé auprès de Garmin…');
   try{const r=await fetch(base+'/garmin/connect',{method:'POST',headers:authH({'Content-Type':'application/json'}),body:JSON.stringify({key})});
@@ -176,10 +187,10 @@ async function garminConnect(){const base=srvBase();const key=$('#gKey').value.t
   window.addEventListener('online',()=>{const c=syncCfg();if(hasAccess()&&window.__A&&Date.now()-(c.last||0)>3600e3)runSync(true)});
 })();
 // installation
-let deferredPrompt=null;
+export let deferredPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;const b=$('#installBtn');if(b)b.hidden=false});
 $('#installBtn').addEventListener('click',async()=>{if(!deferredPrompt)return;deferredPrompt.prompt();await deferredPrompt.userChoice.catch(()=>{});deferredPrompt=null;$('#installBtn').hidden=true});
-const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+export const isStandalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!isStandalone){const h=$('#iosHint');if(h)h.hidden=false}
 // Mises à jour de l'appli : le service worker installe la nouvelle version en arrière-plan ;
 // on recharge alors la page une fois (sauf pendant une synchro), sans rien perdre : les données sont dans le téléphone.
@@ -187,7 +198,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;reloaded=true;const go=()=>{if(SYNCING)return setTimeout(go,2000);location.reload()};go()});
   navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,3600e3)}).catch(e=>console.warn('Service worker',e))}
 // au lancement : reprendre les données enregistrées
-(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&d.runs.length){DATA=d;validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}}}}catch(e){console.warn(e)}updateSyncUi()})();
+(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&d.runs.length){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}}}}catch(e){console.warn(e)}updateSyncUi()})();
 
 /* ---- diagnostic de la connexion */
 (function(){const box=$('#syncDiag');const btn=$('#diagBtn');if(!btn)return;
@@ -207,9 +218,9 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
     finally{btn.disabled=false}})})();
 
 /* ---- envoi des séances du plan vers le calendrier COROS (expérimental) */
-const paceOf=s=>{const m=String(s||'').match(/(\d+):(\d{2})\/km/);return m?+m[1]*60+ +m[2]:null};
-const nb=x=>parseFloat(String(x).replace(',','.'));
-function sessionSteps(d,w){const t=sessType(d);const det=d.det||'';const pc=w.pc;const E=[Math.round(pc.E[0]),Math.round(pc.E[1])];
+export const paceOf=s=>{const m=String(s||'').match(/(\d+):(\d{2})\/km/);return m?+m[1]*60+ +m[2]:null};
+export const nb=x=>parseFloat(String(x).replace(',','.'));
+export function sessionSteps(d,w){const t=sessType(d);const det=d.det||'';const pc=w.pc;const E=[Math.round(pc.E[0]),Math.round(pc.E[1])];
   const band=p=>p?{paceLow:Math.round(p)-3,paceHigh:Math.round(p)+3}:{};
   const wu=nb((det.match(/^([\d.,]+) km d’éch/)||[])[1]||0);const half=wu?Math.round(wu*500):0;
   const warm=half?[{kind:'warmup',label:'Échauffement',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];const cool=half?[{kind:'cooldown',label:'Retour au calme',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];
@@ -226,11 +237,11 @@ function sessionSteps(d,w){const t=sessType(d);const det=d.det||'';const pc=w.pc
     case'opener':return[{kind:'warmup',label:'Footing',durationS:1500,paceLow:E[0],paceHigh:E[1]},rep(4,{kind:'active',label:'Allure course',durationS:60},{kind:'recovery',label:'Trot',durationS:60})];
   }
   return[{kind:'active',label:d.title,distanceM:Math.round((d.km||0)*1000),paceLow:t==='MLR'?Math.round(pc.E[0]*0.98):E[0],paceHigh:t==='MLR'?Math.round(pc.E[0]*1.06):E[1]}]}
-function upcomingSessions(A,nDays){const out=[];if(!A.plan)return out;const sw=swaps();const t0=A.today-DAY/2,t1=A.today+nDays*DAY;
+export function upcomingSessions(A,nDays){const out=[];if(!A.plan)return out;const sw=swaps();const t0=A.today-DAY/2,t1=A.today+nDays*DAY;
   A.plan.W.forEach(w=>w.days.forEach((d0,k)=>{const t=w.t+k*DAY;if(t<t0||t>t1)return;const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;
     if(d.k==='X'||d.k==='R'||!d.km)return;out.push({date:key,name:trStr(d.title)+' · '+nf1.format(d.km)+' km',description:trStr(String(d.det||'').replace(/<[^>]+>/g,'')),steps:sessionSteps(d,w)})}));
   return out}
-async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const sessions=upcomingSessions(A,n);
+export async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const sessions=upcomingSessions(A,n);
   const out=box.querySelector('.push-out');if(!sessions.length){out.innerHTML='<p class="small">Aucune séance à envoyer sur cette période.</p>';return}
   out.innerHTML='<p class="small muted">Envoi en cours…</p>';
   try{const r=await fetch(srvBase()+'/coros/workouts',{method:'POST',headers:authH({'Content-Type':'application/json'}),body:JSON.stringify({sessions,dryRun:dry})});
@@ -243,7 +254,7 @@ async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="pushDays
     const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false));
     const cp=out.querySelector('[data-push-copy]');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({schema:j.schema,sample:j.results[0]},null,1));cp.textContent='Diagnostic copié'}catch(e){cp.textContent='Copie impossible'}})}
   catch(e){out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
-function addPushUi(A){const tools=document.querySelector('#plan .tools');const st=window.__SYNC_STATUS;if(!tools||!A.plan||!st||!st.coros||!st.coros.connected||document.querySelector('#pushBtn'))return;
+export function addPushUi(A){const tools=document.querySelector('#plan .tools');const st=window.__SYNC_STATUS;if(!tools||!A.plan||!st||!st.coros||!st.coros.connected||document.querySelector('#pushBtn'))return;
   tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre COROS</button>');
   tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre COROS</b>
     <p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>

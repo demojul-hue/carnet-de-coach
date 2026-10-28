@@ -17,20 +17,26 @@ Synchroniser sa montre : **[docs/GUIDE.md](docs/GUIDE.md)**. Détails techniques
 ## Organisation
 
 ```
-app/src/index.html     l’appli (source unique : analyse, rendu, traductions)
-app/src/pwa-sync.js    synchronisation montre et envoi des séances (appli installable)
+app/shell.html         gabarit HTML et styles de l’appli
+app/src/main.ts        point d’entrée (aperçu et fichier autonome) ; main-pwa.ts pour l’appli installable
+app/src/core/          calculs sans interface : sources, Daniels, CSV, FIT, zip, analyse, labo
+app/src/ui/            interface : graphiques, onglets, objectifs, plan, langues, thème
+app/src/pwa/           appli installable : synchro montre, envoi des séances, équipes
 app/pwa/, app/static/  en-tête, panneau de synchro, manifeste, service worker, icônes, bibliothèques
 i18n/en.json, pt.json  traductions (clé = phrase française, chiffres masqués en {0}, {1}…)
-scripts/build.mjs      construit les trois versions dans dist/
-worker/                serveur Cloudflare : Garmin (API personnelle), COROS (MCP + OAuth), intervals.icu
+scripts/build.mjs      assemble les modules avec Vite et construit les trois versions dans dist/
+worker/                serveur Cloudflare : Garmin (API personnelle), COROS (MCP + OAuth), équipes, appli
 scripts/e2e/           fausses montres, encodeur .fit, test de bout en bout
 ```
+
+Les modules TypeScript sont issus du découpage de l’ancien fichier unique : ils portent `// @ts-nocheck` et reçoivent leurs types au fil des modifications. Le nouveau code est typé, et les nouveaux écrans sont écrits en Svelte.
 
 ## Développer
 
 ```bash
-npm --prefix worker install   # dépendances du serveur
+npm install && npm --prefix worker install
 npm test                      # tests du serveur (node:test)
+npm run check                 # vérification des types (TypeScript)
 npm run build                 # dist/
 npm install && npx playwright install chromium
 npm run e2e                   # serveur réel + fausses montres + navigateur

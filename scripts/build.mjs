@@ -1,13 +1,15 @@
 #!/usr/bin/env node
-// Construit les trois versions de l'appli à partir de app/src :
+// Construit les trois versions de l'appli à partir de app/ (modules TypeScript et Svelte, assemblés par Vite) :
 //   dist/artifact.html          page unique, bibliothèques depuis cdnjs (aperçu Claude)
-//   dist/app/                   appli installable (PWA) avec synchronisation montre → GitHub Pages
+//   dist/app/                   appli installable (PWA), servie par le serveur Cloudflare
 //   dist/carnet-de-coach.html   fichier autonome, bibliothèques intégrées, fonctionne hors ligne
 // Usage : node scripts/build.mjs
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const rd = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -19,24 +21,42 @@ function replaceOnce(s, a, b, label) {
   return s.replace(a, () => b);
 }
 
-// 1. source + dictionnaires de traduction
-let src = rd('app/src/index.html');
+/** Assemble une entrée TypeScript en un seul script (IIFE), styles Svelte inclus. */
+async function bundle(entry) {
+  const res = await build({
+    configFile: false, logLevel: 'warn', root: ROOT,
+    plugins: [svelte({ compilerOptions: { css: 'injected' } })],
+    build: {
+      write: false, minify: false, target: 'es2020', emptyOutDir: false, copyPublicDir: false,
+      lib: { entry: join(ROOT, entry), formats: ['iife'], name: 'CarnetDeCoach', fileName: () => 'app.js' },
+    },
+  });
+  const chunk = (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk');
+  // un script en ligne ne doit contenir ni « </script » ni « <!-- »
+  return chunk.code.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+}
+
+// 1. gabarit HTML + dictionnaires de traduction
+let shell = rd('app/shell.html');
 const i18n = { en: JSON.parse(rd('i18n/en.json')), pt: JSON.parse(rd('i18n/pt.json')) };
 const dict = JSON.stringify(i18n).replace(/<\//g, '<\\/');
-src = replaceOnce(src, '<script type="application/json" id="i18n-data">{}</script>', `<script type="application/json" id="i18n-data">${dict}</script>`, 'données i18n');
+shell = replaceOnce(shell, '<script type="application/json" id="i18n-data">{}</script>', `<script type="application/json" id="i18n-data">${dict}</script>`, 'données i18n');
 
 let version = 'dev';
 try { version = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { /* hors git */ }
 const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
+const [coreJs, pwaJs] = [await bundle('app/src/main.ts'), await bundle('app/src/main-pwa.ts')];
+const withApp = (html, js) => replaceOnce(html, '<script>\n<!--APP-->\n</script>', `<script>\n${js}\n</script>`, 'script de l’appli');
+
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(join(DIST, 'app'), { recursive: true });
 
 // 2. page d'aperçu (Claude)
-writeFileSync(join(DIST, 'artifact.html'), src);
+writeFileSync(join(DIST, 'artifact.html'), withApp(shell, coreJs));
 
 // 3. appli installable
-let pwa = src;
+let pwa = shell;
 pwa = replaceOnce(pwa, '<title>Carnet de coach</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', '', 'en-tête d’aperçu');
 pwa = rd('app/pwa/head.html') + pwa;
 pwa = replaceOnce(pwa, '</style>', rd('app/pwa/extra.css') + '</style>\n</head>\n<body>', 'fin des styles');
@@ -47,12 +67,11 @@ pwa = replaceOnce(pwa, '<button class="btn ghost" id="editBtn" type="button" hid
 pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>\n  </section>', '      <p class="err" id="errTxt" hidden></p>\n    </div>\n' + rd('app/pwa/sync-panel.html') + '  </section>', 'panneau de synchro');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
-pwa = replaceOnce(pwa, '  return {runs,lastDate,streamed:ok,cutoff};\n}\n', '  return {runs,lastDate,streamed:ok,cutoff};\n}\n' + rd('app/src/pwa-sync.js'), 'module de synchro');
 // onglet « Most Improved Runner » (équipes) : seulement dans l'appli installable, qui a un serveur
 pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
   '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Most Improved</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
 pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
-pwa = replaceOnce(pwa, rd('app/src/pwa-sync.js'), rd('app/src/pwa-sync.js') + rd('app/src/pwa-team.js'), 'module équipes');
+pwa = withApp(pwa, pwaJs);
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
 writeFileSync(join(DIST, 'app', 'index.html'), pwa);
 cpSync(join(ROOT, 'app/static'), join(DIST, 'app'), { recursive: true });

@@ -6,10 +6,17 @@
     "build": "node scripts/build.mjs",
     "test": "npm --prefix worker test",
     "e2e": "node scripts/build.mjs && bash scripts/e2e/all.sh",
-    "dev:worker": "npm --prefix worker run dev"
+    "dev:worker": "npm --prefix worker run dev",
+    "check": "tsc -p ."
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "@sveltejs/vite-plugin-svelte": "7.3.1",
+    "playwright": "1.63.0",
+    "svelte": "5.57.2",
+    "typescript": "7.0.2",
+    "vite": "8.3.4"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }

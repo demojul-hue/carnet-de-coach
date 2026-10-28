@@ -32,7 +32,7 @@ jobs:
         run: npm ci && npm test
       - if: env.HAS_TOKEN == 'true'
         name: Construction de l'appli
-        run: node scripts/build.mjs
+        run: npm ci && node scripts/build.mjs
       - if: env.HAS_TOKEN == 'true'
         name: Configuration
         working-directory: worker

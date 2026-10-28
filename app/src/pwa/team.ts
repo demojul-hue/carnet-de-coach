@@ -1,24 +1,30 @@
+// @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
+import { cite } from '../core/sources';
+import { $, HOOKS, dFmt, esc, nf1, store } from '../core/util';
+import { selectTab } from '../ui/render';
+import { trStr } from '../ui/i18n';
+import { authH, hasAccess, srvBase, syncCfg } from './sync';
 
 /* =====================================================================
    ÉQUIPES ET CONCOURS « MOST IMPROVED RUNNER » (appli installable)
    Le score est calculé par le serveur à partir de la montre ; l'appli ne fait que l'afficher.
    ===================================================================== */
-const TEAM={me:null,board:null,cur:store.get('coach-team-cur')||null,view:'rolling',loading:false,msg:'',invite:null,refreshed:0};
+export const TEAM={me:null,board:null,cur:store.get('coach-team-cur')||null,view:'rolling',loading:false,msg:'',invite:null,refreshed:0};
 {const q=new URLSearchParams(location.search).get('team');if(q&&/^[A-Za-z0-9_-]{8,24}$/.test(q)){store.set('coach-team-invite',q);try{history.replaceState(null,'',location.pathname+location.hash)}catch(e){}}}
-async function teamApi(path,opts={}){const base=srvBase();if(!base||!syncCfg().token)throw new Error('Connecte d’abord ta montre.');
+export async function teamApi(path,opts={}){const base=srvBase();if(!base||!syncCfg().token)throw new Error('Connecte d’abord ta montre.');
   const r=await fetch(base+path,{...opts,headers:authH(opts.body?{'Content-Type':'application/json'}:{}),cache:'no-store'});
   if(!r.ok)throw new Error(await r.text().catch(()=>'')||`erreur ${r.status}`);return r.json()}
-const teamPost=(p,b)=>teamApi(p,{method:'POST',body:JSON.stringify(b||{})});
+export const teamPost=(p,b)=>teamApi(p,{method:'POST',body:JSON.stringify(b||{})});
 /** Photo recadrée en carré et réduite sur le téléphone avant l'envoi (≈ 10 Ko). */
-async function squarePhoto(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
+export async function squarePhoto(file){const url=URL.createObjectURL(file);try{const img=await new Promise((ok,ko)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=url});
   const s=Math.min(img.naturalWidth,img.naturalHeight);const c=document.createElement('canvas');c.width=c.height=192;
   c.getContext('2d').drawImage(img,(img.naturalWidth-s)/2,(img.naturalHeight-s)/2,s,s,0,0,192,192);
   for(const q of[.82,.7,.55]){const d=c.toDataURL('image/jpeg',q);if(d.length<85000)return d}throw new Error('Photo trop lourde.')}finally{URL.revokeObjectURL(url)}}
-const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
-const avatar=(m,cls='')=>m&&m.photo?`<img class="ava ${cls}" src="${esc(m.photo)}" alt="">`:`<span class="ava ava-i ${cls}" translate="no">${esc(initials(m&&m.name))}</span>`;
-const pctTxt=p=>(p>0?'+':'')+nf1.format(p)+' %';
+export const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+export const avatar=(m,cls='')=>m&&m.photo?`<img class="ava ${cls}" src="${esc(m.photo)}" alt="">`:`<span class="ava ava-i ${cls}" translate="no">${esc(initials(m&&m.name))}</span>`;
+export const pctTxt=p=>(p>0?'+':'')+nf1.format(p)+' %';
 
-async function teamLoad(){TEAM.loading=true;renderTeam();
+export async function teamLoad(){TEAM.loading=true;renderTeam();
   try{TEAM.me=await teamApi('/me');const ids=TEAM.me.teams.map(t=>t.id);if(!ids.includes(TEAM.cur))TEAM.cur=ids[0]||null;store.set('coach-team-cur',TEAM.cur);
     const inv=store.get('coach-team-invite');TEAM.invite=null;
     if(inv){try{const pv=await teamApi('/teams/preview?code='+encodeURIComponent(inv));if(pv.member){store.set('coach-team-invite',null);TEAM.cur=pv.id}else TEAM.invite=pv}catch(e){store.set('coach-team-invite',null)}}
@@ -26,14 +32,14 @@ async function teamLoad(){TEAM.loading=true;renderTeam();
   catch(e){TEAM.msg=e.message||String(e)}finally{TEAM.loading=false;renderTeam()}
   // score de plus de 6 h (ou jamais calculé) : on demande au serveur de le recalculer depuis la montre
   const sc=TEAM.me&&TEAM.me.score;if(TEAM.me&&TEAM.me.teams.length&&(!sc||Date.now()-sc.at>6*3600e3)&&Date.now()-TEAM.refreshed>10*60e3){TEAM.refreshed=Date.now();teamRefreshScore()}}
-async function teamRefreshScore(){TEAM.msg='Calcul de ton score à partir de ta montre…';renderTeam();
+export async function teamRefreshScore(){TEAM.msg='Calcul de ton score à partir de ta montre…';renderTeam();
   try{await teamPost('/me/score/refresh');TEAM.msg='';await teamLoad()}catch(e){TEAM.msg=e.message||String(e);renderTeam()}}
-async function teamAct(fn,okMsg){try{TEAM.msg='';await fn();if(okMsg)TEAM.msg=okMsg;await teamLoad()}catch(e){TEAM.msg=e.message||String(e);renderTeam()}}
+export async function teamAct(fn,okMsg){try{TEAM.msg='';await fn();if(okMsg)TEAM.msg=okMsg;await teamLoad()}catch(e){TEAM.msg=e.message||String(e);renderTeam()}}
 
-function podiumHtml(list){const slot=(m,place)=>`<div class="pod p${place}">${m?`${avatar(m,'pod-ava')}<b translate="no">${esc(m.name)}</b><span class="pod-pct">${pctTxt(m.pct)}</span>`:`<span class="ava ava-i pod-ava ava-empty">—</span><b class="muted">—</b><span class="pod-pct">&nbsp;</span>`}
+export function podiumHtml(list){const slot=(m,place)=>`<div class="pod p${place}">${m?`${avatar(m,'pod-ava')}<b translate="no">${esc(m.name)}</b><span class="pod-pct">${pctTxt(m.pct)}</span>`:`<span class="ava ava-i pod-ava ava-empty">—</span><b class="muted">—</b><span class="pod-pct">&nbsp;</span>`}
     <div class="step"><i>${place}</i></div></div>`;
   return`<div class="podium" role="img" aria-label="Podium">${slot(list[1],2)}${slot(list[0],1)}${slot(list[2],3)}</div>`}
-function boardHtml(B){
+export function boardHtml(B){
   const byId=Object.fromEntries(B.members.map(m=>[m.id,m]));const seasonOk=B.members.some(m=>m.season);
   const views=[['rolling','12 derniers mois'],...(seasonOk?[['season',`Saison ${B.year}`]]:[]),...Object.keys(B.archives||{}).sort().reverse().map(y=>['a'+y,`Podium ${y}`])];
   if(!views.some(v=>v[0]===TEAM.view))TEAM.view='rolling';
@@ -50,7 +56,7 @@ function boardHtml(B){
   return seg+podiumHtml(ranked.slice(0,3).map(m=>({...m,pct:m[key].pct})))+table
     +`<p class="cap"><span>${span}</span> ${at.length?`<span>Scores mis à jour automatiquement chaque jour.</span> <span>Plus ancien : ${dFmt(Math.min(...at))}.</span>`:''}</p>`}
 
-function renderTeam(){const el=$('#equipe');if(!el)return;
+export function renderTeam(){const el=$('#equipe');if(!el)return;
   const head=`<div class="tabhead"><span class="eyebrow">Concours d’équipe</span><h2>Most Improved Runner</h2><p class="lede">Qui a le plus progressé cette année ? Ton serveur compare ton niveau en début et en fin de période, à partir des sorties de ta montre. Personne ne peut tricher, et personne ne voit tes sorties : seulement ton nom, ta photo et ta progression.</p></div>`;
   if(!hasAccess()){el.innerHTML=head+`<div class="card"><h3>Connecte ta montre pour participer</h3><p class="cap">Le classement est calculé à partir des données de ta montre COROS ou Garmin.</p><div><button type="button" class="btn" data-tgo="setup">Connecter ma montre</button></div></div>`;return}
   const me=TEAM.me;const msg=TEAM.msg?`<p class="${/…$/.test(TEAM.msg)?'small muted':'err'}">${esc(TEAM.msg)}</p>`:'';
@@ -98,7 +104,7 @@ function renderTeam(){const el=$('#equipe');if(!el)return;
     try{await navigator.clipboard.writeText(text+' '+link);e.target.textContent='Lien copié'}catch(err){prompt('Lien d’invitation',link)}});
 }
 // confirmation sans boîte de dialogue bloquante : deuxième appui dans les 4 secondes
-let LEAVE_AT=0;function confirmLeave(name){if(Date.now()-LEAVE_AT<4000){LEAVE_AT=0;return true}LEAVE_AT=Date.now();TEAM.msg=`Appuie encore une fois sur « Quitter cette équipe » pour confirmer.`;renderTeam();return false}
-function openTeam(){renderTeam();if(hasAccess())teamLoad()}
+export let LEAVE_AT=0;export function confirmLeave(name){if(Date.now()-LEAVE_AT<4000){LEAVE_AT=0;return true}LEAVE_AT=Date.now();TEAM.msg=`Appuie encore une fois sur « Quitter cette équipe » pour confirmer.`;renderTeam();return false}
+export function openTeam(){renderTeam();if(hasAccess())teamLoad()}
 HOOKS.tab.push(id=>{if(id==='equipe')openTeam()});
 HOOKS.render.push((A,h)=>{if(h==='equipe'||(store.get('coach-team-invite')&&!window.__TEAM_INV_SHOWN)){window.__TEAM_INV_SHOWN=true;selectTab('equipe')}});

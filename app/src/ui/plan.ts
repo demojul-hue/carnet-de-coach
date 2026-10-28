@@ -1,0 +1,220 @@
+// @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
+import { cite } from '../core/sources';
+import { $, DAY, css, dFmt, esc, fP, fT, mFmt, nf0, nf1, nm, runHooks, store } from '../core/util';
+import { axisStyle, frame, showTip } from './charts';
+import { chip, insertClair, selectTab } from './render';
+import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps } from './extras';
+import { fuelSvg } from './illustrations';
+import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal } from './objectifs';
+import { CHARTS } from './explain';
+
+/* =====================================================================
+   PLAN V2 : séances expliquées, semaine en tuiles, jour de course, conseils
+   ===================================================================== */
+export const SESS={
+  E:{n:'Footing',pq:'Construit le moteur aérobie sans fatiguer : plus de capillaires, de mitochondries, une foulée plus économique. C’est 75 à 80 % de ton volume.',cm:'Allure de conversation, cœur sous ton premier seuil.',rs:'2 à 4 sur 10. Tu peux parler en phrases complètes.',cs:'Si le cœur monte (chaleur, côte, fatigue), ralentis : c’est le cœur qui commande, pas la montre.',src:['seiler2010','haugen2022']},
+  rec:{n:'Footing de récupération',pq:'Relance la circulation et aide à récupérer sans ajouter de fatigue.',cm:'Plus lent qu’un footing normal, terrain plat.',rs:'1 à 2 sur 10. Ça doit paraître presque trop facile.',cs:'Mieux vaut trop lent que trop vite. Si tu es vraiment cassé, remplace par du repos.',src:['seiler2010']},
+  L:{n:'Sortie longue',pq:'La séance reine de l’endurance : elle apprend au corps à durer, à utiliser les graisses et retarde le « mur ». Elle développe aussi la durabilité.',cm:'Allure facile du début à la fin, terrain varié possible.',rs:'3 à 4 sur 10, une fatigue de jambes normale en fin de sortie.',cs:'Au-delà de 90 min, prends 30 à 60 g de glucides par heure : c’est aussi l’entraînement de ton ventre pour la course.',src:['haugen2022','maunder2021','jeukendrup2014']},
+  Lq:{n:'Sortie longue spécifique',pq:'Apprend à tenir l’allure de course quand la fatigue est là, exactement comme en fin de course.',cm:'Début facile, fin à l’allure indiquée.',rs:'Facile puis 6 à 7 sur 10 sur la partie rapide.',cs:'Teste ici ta nutrition et tes chaussures de course.',src:['pfitzinger2019','daniels','jeukendrup2014']},
+  MLR:{n:'Sortie moyenne-longue',pq:'Le pilier des plans axés sur les kilomètres : beaucoup d’endurance en milieu de semaine sans la fatigue d’une sortie longue.',cm:'Endurance active, dans le haut de ta zone facile.',rs:'3 à 4 sur 10.',cs:'Garde le cœur sous ton premier seuil : ce n’est pas une séance rapide.',src:['pfitzinger2019']},
+  T:{n:'Seuil',pq:'Repousse ton seuil : l’allure que tu peux tenir environ une heure. C’est la séance qui fait le plus progresser du 10 km au marathon.',cm:'Fractions de 6 à 15 minutes, récupération courte en trottinant.',rs:'7 sur 10, « confortablement dur ». Tu peux dire quelques mots.',cs:'La dernière fraction doit être aussi rapide que la première. Si elle ralentit, tu es parti trop vite.',src:['daniels','haugen2022','jones2017']},
+  I:{n:'VO2max',pq:'Élève ton plafond, la quantité maximale d’oxygène que ton corps utilise.',cm:'Fractions de 3 à 5 minutes à l’allure 3 000 à 5 000 m, récupération en trottinant.',rs:'9 sur 10 sur les fractions. Parler devient impossible.',cs:'Arrête la séance si l’allure chute de plus de 3 % : la qualité prime sur la quantité.',src:['daniels','seiler2010']},
+  R:{n:'Vitesse',pq:'Améliore l’économie et la coordination : courir vite devient plus facile.',cm:'Répétitions courtes et rapides, récupération complète.',rs:'Rapide mais relâché, jamais « à bloc ».',cs:'Pense relâchement des épaules et pied sous le bassin.',src:['daniels','blagrove2018']},
+  cotes:{n:'Footing + côtes',pq:'De la force spécifique et de l’économie sans choc sur les articulations.',cm:'Footing facile, puis 8 sprints courts en côte raide, retour en marchant.',rs:'Très intense mais très court.',cs:'Monte les genoux, pousse fort sur l’avant du pied, redescends en marchant pour récupérer complètement.',src:['blagrove2018']},
+  M:{n:'Allure marathon',pq:'Apprend au corps et à la tête l’allure exacte de ta course, et entraîne la nutrition.',cm:'Bloc continu (ou en deux parties) à l’allure visée.',rs:'5 à 6 sur 10, contrôlé.',cs:'Prends un gel comme en course : l’estomac s’entraîne aussi.',src:['pfitzinger2019','daniels','jeukendrup2014']},
+  HM:{n:'Allure semi',pq:'Grave l’allure du semi dans les jambes.',cm:'Blocs de 2 à 5 km à l’allure semi, récupération courte.',rs:'7 sur 10.',cs:'Reste régulier : chaque kilomètre à la même allure.',src:['daniels']},
+  K10:{n:'Allure 10 km',pq:'Travail spécifique de la course : tenir l’allure 10 km quand ça brûle.',cm:'Répétitions de 2 km à l’allure visée.',rs:'8 sur 10.',cs:'Vise la régularité plutôt que la vitesse maximale.',src:['daniels']},
+  K5:{n:'Allure 5 km',pq:'Travail spécifique du 5 km : allure de course et tolérance à l’acidité.',cm:'Répétitions de 1 km à l’allure visée.',rs:'8 à 9 sur 10.',cs:'Récupère vraiment entre les fractions.',src:['daniels']},
+  opener:{n:'Rappel d’allure',pq:'Réveille les jambes avant la course sans fatiguer.',cm:'Footing court avec quelques accélérations à l’allure de course.',rs:'Facile, avec des accélérations fluides.',cs:'Tu dois finir en te disant « j’en avais encore sous le pied ».',src:['bosquet2007']},
+  race:{n:'Course',pq:'Le jour J : tout le plan sert ce moment.',cm:'Voir la section « Jour de course ».',rs:'Le plus dur possible, mais régulier.',cs:'Pars prudemment : les premières minutes trop rapides se paient à la fin.',src:['abbiss2008']},
+  X:{n:'Repos',pq:'Les progrès se font pendant la récupération, pas pendant l’effort.',cm:'Pas de course. Marche, mobilité ou vélo très léger possibles.',rs:'—',cs:'Dors bien : c’est le premier levier de récupération.',src:['fullagar2015']}
+};
+export const ICON={
+  E:'<path d="M3 15c3-5 5-5 8 0s5 5 8 0" />',rec:'<path d="M3 15c3-3 5-3 8 0s5 3 8 0" opacity=".7"/>',
+  L:'<path d="M8 21l3-18M16 21l-3-18M12 7v2M12 13v2M12 19v1"/>',Lq:'<path d="M8 21l3-18M16 21l-3-18M12 7v2M12 13v2M12 19v1"/><circle cx="19" cy="5" r="2"/>',MLR:'<path d="M8 21l3-18M16 21l-3-18M12 9v2M12 15v2"/>',
+  T:'<path d="M3 19h5v-5h5v-5h5V4"/>',I:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',R:'<path d="M4 6l6 6-6 6M12 6l6 6-6 6"/>',cotes:'<path d="M2 20l7-12 4 6 3-4 6 10z"/>',
+  M:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',HM:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',K10:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',K5:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+  opener:'<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',race:'<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',X:'<path d="M20 14A8 8 0 0110 4a8 8 0 1010 10z"/>'
+};
+export const PHX={
+  'développement':'On construit la base : du volume en endurance, un peu de seuil, de la vitesse en côte. C’est la fondation de tout le reste.',
+  'spécifique':'On prépare précisément la course : les séances clés se rapprochent de l’allure et de la durée de l’objectif.',
+  'affûtage':'On réduit le volume pour arriver frais, mais on garde de l’intensité pour rester vif.',
+  'course':'La semaine de course : peu de volume, un rappel d’allure, du repos avant le jour J.',
+  'récup':'Après l’effort, on laisse le corps réparer : footings très faciles uniquement.',
+  'entretien':'On maintient la forme sans objectif proche.'
+};
+export function sessType(d){const t=d.title||'';
+  if(d.k==='R')return'race';if(d.k==='X'||/^Repos$/.test(t))return'X';if(/récupération/i.test(t))return'rec';if(/côtes/i.test(t))return'cotes';
+  if(/^Seuil/.test(t))return'T';if(/VO2max/.test(t))return'I';if(/^Vitesse/.test(t))return'R';if(/semi/i.test(t))return'HM';
+  if(/moyenne-longue/i.test(t))return'MLR';if(d.k==='L')return/allure marathon|progressive/i.test(t)?'Lq':'L';
+  if(/Allure marathon/i.test(t))return'M';if(/10 km/.test(t))return'K10';if(/5 km/.test(t))return'K5';if(/Rappel/.test(t))return'opener';return'E'}
+export const numFr=x=>parseFloat(String(x).replace(',','.'));
+export function sessProfile(d,type,w){const pc=w.pc;const eMid=(pc.E[0]+pc.E[1])/2/60;const km=d.km||0;const det=d.det||'';let m;
+  const easy=(k,z=2)=>({d:k*eMid,z});
+  switch(type){
+    case'E':return[easy(km,2)];case'rec':return[easy(km,1)];case'MLR':return[easy(km,2.4)];
+    case'L':return[easy(km,2)];case'Lq':{m=det.match(/([\d,]+) derniers/);const q=m?numFr(m[1]):km*0.25;return[easy(km-q,2),{d:q*pc.M/60,z:3}]}
+    case'T':{m=det.match(/(\d+) × (\d+) min/);const n=m?+m[1]:4,r=m?+m[2]:8;const s=[{d:12,z:1}];for(let i=0;i<n;i++){s.push({d:r,z:4});if(i<n-1)s.push({d:1,z:1})}s.push({d:10,z:1});return s}
+    case'I':{m=det.match(/(\d+) × (\d+) m/);const n=m?+m[1]:5,dm=m?+m[2]:1000;const s=[{d:15,z:1}];for(let i=0;i<n;i++){s.push({d:dm/1000*pc.I/60,z:5});if(i<n-1)s.push({d:2.5,z:1})}s.push({d:10,z:1});return s}
+    case'R':{m=det.match(/(\d+) × 400/);const n=m?+m[1]:8;const s=[{d:15,z:1}];for(let i=0;i<n;i++){s.push({d:0.4*pc.R/60,z:5});if(i<n-1)s.push({d:2.2,z:1})}s.push({d:10,z:1});return s}
+    case'cotes':{const s=[easy(Math.max(3,km-1),2)];for(let i=0;i<8;i++){s.push({d:0.33,z:5});s.push({d:1.2,z:1})}return s}
+    case'HM':{m=det.match(/(\d+) × ([\d,]+) km/);const n=m?+m[1]:3,b=m?numFr(m[2]):3;const s=[{d:12,z:1}];for(let i=0;i<n;i++){s.push({d:b*pc.HM/60,z:3.6});if(i<n-1)s.push({d:2,z:1})}s.push({d:10,z:1});return s}
+    case'M':{m=det.match(/, ([\d,]+) km à/);const q=m?numFr(m[1]):10;return[{d:12,z:1.5},{d:q*pc.M/60,z:3},{d:12,z:1.5}]}
+    case'K10':case'K5':{m=det.match(/(\d+) × (\d) km/);const n=m?+m[1]:4,b=m?+m[2]:(type==='K10'?2:1);const s=[{d:15,z:1}];for(let i=0;i<n;i++){s.push({d:b*(type==='K10'?pc.K10:pc.K5)/60,z:type==='K10'?4.5:5});if(i<n-1)s.push({d:2,z:1})}s.push({d:10,z:1});return s}
+    case'opener':{const s=[{d:25,z:2}];for(let i=0;i<4;i++){s.push({d:1,z:4});s.push({d:1,z:1})}return s}
+    case'race':return[{d:10,z:1},{d:(w.goal.goalT||3600)/60,z:w.goal.dist>=42195?3.4:w.goal.dist>=21097?3.9:4.6}];
+    default:return[]}}
+export function profileSvg(segs,h=40){if(!segs.length)return'<svg class="prof" viewBox="0 0 100 40" preserveAspectRatio="none"><line x1="0" y1="39" x2="100" y2="39" stroke="var(--line-2)" stroke-dasharray="2 3"/></svg>';
+  const tot=d3.sum(segs,s=>s.d);let x=0;const out=segs.map((s,i)=>{const w=s.d/tot*100;const hh=Math.max(4,s.z/5*(h-2));const zc=Math.min(5,Math.max(1,Math.round(s.z)));const r=`<rect class="grow" style="--i:${i}" x="${x.toFixed(2)}" y="${(h-hh).toFixed(1)}" width="${Math.max(0.6,w-0.4).toFixed(2)}" height="${hh.toFixed(1)}" rx="0.8" fill="var(--z${zc})"/>`;x+=w;return r}).join('');
+  return`<svg class="prof" viewBox="0 0 100 ${h}" preserveAspectRatio="none" aria-hidden="true">${out}</svg>`}
+export const ico=(t,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[t]||ICON.E}</svg>`;
+export let PLAN_W=0,PLAN_D=null;
+export const doneSet=()=>new Set(store.get('coach-done')||[]);
+export const dayKey=(w,k)=>new Date(w.t+k*DAY).toISOString().slice(0,10);
+export function trackSvg(frac){
+  const W=320,H=180,r=58,cx1=100,cx2=220,cy=90;const lanes=[0,10,20];
+  const path=o=>`M${cx1},${cy-r-o} L${cx2},${cy-r-o} A${r+o},${r+o} 0 0 1 ${cx2},${cy+r+o} L${cx1},${cy+r+o} A${r+o},${r+o} 0 0 1 ${cx1},${cy-r-o} Z`;
+  return`<svg class="trk" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${path(10)}" fill="none" stroke="var(--tartan)" stroke-width="30" opacity=".95"/>${lanes.map(o=>`<path d="${path(o)}" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2"/>`).join('')}
+  <path d="${path(10)}" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" class="trk-done" pathLength="100" stroke-dasharray="${(frac*100).toFixed(1)} 100"/>
+  <line x1="${cx1+40}" y1="${cy-r-25}" x2="${cx1+40}" y2="${cy-r+5}" stroke="#fff" stroke-width="3"/>
+  <circle class="runner" r="8" fill="var(--ink)" stroke="#fff" stroke-width="3"><animateMotion dur="1.4s" fill="freeze" keyPoints="0;${frac.toFixed(3)}" keyTimes="0;1" calcMode="spline" keySplines=".2 .8 .2 1" path="M${cx1+40},${cy-r-10} L${cx2},${cy-r-10} A${r+10},${r+10} 0 0 1 ${cx2},${cy+r+10} L${cx1},${cy+r+10} A${r+10},${r+10} 0 0 1 ${cx1},${cy-r-10} L${cx1+40},${cy-r-10}"/></circle></svg>`}
+export function raceDay(A,g){
+  const D=g.dist,T=g.goalT,pace=T/(D/1000),w=A.p.weight;const hrs=T/3600;
+  const marks=[];for(let k=5;k<D/1000;k+=5)marks.push(k);marks.push(D/1000);const half=D/2000;const cum=k=>PACE_ST==='neg'?(k<=half?k*pace*1.01:half*pace*1.01+(k-half)*pace*0.99):k*pace;const segP=k=>PACE_ST==='neg'?(k<=half?pace*1.01:pace*0.99):pace;
+  const gels=[];if(hrs>1.25){const step=hrs>2.5?20:30;for(let m=30;m<T/60-12;m+=step)gels.push(m)}
+  const carb=hrs>2.5?'60 à 90 g/h (mélange glucose + fructose)':hrs>1.25?'30 à 60 g/h':'pas indispensable : un rinçage de bouche avec une boisson sucrée suffit';
+  const warm=D<=10000?'15 min de footing, gammes, puis 3 à 4 accélérations de 80 m à allure course. Termine 10 min avant le départ.':D<=21097.5?'10 min de footing très facile et 2 accélérations. Économise-toi.':'5 à 10 min de trottinement ou de marche active, pas plus : tout le reste se fait pendant les premiers kilomètres.';
+  return`<div class="g12">
+   <div class="card s6"><h3>Ton tableau de marche</h3><div class="seg" role="group" aria-label="Stratégie"><button type="button" data-pst="reg" aria-pressed="${PACE_ST==='reg'}">Régulière</button><button type="button" data-pst="neg" aria-pressed="${PACE_ST==='neg'}">Finir plus vite</button></div><p class="cap">${PACE_ST==='neg'?`1re moitié à ${fP(pace*1.01)}/km, 2e moitié à ${fP(pace*0.99)}/km : même temps final, départ plus prudent.`:`Allure régulière à ${fP(pace)}/km.`} Sur les efforts longs, une allure régulière ou légèrement accélérée en fin de course est la stratégie la plus efficace ${cite('abbiss2008')}. Idée reprise du PacePro de Garmin.</p>
+    <div class="tw"><table><thead><tr><th>Point</th><th class="n">Allure</th><th class="n">Temps de passage</th><th class="n">Fourchette</th></tr></thead><tbody>${marks.map(k=>`<tr><td>${k===D/1000?'Arrivée':k+' km'}</td><td class="n">${fP(segP(k))}</td><td class="n"><b>${fT(cum(k))}</b></td><td class="n muted">${fT(cum(k)-2*k)} – ${fT(cum(k)+2*k)}</td></tr>`).join('')}</tbody></table></div></div>
+   <div class="card s6"><h3>Carburant et caféine</h3>
+    ${hrs>1.25?fuelSvg(T,gels):''}<div class="fuel">${gels.length?gels.map(m=>`<span class="gel"><b>${m}′</b><small>gel</small></span>`).join(''):'<span class="small muted">Pas de gel nécessaire sur cette durée.</span>'}</div>
+    <ul class="tips"><li><b>Pendant</b> : ${carb} ${cite('jeukendrup2014')}.</li>
+    <li><b>Caféine</b> : ${nf0.format(3*w)} à ${nf0.format(6*w)} mg environ 60 min avant le départ, seulement si testé à l’entraînement ${cite('guest2021')}.</li>
+    ${hrs>1.5?`<li><b>Les 36 à 48 h avant</b> : charge glucidique de ${nf0.format(10*w)} à ${nf0.format(12*w)} g de glucides par jour (10 à 12 g/kg) ${cite('thomas2016')}.</li>`:''}
+    <li><b>Échauffement</b> : ${warm}</li></ul></div>
+   <div class="card s12"><h3>La dernière semaine</h3><div class="check">
+    ${['Volume réduit, intensité gardée : ne rattrape aucune séance manquée '+cite('bosquet2007'),'Deux bonnes nuits avant la veille : la nuit d’avant compte moins '+cite('fullagar2015'),'Rien de nouveau le jour J : chaussures, gels, petit-déjeuner déjà testés','Petit-déjeuner riche en glucides 3 h avant le départ '+cite('thomas2016'),'Prépare tes affaires et ton tableau de marche la veille','Météo chaude : vise 2 à 3 % plus lent que prévu '+cite('ely2007','racinais2015')].map((t,i)=>`<label class="ck"><input type="checkbox" data-ck="${i}"><span>${t}</span></label>`).join('')}</div></div></div>`;
+}
+export function renderPlan(A){renderPlan0(A);runHooks('plan',A)}
+export function renderPlan0(A){
+  const P=A.plan;
+  if(!P){$('#plan').innerHTML=`<div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2></div><div class="card"><p>Ajoute au moins une course à venir dans l’onglet 7 · Objectifs : le plan se construit à partir de ta date et de ta distance.</p><button class="btn" type="button" id="goObj">Ajouter une échéance</button></div>`;$('#goObj').addEventListener('click',()=>selectTab('objectifs'));return}
+  if(PLAN_W>=P.W.length)PLAN_W=0;
+  const g=P.mains[0];const daysLeft=Math.ceil((g.t-A.today)/DAY);const done=doneSet();
+  const allS=P.W.flatMap((w,i)=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.k!=='X'&&x.d.km>0);const doneN=allS.filter(x=>done.has(x.key)).length;
+  const frac=allS.length?doneN/allS.length:0;const e=g;
+  const typesUsed=[...new Set(P.W.flatMap(w=>w.days.map(sessType)))].filter(t=>t!=='X');
+  $('#plan').innerHTML=`
+  <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
+  <p class="lede">${P.W.length} semaines, ${P.nRuns} sorties par semaine, de ${nf0.format(P.W[0].total)} à ${nf0.format(d3.max(P.W,w=>w.total))} km. Touche une séance pour savoir pourquoi, comment et à quel ressenti la faire.</p></div>
+  <div class="planhero">
+    <div class="ph-goal"><span class="eyebrow">Objectif principal</span><div class="ph-race">${DIST_LBL[g.dist]}</div><div class="small">${nm(g.name||'')} · ${dFmt(g.t)}</div>
+      <div class="ph-nums"><div><b>${daysLeft}</b><small>jours</small></div><div><b>${fT(g.goalT)}</b><small>temps visé</small></div><div><b>${fP(g.goalT/(g.dist/1000))}</b><small>/km</small></div></div>
+      ${e.target?chip(e.status==='hors de portée'?'bad':e.status==='ambitieux'?'warn':'ok',e.status==='hors de portée'?'temps visé hors de portée : plan sur '+fT(e.tReal):'temps visé '+e.status):chip('info','temps conseillé, réaliste')}
+      ${e.pb?`<div class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</div>`:''}<button type="button" class="btn ghost on-dark" id="editMain">Modifier l’objectif</button></div>
+    <div class="ph-track">${trackSvg(frac)}<div class="small"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</div></div>
+  </div>
+  <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
+  <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
+  <div class="phx">${[...new Set(P.W.map(w=>w.phase))].map(ph=>`<div><span class="sw" style="background:var(${PH[ph].c})"></span><b>${ph[0].toUpperCase()+ph.slice(1)}</b><p class="small">${PHX[ph]}</p></div>`).join('')}</div>
+  <div class="g12">
+    <div class="card s8"><h3>Volume par semaine</h3><p class="cap">Chaque barre est une semaine, colorée selon sa phase. Les creux sont les semaines allégées et l’affûtage.</p><div class="chart" id="chPlanVol"></div></div>
+    <div class="card s4"><h3>Sortie longue</h3><p class="cap">Elle grandit par petites marches : jamais plus de 10 % au-dessus de la plus longue du mois ${cite('frandsen2025')}.</p><div class="chart" id="chPlanLong"></div></div>
+    ${(()=>{const F=futureForm(A);if(!F)return'';A.ff=F;const best=A.lab&&A.lab.tsbBest;return`<div class="card s12"><h3>Ta forme jusqu’au jour J</h3><p class="cap">Si tu suis le plan, voici comment évoluent ta forme de fond (bleu) et ta fraîcheur (rouge). Même calcul que l’onglet Stats ${cite('banister1991')}, avec une charge estimée par kilomètre d’après tes 12 dernières semaines. Idée reprise de TrainingPeaks et intervals.icu ${cite('tool-intervals')}.</p>
+      ${F.raceTsb!=null?`<p><b>Fraîcheur prévue le jour J : ${(F.raceTsb>=0?'+':'')+nf0.format(F.raceTsb)}</b>${best?` · tes meilleures courses sont arrivées autour de ${(best[1]>=0?'+':'')+nf0.format(best[1])}${F.raceTsb>best[2]+10?' : le plan t’amène plus frais que d’habitude, l’affûtage est plus marqué que ceux que tu as faits jusqu’ici':F.raceTsb<best[0]-10?' : le plan t’amène moins frais que d’habitude':''}.`:'. Une fraîcheur entre +5 et +25 correspond en général à un bon affûtage.'}</p>`:''}<div class="chart" id="chPlanForm"></div></div>`})()}
+  </div>
+  <div class="card"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
+    <div id="wkView"></div></div>
+  <div class="tabhead"><span class="eyebrow">Mode d’emploi</span><h2>Les séances expliquées</h2><p class="lede">Chaque profil montre la séance dans le temps : la hauteur et la couleur indiquent l’intensité, de Z1 (bleu clair) à Z5 (rouge).</p></div>
+  <div class="lib">${typesUsed.map(t=>{const s=SESS[t];const ex=P.W.flatMap(w=>w.days.map(d=>({d,w}))).find(x=>sessType(x.d)===t);return`<article class="libc"><div class="libh">${ico(t)}<h3>${s.n}</h3></div>${ex?profileSvg(sessProfile(ex.d,t,ex.w)):''}<p><b>Pourquoi.</b> ${s.pq}</p><p><b>Comment.</b> ${s.cm}</p><p><b>Ressenti.</b> ${s.rs}</p><p class="tipc"><b>Conseil.</b> ${s.cs}</p><span class="small muted">Sources ${cite(...s.src)}</span></article>`}).join('')}</div>
+  <div class="tabhead"><span class="eyebrow">Jour J · ${dFmt(g.t)}</span><h2>Jour de course</h2></div>
+  ${raceDay(A,g)}
+  <div class="tabhead"><span class="eyebrow">Au quotidien</span><h2>Conseils du coach</h2></div>
+  <div class="lib">
+    <article class="libc"><div class="libh">${ico('X')}<h3>Sommeil</h3></div><p>Le manque de sommeil dégrade l’endurance et rend l’effort plus pénible ${cite('fullagar2015')}. Pendant les semaines chargées, protège tes nuits avant tout.</p></article>
+    <article class="libc"><div class="libh">${ico('L')}<h3>Protéines et énergie</h3></div><p>Vise ${nf0.format(1.2*A.p.weight)} à ${nf0.format(2*A.p.weight)} g de protéines par jour (1,2 à 2 g/kg), répartis sur les repas, et mange assez les jours de grosse séance ${cite('thomas2016','mountjoy2023')}.</p></article>
+    <article class="libc"><div class="libh">${ico('cotes')}<h3>Renforcement</h3></div><p>Deux séances de 30 à 40 min par semaine : squat, fentes, mollets, gainage, quelques sauts. L’économie de course progresse sans un kilomètre de plus ${cite('blagrove2018')}.</p></article>
+    <article class="libc"><div class="libh">${ico('T')}<h3>Éviter la blessure</h3></div><p>Ne dépasse jamais de plus de 10 % ta plus longue sortie des 30 derniers jours ${cite('frandsen2025')}. Alterne deux paires de chaussures ${cite('malisoux2015')}.</p></article>
+    <article class="libc"><div class="libh">${ico('rec')}<h3>Adapter le plan</h3></div><p>Fatigue qui dure, cœur de repos plus haut que d’habitude, sommeil perturbé : remplace la séance dure par un footing. Mesurer la VFC le matin aide à décider ${cite('vesterinen2016','buchheit2014')}.</p></article>
+    <article class="libc"><div class="libh">${ico('I')}<h3>Chaleur</h3></div><p>Par forte chaleur, cours au cœur plutôt qu’à l’allure, et hydrate-toi davantage. Avant une course chaude, 10 à 14 jours d’acclimatation ${cite('racinais2015')}.</p></article>
+  </div>
+  <div class="card"><h3>Les règles qui construisent ce plan</h3><ul style="margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px">
+    ${PHILO==='volume'?`<li><b>Philosophie « kilomètres d’abord »</b> : volume plus élevé, une seule séance dure par semaine, une sortie moyenne-longue en milieu de semaine, footings du matin au-delà de 100 km ${cite('pfitzinger2019','casado2022','vickers2016')}.</li>`:''}
+    <li>Environ 80 % du temps sous le premier seuil ${cite('seiler2010','haugen2022','casado2022')}.</li>
+    <li>Volume de qualité plafonné (seuil ≤ 10 %, VO2max ≤ 8 %, vitesse ≤ 5 %, allure marathon ≤ 20 %) et allures tirées de ta forme actuelle ${cite('daniels')}.</li>
+    <li>Sortie longue ≤ 25–30 % du volume et jamais plus de 10 % au-dessus de la plus longue des 30 jours précédents ${cite('daniels','frandsen2025')}.</li>
+    <li>Affûtage : volume −30 % puis −50 %, intensité gardée ${cite('bosquet2007','mujika2003')}.</li>
+    <li>Règles de terrain, sans étude dédiée : semaine allégée toutes les 4 semaines, hausse du volume ≤ 7 % par semaine, 1 à 2 semaines de récupération après un objectif.</li></ul></div>
+  <p class="note">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
+  renderWeek(A);
+  {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
+  $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-carnet-de-coach.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le pour ajouter les séances à ton agenda. Si rien ne se passe ici, utilise l’appli installée ou le fichier autonome.':'Le téléchargement est bloqué ici : utilise l’appli installée ou le fichier autonome.'});
+  document.querySelectorAll('#plan [data-pst]').forEach(b=>b.addEventListener('click',()=>{__set_PACE_ST(b.dataset.pst);const y=window.scrollY;renderPlan(A);insertClair('plan',A);CHARTS.plan(A);requestAnimationFrame(()=>window.scrollTo(0,y))}));
+  document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
+  const cks=new Set(store.get('coach-ck')||[]);document.querySelectorAll('#plan [data-ck]').forEach(c=>{c.checked=cks.has(c.dataset.ck);c.addEventListener('change',()=>{c.checked?cks.add(c.dataset.ck):cks.delete(c.dataset.ck);store.set('coach-ck',[...cks])})});
+}
+export function renderWeek(A){
+  const P=A.plan,w=P.W[PLAN_W],i=PLAN_W;const done=doneSet();const ph=PH[w.phase];
+  const sw=swaps();const sess=w.days.map((d0,k)=>{const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;return{d,d0,k,t:sessType(d),key}});const real=sess.filter(s=>s.t!=='X'&&s.d.km>0);const dn=real.filter(s=>done.has(s.key)).length;
+  const qkm=d3.sum(sess.filter(s=>!['E','rec','L','MLR','X'].includes(s.t)),s=>s.d.km),ekm=w.total-qkm;
+  const sel=PLAN_D!=null?sess[PLAN_D]:null;
+  $('#wkView').innerHTML=`
+   <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>
+     <div class="wk-title"><span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${nf0.format(w.total)} km</b></div>
+     <p class="small">${PHX[w.phase]}${w.deload?' Semaine allégée : on absorbe le travail des semaines précédentes.':''}</p>
+     <div class="split"><i style="flex:${ekm.toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,qkm).toFixed(1)};background:var(--z4)"></i></div>
+     <div class="small muted">${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité</div></div>
+     <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
+   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${PLAN_D===s.k?' sel':''}${s.d.swap?' swapped':''}" data-day="${s.k}" role="button" tabindex="0" style="--i:${s.k}">
+      <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div>
+      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>
+      <div class="tl-km">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>
+      ${profileSvg(sessProfile(s.d,s.t,w))}
+      <div class="tl-z">${s.d.z||''}</div>
+      ${s.t!=='X'&&s.d.km?`<label class="tl-done" onclick="event.stopPropagation()"><input type="checkbox" data-done="${s.key}" ${done.has(s.key)?'checked':''}><span>Fait</span></label>`:''}</div>`).join('')}</div>
+   ${sel?`<div class="detail"><div class="libh">${ico(sel.t)}<h3>${DOW[sel.k]} · ${esc(sel.d.title)}</h3></div>
+     ${sel.d.det?`<p class="det">${sel.d.det}</p>`:''}${sel.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(sel.d.dbl)} km très facile.</p>`:''}${sel.d.strength?'<p><b>+ renforcement</b> 30 à 40 min : squat, fentes, mollets, gainage.</p>':''}
+     ${profileSvg(sessProfile(sel.d,sel.t,w),56)}
+     <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[sel.t].pq}</p></div><div><b>Comment</b><p>${SESS[sel.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[sel.t].rs}</p></div><div><b>Conseil</b><p>${SESS[sel.t].cs}</p></div></div>
+     <span class="small muted">Sources ${cite(...SESS[sel.t].src)}</span>
+     ${sel.d0.k!=='R'&&sel.d0.k!=='X'?`<div class="swapbar">${sel.d.swap?`<span class="small"><b>Séance adaptée.</b></span><button type="button" class="btn ghost sm" data-swap="">Rétablir la séance prévue</button>`:`<span class="small"><b>Pas en forme aujourd’hui ?</b></span>${Object.entries(SWAP).map(([k,o])=>`<button type="button" class="btn ghost sm" data-swap="${k}">${o.l}</button>`).join('')}`}</div>`:''}</div>`:'<p class="small muted">Touche une séance pour voir le détail.</p>'}`;
+  document.querySelectorAll('#wkView [data-swap]').forEach(b=>b.addEventListener('click',()=>{const m=swaps();const key=sess[PLAN_D].key;if(b.dataset.swap)m[key]=b.dataset.swap;else delete m[key];store.set('coach-swap',m);renderWeek(A)}));
+  document.querySelectorAll('#wkView .tile').forEach(t=>{const go=()=>{PLAN_D=PLAN_D===+t.dataset.day?null:+t.dataset.day;renderWeek(A)};t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+  document.querySelectorAll('#wkView [data-done]').forEach(c=>c.addEventListener('change',()=>{const s=doneSet();c.checked?s.add(c.dataset.done):s.delete(c.dataset.done);store.set('coach-done',[...s]);renderWeek(A);const tr=document.querySelector('#plan .ph-track');if(tr){const all=A.plan.W.flatMap(w=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.k!=='X'&&x.d.km>0);const n=all.filter(x=>s.has(x.key)).length;tr.innerHTML=trackSvg(all.length?n/all.length:0)+`<div class="small"><b>${n}</b> séance${n>1?'s':''} faite${n>1?'s':''} sur ${all.length}</div>`}}));
+}
+
+
+export function timeline(el,A){
+  const P=A.plan;if(!P){el.innerHTML='';return}
+  const h=300;const {svg,tip,W}=frame(el,h);const m={t:58,r:14,b:26,l:46};
+  const t0=P.W[0].t,t1=P.W[P.W.length-1].t+7*DAY;const xs=d3.scaleUtc([t0,t1],[m.l,W-m.r]);
+  const bandY=m.t,bandH=26;const ys=d3.scaleLinear([0,d3.max(P.W,w=>w.total)*1.1],[h-m.b,bandY+bandH+14]).nice();
+  const pat=svg.append('defs').append('pattern').attr('id','hatch').attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6).attr('patternTransform','rotate(45)');pat.append('rect').attr('width',2).attr('height',6).attr('fill',css('--ink')).attr('opacity',.35);
+  svg.append('g').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(ys).ticks(4).tickFormat(v=>`${nf0.format(v)} km`).tickSize(-(W-m.l-m.r))).call(axisStyle).call(g=>g.select('.domain').remove());
+  svg.append('g').attr('transform',`translate(0,${h-m.b})`).call(d3.axisBottom(xs).ticks(Math.max(3,Math.floor(W/110))).tickFormat(d=>mFmt(d)).tickSizeOuter(0)).call(axisStyle);
+  P.W.forEach(w=>{const x0=xs(w.t),x1=xs(w.t+7*DAY);const c=css(PH[w.phase].c);
+    svg.append('rect').attr('x',x0).attr('y',bandY).attr('width',Math.max(1,x1-x0-1)).attr('height',bandH).attr('fill',c);
+    if(w.deload)svg.append('rect').attr('x',x0).attr('y',bandY).attr('width',Math.max(1,x1-x0-1)).attr('height',bandH).attr('fill','url(#hatch)');
+    const bw=Math.max(2,(x1-x0)*0.7);svg.append('rect').attr('x',x0+(x1-x0-bw)/2).attr('y',ys(w.total)).attr('width',bw).attr('height',ys(0)-ys(w.total)).attr('rx',2).attr('fill',c).attr('opacity',.85);
+    svg.append('rect').attr('x',x0).attr('y',bandY).attr('width',x1-x0).attr('height',h-m.b-bandY).attr('fill','transparent')
+      .on('pointerenter',()=>showTip(tip,el,x1,bandY+bandH+10,`<div class="t">Semaine du ${esc(dFmt(w.t))}</div><div>${esc(w.phase)}${w.deload?' · allégée':''}</div><div>${nf0.format(w.total)} km</div>`)).on('pointerleave',()=>tip.style('display','none'))});
+  const tx=xs(A.today);svg.append('line').attr('x1',tx).attr('x2',tx).attr('y1',bandY-6).attr('y2',h-m.b).attr('stroke',css('--ink')).attr('stroke-width',1.5);
+  svg.append('text').attr('x',tx+4).attr('y',bandY-8).text('aujourd’hui');
+  let lastX=-1e9,row=0;
+  P.G.forEach(g=>{const x=xs(g.t);row=x-lastX<90?(row+1)%2:0;lastX=x;const y=14+row*18;
+    svg.append('line').attr('x1',x).attr('x2',x).attr('y1',y+4).attr('y2',h-m.b).attr('stroke',css(g.prio==='A'?'--tartan':'--ink-2')).attr('stroke-width',g.prio==='A'?2:1).attr('stroke-dasharray',g.prio==='A'?null:'3 3');
+    svg.append('path').attr('d',`M${x},${y-6}l9,4l-9,4z`).attr('fill',css(g.prio==='A'?'--tartan':'--ink-2'));
+    svg.append('text').attr('x',x+11).attr('y',y+3).style('font-family','var(--f-display)').style('font-weight',700).style('font-size','13px').style('fill','var(--ink)').text(`${DIST_LBL[g.dist]} · ${g.prio}`)});
+}
+export function countUp(el,v){const reduce=window.__quiet||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);if(reduce){el.textContent=nf1.format(v);return}const t0=performance.now(),from=Math.max(0,v-12);const step=now=>{const k=Math.min(1,(now-t0)/1100);const e=1-Math.pow(1-k,3);el.textContent=nf1.format(from+(v-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+export function heroLine(A){const t=A.tsb;const g=A.plan&&A.plan.mains[0];return`Niveau du moment : <b>${fT(A.eq[21097.5])}</b> au semi. ${t>=5?'Tu es frais, prêt à courir vite.':t>=-10?'Forme et fatigue en équilibre.':'En pleine charge d’entraînement.'}${g?` Objectif : <b>${DIST_LBL[g.dist]}</b> dans ${Math.ceil((g.t-A.today)/(7*DAY))} semaines.`:''}`}
+export function drawTrack(){const svg=$('#trackSvg');if(!svg)return;const box=svg.parentNode;const W=box.clientWidth,H=box.clientHeight;if(!W||!H)return;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const lanes=7,lw=Math.max(30,Math.min(56,H/8.5)),cy=-H*0.35,cx=W*0.80,base=H-14;let h='';
+  for(let k=0;k<=lanes;k++){const y=base-k*lw,r=y-cy;if(r<10)continue;h+=`<path d="M-10,${y.toFixed(1)} L${cx.toFixed(1)},${y.toFixed(1)} A${r.toFixed(1)},${r.toFixed(1)} 0 0 0 ${(cx+r).toFixed(1)},${cy.toFixed(1)}"/>`}
+  const sx=cx-6;h+=`<path class="start" d="M${sx},${base} L${sx},${base-lanes*lw}"/>`;
+  svg.innerHTML=h;svg.querySelectorAll('path').forEach(p=>{try{p.style.setProperty('--len',Math.ceil(p.getTotalLength()))}catch(e){}})}
+(function(){const sc=$('#scene'),hero=$('#hero');if(!sc||!hero)return;const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){sc.querySelectorAll('animateMotion').forEach(a=>a.remove());return}const st=sc.querySelector('.stage');
+  hero.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=hero.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;sc.classList.add('live');st.style.setProperty('--rz',(-22+x*22).toFixed(1)+'deg');st.style.setProperty('--rx',(57-y*12).toFixed(1)+'deg')});
+  hero.addEventListener('pointerleave',()=>{sc.classList.remove('live');st.style.removeProperty('--rz');st.style.removeProperty('--rx')})})();
