@@ -223,3 +223,22 @@ test('COROS : bloc répété imbriqué quand le schéma le permet', () => {
   assert.deepEqual(st[1].steps.map((x) => [x.stepType, x.durationSeconds]), [['active', 20], ['recovery', 90]]);
   assert.equal(st[0].steps, undefined);
 });
+
+test('COROS : format réel de querySportRecords (texte ré-encodé en chaîne JSON, LabelId à 18 chiffres, Avg HR, startTimestamp)', async () => {
+  const text = 'Sport Records — 2026-09-28 to 2026-10-29 (2 records)\n========================\n\n'
+    + '1. Outdoor Run — 2026-10-25\n   Location: Ville Course\n   Start Coordinates: 50.6, 3.0\n   Time Window: startTimestamp=1792914053 | endTimestamp=1792918530\n'
+    + '   Duration: 1:14:36 | Distance: 21.26 km\n   Average Pace: 3:31 /km | Avg HR: 178 bpm | Calories: 1181 kcal\n   LabelId: 481284580435853419 | SportType: 100\n\n'
+    + '2. Track Run — 2026-10-20\n   Location: Piste\n   Time Window: startTimestamp=1792514844 | endTimestamp=1792517328\n'
+    + '   Duration: 41:23 | Distance: 7.42 km\n   Average Pace: 5:35 /km | Avg HR: 150 bpm | Calories: 406 kcal\n   LabelId: 481179989660696777 | SportType: 103';
+  const { payload, payloadText } = await import('../src/mcp.js');
+  const res = { content: [{ type: 'text', text: JSON.stringify(text) }] }; // tel que reçu : texte entre guillemets
+  assert.equal(payloadText(res), text, 'le texte est décodé');
+  assert.equal(payload(res)._text, text);
+  const recs = C.parseRecordsText(payloadText(res)).map(C.normalizeRecord);
+  assert.equal(recs.length, 2);
+  const [a, b] = recs;
+  assert.equal(a.id, 'coros:481284580435853419', 'identifiant intact, sans arrondi');
+  assert.equal(a.start_date, new Date(1792914053000).toISOString());
+  assert.equal(Math.round(a.distance), 21260); assert.equal(a.moving_time, 4476); assert.equal(a.average_heartrate, 178);
+  assert.equal(b.id, 'coros:481179989660696777'); assert.equal(b.average_heartrate, 150);
+});

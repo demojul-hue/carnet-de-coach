@@ -92,9 +92,17 @@ export function mcpClient(opts) {
 /** Contenu structuré si présent, sinon JSON dans le texte, sinon texte brut. */
 export function payload(result) {
   if (result && result.structuredContent) return result.structuredContent;
-  for (const c of (result && result.content) || []) if (c.type === 'text') { try { return JSON.parse(c.text); } catch (e) { /* texte */ } }
+  for (const c of (result && result.content) || []) if (c.type === 'text') {
+    try { const v = JSON.parse(c.text); if (v && typeof v === 'object') return v; } catch (e) { /* texte */ }
+  }
   return { _text: payloadText(result) };
 }
+// COROS renvoie parfois son texte encodé une seconde fois en chaîne JSON ("Sport Records…\n…") : on le décode.
+function unquote(t) {
+  t = String(t ?? '');
+  if (/^\s*"/.test(t)) { try { const v = JSON.parse(t); if (typeof v === 'string') return v; } catch (e) { /* tel quel */ } }
+  return t;
+}
 export function payloadText(result) {
-  return ((result && result.content) || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n');
+  return ((result && result.content) || []).filter((c) => c.type === 'text').map((c) => unquote(c.text)).join('\n');
 }

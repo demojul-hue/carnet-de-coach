@@ -84,7 +84,8 @@ function argsFor(schema, values) {
   const props = (schema && schema.properties) || {}; const out = {};
   for (const [k, v] of Object.entries(values)) if (v != null && (k in props || !Object.keys(props).length)) {
     const p = props[k] || {};
-    out[k] = p.type === 'integer' && typeof v === 'string' && /^\d+$/.test(v) ? +v : p.type === 'string' && typeof v === 'number' ? String(v) : v;
+    // au-delà de 15 chiffres, un nombre JavaScript s'arrondit : les identifiants COROS (18 chiffres) restent en texte
+    out[k] = p.type === 'integer' && typeof v === 'string' && /^\d{1,15}$/.test(v) ? +v : p.type === 'string' && typeof v === 'number' ? String(v) : v;
   }
   return out;
 }
@@ -128,10 +129,11 @@ export function parseRecordsText(text) {
     const dist = (b.match(/Distance:\s*([\d.,]+)\s*(km|m)\b/i) || []);
     const id = (b.match(/(?:label\s*id|activity\s*id|record\s*id|\bid)\s*[:=]\s*([A-Za-z0-9_-]{4,})/i) || [])[1];
     const sportType = (b.match(/sport\s*type\s*[:=]\s*(\d+)/i) || [])[1] || code;
-    const hr = (b.match(/(?:Average|Avg)\.?\s*Heart\s*Rate:\s*(\d+)/i) || [])[1];
-    if (!date[1] || !dur || !dist[1]) continue;
+    const hr = (b.match(/(?:Average|Avg)\.?\s*(?:Heart\s*Rate|HR):\s*(\d+)/i) || [])[1];
+    const ts = (b.match(/start\s*Timestamp\s*[:=]\s*(\d{9,13})/i) || [])[1]; // secondes ou millisecondes
+    if ((!date[1] && !ts) || !dur || !dist[1]) continue;
     const km = parseFloat(dist[1].replace(',', '.')) * (/^m$/i.test(dist[2]) ? 0.001 : 1);
-    out.push({ labelId: id || null, sportType: sportType != null ? +sportType : null, sportName: name, startTime: date[1] + (date[2] ? 'T' + date[2] : 'T00:00:00'), distance: km * 1000, totalTime: hmsToSec(dur), avgHr: hr ? +hr : null });
+    out.push({ labelId: id || null, sportType: sportType != null ? +sportType : null, sportName: name, name, startTime: ts ? (ts.length > 11 ? +ts : +ts * 1000) : date[1] + (date[2] ? 'T' + date[2] : 'T00:00:00'), distance: km * 1000, totalTime: hmsToSec(dur), avgHr: hr ? +hr : null });
   }
   return out;
 }
@@ -166,6 +168,19 @@ export async function corosRawSample(env, days = 30) {
   return { schema: schema.properties ? Object.keys(schema.properties) : null, structured: !!res.structuredContent, viaText,
     raw: (res.structuredContent ? JSON.stringify(res.structuredContent) : payloadText(res)).slice(0, 2500),
     found: (arr || []).length, kept: parsed.filter(Boolean).length, first: parsed.find(Boolean) || (arr || [])[0] || null };
+}
+
+/** Diagnostic : début des réponses santé et ce que le carnet en tire sur 7 jours. */
+export async function corosRawHealth(env) {
+  const out = {}; const t = await client.tools(env);
+  const a = compact(iso(Date.now() - 6 * DAY)), b = compact(iso(Date.now()));
+  for (const [name, args] of [['querySleepHrv', { startDate: a, endDate: b, days: 7 }], ['queryRestingHeartRate', { days: 7 }], ['querySleepOverview', { startDate: a, endDate: b }], ['queryDailyHealthData', { startDate: a, endDate: b }]]) {
+    if (!t[name]) continue;
+    try { const res = await client.tool(env, name, argsFor(t[name].schema, args)); out[name] = { schema: Object.keys((t[name].schema || {}).properties || {}), raw: (res.structuredContent ? JSON.stringify(res.structuredContent) : payloadText(res)).slice(0, 900) }; }
+    catch (e) { out[name] = { error: e.message }; }
+  }
+  try { const w = await corosWellness(env, iso(Date.now() - 6 * DAY), iso(Date.now())); out.parsed = w.days; out.parseErrors = w.errors; } catch (e) { out.parsed = e.message; }
+  return out;
 }
 
 /* ------------------------------------------------------------------ fichiers .fit (quota de 50 par 24 h) */
