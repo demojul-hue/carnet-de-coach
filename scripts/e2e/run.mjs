@@ -40,6 +40,30 @@ ok(!(await p.isVisible('#sToken')), 'aucun code d’accès demandé');
 await connectCoros(p);
 await p.waitForSelector('#report:not([hidden])', { timeout: 180000 });
 await p.waitForFunction(() => window.__A && window.__A.wellness && window.__A.wellness.length > 20, null, { timeout: 60000 });
+// accueil : compte, code de secours, puis bilan de l'athlète (une section par page)
+await p.waitForSelector('#onbUser', { timeout: 30000 });
+await p.fill('#onbUser', 'julien'); await p.click('#onbCreate');
+await p.waitForSelector('.trecovery .rcode', { timeout: 20000 });
+const recJulien = (await p.textContent('.trecovery .rcode')).trim(); await p.click('#recDone');
+await p.waitForSelector('.bsheet', { timeout: 10000 });
+ok(/^[A-Z0-9]{4}(-[A-Z0-9]{4}){4}$/.test(recJulien), 'accueil : compte créé, code de secours créé sur le téléphone : ' + recJulien.slice(0, 4) + '…');
+const answer = async (page, label, value) => page.locator('.bq', { hasText: label }).locator('button.bchip', { hasText: value }).first().click();
+let pages = 0; const seen = [];
+for (let i = 0; i < 15; i++) {
+  const title = (await p.textContent('.bform h2')).trim(); pages++; seen.push(title);
+  if (title === 'Feu vert médical') { for (const q of await p.locator('.bq').all()) { const no = q.locator('button.bchip', { hasText: 'Non' }); if (await no.count()) await no.first().click(); } }
+  if (title === 'Blessures') { await p.click('.bq button:has-text("Ajouter une blessure")'); await p.selectOption('.brow select', 'achille'); await answer(p, 'Douleur', '0'); }
+  if (title === 'Emploi du temps et vie quotidienne') { for (const d of ['Mar', 'Jeu', 'Sam', 'Dim']) await answer(p, 'Jours où tu peux courir', d); await answer(p, 'Jour préféré', 'Dim'); }
+  if (title === 'Sommeil') await p.locator('.bq', { hasText: 'Heures de sommeil' }).locator('input').fill('7.5');
+  const last = (await p.textContent('#bNext')).trim() === 'Terminer'; await p.click('#bNext'); if (last) break;
+}
+await p.waitForSelector('.bchanges', { timeout: 10000 });
+const changes = await p.textContent('.bchanges');
+ok(pages >= 8 && new Set(seen).size === seen.length && /5 %/.test(changes) && /Achille/i.test(changes) && /dimanche/.test(changes), `bilan : ${pages} pages, effets annoncés (progression 5 %, prévention Achille, sortie longue le dimanche)`);
+if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_bilan_resume.png' });
+await p.click('#bClose'); await p.waitForFunction(() => !document.querySelector('.bsheet'));
+const enc = await p.evaluate(async () => { const r = await fetch('/me/health', { headers: { Authorization: 'Bearer ' + JSON.parse(localStorage.getItem('coach-sync')).token } }); return r.ok ? r.text() : ''; });
+ok(enc.length > 100 && !/achille|julien|Feu vert/i.test(enc), 'bilan gardé sur le serveur, chiffré (illisible pour lui)');
 const prof = await p.evaluate(() => ['pAge', 'pHeight', 'pWeight', 'pRest'].map((id) => document.getElementById(id).value));
 ok(prof.every(Boolean), `profil rempli depuis la montre : ${prof.join(' / ')}`);
 const nCoros = await p.evaluate(() => window.__A.runs.length);
@@ -66,6 +90,9 @@ const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
 await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await p.click('#lanes button[aria-controls="plan"]'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
+ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
+const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));
+ok(longOnSunday, 'plan : séances seulement mardi, jeudi, samedi, dimanche ; sortie longue le dimanche');
 await p.click('#pushBtn'); await p.click('[data-push-preview]'); await p.waitForSelector('#pushBox [data-push-go], #pushBox .err, #pushBox .chip.bad', { timeout: 30000 });
 const prev = await p.locator('#pushBox .push-out').innerText(); ok(await p.isVisible('[data-push-go]'), 'Plan : séances vérifiées sans rien créer');
 if (SHOTS) await p.locator('#pushBox').screenshot({ path: SHOTS + '/e2e_push.png' });
@@ -77,13 +104,13 @@ if (!created.length) console.log(prev);
 // plan dynamique : bascule, carte des ajustements, retour au plan statique
 await p.click('#lanes button[aria-controls="plan"]');
 ok(await p.isVisible('#plan [data-pmode="static"][aria-pressed="true"]'), 'plan statique par défaut');
-await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog', { timeout: 10000 });
-const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog').innerText.slice(0, 200) }));
+await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog:not(.bilanlog)', { timeout: 10000 });
+const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog:not(.bilanlog) li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog:not(.bilanlog)').innerText.slice(0, 200) }));
 ok(true, `plan dynamique : ${adj.items} ajustement(s) expliqué(s), ${adj.tiles} séance(s) marquée(s) ↻ cette semaine`);
 if (adj.tiles) { await p.click('#plan .tile.adj'); ok(await p.isVisible('#plan .adjbox'), 'séance ajustée : raison et séance prévue au départ affichées'); }
 if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png', animations: 'disabled' });
 await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
-ok(!(await p.isVisible('#plan .adjlog')) && (await p.locator('#plan .tile.adj').count()) === 0, 'retour au plan statique : aucun ajustement');
+ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.locator('#plan .tile.adj').count()) === 0, 'retour au plan statique : aucun ajustement du plan dynamique');
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
 
 // renforcement : séances de la semaine, bibliothèque, variante selon le matériel
@@ -115,8 +142,8 @@ const createAccount = async (page, user) => {
   await page.click('#recDone'); await page.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
   return code;
 };
-const recJulien = await createAccount(p, 'julien');
-ok(/^[A-Z0-9-]{12,}$/.test(recJulien) && (await p.textContent('.tp-user')).trim() === 'julien', 'compte créé avec une passkey, code de secours montré une fois');
+await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForSelector('.tprofile .tp-user', { timeout: 30000 });
+ok((await p.textContent('.tp-user')).trim() === 'julien', 'onglet Groupes : le compte créé à l’accueil');
 const png = await p.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } });
 await p.setInputFiles('#tPhoto', { name: 'moi.png', mimeType: 'image/png', buffer: png });
 await p.waitForSelector('.tprofile img.ava', { timeout: 15000 });
@@ -134,9 +161,11 @@ ok((await p.textContent('.tp-user')).trim() === 'julien' && (await p.isVisible('
 // Sarah : un autre téléphone, arrivée par le lien d'invitation
 const q = await newPhone(); await q.goto(APP + '?team=' + encodeURIComponent(code)); await q.waitForSelector('#connectActions:not([hidden])');
 await connectCoros(q); await q.waitForSelector('#report:not([hidden])', { timeout: 180000 });
-await q.waitForSelector('#aUser', { timeout: 30000 });
+await q.waitForSelector('#onbUser', { timeout: 30000 }); await q.fill('#onbUser', 'sarah'); await q.click('#onbCreate');
+await q.waitForSelector('.trecovery .rcode', { timeout: 20000 }); await q.click('#recDone');
+await q.waitForSelector('.bsheet', { timeout: 10000 }); await q.click('.bsheet-x'); await q.waitForFunction(() => !document.querySelector('.bsheet'));
 ok(await q.isVisible('#equipe:not([hidden])'), 'lien d’invitation : onglet Groupes ouvert tout seul');
-await createAccount(q, 'sarah');
+await q.waitForSelector('.tinvite', { timeout: 30000 });
 ok(/Les Liégeois/.test(await q.textContent('.tinvite')), 'invitation par lien affichée une fois le compte créé');
 await q.click('.tinvite button:has-text("Ignorer")'); await q.waitForFunction(() => !document.querySelector('.tinvite'), null, { timeout: 10000 });
 const st2 = (await q.textContent('#srcStatus')).replace(/\s+/g, ' ');
@@ -182,7 +211,7 @@ if (SHOTS) { await q.setViewportSize({ width: 390, height: 844 }); await q.waitF
 await q.context().close();
 
 // téléphone perdu : le code de secours rend le compte sur un nouveau téléphone
-const r3 = await newPhone(); await r3.goto(APP); await r3.waitForSelector('#connectActions:not([hidden])');
+const r3 = await newPhone();  await r3.goto(APP); await r3.waitForSelector('#connectActions:not([hidden])');
 ok(await r3.isVisible('#acctLogin #pkLoginP'), 'téléphone neuf : « Déjà un compte ? » sur l’écran d’accueil');
 await r3.click('#acctLogin button:has-text("J’ai perdu mon téléphone")'); await r3.fill('#recCodeP', recJulien.toLowerCase());
 await r3.click('#acctLogin button:has-text("Retrouver mon compte")');
@@ -194,6 +223,8 @@ await r3.click('#lanes button[aria-controls="equipe"]'); await r3.waitForSelecto
 await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
 await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
 ok((await r3.textContent('.tp-user')).trim() === 'julien' && rec2 !== recJulien && (await r3.isVisible('.tboardcard')), 'code de secours : compte, montre et groupe retrouvés, nouveau code donné');
+const back = await r3.evaluate(() => { const a = JSON.parse(localStorage.getItem('coach-anam') || '{}'); return { done: !!a._done, inj: (a['inj.list'] || []).map((x) => x.zone).join(), days: (a['life.days'] || []).join() }; });
+ok(back.done && back.inj === 'achille' && back.days.length > 0 && !(await r3.isVisible('.bsheet')), 'nouveau téléphone : bilan déchiffré avec le code de secours, rien à refaire');
 await r3.context().close();
 
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.

@@ -131,7 +131,12 @@ const SESSIONS: Record<string, { title: string; goal: string; minutes: number; l
     slots: [[['squat-barre', 'squat-goblet', 'squat-pdc'], '2 × 4', '2 × 10 lentes'], [['mollets'], '2 × 8 par jambe'], [['pogo'], '2 × 10 sauts'], [['planche'], '2 × 30 s']], src: ['ronnestad2014'] },
 };
 export const SESSION_KEYS = Object.keys(SESSIONS);
-export function buildSession(key: string, eq: Equip = 1, level: 1 | 2 = 1): Session {
+/** Exercices de prévention ciblés selon la zone d'une blessure récente (bilan de l'athlète). */
+export const FOCUS: Record<string, string[]> = {
+  achille: ['mollets-assis', 'mollets'], mollet: ['mollets', 'mollets-assis'], tibia: ['tibias', 'mollets'], pied: ['mollets', 'equilibre'], cheville: ['equilibre', 'mollets'],
+  genou: ['step-up', 'planche-laterale'], itb: ['planche-laterale', 'pont-unipodal'], ischio: ['sdl-unipodal', 'pont-unipodal'], hanche: ['copenhague', 'planche-laterale'], dos: ['planche', 'pont-unipodal'],
+};
+export function buildSession(key: string, eq: Equip = 1, level: 1 | 2 = 1, focus: string[] = []): Session {
   const s = SESSIONS[key]; if (!s) throw new Error('séance inconnue ' + key);
   // jamais deux fois le même exercice : si la variante disponible est déjà dans la séance, le créneau saute
   const used = new Set<string>(); const items: Item[] = [];
@@ -139,7 +144,10 @@ export function buildSession(key: string, eq: Equip = 1, level: 1 | 2 = 1): Sess
     const ex = pick(ids, eq, level, used); if (!ex) continue; used.add(ex.id);
     const loaded = ex.eq > 0 || ex.id === ids[0]; items.push({ ex, dose: !loaded && light ? light : dose });
   }
-  return { key, title: s.title, goal: s.goal, minutes: s.minutes, load: eq === 0 ? 'Sans matériel : contrôle la descente (3 s) pour rendre l’exercice exigeant. Il te reste 2 répétitions en réserve.' : s.load, items, src: s.src };
+  // prévention ciblée : jusqu'à 2 exercices de plus pour les zones blessées récemment
+  let extra = 0;
+  for (const z of focus) { if (extra >= 2) break; const ex = pick(FOCUS[z] || [], eq, 1, used); if (ex) { used.add(ex.id); items.push({ ex, dose: ex.hold ? '2 × 30 s · prévention ciblée' : '2 × 12 · prévention ciblée' }); extra++; } }
+  return { key, title: s.title, goal: s.goal, minutes: s.minutes + extra * 4, load: eq === 0 ? 'Sans matériel : contrôle la descente (3 s) pour rendre l’exercice exigeant. Il te reste 2 répétitions en réserve.' : s.load, items, src: s.src };
 }
 /** Séance de renforcement d'un jour du plan, ou null. Variante A le 1er jour marqué de la semaine, B le 2e. */
 export function sessionKeyFor(phase: string, nth: number, raceInDays: number | null): string | null {

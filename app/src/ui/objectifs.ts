@@ -8,6 +8,8 @@ import { chip, insertClair, render, selectTab } from './render';
 import { doneSet, heroLine, renderPlan } from './plan';
 import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
+import { applyAnamnesis } from '../core/anamnese';
+import { bilanEffects } from './bilan';
 import { CHARTS } from './explain';
 
 /* =====================================================================
@@ -49,8 +51,11 @@ export function goalEval(A,g){
 /** Mode du plan choisi par le coureur : statique (par défaut) ou dynamique. */
 export const planMode=()=>store.get('coach-plan-mode')==='dynamic'?'dynamic':'static';
 /** Plan affiché : le plan statique, ajusté par le moteur dynamique si ce mode est choisi (core/adapt.ts). */
-export function buildPlan(A){const P=buildStaticPlan(A);if(!P||planMode()!=='dynamic')return P;
-  try{const r=adaptPlan(P,{today:A.today,runs:A.runs.map(x=>({date:x.date,km:x.km,mov:x.mov,hrAvg:x.hrAvg,mms:x.mms||null,rpe:x.rpe||null})),readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet()});
+export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
+  // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
+  const E=bilanEffects(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
+  if(planMode()!=='dynamic')return P;
+  try{const r=adaptPlan(P,{today:A.today,runs:A.runs.map(x=>({date:x.date,km:x.km,mov:x.mov,hrAvg:x.hrAvg,mms:x.mms||null,rpe:x.rpe||null})),readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet(),cautious:E.cautious});
     return{...r.plan,dynamic:true,log:r.log}}catch(e){console.error(e);return P}}
 export function buildStaticPlan(A){
   const G=GOALS.map(g=>({...g,...goalEval(A,g)})).filter(g=>g.t>A.today&&g.t<A.today+400*DAY).sort((a,b)=>a.t-b.t);

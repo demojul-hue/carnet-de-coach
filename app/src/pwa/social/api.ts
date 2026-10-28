@@ -1,6 +1,7 @@
 // Comptes, amis et groupes : appels au serveur et types partagés par les écrans Svelte.
 import { startAuthentication, startRegistration, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import { store } from '../../core/util';
+import { newRecoveryCode, proofOf, rekey, pullHealth } from '../health';
 import { authH, hasAccess, refreshStatus, runSync, srvBase, syncCfg, updateSyncUi } from '../sync';
 
 export type FriendStatus = 'ami' | 'demandé' | 'te demande' | null;
@@ -47,12 +48,15 @@ export function errText(e: unknown): string {
 }
 
 export interface Created { username: string; recovery?: string }
-/** Crée le compte (ou ajoute une passkey au compte de ce téléphone). Le code de secours n'est renvoyé qu'à la création. */
+/** Crée le compte (ou ajoute une passkey au compte de ce téléphone). À la création, le code de secours est créé ici,
+ *  sur le téléphone : le serveur n'en reçoit que l'empreinte. */
 export async function createAccount(username?: string): Promise<Created> {
-  const o = await post<{ options: any; flow: string }>('/account/register/options', { username });
+  const o = await post<{ options: any; flow: string; fresh?: boolean }>('/account/register/options', { username });
   const response = await startRegistration({ optionsJSON: o.options });
-  const r = await post<Created & { token?: string }>('/account/register/verify', { flow: o.flow, response });
+  const code = username ? newRecoveryCode() : null;
+  const r = await post<Created & { token?: string; recoverySet?: boolean }>('/account/register/verify', { flow: o.flow, response, ...(code ? { recovery: await proofOf(code) } : {}) });
   if (r.token) useToken(r.token);
+  if (r.recoverySet && code) { await rekey(code).catch(() => {}); return { username: r.username, recovery: code }; }
   return r;
 }
 export async function loginPasskey(): Promise<string> {
@@ -61,9 +65,19 @@ export async function loginPasskey(): Promise<string> {
   const r = await post<{ token: string; username: string }>('/account/login/verify', { flow: o.flow, response });
   useToken(r.token); return r.username;
 }
+/** Récupère le compte avec le code de secours : un nouveau code est créé ici, et le bilan de santé suit. */
 export async function recoverAccount(code: string): Promise<{ username: string; recovery: string }> {
-  const r = await post<{ token: string; username: string; recovery: string }>('/account/recover', { code });
-  useToken(r.token); return r;
+  const next = newRecoveryCode(); const nextProof = await proofOf(next);
+  let r: { token: string; username: string; recovery?: string };
+  try { r = await post('/account/recover', { proof: await proofOf(code), next: nextProof }); }
+  catch (e) { if ((e as ApiError).status !== 404) throw e; r = await post('/account/recover', { code, next: nextProof }); } // code créé par l'ancien serveur
+  useToken(r.token);
+  await pullHealth(code).catch(() => 'offline'); await rekey(next).catch(() => {});
+  return { username: r.username, recovery: next };
+}
+/** Compte sans code de secours créé par le téléphone (comptes d'avant) : on en crée un, et le bilan suit. */
+export async function renewRecovery(): Promise<string> {
+  const code = newRecoveryCode(); await post('/account/recovery', { proof: await proofOf(code) }); await rekey(code); return code;
 }
 export { hasAccess };
 

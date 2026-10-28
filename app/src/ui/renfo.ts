@@ -3,6 +3,7 @@ import { mount, unmount } from 'svelte';
 import RenfoTab from './renfo/RenfoTab.svelte';
 import { $, DAY, HOOKS, esc, store } from '../core/util';
 import { buildSession, sessionKeyFor, type Equip, type Session } from '../core/strength';
+import { bilanEffects } from './bilan';
 
 export interface Prefs { eq: Equip; level: 1 | 2 }
 export const strengthPrefs = (): Prefs => ({ eq: (store.get('coach-strength-eq') ?? 1) as Equip, level: (store.get('coach-strength-level') ?? 1) as 1 | 2 });
@@ -14,7 +15,7 @@ export function strengthForDay(w: any, k: number, prefs = strengthPrefs()): Sess
   const nth = w.days.slice(0, k).filter((d: any) => d.strength).length;
   const race = w.goal && w.goal.t ? Math.round((w.goal.t - (w.t + k * DAY)) / DAY) : null;
   const key = sessionKeyFor(w.phase, nth, race);
-  return key ? buildSession(key, prefs.eq, prefs.level) : null;
+  return key ? buildSession(key, prefs.eq, prefs.level, bilanEffects().focus) : null;
 }
 /** Encadré du jour dans l'onglet Plan. */
 export function strengthDayHtml(w: any, k: number) {

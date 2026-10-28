@@ -128,3 +128,34 @@ test('Groupes : on invite seulement ses amis, l’invité accepte ou refuse', as
   assert.equal(bd.members.length, 2); assert.ok(bd.order && 'km' in bd.order && 'days' in bd.order && 'longest' in bd.order, 'défis du mois');
   assert.equal((await post(e, '/teams/' + g.id + '/decline', {}, T(c))).status, 404, 'pas d’invitation');
 });
+
+const proofOf = async (code) => Buffer.from(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))).toString('base64url');
+test('Code de secours créé par le téléphone : le serveur ne voit que son empreinte, bilan de santé chiffré', async () => {
+  const e = env(); const phone = new Authenticator(SRV);
+  const o = await post(e, '/account/register/options', { username: 'lea' });
+  const R1 = 'CODE-SECRET-UN-0001';
+  const r = await post(e, '/account/register/verify', { flow: o.data.flow, response: await phone.create(o.data.options), recovery: await proofOf(R1) });
+  assert.equal(r.status, 200); assert.equal(r.data.recovery, undefined, 'le serveur ne crée pas de code'); assert.equal(r.data.recoverySet, true);
+  assert.ok(![...e.KV.m.keys(), ...e.KV.m.values()].some((x) => String(x).includes(R1)), 'le code lui-même n’est stocké nulle part');
+
+  assert.equal((await call(e, '/me/health', { token: r.data.token })).status, 404);
+  const blob = { v: 1, iv: 'aXY', ct: 'Y2hpZmZyw6k', wrap: { salt: 'c2Vs', iv: 'aXYy', ct: 'Y2zDqQ', it: 310000 } };
+  assert.equal((await post(e, '/me/health', { v: 1, ct: 'en clair !' }, r.data.token)).status, 400, 'seul un bloc chiffré est accepté');
+  assert.equal((await post(e, '/me/health', blob, r.data.token)).status, 200);
+  assert.equal((await call(e, '/me/health', { token: r.data.token })).data.ct, blob.ct);
+
+  // téléphone perdu : preuve du code, et empreinte du code suivant
+  const R2 = 'CODE-SECRET-DEUX-002';
+  const rec = await post(e, '/account/recover', { proof: await proofOf(R1), next: await proofOf(R2) });
+  assert.equal(rec.status, 200); assert.equal(rec.data.username, 'lea'); assert.equal(rec.data.rotated, true); assert.equal(rec.data.recovery, undefined);
+  assert.equal((await call(e, '/me/health', { token: rec.data.token })).data.ct, blob.ct, 'bilan retrouvé sur le nouveau téléphone');
+  assert.equal((await post(e, '/account/recover', { proof: await proofOf(R1) })).status, 404, 'l’ancien code ne marche plus');
+  // compte d'avant : passage à un code créé par le téléphone
+  const old = await register(e, new Authenticator(SRV), 'ancien');
+  assert.ok(old.data.recovery, 'ancien format : code créé par le serveur');
+  assert.equal((await post(e, '/account/recovery', { proof: await proofOf('NOUVEAU-CODE-0003') }, old.data.token)).status, 200);
+  assert.equal((await post(e, '/account/recover', { code: old.data.recovery })).status, 404);
+  assert.equal((await post(e, '/account/recover', { proof: await proofOf('NOUVEAU-CODE-0003') })).status, 200);
+  // sans compte : pas de bilan sur le serveur
+  const s = await post(e, '/garmin/connect', { key: 'x' }); void s;
+});

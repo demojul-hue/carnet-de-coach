@@ -42,6 +42,20 @@ Le plan statique reste disponible à tout moment.
 
 Choisis ton matériel (sans matériel, haltères, salle) et ton niveau : les exercices s’adaptent. La bibliothèque compte 20 exercices illustrés, avec consignes, intérêt pour la course et sources.
 
+**Bilan de l’athlète (à la création du compte) :**
+Juste après la création du compte, l’appli pose toutes les questions d’un coup, en 8 ou 9 pages (environ 5 minutes) : feu vert médical (PAR-Q+), blessures, historique sportif, emploi du temps et vie quotidienne, sommeil, énergie et alimentation, cycle menstruel (pour les femmes), matériel et terrain, objectif. On peut passer une question.
+
+Le plan suit les réponses, et chaque changement est expliqué dans la carte **Adapté à ton bilan** de l’onglet Plan :
+- jours disponibles, sortie longue le jour choisi, temps maximum par jour ;
+- progression du volume limitée à 5 % par semaine après une blessure dans l’année, pour un débutant ou à la reprise ;
+- exercices de prévention ciblés dans le renforcement ;
+- pas de séance dure en cas de douleur ;
+- footings guidés aux sensations avec un bêtabloquant ;
+- seuils de fatigue plus prudents quand le sommeil, le stress ou le travail pèsent ;
+- conseils médicaux quand une réponse le demande.
+
+Les réponses sont chiffrées sur le téléphone avec le code de secours, puis gardées avec le compte : personne d’autre ne peut les lire, pas même l’administrateur du serveur. Sur un nouveau téléphone, le code de secours les déverrouille. Pour les modifier : **★ Groupes › Mon bilan d’athlète**, ou le lien dans la carte du plan.
+
 **Compte, amis et défis (onglet ★ Groupes) :**
 1. Connecte d’abord ta montre, puis crée ton compte : un nom d’utilisateur et une **passkey** (Face ID, empreinte ou code du téléphone). Il n’y a ni mot de passe ni adresse e-mail.
 2. Note le **code de secours** affiché une seule fois. Si tu perds ton téléphone, il te rend ton compte : sur le nouveau téléphone, touche **Déjà un compte ? › J’ai perdu mon téléphone**.

@@ -9,6 +9,8 @@
   import { ApiError, api, createAccount, errText, hasAccess, loginPasskey, passkeysOk, post, squarePhoto, type Board, type Friends as FriendsT, type Me } from './api';
   import { cite } from '../../core/sources';
   import { store } from '../../core/util';
+  import { bilanDone } from '../../ui/bilan';
+  import { openBilan } from '../../ui/bilan-sheet.svelte';
   import { corosConnect, refreshStatus, syncCfg, updateSyncUi } from '../sync';
 
   let { nonce }: { nonce: number } = $props();
@@ -82,7 +84,7 @@
 <div class="tabhead"><span class="eyebrow">Entre amis</span><h2>Groupes et défis</h2>
   <p class="lede">Ajoute tes partenaires d’entraînement, forme un groupe et lancez-vous des défis : Most Improved Runner, kilomètres du mois, régularité, plus longue sortie. Ton serveur calcule tout depuis ta montre : personne ne peut tricher, et tes amis ne voient que ton nom, ta photo et tes résultats aux défis.</p></div>
 
-{#if recovery}<div class="g12"><Recovery code={recovery} done={() => { recovery = null; }} /></div>{/if}
+{#if recovery}<div class="g12"><Recovery code={recovery} done={() => { recovery = null; if (!bilanDone()) openBilan(); }} /></div>{/if}
 
 {#if !access}
   <div class="g12"><AccountLogin done={reload} /></div>
@@ -121,6 +123,7 @@
             <p class="small muted">{me.account.passkeys > 1 ? `${me.account.passkeys} passkeys` : '1 passkey'}</p>
             <div class="actions"><button type="button" class="btn ghost sm" onclick={() => { renaming = true; newName = me ? me.account!.username : ''; }}>Changer de nom</button>
               <button type="button" class="btn ghost sm" disabled={busy} onclick={addPasskey}>Ajouter une passkey</button>
+              <button type="button" class="btn ghost sm" data-gobilan>Mon bilan d’athlète</button>
               <button type="button" class="btn ghost sm" id="tLogout" onclick={() => document.getElementById('logoutBtn')?.click()}>Me déconnecter</button></div>
           {/if}
         </div>

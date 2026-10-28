@@ -8,6 +8,8 @@
   let access = $state(hasAccess()); let busy = $state(false); let msg = $state(''); let ok = $state('');  // nom du compte connecté
   let showRec = $state(false); let recCode = $state(''); let recovery: string | null = $state(null);
   const pk = passkeysOk();
+  /** Affiché au niveau de la page : l'écran d'accueil (parent) peut être masqué pendant que le code est montré. */
+  function portal(node: HTMLElement) { document.body.appendChild(node); return { destroy() { node.remove(); } }; }
   $effect(() => { const f = () => { access = hasAccess(); }; window.addEventListener('carnet-session', f); return () => window.removeEventListener('carnet-session', f); });
 
   async function login() {
@@ -21,7 +23,8 @@
 </script>
 
 {#if recovery}
-  <Recovery code={recovery} done={() => { recovery = null; done(); }} />
+  <!-- plein écran : l'écran d'accueil disparaît dès que les sorties arrivent, le code ne doit pas partir avec lui -->
+  <div class="rec-ov" role="dialog" aria-modal="true" use:portal><div><Recovery code={recovery} done={() => { recovery = null; done(); }} /></div></div>
 {:else if !access}
   <div class={panel ? 'acct-panel' : 'card s12 taccount'}>
     {#if panel}<p class="small"><b>Déjà un compte ?</b></p>{:else}<h3>Ton compte</h3>{/if}
@@ -41,3 +44,8 @@
     {#if msg}<p class="err">{msg}</p>{/if}
   </div>
 {:else if ok && panel}<p class="small ok-txt"><span>Connecté :</span> <b translate="no">{ok}</b></p>{/if}
+
+<style>
+  .rec-ov { position: fixed; inset: 0; z-index: 1001; background: var(--paper); overflow-y: auto; display: flex; padding: calc(24px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  .rec-ov > div { margin: auto; width: 100%; max-width: 460px; }
+</style>

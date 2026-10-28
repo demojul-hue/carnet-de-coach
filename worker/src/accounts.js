@@ -7,7 +7,12 @@
 //
 // Clés KV : acct:<uid> {username, created} · uname:<minuscules> → uid · cred:<id> {uid, publicKey, counter, transports}
 //           creds:<uid> [ids] · recov:<empreinte> → uid · dir [{id, name}] · wa:<flux> défi en cours (5 min)
-//           friends:<uid> [uids] · freq-in:<uid> [uids] · freq-out:<uid> [uids]
+//           friends:<uid> [uids] · freq-in:<uid> [uids] · freq-out:<uid> [uids] · health:<uid> bilan de santé chiffré
+//
+// Code de secours : créé par le téléphone, jamais envoyé. Le serveur ne reçoit que son empreinte (preuve = SHA-256 du
+// code) et garde l'empreinte de la preuve. Le même code chiffre, sur le téléphone, la clé du bilan de santé : le
+// serveur stocke un bloc illisible pour lui (et pour l'administrateur). Les anciens comptes gardent le code créé par
+// le serveur jusqu'à leur premier nouveau code.
 import { generateRegistrationOptions, verifyRegistrationResponse, generateAuthenticationOptions, verifyAuthenticationResponse } from '@simplewebauthn/server';
 import { HttpError, kvGet, kvPut, kvDel, rand, sha256b64url } from './util.js';
 import { createSession, newUid } from './session.js';
@@ -27,6 +32,17 @@ async function dirSet(env, uid, name) {
   const d = (await kvGet(env, 'dir')) || []; const i = d.findIndex((x) => x.id === uid);
   if (i >= 0) d[i].name = name; else d.push({ id: uid, name });
   await kvPut(env, 'dir', d);
+}
+const PROOF_RE = /^[A-Za-z0-9_-]{43}$/;
+/** Enregistre l'empreinte d'un code de secours créé par le téléphone (et oublie l'ancien). */
+async function setRecoveryProof(env, uid, proof) {
+  if (!PROOF_RE.test(String(proof || ''))) throw new HttpError(400, 'Code de secours invalide.');
+  const old = await kvGet(env, 'recovh:' + uid); if (old) await kvDel(env, 'recov:' + old);
+  const h = await sha256b64url(proof); await kvPut(env, 'recov:' + h, uid); await kvPut(env, 'recovh:' + uid, h);
+}
+export async function setRecovery(env, uid, proof) {
+  if (!(await account(env, uid))) throw new HttpError(409, 'Crée d’abord ton compte.');
+  await setRecoveryProof(env, uid, proof); return { ok: true };
 }
 async function newRecovery(env, uid, old) {
   if (old) await kvDel(env, 'recov:' + old);
@@ -77,7 +93,7 @@ export async function registerVerify(env, request, body) {
   await kvPut(env, 'cred:' + c.id, { uid: st.uid, publicKey: b64u(c.publicKey), counter: c.counter, transports: c.transports || [] });
   await kvPut(env, 'creds:' + st.uid, [...((await kvGet(env, 'creds:' + st.uid)) || []), c.id]);
   const out = { ok: true, username: st.username };
-  if (st.fresh) out.recovery = await newRecovery(env, st.uid);
+  if (st.fresh) { if (body.recovery) { await setRecoveryProof(env, st.uid, body.recovery); out.recoverySet = true; } else out.recovery = await newRecovery(env, st.uid); }
   if (!st.hadSession) out.token = await createSession(env, st.uid);
   return out;
 }
@@ -103,11 +119,32 @@ export async function loginVerify(env, request, body) {
   const acct = await account(env, cred.uid);
   return { token: await createSession(env, cred.uid), username: acct && acct.username };
 }
-export async function recover(env, code) {
-  const h = await sha256b64url(String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
+export async function recover(env, body) {
+  body = body || {};
+  // nouveau format : le téléphone envoie la preuve (empreinte du code) et l'empreinte du code suivant
+  if (body.proof) {
+    const uid = await kvGet(env, 'recov:' + (await sha256b64url(String(body.proof))));
+    if (!uid) throw new HttpError(404, 'Code de secours inconnu.');
+    const acct = await account(env, uid);
+    if (body.next) await setRecoveryProof(env, uid, body.next); else await kvDel(env, 'recov:' + (await sha256b64url(String(body.proof))));
+    return { token: await createSession(env, uid), username: acct && acct.username, rotated: !!body.next };
+  }
+  const h = await sha256b64url(String(body.code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''));
   const uid = await kvGet(env, 'recov:' + h); if (!uid) throw new HttpError(404, 'Code de secours inconnu.');
   const acct = await account(env, uid);
+  if (body.next) { await setRecoveryProof(env, uid, body.next); return { token: await createSession(env, uid), username: acct && acct.username, rotated: true }; }
   return { token: await createSession(env, uid), username: acct && acct.username, recovery: await newRecovery(env, uid, h) };
+}
+/* ---------- bilan de santé : bloc chiffré par le téléphone, le serveur ne fait que le garder */
+const B64U = /^[A-Za-z0-9_-]+$/;
+export async function getHealth(env, uid) { return (await kvGet(env, 'health:' + uid)) || null; }
+export async function putHealth(env, uid, blob) {
+  if (!(await account(env, uid))) throw new HttpError(409, 'Crée d’abord ton compte.');
+  const ok = blob && blob.v === 1 && ['iv', 'ct'].every((k) => B64U.test(String(blob[k] || ''))) && blob.wrap && ['salt', 'iv', 'ct'].every((k) => B64U.test(String(blob.wrap[k] || '')));
+  if (!ok) throw new HttpError(400, 'Bilan : format chiffré attendu.');
+  if (JSON.stringify(blob).length > 200000) throw new HttpError(413, 'Bilan trop volumineux.');
+  const out = { v: 1, iv: blob.iv, ct: blob.ct, wrap: { salt: blob.wrap.salt, iv: blob.wrap.iv, ct: blob.wrap.ct, it: +blob.wrap.it || 310000 }, at: Date.now() };
+  await kvPut(env, 'health:' + uid, out); return { ok: true, at: out.at };
 }
 export async function accountInfo(env, uid) {
   const a = await account(env, uid); if (!a) return null;

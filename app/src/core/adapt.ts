@@ -25,9 +25,10 @@ export interface PlanWeek { t: number; phase: string; days: PlanDay[]; pc: Paces
 export interface Plan { W: PlanWeek[]; [k: string]: unknown }
 export interface RunLite { date: number; km: number; mov: number; hrAvg?: number | null; mms?: Record<string, number> | null; rpe?: number | null }
 export interface Readiness { hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null; tsb?: number | null; acwr?: number | null }
-export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité';
+export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité' | 'bilan';
 export interface LogEntry { date: string; rule: Rule; reason: string; parts: Part[]; src: string[] }
-export interface Ctx { today: number; runs: RunLite[]; readiness: Readiness; done?: Set<string> }
+/** cautious : vie chargée (sommeil court, stress, travail de nuit…) d'après le bilan : seuils de fatigue plus prudents. */
+export interface Ctx { today: number; runs: RunLite[]; readiness: Readiness; done?: Set<string>; cautious?: boolean }
 
 const DAY = 86400e3;
 const HARD = (d: PlanDay) => d.k === 'Q' || d.k === 'L' || d.k === 'R';
@@ -137,12 +138,13 @@ export function adaptPlan(plan0: Plan, ctx: Ctx): { plan: Plan; log: LogEntry[] 
   }
 
   // 4. fatigue accumulée
-  if ((R.tsb != null && R.tsb < -25) || (R.acwr != null && R.acwr > 1.5)) {
-    const why = R.tsb != null && R.tsb < -25 ? `fraîcheur à ${Math.round(R.tsb)} (fatigue nettement au-dessus de ta forme)` : `charge des 7 derniers jours ${String(r1(R.acwr!)).replace('.', ',')} fois ta moyenne des 4 semaines`;
+  const tsbMin = ctx.cautious ? -20 : -25, acwrMax = ctx.cautious ? 1.3 : 1.5;
+  if ((R.tsb != null && R.tsb < tsbMin) || (R.acwr != null && R.acwr > acwrMax)) {
+    const why = R.tsb != null && R.tsb < tsbMin ? `fraîcheur à ${Math.round(R.tsb)} (fatigue nettement au-dessus de ta forme)` : `charge des 7 derniers jours ${String(r1(R.acwr!)).replace('.', ',')} fois ta moyenne des 4 semaines`;
     for (const x of ahead.filter((x) => x.t < today + 3 * DAY && x.d.km > 0 && x.d.k !== 'R')) {
       const from = { ...x.d }; x.d.km = r1(x.d.km * 0.8);
       x.d.det = x.d.det.replace(/^([\d.,]+) km/, () => `${kmTxt(x.d.km)} km`);
-      note(x, 'fatigue', [`Fatigue élevée : ${why}.`, 'Volume réduit de 20 % sur 3 jours.'], ['banister1991', 'gabbett2016', 'impellizzeri2020'], from);
+      note(x, 'fatigue', [`Fatigue élevée : ${why}.`, ...(ctx.cautious ? ['Seuil plus prudent : ta vie hors course est chargée en ce moment (ton bilan).'] : []), 'Volume réduit de 20 % sur 3 jours.'], ['banister1991', 'gabbett2016', 'impellizzeri2020'], from);
     }
   }
 

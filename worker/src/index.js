@@ -25,7 +25,7 @@ import { identify, userEnv, newUid, createSession, deleteSession, createLink, ge
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
-import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
+import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
 const VERSION = '3.0.0';
 
@@ -101,7 +101,7 @@ export default {
         if (P === '/account/register/verify') return json(await registerVerify(env, request, await body()));
         if (P === '/account/login/options') return json(await loginOptions(env, request));
         if (P === '/account/login/verify') return json(await loginVerify(env, request, await body()));
-        return json(await recover(env, (await body()).code));
+        return json(await recover(env, await body()));
       }
 
       // --- création de compte et connexion, sans code
@@ -133,7 +133,7 @@ export default {
       if (P === '/garmin/disconnect' && post) { if (!who.owner) { await kvDel(E, 'garmin_key'); await kvDel(E, 'garmin_token'); } return json({ ok: true }); }
 
       // --- profil, équipes et concours « Most Improved Runner » (comptes connectés par la montre uniquement)
-      if (P === '/me' || P.startsWith('/me/') || P === '/teams' || P.startsWith('/teams/') || P === '/friends' || P.startsWith('/friends/') || P.startsWith('/users/') || P === '/account/rename') {
+      if (P === '/me' || P.startsWith('/me/') || P === '/teams' || P.startsWith('/teams/') || P === '/friends' || P.startsWith('/friends/') || P.startsWith('/users/') || P === '/account/rename' || P === '/account/recovery') {
         if (who.owner || !hasKV) return reply('Les comptes demandent de connecter ta montre avec le bouton « Connecter ma COROS » ou « Connecter Garmin ».', 409);
         const U = who.uid;
         if (P === '/me' && !post) return json({ id: U, account: await accountInfo(env, U), profile: await getProfile(env, U), teams: await teamsOf(env, U), invites: await invitesOf(env, U), score: await kvGet(E, 'score') });
@@ -146,6 +146,9 @@ export default {
         // amis et groupes : un compte est nécessaire (pour être trouvé et se reconnecter ailleurs)
         if (!(await account(env, U))) return reply('Crée ton compte (nom d’utilisateur et passkey) pour ajouter des amis et rejoindre des groupes.', 409);
         if (P === '/account/rename' && post) return json(await rename(env, U, (await body()).username));
+        if (P === '/account/recovery' && post) return json(await setRecovery(env, U, (await body()).proof));
+        if (P === '/me/health' && !post) { const h = await getHealth(env, U); return h ? json(h) : reply('Aucun bilan enregistré.', 404); }
+        if (P === '/me/health' && post) return json(await putHealth(env, U, await body()));
         if (P === '/friends' && !post) return json(await friendsView(env, U));
         const fm = P.match(/^\/friends\/(request|accept|decline|cancel|remove)$/);
         if (fm && post) return json(await friendAction(env, U, fm[1], String((await body()).id || '')));

@@ -119,6 +119,7 @@ export function renderPlan0(A){
   </div>
   <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
     <p class="small muted">${P.dynamic?'Le plan s’ajuste chaque jour à tes séances, ta récupération et ta fatigue. Chaque changement est marqué ↻ et expliqué.':'Le plan reste tel qu’il a été construit. En mode dynamique, il s’ajusterait à tes séances, ta récupération et ta fatigue.'}</p></div>
+  ${bilanCardHtml(P)}
   ${P.dynamic?adjLogHtml(P.log||[]):''}
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
   <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
@@ -226,10 +227,15 @@ export function drawTrack(){const svg=$('#trackSvg');if(!svg)return;const box=sv
   hero.addEventListener('pointerleave',()=>{sc.classList.remove('live');st.style.removeProperty('--rz');st.style.removeProperty('--rx')})})();
 
 /* ---- plan dynamique : ce qui a changé et pourquoi */
-const ADJ_LBL={'manquée':'séance manquée','trop facile':'trop facile','trop dure':'trop dure','récupération':'récupération','fatigue':'fatigue','régularité':'régularité'};
+const ADJ_LBL={'manquée':'séance manquée','trop facile':'trop facile','trop dure':'trop dure','récupération':'récupération','fatigue':'fatigue','régularité':'régularité','bilan':'ton bilan'};
 // chaque morceau dans son élément : la traduction se fait morceau par morceau
 const partsHtml=ps=>(ps||[]).map(p=>typeof p==='string'?`<span>${esc(p)}</span>`:`<b>${esc(p.b)}</b>`).join(' ');
-export function adjBoxHtml(adj){return`<div class="adjbox"><b>↻ Ajustée par le plan dynamique</b>${adj.map(a=>`<p><span class="chip info">${ADJ_LBL[a.rule]||a.rule}</span> ${partsHtml(a.parts)} ${cite(...a.src)}</p>${a.from&&a.from.title?`<p class="small muted"><span>Prévu au départ :</span> <b>${esc(a.from.title)}</b>${a.from.km?`<span>, ${nf1.format(a.from.km)} km.</span>`:''}</p>`:''}`).join('')}</div>`}
+export function adjBoxHtml(adj){return`<div class="adjbox"><b>↻ ${adj.every(a=>a.rule==='bilan')?'Adaptée à ton bilan':'Ajustée par le plan dynamique'}</b>${adj.map(a=>`<p><span class="chip info">${ADJ_LBL[a.rule]||a.rule}</span> ${partsHtml(a.parts)} ${cite(...a.src)}</p>${a.from&&a.from.title?`<p class="small muted"><span>Prévu au départ :</span> <b>${esc(a.from.title)}</b>${a.from.km?`<span>, ${nf1.format(a.from.km)} km.</span>`:''}</p>`:''}`).join('')}</div>`}
 export function adjLogHtml(log){
   if(!log.length)return`<div class="card adjlog"><h3>Plan dynamique</h3><p class="cap">Rien à changer pour l’instant : ta récupération, ta fatigue et tes dernières séances sont dans la norme. Le plan reste celui prévu.</p></div>`;
   return`<div class="card adjlog"><h3>Ce que le plan dynamique a changé</h3><ul>${log.map(l=>`<li><span class="mono small">${dFmt(Date.parse(l.date))}</span><span class="chip ${l.rule==='trop facile'?'ok':l.rule==='manquée'?'info':'warn'}">${ADJ_LBL[l.rule]||l.rule}</span><span>${partsHtml(l.parts)} ${cite(...l.src)}</span></li>`).join('')}</ul><p class="small muted">Tu peux revenir au plan statique à tout moment : rien n’est perdu.</p></div>`}
+
+/** Ce que ton bilan change dans le plan, et les signaux de santé à ne pas ignorer. */
+export function bilanCardHtml(P){const L=P.bilanLog||[],F=P.flags||[];if(!L.length&&!F.length)return'';
+  const lvl={medical:'bad',warn:'warn',info:'info'},lbl={medical:'santé',warn:'attention',info:'conseil'};
+  return`<div class="card adjlog bilanlog"><h3>Adapté à ton bilan</h3><ul>${F.map(f=>`<li><span class="chip ${lvl[f.level]}">${lbl[f.level]}</span><span>${partsHtml(f.parts)} ${cite(...f.src)}</span></li>`).join('')}${L.map(l=>`<li><span class="chip info">ton bilan</span><span>${partsHtml(l.parts)} ${cite(...l.src)}</span></li>`).join('')}</ul><p class="small muted"><span>Tu peux modifier tes réponses à tout moment dans ton bilan.</span> <button type="button" class="linklike" data-gobilan>Ouvrir mon bilan</button></p></div>`}

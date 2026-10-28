@@ -2,3 +2,5 @@
 import './main';
 import './pwa/sync';
 import './pwa/groups.svelte';
+import './pwa/health';
+import './pwa/onboarding.svelte';
