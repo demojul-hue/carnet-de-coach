@@ -33,7 +33,7 @@ let SYNC_MSG_AT=0;
 function setParts(el,msg){const parts=(Array.isArray(msg)?msg:[msg]).filter(Boolean);el.replaceChildren(...parts.flatMap((t,i)=>{const sp=document.createElement('span');sp.textContent=t;return i?[document.createTextNode(' '),sp]:[sp]}))}
 function showSync(msg,kind){SYNC_MSG_AT=Date.now();const el=$('#syncTxt');if(el){setParts(el,msg);el.className='small '+(kind==='err'?'err':kind==='ok'?'ok-txt':'muted')}const s=$('#syncState');if(s)setParts(s,msg)}
 function lastSyncLbl(){const c=syncCfg();return c.last?`Dernière synchro : ${new Date(c.last).toLocaleString(LOCS[LANG]||'fr-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'Jamais synchronisé'}
-async function syncWatch(){
+async function syncWatch(onReady){
   const cfg=syncCfg();if(!hasAccess())throw new Error('Connecte d’abord ta montre (bouton « Connecter ma COROS » ou « Connecter Garmin »).');
   const base=srvBase();const H=authH();
   // profil vide (premier lancement) : on le remplit depuis la montre avant d'analyser les sorties
@@ -65,17 +65,20 @@ async function syncWatch(){
     const r={id:'w-'+a.id,srcId:a.id,source:a.source||'intervals',date,name:String(a.name||'Course à pied').slice(0,80),km:dist/1000,mov:Math.min(mov,dist/1000*600),elapsed:+a.elapsed_time||null,
       hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,file:'',src:'montre'};
     if(known.some(x=>sameRun(x,r))||fresh.some(x=>sameRun(x,r))){skipped++;continue}
-    showSync(`Téléchargement ${i+1} / ${acts.length} · ${dFmt(date)}`);
-    if(a.fit===false){r.noFit=true}else if(quotaHit.has(r.source))r.fitPending=true;else if(await getFit(r,a.id)==='quota')quotaHit.add(r.source);
+    if(a.fit===false)r.noFit=true;else r.fitPending=true;
     fresh.push(r);
   }
-  // reprise des fichiers .fit en attente (quota COROS, coupure réseau)
-  if(DATA){for(const r of DATA.runs.filter(x=>x.fitPending&&x.srcId).slice(-90)){if(quotaHit.has(r.source))continue;showSync(`Reprise des fichiers détaillés · ${dFmt(r.date)}`);const k=await getFit(r,r.srcId);if(k==='quota')quotaHit.add(r.source)}}
   if(!DATA)DATA={runs:[],lastDate:0,streamed:0,cutoff:since};
-  DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;DATA.streamed=(DATA.streamed||0)+streamed;
-  pending=DATA.runs.filter(x=>x.fitPending).length;
+  DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;
   if(!DATA.runs.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
-  await syncExtras(base,H,connected);
+  // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
+  await syncExtras(base,H,connected);await saveData();
+  if(onReady)await onReady();
+  // 2. fichiers détaillés ensuite, les plus récents d'abord (quota COROS : 50 par jour)
+  const todo=DATA.runs.filter(x=>x.fitPending&&x.srcId).slice(-150).reverse();let k=0;
+  for(const r of todo){if(quotaHit.has(r.source))continue;k++;showSync(`Détail des séances : ${k} / ${todo.length}`);
+    if(await getFit(r,r.srcId)==='quota')quotaHit.add(r.source);if(k%10===0)await saveData()}
+  DATA.streamed=(DATA.streamed||0)+streamed;pending=DATA.runs.filter(x=>x.fitPending).length;
   cfg.last=Date.now();if(connected.length)cfg.seen=connected;store.set('coach-sync',cfg);await saveData();
   showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':'Déjà à jour.',
     pending>1?`${pending} fichiers détaillés en attente (quota de la montre), récupérés aux prochaines synchros.`:pending?'1 fichier détaillé en attente (quota de la montre), récupéré à la prochaine synchro.':'',
@@ -102,15 +105,19 @@ function applyWatchProfile(pr){
   set('pRest',rh.length>=3?rh[Math.floor(rh.length/2)]:src.hrRest);
   store.set('coach-auto',[...auto]);
 }
-let SYNCING=false;
+let SYNCING=false,SYNC_AGAIN=null;
 async function runSync(silent){
-  if(SYNCING)return;SYNCING=true;const btns=[$('#syncBtn'),$('#syncSave')].filter(Boolean);btns.forEach(b=>b.disabled=true);
-  try{const n=await syncWatch();const p=profile();
-    if(profileOk(p)){if(n||!window.__A)render(analyse(DATA,p))}
+  // une demande pendant une synchro (ex. Garmin ajoutée pendant le téléchargement COROS) est rejouée juste après
+  if(SYNCING){SYNC_AGAIN=SYNC_AGAIN===false||!silent?false:true;return}SYNCING=true;const btns=[$('#syncBtn'),$('#syncSave')].filter(Boolean);btns.forEach(b=>b.disabled=true);
+  // nouveau rendu en gardant l'onglet et la position de lecture
+  const show=()=>{const p=profile();if(!profileOk(p))return false;const had=!!window.__A;const id=had&&document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');const y=window.scrollY;
+    window.__quiet=had;try{render(analyse(DATA,p));if(id)selectTab(id)}finally{window.__quiet=false}if(had)requestAnimationFrame(()=>window.scrollTo(0,y));return true};
+  try{let shown=false;const n=await syncWatch(async()=>{if(!window.__A||DATA.runs.length)shown=show()});const p=profile();
+    if(profileOk(p)){if(n||!shown||DATA.streamed)show()}
     else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
   catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
-  finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi()}
+  finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi();if(SYNC_AGAIN!==null){const s2=SYNC_AGAIN;SYNC_AGAIN=null;setTimeout(()=>runSync(s2),0)}}
 }
 function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
 async function refreshStatus(){const el=$('#srcStatus');const base=srvBase();if(!el||!base)return;

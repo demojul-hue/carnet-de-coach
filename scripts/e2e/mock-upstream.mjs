@@ -22,7 +22,8 @@ const RUNS = []; for (let k = 90; k >= 1; k -= 1) {
   const km = dow === 0 ? 18 + (k % 3) * 2 : dow === 3 ? 12 : 8 + (k % 4); const pace = dow === 3 ? 270 : dow === 0 ? 315 : 320 - (k % 5) * 3;
   RUNS.push({ id: 7000000 + k, t, km, pace, dow, coros: k % 2 === 0 });
 }
-const runOf = (id) => RUNS.find((r) => String(r.id) === String(id) || 'C' + r.id === String(id));
+const LABEL = (r) => '48128458043' + String(r.id).padStart(7, '0'); // 18 chiffres, comme les vrais identifiants COROS
+const runOf = (id) => RUNS.find((r) => String(r.id) === String(id) || 'C' + r.id === String(id) || LABEL(r) === String(id));
 const fitZip = (r) => zip(`${r.id}_ACTIVITY.fit`, encodeFit(syntheticRun(r.t, r.km, r.pace, r.id)));
 const send = (res, status, body, type = 'application/json') => { res.writeHead(status, { 'Content-Type': type }); res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 const readBody = (req) => new Promise((ok) => { const c = []; req.on('data', (d) => c.push(d)); req.on('end', () => ok(Buffer.concat(c).toString())); });
@@ -43,7 +44,11 @@ function corosTool(name, args) {
   const ymd = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   if (name === 'querySportRecords') {
     const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T23:59:59Z');
-    return { structuredContent: { records: RUNS.filter((r) => r.coros && r.t >= a && r.t <= b).map((r) => ({ labelId: 'C' + r.id, sportType: 100, name: 'Course', startTime: Math.round(r.t / 1000), distance: r.km * 100000, totalTime: r.km * r.pace * 100, avgHr: 148 })) } };
+    // format réel constaté sur un compte COROS (28/10/2026) : texte ré-encodé en chaîne JSON, LabelId à 18 chiffres
+    const list = RUNS.filter((r) => r.coros && r.t >= a && r.t <= b).sort((x, y) => y.t - x.t).slice(0, args.limit || 20);
+    const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = Math.round(sec % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
+    const text = `Sport Records — ${iso(a)} to ${iso(b)} (${list.length} records)\n========================\n\n` + list.map((r, i) => `${i + 1}. Outdoor Run — ${iso(r.t)}\n   Location: Bruxelles Course\n   Start Coordinates: 50.847000, 4.422000\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.km * r.pace)}\n   Duration: ${hms(r.km * r.pace)} | Distance: ${r.km.toFixed(2)} km\n   Average Pace: ${hms(r.pace)} /km | Avg HR: 148 bpm | Calories: 600 kcal\n   LabelId: ${LABEL(r)} | SportType: 100`).join('\n\n');
+    return { content: [{ type: 'text', text: JSON.stringify(text) }] };
   }
   if (name === 'queryActivityFitFileDownloadUrls') return { content: [{ type: 'text', text: `File: ${BASE}/coros/fit/${args.labelId}.zip` }] };
   if (name === 'querySleepHrv') { const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T00:00:00Z'); let t = ''; for (let x = a; x <= b; x += DAY) t += `${iso(x)}\nAverage HRV: ${x > today - 6 * DAY ? 44 + (x / DAY) % 3 : 56 + (x / DAY) % 7} ms\nNormal Range: 50-64 ms\n\n`; return { content: [{ type: 'text', text: t }] }; }
@@ -81,10 +86,12 @@ http.createServer(async (req, res) => {
     if (p === '/coros/mcp') {
       if (req.headers.authorization !== 'Bearer mock-access') return send(res, 401, '');
       const msg = JSON.parse(body);
-      const result = msg.method === 'tools/list' ? { tools: COROS_TOOLS } : msg.method === 'tools/call' ? corosTool(msg.params.name, msg.params.arguments || {}) : {};
+      let result = msg.method === 'tools/list' ? { tools: COROS_TOOLS } : msg.method === 'tools/call' ? corosTool(msg.params.name, msg.params.arguments || {}) : {};
+      // comme le vrai serveur : chaque texte est ré-encodé en chaîne JSON
+      if (result.content) result = { ...result, content: result.content.map((c) => c.type === 'text' && !/^"/.test(c.text) ? { ...c, text: JSON.stringify(c.text) } : c) };
       return send(res, 200, `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n\n`, 'text/event-stream');
     }
-    m = p.match(/^\/coros\/fit\/(C\d+)\.zip$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
+    m = p.match(/^\/coros\/fit\/(\d{18}|C\d+)\.zip$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
     if (p === '/_created') return send(res, 200, created);
     send(res, 404, 'mock: ' + p, 'text/plain');
   } catch (e) { send(res, 500, String(e), 'text/plain'); }
