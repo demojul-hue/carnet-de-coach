@@ -10,11 +10,11 @@ workers_dev = true
 # 2. Remplace l'identifiant ci-dessous par celui affiché.
 [[kv_namespaces]]
 binding = "KV"
-id = "REMPLACE_PAR_L_IDENTIFIANT_KV"
+id = "a5b9086303634256a81782bf4eb7daa4"
 
 [vars]
 # Adresse(s) de l'appli autorisées, séparées par des virgules.
-ALLOWED_ORIGIN = "https://TON-PSEUDO.github.io"
+ALLOWED_ORIGIN = "https://demojul-hue.github.io"
 # Région COROS : laisse vide (redirection automatique) ou mets eu, us ou cn.
 COROS_REGION = ""
 
