@@ -18,3 +18,4 @@ import './ui/plan';
 import './ui/i18n';
 import './ui/theme';
 import './ui/explain';
+import './ui/renfo';

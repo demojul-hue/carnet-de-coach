@@ -34,6 +34,14 @@ Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté re�
 
 Le plan statique reste disponible à tout moment.
 
+**Renforcement (onglet 9 · Renfo) :** 2 séances par semaine, intégrées au plan les jours de séance dure, après la course :
+- **développement** : force générale A et B ;
+- **phase spécifique** : force lourde et pliométrie ;
+- **affûtage** : une séance d’entretien, au moins 4 jours avant la course ;
+- **semaines de course et de récupération** : rien.
+
+Choisis ton matériel (sans matériel, haltères, salle) et ton niveau : les exercices s’adaptent. La bibliothèque compte 20 exercices illustrés, avec consignes, intérêt pour la course et sources.
+
 **Concours « Most Improved Runner » (onglet ★) :**
 1. Choisis un nom d’utilisateur et une photo.
 2. Crée une équipe, puis touche **Inviter des coureurs** pour envoyer le lien. Tu peux aussi donner le code de l’équipe, que les autres saisissent dans **Rejoindre avec un code**.

@@ -453,6 +453,9 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
   svg path.ln{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.3s cubic-bezier(.3,.7,.2,1) forwards}
   .trk-done{animation:trk 1.4s var(--ease) both}
 }
+.tile .tl-rf{margin-left:6px;font-size:9px;letter-spacing:-1px;color:var(--ink-2)}
+.renfo-day{border-left:3px solid var(--tartan);background:color-mix(in srgb,var(--tartan) 7%,transparent);padding:8px 12px;border-radius:0 10px 10px 0;margin:6px 0}
+.renfo-day p{margin:2px 0}
 /* ---------- plan dynamique ---------- */
 .pmode{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}
 .tile .tl-adj{margin-left:auto;margin-right:6px;font-weight:700;color:var(--gold)}
@@ -551,7 +554,8 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
     <button role="tab" id="t-labo" aria-controls="labo" aria-selected="false"><span class="n">6</span>Labo</button>
     <button role="tab" id="t-objectifs" aria-controls="objectifs" aria-selected="false"><span class="n">7</span>Objectifs</button>
     <button role="tab" id="t-plan" aria-controls="plan" aria-selected="false"><span class="n">8</span>Plan</button>
-    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false"><span class="n">9</span>Sources</button>
+    <button role="tab" id="t-renfo" aria-controls="renfo" aria-selected="false"><span class="n">9</span>Renfo</button>
+    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false"><span class="n">10</span>Sources</button>
   </nav>
 
   <main id="report" hidden>
@@ -563,6 +567,7 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
     <section class="tab" id="labo" role="tabpanel" aria-labelledby="t-labo" hidden></section>
     <section class="tab" id="objectifs" role="tabpanel" aria-labelledby="t-objectifs" hidden></section>
     <section class="tab" id="plan" role="tabpanel" aria-labelledby="t-plan" hidden></section>
+    <section class="tab" id="renfo" role="tabpanel" aria-labelledby="t-renfo" hidden></section>
     <section class="tab srcs" id="sources" role="tabpanel" aria-labelledby="t-sources" hidden></section>
   </main>
 </div>

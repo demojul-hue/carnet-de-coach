@@ -139,6 +139,8 @@ export function buildStaticPlan(A){
     for(let d=0;d<7;d++)if(!w.days[d])w.days[d]={k:'X',title:'Repos',det:'',km:0,z:''};
     // renforcement : 2 × / semaine les jours de qualité (Blagrove 2018), sauf affûtage/course/récup
     if(['développement','spécifique','entretien'].includes(w.phase)){[1,3].forEach(d=>{if(w.days[d].k==='Q'||w.days[d].k==='E')w.days[d].strength=true})}
+    // affûtage : une séance d'entretien de la force, au moins 4 jours avant la course (Rønnestad & Mujika 2014)
+    else if(w.phase==='affûtage'&&(w.days[1].k==='Q'||w.days[1].k==='E'))w.days[1].strength=true;
     w.total=d3.sum(w.days,x=>x.km+(x.dbl||0));
   });
   return{W,G,mains,nRuns,cap0,best};

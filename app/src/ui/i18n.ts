@@ -23,7 +23,7 @@ export function trTree(root){if(!root)return;if(root.nodeType===3){trNode(root);
   const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))trNode(n);
   if(root.matches&&root.matches('[placeholder],[aria-label],[title]'))trAttrs(root);root.querySelectorAll('[placeholder],[aria-label],[title]').forEach(trAttrs)}
 export let I18N_OBS=null;
-export function i18nStart(){if(I18N_OBS)return;I18N_OBS=new MutationObserver(ms=>{if(LANG==='fr'&&!I18N_WAS)return;for(const m of ms)m.addedNodes.forEach(trTree)});I18N_OBS.observe(document.body,{childList:true,subtree:true})}
+export function i18nStart(){if(I18N_OBS)return;I18N_OBS=new MutationObserver(ms=>{if(LANG==='fr'&&!I18N_WAS)return;for(const m of ms){if(m.type==='characterData')trNode(m.target);else m.addedNodes.forEach(trTree)}});I18N_OBS.observe(document.body,{childList:true,subtree:true,characterData:true})}
 export let I18N_WAS=LANG!=='fr';
 export const TITLE0=document.title;
 export function applyLang(){I18N_WAS=true;document.title=trStr(TITLE0);trTree(document.body);document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===LANG)))}

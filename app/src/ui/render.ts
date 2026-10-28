@@ -28,7 +28,7 @@ export function render0(A){
   renderSources();
   ['forme','evolution','progresser','projections','stats','labo','objectifs','plan','sources'].forEach(id=>insertClair(id,A));
   $('#heroPlain').innerHTML=heroLine(A);
-  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','sources'].includes(h)?h:'forme');
+  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','renfo','sources'].includes(h)?h:'forme');
 }
 $('#editBtn').addEventListener('click',()=>{const s=$('#setup');s.hidden=!s.hidden;$('#editBtn').textContent=s.hidden?'Modifier le profil ou changer de fichier':'Masquer le profil'});
 document.querySelectorAll('#lanes button').forEach(b=>b.addEventListener('click',()=>selectTab(b.getAttribute('aria-controls'))));

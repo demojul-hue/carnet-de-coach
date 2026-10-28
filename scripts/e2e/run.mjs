@@ -51,6 +51,8 @@ ok(s.streams + s.pending === s.n && s.streams >= 30, `fichiers .fit décodés : 
 ok(s.well > 20 && s.assess, `santé quotidienne : ${s.well} jours, bilan COROS ${s.assess ? 'reçu' : 'absent'}`);
 const st = await p.textContent('#srcStatus'); ok(/Garmin/.test(st) && /COROS/.test(st), 'état des sources : ' + st.replace(/\s+/g, ' ').trim());
 
+// fin de la synchro (fichiers détaillés en arrière-plan) avant de parcourir les onglets
+await p.waitForFunction(() => { const b = document.querySelector('#syncBtn'); return b && !b.disabled; }, null, { timeout: 180000 }); await p.waitForTimeout(800);
 await p.click('#lanes button[aria-controls="forme"]'); await p.waitForTimeout(500);
 ok(await p.isVisible('#forme .watch'), 'Forme : carte « ta montre » affichée');
 if (SHOTS) await p.locator('#forme .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
@@ -78,6 +80,21 @@ if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png
 await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
 ok(!(await p.isVisible('#plan .adjlog')) && (await p.locator('#plan .tile.adj').count()) === 0, 'retour au plan statique : aucun ajustement');
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
+
+// renforcement : séances de la semaine, bibliothèque, variante selon le matériel
+await p.click('#lanes button[aria-controls="renfo"]'); await p.waitForSelector('#renfo .rf-lib .rf-card');
+const rf = await p.evaluate(() => ({ cards: document.querySelectorAll('#renfo .rf-card').length, sessions: document.querySelectorAll('#renfo .rf-session').length, first: document.querySelector('#renfo .rf-session .rf-ex span')?.textContent }));
+ok(rf.cards === 20 && rf.sessions >= 1, `renforcement : ${rf.sessions} séance(s) cette semaine, ${rf.cards} exercices illustrés`);
+await p.click('#renfo .rf-prefs button:has-text("Sans matériel")'); await p.waitForTimeout(200);
+const first0 = await p.textContent('#renfo .rf-session .rf-ex span');
+ok(first0 !== rf.first && /poids du corps|Montée|Fente/.test(first0), `sans matériel : « ${rf.first} » devient « ${first0} »`);
+await p.click('#renfo .rf-prefs button:has-text("Haltères")');
+await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Pliométrie")'); await p.waitForTimeout(150);
+ok((await p.locator('#renfo .rf-card').count()) === 4, 'filtre pliométrie : 4 exercices');
+await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Tout")');
+if (SHOTS) await p.locator('#renfo').screenshot({ path: SHOTS + '/e2e_renfo.png', animations: 'disabled' });
+await p.click('#lanes button[aria-controls="plan"]'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
+if (await rfTile.count()) { await rfTile.click(); ok(await p.isVisible('#plan .renfo-day'), 'plan : séance de renforcement détaillée le jour prévu'); }
 
 await p.click('#editBtn').catch(() => {}); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
