@@ -58,16 +58,22 @@ function garminRunners(gains) {
     }],
   ];
 }
-const signup = async (e, key) => (await (await call(e, '/garmin/connect', { method: 'POST', body: { key } })).json()).token;
+// compte de test : session par la clé Garmin, puis compte créé directement (les passkeys sont testées dans accounts.test.mjs)
+let nUser = 0;
+const signup = async (e, key, name) => {
+  const token = (await (await call(e, '/garmin/connect', { method: 'POST', body: { key } })).json()).token;
+  const id = (await (await call(e, '/me', { token })).json()).id; const username = name || 'coureur' + (++nUser);
+  await e.KV.put('acct:' + id, JSON.stringify({ username, created: Date.now() })); await e.KV.put('uname:' + username.toLowerCase(), JSON.stringify(id));
+  await e.KV.put('prof:' + id, JSON.stringify({ name: username, photo: null }));
+  return token;
+};
 
 test('Équipes : profil, création, invitation par code, classement calculé par le serveur', async () => {
   const e = { KV: fakeKV() }; const f = mockFetch(garminRunners({ 'cle-coureur-a-123456': 10, 'cle-coureur-b-123456': 4, 'cle-coureur-c-123456': 0 }));
   try {
-    const [a, b, c] = [await signup(e, 'cle-coureur-a-123456'), await signup(e, 'cle-coureur-b-123456'), await signup(e, 'cle-coureur-c-123456')];
-    assert.equal((await call(e, '/me/profile', { method: 'POST', token: a, body: { name: 'x' } })).status, 400, 'nom trop court');
+    const [a, b, c] = [await signup(e, 'cle-coureur-a-123456', 'Julien'), await signup(e, 'cle-coureur-b-123456', 'Sarah'), await signup(e, 'cle-coureur-c-123456', 'Coureur')];
     const photo = 'data:image/jpeg;base64,' + Buffer.from('jpeg').toString('base64');
-    await call(e, '/me/profile', { method: 'POST', token: a, body: { name: 'Julien', photo } });
-    await call(e, '/me/profile', { method: 'POST', token: b, body: { name: 'Sarah' } });
+    await call(e, '/me/profile', { method: 'POST', token: a, body: { photo } });
     const team = await (await call(e, '/teams', { method: 'POST', token: a, body: { name: 'Les Liégeois' } })).json();
     assert.equal((await call(e, '/teams/' + team.id, { token: b })).status, 404, 'non-membre : rien à voir');
     const pv = await (await call(e, '/teams/preview?code=' + team.id, { token: b })).json(); assert.equal(pv.name, 'Les Liégeois'); assert.equal(pv.member, false);
@@ -84,7 +90,7 @@ test('Équipes : profil, création, invitation par code, classement calculé par
     assert.ok(ju.rolling.pct > 6 && ju.rolling.pct < 11, 'progression de Julien : ' + ju.rolling.pct);
     assert.equal(ju.photo, photo); assert.equal(byId[bd.order.rolling[1]].me, true, 'Sarah se voit comme « moi »');
     assert.ok(!JSON.stringify(bd).includes('cle-coureur'), 'aucune clé ni sortie dans le classement');
-    const me = await (await call(e, '/me', { token: a })).json(); assert.equal(me.teams[0].owner, true); assert.equal(me.profile.name, 'Julien');
+    const me = await (await call(e, '/me', { token: a })).json(); assert.equal(me.teams[0].owner, true); assert.equal(me.account.username, 'Julien');
     // départ du créateur : l'équipe passe au membre suivant
     await call(e, '/teams/leave', { method: 'POST', token: a, body: { id: team.id } });
     const bd2 = await (await call(e, '/teams/' + team.id, { token: b })).json(); assert.equal(bd2.members.length, 2); assert.equal(bd2.owner, true);

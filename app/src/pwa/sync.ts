@@ -174,7 +174,7 @@ export async function garminConnect(){const base=srvBase();const key=$('#gKey').
   $('#garminBtn').addEventListener('click',()=>{const b=$('#garminBox');b.hidden=!b.hidden;if(!b.hidden)$('#gKey').focus()});
   $('#garminSave').addEventListener('click',garminConnect);
   $('#gKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();garminConnect()}});
-  $('#logoutBtn').addEventListener('click',async()=>{const c=syncCfg();try{await fetch(srvBase()+'/logout',{method:'POST',headers:authH()})}catch(e){}delete c.token;store.set('coach-sync',c);showSync('Ce téléphone est déconnecté du serveur.');refreshStatus();updateSyncUi()});
+  $('#logoutBtn').addEventListener('click',async()=>{const c=syncCfg();try{await fetch(srvBase()+'/logout',{method:'POST',headers:authH()})}catch(e){}delete c.token;store.set('coach-sync',c);showSync('Ce téléphone est déconnecté du serveur.');refreshStatus();updateSyncUi();window.dispatchEvent(new Event('carnet-session'))});
   const back=()=>{if(!document.hidden){claimPending();refreshStatus()}};
   document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);window.addEventListener('pageshow',back);
   const c=syncCfg();if($('#sUrl'))$('#sUrl').value=c.url||'';if($('#sToken'))$('#sToken').value=c.token&&c.token.length<30?c.token:'';

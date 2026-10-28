@@ -67,9 +67,9 @@ pwa = replaceOnce(pwa, '<button class="btn ghost" id="editBtn" type="button" hid
 pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>\n  </section>', '      <p class="err" id="errTxt" hidden></p>\n    </div>\n' + rd('app/pwa/sync-panel.html') + '  </section>', 'panneau de synchro');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
-// onglet « Most Improved Runner » (équipes) : seulement dans l'appli installable, qui a un serveur
+// onglet « Groupes » (compte, amis, défis) : seulement dans l'appli installable, qui a un serveur
 pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
-  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Most Improved</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
+  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
 pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
 pwa = withApp(pwa, pwaJs);
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';

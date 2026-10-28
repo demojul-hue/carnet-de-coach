@@ -5,7 +5,8 @@
 // puis : node scripts/e2e/run.mjs [dossier-captures]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const APP = process.env.APP_URL || 'http://127.0.0.1:8787/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
+// localhost et pas 127.0.0.1 : une passkey ne peut pas être liée à une adresse IP
+const APP = process.env.APP_URL || 'http://localhost:8787/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
 const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:8790';
 const SHOTS = process.argv[2];
 let failed = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) failed++; };
@@ -16,6 +17,9 @@ const newPhone = async () => {
   const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: 'fr-FR' });
   if (process.env.E2E_LANG) await ctx.addInitScript((l) => { try { if (!localStorage.getItem('coach-lang')) localStorage.setItem('coach-lang', JSON.stringify(l)); } catch (e) {} }, process.env.E2E_LANG);
   const page = await ctx.newPage(); page.on('pageerror', (e) => errs.push(e.message));
+  // passkeys : authentificateur virtuel de Chromium (Face ID ou empreinte simulés, toujours acceptés)
+  const cdp = await ctx.newCDPSession(page); await cdp.send('WebAuthn.enable');
+  await cdp.send('WebAuthn.addVirtualAuthenticator', { options: { protocol: 'ctap2', transport: 'internal', hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true } });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   return page;
 };
@@ -100,27 +104,58 @@ await p.click('#editBtn').catch(() => {}); await p.evaluate(() => { document.que
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
 const diag = await p.locator('#syncDiag').innerText().catch(() => ''); ok(/coros_tools/.test(diag) || diag.split('\n').length >= 3, 'diagnostic affiché');
 
-// 3. concours d'équipe : Julien crée une équipe, Sarah la rejoint par le lien d'invitation
-await p.click('#lanes button[aria-controls="equipe"]');
-await p.waitForSelector('#tName', { timeout: 30000 });
-await p.fill('#tName', 'Julien'); await p.click('#tNameSave'); await p.waitForSelector('#tNameSave:has-text("Enregistrer")', { timeout: 15000 });
+// 3. comptes, amis, groupes et défis
+const createAccount = async (page, user) => {
+  await page.click('#lanes button[aria-controls="equipe"]');
+  await page.waitForSelector('#aUser', { timeout: 30000 });
+  await page.fill('#aUser', user); await page.click('#aCreate');
+  await page.waitForSelector('.trecovery .rcode', { timeout: 20000 }).catch(async (e) => { console.log('onglet Groupes :', (await page.textContent('#equipe')).replace(/\s+/g, ' ').slice(-500)); throw e; });
+  const code = (await page.textContent('.trecovery .rcode')).trim();
+  await page.click('#recDone'); await page.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
+  return code;
+};
+const recJulien = await createAccount(p, 'julien');
+ok(/^[A-Z0-9-]{12,}$/.test(recJulien) && (await p.textContent('.tp-user')).trim() === 'julien', 'compte créé avec une passkey, code de secours montré une fois');
 const png = await p.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } });
 await p.setInputFiles('#tPhoto', { name: 'moi.png', mimeType: 'image/png', buffer: png });
 await p.waitForSelector('.tprofile img.ava', { timeout: 15000 });
-ok(true, 'profil : nom et photo enregistrés');
+ok(true, 'photo de profil enregistrée');
 await p.fill('#tNew', 'Les Liégeois'); await p.click('#tCreate');
 await p.waitForSelector('.tboardcard', { timeout: 30000 });
-const code = (await p.textContent('.tteams + .actions .mono')).trim();
-ok(/^[A-Za-z0-9_-]{8,24}$/.test(code), 'équipe créée, code d’invitation : ' + code);
+const code = (await p.textContent('.tgroups .actions .mono')).trim();
+ok(/^[A-Za-z0-9_-]{8,24}$/.test(code), 'groupe créé, code : ' + code);
 
+// déconnexion puis reconnexion par passkey sur le même téléphone
+await p.click('#tLogout'); await p.waitForSelector('#pkLogin', { timeout: 15000 });
+await p.click('#pkLogin'); await p.waitForSelector('.tprofile .tp-user', { timeout: 20000 });
+ok((await p.textContent('.tp-user')).trim() === 'julien' && (await p.isVisible('.tboardcard')), 'reconnexion par passkey : même compte, même groupe');
+
+// Sarah : un autre téléphone, arrivée par le lien d'invitation
 const q = await newPhone(); await q.goto(APP + '?team=' + encodeURIComponent(code)); await q.waitForSelector('#connectActions:not([hidden])');
 await connectCoros(q); await q.waitForSelector('#report:not([hidden])', { timeout: 180000 });
-await q.waitForSelector('.tinvite', { timeout: 30000 });
-ok(/Les Liégeois/.test(await q.textContent('.tinvite')), 'invitation reçue par le lien, onglet ouvert tout seul');
-await q.fill('#tName', 'Sarah'); await q.click('#tNameSave'); await q.waitForSelector('.tinvite [data-tjoin]:not([disabled])', { timeout: 15000 });
-await q.click('.tinvite [data-tjoin]'); await q.waitForSelector('.tboardcard', { timeout: 30000 });
+await q.waitForSelector('#aUser', { timeout: 30000 });
+ok(await q.isVisible('#equipe:not([hidden])'), 'lien d’invitation : onglet Groupes ouvert tout seul');
+await createAccount(q, 'sarah');
+ok(/Les Liégeois/.test(await q.textContent('.tinvite')), 'invitation par lien affichée une fois le compte créé');
+await q.click('.tinvite button:has-text("Ignorer")'); await q.waitForFunction(() => !document.querySelector('.tinvite'), null, { timeout: 10000 });
 const st2 = (await q.textContent('#srcStatus')).replace(/\s+/g, ' ');
 ok(/COROS · connecté/.test(st2) && /Garmin · non configuré/.test(st2), 'Sarah : compte séparé, sans la clé Garmin de Julien');
+
+// amis : Julien cherche Sarah, elle accepte ; puis il l'invite dans son groupe
+await p.fill('#fSearch', 'sar'); await p.waitForSelector('[data-add="sarah"]', { timeout: 10000 }); await p.click('[data-add="sarah"]');
+await p.waitForSelector('.tfriends .chip:has-text("demande envoyée")', { timeout: 10000 });
+await q.click('#lanes button[aria-controls="forme"]'); await q.click('#lanes button[aria-controls="equipe"]');
+await q.waitForSelector('[data-accept="julien"]', { timeout: 15000 }); await q.click('[data-accept="julien"]');
+await q.waitForSelector('.tfriends .flist b:has-text("julien")', { timeout: 10000 });
+ok(true, 'amis : demande envoyée par Julien, acceptée par Sarah');
+await p.click('#lanes button[aria-controls="forme"]'); await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForSelector('#tInvite', { timeout: 15000 });
+await p.click('#tInvite'); await p.waitForSelector('.tpick input[type=checkbox]', { timeout: 10000 });
+await p.check('.tpick input[type=checkbox]'); await p.click('#tSendInv'); await p.waitForSelector('.tgroups .ok-txt', { timeout: 10000 });
+await q.click('#lanes button[aria-controls="forme"]'); await q.click('#lanes button[aria-controls="equipe"]');
+await q.waitForSelector('[data-ginv]', { timeout: 15000 });
+ok(/julien/.test(await q.textContent('.tinvite')), 'Sarah reçoit l’invitation de Julien dans le groupe');
+await q.click('[data-ginv]'); await q.waitForSelector('.tboardcard', { timeout: 30000 });
+
 // scores calculés par le serveur à l'ouverture de l'onglet : on attend que les deux soient classés
 const podiumOf = async (page) => page.evaluate(() => [...document.querySelectorAll('.podium .pod')].map((x) => [x.className.match(/p\d/)[0], x.querySelector('b').textContent, x.querySelector('.pod-pct').textContent.trim()]));
 let pod = [];
@@ -129,13 +164,36 @@ for (let i = 0; i < 30; i++) {
   pod = await podiumOf(p); if (pod.filter(([, n]) => n !== '—').length >= 2) break;
 }
 const first = pod.find(([c]) => c === 'p1') || [], second = pod.find(([c]) => c === 'p2') || [];
-ok(first[1] === 'Julien' && second[1] === 'Sarah', `podium : 1er ${first[1]} ${first[2]}, 2e ${second[1]} ${second[2]}`);
+ok(first[1] === 'julien' && second[1] === 'sarah', `Most Improved : 1er ${first[1]} ${first[2]}, 2e ${second[1]} ${second[2]}`);
 ok(await p.isVisible('.p1 img.pod-ava'), 'photo de Julien sur la première marche');
+if (SHOTS) await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium.png', animations: 'disabled' });
+await p.click('.tch [data-ch="km"]'); await p.waitForTimeout(300);
+const km = await podiumOf(p); const kmTop = km.filter(([, n]) => n !== '—');
+ok(kmTop.length >= 1 && kmTop.every(([, , v]) => /km$/.test(v)), 'défi kilomètres du mois : ' + kmTop.map(([c, n, v]) => `${c} ${n} ${v}`).join(', '));
+await p.click('.tch [data-ch="days"]'); await p.waitForTimeout(300);
+ok((await podiumOf(p)).some(([, , v]) => /jours?$/.test(v)), 'défi régularité : jours courus');
+if (SHOTS) await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_defi_jours.png', animations: 'disabled' });
+await p.click('.tch [data-ch="mir"]');
 await q.waitForTimeout(6000);
 const redraws = await q.evaluate(() => new Promise((ok) => { let n = 0; const o = new MutationObserver((m) => { n += m.length; }); o.observe(document.querySelector('#equipe'), { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(n); }, 3000); }));
 ok(redraws === 0, `onglet stable une fois chargé (${redraws} modification(s) en 3 s)`);
-if (SHOTS) { await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium.png', animations: 'disabled' }); await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(800); await q.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium_mobile.png', animations: 'disabled' }); }
+if (SHOTS) { await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(800); await q.locator('#equipe').screenshot({ path: SHOTS + '/e2e_groupes_mobile.png', animations: 'disabled' }); }
 await q.context().close();
+
+// téléphone perdu : le code de secours rend le compte sur un nouveau téléphone
+const r3 = await newPhone(); await r3.goto(APP); await r3.waitForSelector('#connectActions:not([hidden])');
+ok(await r3.isVisible('#acctLogin #pkLoginP'), 'téléphone neuf : « Déjà un compte ? » sur l’écran d’accueil');
+await r3.click('#acctLogin button:has-text("J’ai perdu mon téléphone")'); await r3.fill('#recCodeP', recJulien.toLowerCase());
+await r3.click('#acctLogin button:has-text("Retrouver mon compte")');
+await r3.waitForSelector('.trecovery .rcode', { timeout: 20000 });
+const rec2 = (await r3.textContent('.trecovery .rcode')).trim();
+await r3.click('#recDone');
+await r3.waitForSelector('#report:not([hidden])', { timeout: 180000 }); // la montre de Julien est déjà reliée au compte : ses sorties arrivent
+await r3.click('#lanes button[aria-controls="equipe"]'); await r3.waitForSelector('.tprofile .tp-user', { timeout: 15000 });
+await r3.waitForSelector('.tboardcard', { timeout: 15000 }).catch(() => {});
+console.log('  (r3)', (await r3.textContent('.tp-user')).trim(), rec2 !== recJulien, await r3.isVisible('.tboardcard'));
+ok((await r3.textContent('.tp-user')).trim() === 'julien' && rec2 !== recJulien && (await r3.isVisible('.tboardcard')), 'code de secours : compte, montre et groupe retrouvés, nouveau code donné');
+await r3.context().close();
 
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();

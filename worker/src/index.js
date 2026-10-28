@@ -24,7 +24,8 @@ import { garminActivities, garminFit, garminWellness, garminProfile, garminToken
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
-import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague } from './teams.js';
+import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
+import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
 const VERSION = '3.0.0';
 
@@ -92,6 +93,17 @@ export default {
       if (!okOrigin) return reply('Origine non autorisée : ajoute l’adresse de l’appli dans ALLOWED_ORIGIN.', 403);
       const who = await identify(request, env);
 
+      // --- compte : passkeys (création, connexion), code de secours
+      if (P.startsWith('/account/') && ['/account/register/options', '/account/register/verify', '/account/login/options', '/account/login/verify', '/account/recover'].includes(P)) {
+        if (!post) return reply('POST attendu', 405);
+        if (!env.KV) return reply('Ajoute d’abord l’espace de stockage KV au serveur.', 501);
+        if (P === '/account/register/options') return json(await registerOptions(env, request, who, await body()));
+        if (P === '/account/register/verify') return json(await registerVerify(env, request, await body()));
+        if (P === '/account/login/options') return json(await loginOptions(env, request));
+        if (P === '/account/login/verify') return json(await loginVerify(env, request, await body()));
+        return json(await recover(env, (await body()).code));
+      }
+
       // --- création de compte et connexion, sans code
       if (P === '/session/link' && post) {
         if (!env.KV) return reply('Ajoute d’abord l’espace de stockage KV au serveur.', 501);
@@ -121,22 +133,31 @@ export default {
       if (P === '/garmin/disconnect' && post) { if (!who.owner) { await kvDel(E, 'garmin_key'); await kvDel(E, 'garmin_token'); } return json({ ok: true }); }
 
       // --- profil, équipes et concours « Most Improved Runner » (comptes connectés par la montre uniquement)
-      if (P === '/me' || P.startsWith('/me/') || P === '/teams' || P.startsWith('/teams/')) {
-        if (who.owner || !hasKV) return reply('Les équipes demandent de connecter ta montre avec le bouton « Connecter ma COROS » ou « Connecter Garmin ».', 409);
+      if (P === '/me' || P.startsWith('/me/') || P === '/teams' || P.startsWith('/teams/') || P === '/friends' || P.startsWith('/friends/') || P.startsWith('/users/') || P === '/account/rename') {
+        if (who.owner || !hasKV) return reply('Les comptes demandent de connecter ta montre avec le bouton « Connecter ma COROS » ou « Connecter Garmin ».', 409);
         const U = who.uid;
-        if (P === '/me' && !post) return json({ id: U, profile: await getProfile(env, U), teams: await teamsOf(env, U), score: await kvGet(E, 'score') });
-        if (P === '/me/profile' && post) return json(await setProfile(env, U, await body()));
+        if (P === '/me' && !post) return json({ id: U, account: await accountInfo(env, U), profile: await getProfile(env, U), teams: await teamsOf(env, U), invites: await invitesOf(env, U), score: await kvGet(E, 'score') });
+        if (P === '/me/profile' && post) { const b = await body(); return json(await setProfile(env, U, { photo: b.photo, ...((await account(env, U)) ? {} : { name: b.name }) })); }
         if (P === '/me/score/refresh' && post) {
           const sc = await kvGet(E, 'score');
           if (sc && Date.now() - sc.at < 30 * 60e3) return json(sc); // au plus toutes les 30 minutes
           return json(await refreshUser(env, U));
         }
+        // amis et groupes : un compte est nécessaire (pour être trouvé et se reconnecter ailleurs)
+        if (!(await account(env, U))) return reply('Crée ton compte (nom d’utilisateur et passkey) pour ajouter des amis et rejoindre des groupes.', 409);
+        if (P === '/account/rename' && post) return json(await rename(env, U, (await body()).username));
+        if (P === '/friends' && !post) return json(await friendsView(env, U));
+        const fm = P.match(/^\/friends\/(request|accept|decline|cancel|remove)$/);
+        if (fm && post) return json(await friendAction(env, U, fm[1], String((await body()).id || '')));
+        if (P === '/users/search') return json(await searchUsers(env, U, url.searchParams.get('q')));
         if (P === '/teams' && post) { const t = await createTeam(env, U, (await body()).name); return json({ id: t.id, name: t.name }); }
         if (P === '/teams/join' && post) { const t = await joinTeam(env, U, String((await body()).code || '').trim()); return json({ id: t.id, name: t.name }); }
         if (P === '/teams/leave' && post) { await leaveTeam(env, U, (await body()).id); return json({ ok: true }); }
-        if (P === '/teams/preview') { const t = await getTeam(env, url.searchParams.get('code')); if (!t) return reply('Code d’équipe inconnu.', 404); return json({ id: t.id, name: t.name, members: t.members.length, member: t.members.includes(U) }); }
-        const tm = P.match(/^\/teams\/([A-Za-z0-9_-]{8,24})$/);
-        if (tm && !post) return json(await board(env, U, tm[1]));
+        if (P === '/teams/preview') { const t = await getTeam(env, url.searchParams.get('code')); if (!t) return reply('Code de groupe inconnu.', 404); return json({ id: t.id, name: t.name, members: t.members.length, member: t.members.includes(U) }); }
+        const tm = P.match(/^\/teams\/([A-Za-z0-9_-]{8,24})(\/(invite|accept|decline))?$/);
+        if (tm && !tm[2] && !post) return json(await board(env, U, tm[1]));
+        if (tm && tm[3] === 'invite' && post) return json(await inviteFriends(env, U, tm[1], (await body()).ids, await friendsOf(env, U)));
+        if (tm && (tm[3] === 'accept' || tm[3] === 'decline') && post) { const t = await answerInvite(env, U, tm[1], tm[3] === 'accept'); return json({ ok: true, id: t.id, name: t.name }); }
         return reply('Route inconnue', 404);
       }
 

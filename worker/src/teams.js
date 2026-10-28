@@ -73,18 +73,32 @@ export function scoresFor(efforts, now = Date.now()) {
   return { rolling: progression(efforts, now - 365 * DAY, now), seasons, runs: efforts.filter((e) => now - e.t <= 365 * DAY).length };
 }
 
+/** Défis du mois (mois civil, en UTC) : kilomètres, jours courus, plus longue sortie. */
+export function monthStats(runs, y, m) {
+  const a = Date.UTC(y, m, 1), b = Date.UTC(y, m + 1, 1); const rs = runs.filter((r) => r.t >= a && r.t < b);
+  const days = new Set(rs.map((r) => new Date(r.t).toISOString().slice(0, 10))).size;
+  return { km: +(rs.reduce((s, r) => s + r.d, 0) / 1000).toFixed(1), days, longest: +((Math.max(0, ...rs.map((r) => r.d))) / 1000).toFixed(1), n: rs.length };
+}
+export function monthsFor(runs, now = Date.now()) {
+  const d = new Date(now); const y = d.getUTCFullYear(), m = d.getUTCMonth();
+  const key = (yy, mm) => `${yy}-${String(mm + 1).padStart(2, '0')}`;
+  const py = m === 0 ? y - 1 : y, pm = m === 0 ? 11 : m - 1;
+  return { cur: { key: key(y, m), ...monthStats(runs, y, m) }, prev: { key: key(py, pm), ...monthStats(runs, py, pm) } };
+}
+
 /* ------------------------------------------------------------------ données d'un coureur */
 /** Lit les sorties sur la montre et recalcule le score. Première fois : 15 mois ; ensuite : les 40 derniers jours. */
 export async function refreshUser(env, uid, now = Date.now()) {
   const E = await userEnv(env, uid);
-  const st = (await kvGet(E, 'effs')) || { list: [], full: false };
+  const st = (await kvGet(E, 'effs')) || { list: [], runs: [], full: false };
   const oldest = iso(st.full ? now - 40 * DAY : now - HISTORY), newest = iso(now + DAY);
   const acts = []; const errors = [];
   if (E.GARMIN_API_KEY) { try { acts.push(...(await garminActivities(E, oldest, newest))); } catch (e) { errors.push('garmin : ' + e.message); } }
   if (await corosConnected(E)) { try { acts.push(...(await corosActivities(E, oldest, newest))); } catch (e) { errors.push('coros : ' + e.message); } }
   const list = mergeEfforts(st.list, effortsFrom(acts), now);
-  await kvPut(E, 'effs', { list, full: st.full || (!errors.length && acts.length > 0), at: now });
-  const score = { ...scoresFor(list, now), at: now, errors };
+  const runs = mergeEfforts(st.runs || [], acts.map((a) => ({ id: String(a.id), t: Date.parse(a.start_date), d: Math.round(+a.distance || 0) })).filter((r) => r.t && r.d >= 500), now);
+  await kvPut(E, 'effs', { list, runs, full: st.full || (!errors.length && acts.length > 0), at: now });
+  const score = { ...scoresFor(list, now), months: monthsFor(runs, now), at: now, errors };
   await kvPut(E, 'score', score);
   return score;
 }
@@ -120,17 +134,17 @@ export async function getTeam(env, id) { return TEAM_RE.test(String(id || '')) ?
 
 export async function createTeam(env, uid, name) {
   name = String(name || '').trim().replace(/\s+/g, ' ');
-  if (!TNAME_RE.test(name)) throw new HttpError(400, 'Nom d’équipe : 2 à 40 caractères.');
-  const mine = await myTeams(env, uid); if (mine.length >= MAX_TEAMS) throw new HttpError(409, `${MAX_TEAMS} équipes au maximum.`);
+  if (!TNAME_RE.test(name)) throw new HttpError(400, 'Nom du groupe : 2 à 40 caractères.');
+  const mine = await myTeams(env, uid); if (mine.length >= MAX_TEAMS) throw new HttpError(409, `${MAX_TEAMS} groupes au maximum.`);
   const team = { id: rand(9), name, owner: uid, created: Date.now(), members: [uid], archives: {} };
   await kvPut(env, 'team:' + team.id, team); await kvPut(env, 'uteams:' + uid, [...mine, team.id]); await setLeague(env, uid, true);
   return team;
 }
 export async function joinTeam(env, uid, id) {
-  const team = await getTeam(env, id); if (!team) throw new HttpError(404, 'Code d’équipe inconnu.');
+  const team = await getTeam(env, id); if (!team) throw new HttpError(404, 'Code de groupe inconnu.');
   if (!team.members.includes(uid)) {
-    if (team.members.length >= MAX_MEMBERS) throw new HttpError(409, 'Équipe complète.');
-    const mine = await myTeams(env, uid); if (mine.length >= MAX_TEAMS) throw new HttpError(409, `${MAX_TEAMS} équipes au maximum.`);
+    if (team.members.length >= MAX_MEMBERS) throw new HttpError(409, 'Groupe complet.');
+    const mine = await myTeams(env, uid); if (mine.length >= MAX_TEAMS) throw new HttpError(409, `${MAX_TEAMS} groupes au maximum.`);
     team.members.push(uid); await kvPut(env, 'team:' + id, team); await kvPut(env, 'uteams:' + uid, [...mine, id]);
   }
   await setLeague(env, uid, true);
@@ -151,16 +165,47 @@ export async function teamsOf(env, uid) {
   for (const id of await myTeams(env, uid)) { const t = await getTeam(env, id); if (t) out.push({ id: t.id, name: t.name, members: t.members.length, owner: t.owner === uid }); }
   return out;
 }
+/** Invitations reçues dans des groupes. */
+export async function invitesOf(env, uid) {
+  const out = [];
+  for (const id of (await kvGet(env, 'ginv:' + uid)) || []) { const t = await getTeam(env, id); if (t && (t.invited || []).includes(uid)) out.push({ id: t.id, name: t.name, members: t.members.length, from: (await getProfile(env, t.invitedBy && t.invitedBy[uid] || t.owner)).name || 'Coureur' }); }
+  return out;
+}
+/** Inviter des amis dans un groupe (seulement ses propres amis, seulement par un membre). */
+export async function inviteFriends(env, uid, id, ids, friends) {
+  const team = await getTeam(env, id); if (!team || !team.members.includes(uid)) throw new HttpError(404, 'Groupe introuvable.');
+  team.invited = team.invited || []; team.invitedBy = team.invitedBy || {}; let n = 0;
+  for (const f of ids || []) {
+    if (!friends.includes(f) || team.members.includes(f) || team.invited.includes(f)) continue;
+    if (team.members.length + team.invited.length >= MAX_MEMBERS) break;
+    team.invited.push(f); team.invitedBy[f] = uid; n++;
+    await kvPut(env, 'ginv:' + f, [...new Set([...((await kvGet(env, 'ginv:' + f)) || []), id])]);
+  }
+  await kvPut(env, 'team:' + id, team); return { invited: n };
+}
+export async function answerInvite(env, uid, id, accept) {
+  const team = await getTeam(env, id); const list = (await kvGet(env, 'ginv:' + uid)) || [];
+  await kvPut(env, 'ginv:' + uid, list.filter((x) => x !== id));
+  if (!team || !(team.invited || []).includes(uid)) throw new HttpError(404, 'Invitation expirée.');
+  team.invited = team.invited.filter((x) => x !== uid); if (team.invitedBy) delete team.invitedBy[uid];
+  await kvPut(env, 'team:' + id, team);
+  return accept ? joinTeam(env, uid, id) : { ok: true };
+}
 const rank = (rows, key) => rows.filter((r) => r[key] && r[key].eligible).sort((a, b) => b[key].pct - a[key].pct);
 
 /** Classement d'une équipe : 12 mois glissants, saison en cours, saisons archivées. */
 export async function board(env, uid, id, now = Date.now()) {
-  const team = await getTeam(env, id); if (!team || !team.members.includes(uid)) throw new HttpError(404, 'Équipe introuvable.');
+  const team = await getTeam(env, id); if (!team || !team.members.includes(uid)) throw new HttpError(404, 'Groupe introuvable.');
   const y = new Date(now).getUTCFullYear(); const rows = [];
   for (const m of team.members) {
     const [p, sc] = await Promise.all([getProfile(env, m), kvGet(await userEnv(env, m), 'score')]);
+    const mo = sc && sc.months; const curKey = monthsFor([], now).cur.key, prevKey = monthsFor([], now).prev.key;
+    // mois en cours / précédent seulement si le score date de ce mois-là (sinon : pas encore recalculé)
+    const month = mo && mo.cur.key === curKey ? mo.cur : mo && mo.prev.key === curKey ? null : null;
+    const prevMonth = mo && mo.cur.key === curKey ? mo.prev : mo && mo.cur.key === prevKey ? mo.cur : null;
     rows.push({ id: m, me: m === uid, name: p.name || 'Coureur', photo: p.photo || null, rolling: sc ? sc.rolling : null,
-      season: sc && sc.seasons ? sc.seasons[y] || null : null, last: sc && sc.seasons ? sc.seasons[y - 1] || null : null, at: sc ? sc.at : null, runs: sc ? sc.runs : 0 });
+      season: sc && sc.seasons ? sc.seasons[y] || null : null, last: sc && sc.seasons ? sc.seasons[y - 1] || null : null, at: sc ? sc.at : null, runs: sc ? sc.runs : 0,
+      month: month || null, prevMonth: prevMonth || null });
   }
   // saison précédente : figée une fois pour toutes dès que l'année est terminée
   if (!team.archives) team.archives = {};
@@ -169,8 +214,12 @@ export async function board(env, uid, id, now = Date.now()) {
     await kvPut(env, 'team:' + id, team);
   }
   const order = (key) => [...rank(rows, key).map((r) => r.id), ...rows.filter((r) => !(r[key] && r[key].eligible)).map((r) => r.id)];
-  return { id: team.id, name: team.name, owner: team.owner === uid, members: rows.map(({ last, ...r }) => r), year: y,
-    order: { rolling: order('rolling'), season: order('season') }, archives: team.archives };
+  const byMonth = (field, which = 'month') => [...rows].sort((a, b) => ((b[which] && b[which][field]) || 0) - ((a[which] && a[which][field]) || 0)).map((r) => r.id);
+  const invited = await Promise.all((team.invited || []).map(async (i) => ({ id: i, name: (await getProfile(env, i)).name || 'Coureur' })));
+  return { id: team.id, name: team.name, owner: team.owner === uid, members: rows.map(({ last, ...r }) => r), year: y, invited,
+    month: monthsFor([], now).cur.key, prevMonth: monthsFor([], now).prev.key,
+    order: { rolling: order('rolling'), season: order('season'), km: byMonth('km'), days: byMonth('days'), longest: byMonth('longest'),
+      kmPrev: byMonth('km', 'prevMonth'), daysPrev: byMonth('days', 'prevMonth'), longestPrev: byMonth('longest', 'prevMonth') }, archives: team.archives };
 }
 
 /* ------------------------------------------------------------------ mise à jour planifiée */

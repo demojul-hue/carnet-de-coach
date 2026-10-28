@@ -49,5 +49,20 @@ body::before{background:var(--night)}
   @keyframes podRise{from{height:0}}
   @keyframes podPop{from{opacity:0;transform:translateY(12px) scale(.8)}}
 }
+.flist{list-style:none;margin:10px 0;padding:0;display:grid;gap:6px}
+.flist li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);border-radius:12px}
+.flist li>b{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin li{border-color:var(--tartan);background:color-mix(in srgb,var(--tartan) 6%,var(--panel))}
+.tfriends h4{margin:14px 0 4px;font-size:14px}
+.tpick{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px;padding:12px;border:1px dashed var(--line);border-radius:12px}
+.tpk{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.tpk input{width:18px;height:18px;accent-color:var(--grass)}
+.tpick p{flex-basis:100%;margin:0}
+.tch{margin-bottom:8px}
+.tp-user{font-family:var(--f-display);font-size:22px;display:block}
+.trecovery{border-color:var(--medal);background:color-mix(in srgb,var(--medal) 10%,var(--panel))}
+.rcode{font-size:clamp(18px,5vw,26px);letter-spacing:.06em;font-weight:700;margin:6px 0;word-break:break-all}
+.linklike{background:none;border:0;padding:0;color:var(--tartan);text-decoration:underline;font:inherit;cursor:pointer}
 @media (max-width:520px){.tforms{grid-template-columns:1fr}.pod-ava{width:52px;height:52px}.p1 .pod-ava{width:68px;height:68px}}
 @media (max-width:520px){.tboard th:first-child,.tboard td:first-child{display:none}.tboard .who .chip{display:none}.tboard td,.tboard th{padding-left:6px;padding-right:6px;font-size:13.5px}.tboard .ava-s{width:24px;height:24px}}
+.acct-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.acct-panel p{margin:0 0 6px}
+#connectActions[hidden]+#acctLogin{display:none}

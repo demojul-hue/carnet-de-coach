@@ -1,4 +1,4 @@
-// Point d'entrée de l'appli installable : le carnet, plus la synchro montre et les équipes.
+// Point d'entrée de l'appli installable : le carnet, plus la synchro montre , le compte, les amis et les groupes.
 import './main';
 import './pwa/sync';
-import './pwa/team';
+import './pwa/groups.svelte';
