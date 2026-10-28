@@ -1,0 +1,16 @@
+{
+  "name": "carnet-sync",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Serveur de synchronisation Garmin et COROS du Carnet de coach (Cloudflare Worker)",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.140.0"
+  },
+  "engines": { "node": ">=20" }
+}

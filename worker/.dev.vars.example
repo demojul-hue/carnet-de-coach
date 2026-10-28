@@ -1,0 +1,7 @@
+# Copie ce fichier en .dev.vars pour `npm run dev` (jamais commité).
+APP_TOKEN=change-moi-par-un-code-long-et-aleatoire
+GARMIN_API_KEY=
+# Pour développer contre les fausses montres (scripts/e2e/mock-upstream.mjs) :
+# GARMIN_BASE_URL=http://127.0.0.1:8790/garmin
+# COROS_MCP_BASE=http://127.0.0.1:8790/coros
+# ALLOWED_ORIGIN=http://127.0.0.1:8080
