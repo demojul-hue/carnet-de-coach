@@ -22,7 +22,7 @@
 import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
-import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, client as coros } from './coros.js';
+import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
 
 const VERSION = '3.0.0';
@@ -135,7 +135,9 @@ export default {
         }
         if (corosOn) {
           await check('coros_tools', async () => { const t = await coros.tools(E, true); return `${Object.keys(t).length} outils : ${Object.keys(t).sort().join(', ')}`; });
-          await check('coros_activities', async () => { const a = await corosActivities(E, iso(Date.now() - 14 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 14 jours`; });
+          await check('coros_activities', async () => { const a = await corosActivities(E, iso(Date.now() - 90 * DAY), iso(Date.now() + DAY)); return `${a.length} sortie(s) sur 90 jours`; });
+          await check('coros_raw', async () => corosRawSample(E, 30));
+          await check('coros_profile', async () => corosProfile(E));
         }
         if (!garmin && !corosOn && !icu) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : connecte COROS ou ajoute ta clé Garmin.' });
         return json(out);

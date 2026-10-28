@@ -109,7 +109,7 @@ async function runSync(silent){
     if(profileOk(p)){if(n||!window.__A)render(analyse(DATA,p))}
     else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
-  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false}}
+  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
   finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi()}
 }
 function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
@@ -190,8 +190,12 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
       if(r.status===401)throw new Error('Ce téléphone n’est pas connecté au serveur : connecte ta montre, ou vérifie le code d’accès.');
       if(r.status===403)throw new Error('Ton serveur refuse l’adresse de cette appli : vérifie ALLOWED_ORIGIN dans Cloudflare.');
       if(!r.ok)throw new Error(`Ton serveur répond avec l’erreur ${r.status}.`);
-      const j=await r.json();const L={garmin_token:'Garmin · clé',garmin_activities:'Garmin · sorties',coros_tools:'COROS · outils',coros_activities:'COROS · sorties',sources:'Sources'};
-      box.innerHTML=`<li><b>Serveur</b><span class="chip ok">version ${esc(j.version||'?')}</span>${j.kv?'':'<span class="chip warn">sans espace KV : COROS indisponible</span>'}</li>`+j.checks.map(x=>`<li><b>${esc(L[x.name]||x.name)}</b>${x.ok?`<span class="chip ok">OK</span> <span class="small muted">${x.name==='coros_tools'?esc(String(x.detail||'').split(' : ')[0])+' <span translate="no">'+esc(String(x.detail||'').split(' : ')[1]||'')+'</span>':esc(String(x.detail||''))} · ${x.ms} ms</span>`:`<span class="chip bad">échec</span> <span class="small">${esc(x.error||'')}</span>`}</li>`).join('')}
+      const j=await r.json();const L={garmin_token:'Garmin · clé',garmin_activities:'Garmin · sorties',coros_tools:'COROS · outils',coros_activities:'COROS · sorties',coros_raw:'COROS · réponse brute',coros_profile:'COROS · profil',sources:'Sources'};
+      const det=x=>{const d=x.detail;if(d&&typeof d==='object'){if('found' in d)return`${d.found} trouvée(s) · ${d.kept} reconnue(s)`;return Object.keys(d).filter(k=>d[k]!=null&&k!=='source').join(', ')}return String(d||'')};
+      j.app={version:document.querySelector('meta[name="carnet-version"]')?.content||'',ua:navigator.userAgent,standalone:!!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone),runs:DATA&&DATA.runs?DATA.runs.length:0,profileOk:profileOk(profile()),lastMsg:($('#syncTxt')||{}).textContent||''};
+      box.innerHTML=`<li><b>Serveur</b><span class="chip ok">version ${esc(j.version||'?')}</span>${j.kv?'':'<span class="chip warn">sans espace KV : COROS indisponible</span>'}</li>`+j.checks.map(x=>`<li><b>${esc(L[x.name]||x.name)}</b>${x.ok?`<span class="chip ok">OK</span> <span class="small muted">${x.name==='coros_tools'?esc(String(x.detail||'').split(' : ')[0])+' <span translate="no">'+esc(String(x.detail||'').split(' : ')[1]||'')+'</span>':x.detail&&typeof x.detail==='object'&&!('found' in x.detail)?'<span translate="no">'+esc(det(x))+'</span>':esc(det(x))} · ${x.ms} ms</span>`:`<span class="chip bad">échec</span> <span class="small">${esc(x.error||'')}</span>`}</li>`).join('')
+        +`<li><button type="button" class="btn sm" id="diagCopy">Copier le diagnostic</button> <span class="small muted">puis colle-le dans ta conversation avec Claude</span></li>`;
+      $('#diagCopy').addEventListener('click',async e=>{const t=JSON.stringify(j,null,1);try{await navigator.clipboard.writeText(t);e.target.textContent='Diagnostic copié'}catch(err){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='width:100%;height:160px;font-size:11px';ta.readOnly=true;e.target.replaceWith(ta);ta.select()}})}
     catch(e){box.innerHTML=`<li><span class="chip bad">échec</span> ${esc(e.message||String(e))}</li>`}
     finally{btn.disabled=false}})})();
 

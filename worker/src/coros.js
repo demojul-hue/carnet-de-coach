@@ -155,6 +155,19 @@ export async function corosActivities(env, oldest, newest) {
   return out;
 }
 
+/** Diagnostic : réponse brute de COROS (début) et ce que le carnet en comprend. */
+export async function corosRawSample(env, days = 30) {
+  const schema = await toolSchema(env, 'querySportRecords');
+  if (!schema) return { error: 'outil querySportRecords absent' };
+  const res = await client.tool(env, 'querySportRecords', argsFor(schema, { startDate: compact(iso(Date.now() - days * DAY)), endDate: compact(iso(Date.now() + DAY)), limit: 5 }));
+  const data = payload(res); let arr = findArray(data); const viaText = !arr || !arr.length;
+  if (viaText) arr = parseRecordsText(data._text || payloadText(res));
+  const parsed = (arr || []).map((r) => normalizeRecord(r));
+  return { schema: schema.properties ? Object.keys(schema.properties) : null, structured: !!res.structuredContent, viaText,
+    raw: (res.structuredContent ? JSON.stringify(res.structuredContent) : payloadText(res)).slice(0, 2500),
+    found: (arr || []).length, kept: parsed.filter(Boolean).length, first: parsed.find(Boolean) || (arr || [])[0] || null };
+}
+
 /* ------------------------------------------------------------------ fichiers .fit (quota de 50 par 24 h) */
 export async function corosQuota(env) {
   const q = (await kvGet(env, 'coros_fit_quota')) || { start: Date.now(), n: 0 };
