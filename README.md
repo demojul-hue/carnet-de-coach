@@ -8,7 +8,7 @@ Les données viennent de ton **export Strava** et, en option, de ta **montre Gar
 
 | Version | Pour qui | Fichier |
 |---|---|---|
-| Appli installable | usage quotidien, synchronisation montre | `dist/app/` → GitHub Pages |
+| Appli installable | usage quotidien, synchronisation montre | `dist/app/`, servie par le serveur Cloudflare |
 | Fichier autonome | ouvrir sans installation, même hors ligne | `dist/carnet-de-coach.html` |
 | Aperçu Claude | démonstration | `dist/artifact.html` |
 
@@ -42,8 +42,7 @@ Une phrase ajoutée dans l’appli doit avoir sa traduction dans `i18n/en.json` 
 
 À chaque envoi sur `main` :
 - `.github/workflows/ci.yml` lance les tests, la construction et le parcours complet ;
-- `.github/workflows/pages.yml` publie l’appli ;
-- `.github/workflows/worker.yml` déploie le serveur, si les secrets Cloudflare sont présents.
+- `.github/workflows/worker.yml` construit l’appli et déploie le serveur qui la sert, si les secrets Cloudflare sont présents.
 
 Les réglages sont décrits dans le guide.
 

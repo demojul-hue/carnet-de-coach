@@ -8,7 +8,7 @@ Le principe :
 ta montre ─▶ Garmin Connect / COROS ─▶ ton serveur Cloudflare ─▶ l’appli sur ton téléphone
 ```
 
-Le serveur t’appartient : c’est un petit programme hébergé sur ton propre compte Cloudflare (offre gratuite). Ta clé Garmin et ton autorisation COROS y restent. Elles ne sont jamais dans l’appli ni dans ce dépôt.
+Le serveur t’appartient : c’est un petit programme hébergé sur ton propre compte Cloudflare (offre gratuite). Il sert à la fois l’appli et la synchronisation, à une seule adresse, donc le dépôt GitHub peut rester privé. Ta clé Garmin et ton autorisation COROS restent sur le serveur. Elles ne sont jamais dans l’appli ni dans ce dépôt.
 
 ---
 
@@ -44,35 +44,34 @@ La clé est personnelle : ne la partage pas et n’en mets pas dans l’appli. C
 
 ## 3. Déployer
 
-**À la main :** dans `worker/wrangler.toml`, remplace `REMPLACE_PAR_L_IDENTIFIANT_KV` par ton identifiant KV, et `ALLOWED_ORIGIN` par l’adresse de ton appli (par exemple `https://ton-pseudo.github.io`). Lance ensuite :
+**À la main :** dans `worker/wrangler.toml`, remplace `REMPLACE_PAR_L_IDENTIFIANT_KV` par ton identifiant KV. Ensuite, depuis la racine du dépôt :
 
 ```bash
-npx wrangler deploy
+node scripts/build.mjs          # construit l’appli dans dist/app, que le serveur publie
+cd worker && npx wrangler deploy
 ```
 
 Wrangler affiche l’adresse du serveur, du type `https://carnet-sync.ton-pseudo.workers.dev`.
 
-**Automatiquement avec GitHub :** à chaque envoi sur `main`, `.github/workflows/worker.yml` teste puis déploie le serveur. Dans *Settings › Secrets and variables › Actions* du dépôt, ajoute :
+**Automatiquement avec GitHub :** à chaque envoi sur `main`, `.github/workflows/worker.yml` teste, construit l’appli et déploie le serveur. Dans *Settings › Secrets and variables › Actions* du dépôt, ajoute :
 
 | Type | Nom | Valeur |
 |---|---|---|
 | secret | `CLOUDFLARE_API_TOKEN` | jeton créé sur Cloudflare (*My Profile › API Tokens*, modèle « Edit Cloudflare Workers ») |
 | secret | `CLOUDFLARE_ACCOUNT_ID` | identifiant de compte (colonne de droite du tableau de bord Cloudflare) |
-| variable | `KV_NAMESPACE_ID` | l’identifiant KV de l’étape 1 |
-| variable | `ALLOWED_ORIGIN` | option, `https://<ton-pseudo>.github.io` par défaut |
+| variable | `KV_NAMESPACE_ID` | option, si l’identifiant KV n’est pas déjà dans `wrangler.toml` |
+| variable | `ALLOWED_ORIGIN` | option, seulement si l’appli est aussi publiée à une autre adresse |
 | variable | `COROS_REGION` | option : `eu`, `us` ou `cn` |
 
 `APP_TOKEN` et `GARMIN_API_KEY` ne vont **pas** dans GitHub : ils restent chez Cloudflare (étapes 1 et 2).
 
 ## 4. Installer l’appli
 
-Dans *Settings › Pages* du dépôt, choisis la source « GitHub Actions ». À chaque envoi sur `main`, `.github/workflows/pages.yml` publie l’appli à l’adresse `https://<ton-pseudo>.github.io/<nom-du-dépôt>/`.
-
-Ouvre cette adresse sur ton téléphone :
+L’appli est à l’adresse du serveur, par exemple `https://carnet-sync.ton-pseudo.workers.dev`. Ouvre-la sur ton téléphone :
 - **iPhone** (Safari) : *Partager › Sur l’écran d’accueil* ;
 - **Android** (Chrome) : bouton *Installer l’appli*.
 
-Dans l’appli, étape 3 « Synchronisation » : colle l’adresse du serveur et ton code d’accès, puis *Enregistrer et synchroniser*. Le bouton *Tester la connexion* vérifie chaque maillon et dit lequel coince.
+Dans l’appli, étape 3 « Synchronisation » : l’adresse du serveur est déjà remplie. Ajoute ton code d’accès, puis *Enregistrer et synchroniser*. Le bouton *Tester la connexion* vérifie chaque maillon et dit lequel coince.
 
 ## 5. COROS (option)
 
@@ -95,7 +94,7 @@ Si la connexion échoue (compte hors d’Europe, par exemple), mets la variable 
 | Message | Que faire |
 |---|---|
 | Code d’accès refusé | le code saisi dans l’appli doit être identique à `APP_TOKEN` |
-| Origine non autorisée | ajoute l’adresse exacte de l’appli dans `ALLOWED_ORIGIN` (sans `/` final ni chemin) |
+| Origine non autorisée | l’appli est ouverte depuis une autre adresse que le serveur : ajoute cette adresse dans `ALLOWED_ORIGIN` (sans `/` final ni chemin) |
 | Garmin refuse la clé API | recrée une clé et refais `wrangler secret put GARMIN_API_KEY` |
 | COROS refuse le jeton | appuie sur *Reconnecter COROS* |
 | Ajoute d’abord l’espace de stockage KV | l’identifiant KV manque dans `wrangler.toml` |

@@ -1,17 +1,18 @@
-# Déploie le serveur de synchronisation sur Cloudflare à chaque envoi sur main.
+# Construit l'appli et déploie le serveur sur Cloudflare (il sert l'appli et la synchronisation)
+# à chaque envoi sur main.
 # Réglages du dépôt (Settings › Secrets and variables › Actions) :
 #   secrets   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
-#   variables (toutes en option, elles remplacent les valeurs de wrangler.toml) : KV_NAMESPACE_ID, ALLOWED_ORIGIN
-#             COROS_REGION (option : eu, us ou cn)
+#   variables (option, elles remplacent les valeurs de wrangler.toml) : KV_NAMESPACE_ID, ALLOWED_ORIGIN, COROS_REGION
 # Les secrets de l'appli (APP_TOKEN, GARMIN_API_KEY) restent chez Cloudflare : voir docs/GUIDE.md.
-name: Serveur (Cloudflare)
+name: Déploiement (Cloudflare)
 on:
   push:
     branches: [main]
-    paths: ['worker/**', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'app/**', 'i18n/**', 'scripts/build.mjs', '.github/workflows/worker.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency: { group: deploy, cancel-in-progress: false }
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -21,14 +22,17 @@ jobs:
       - if: env.HAS_TOKEN != 'true'
         run: 'echo "::notice::CLOUDFLARE_API_TOKEN absent, déploiement ignoré (voir docs/GUIDE.md)."'
       - if: env.HAS_TOKEN == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - if: env.HAS_TOKEN == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with: { node-version: 22 }
       - if: env.HAS_TOKEN == 'true'
         name: Tests
         working-directory: worker
         run: npm ci && npm test
+      - if: env.HAS_TOKEN == 'true'
+        name: Construction de l'appli
+        run: node scripts/build.mjs
       - if: env.HAS_TOKEN == 'true'
         name: Configuration
         working-directory: worker
@@ -38,10 +42,10 @@ jobs:
           REGION: ${{ vars.COROS_REGION }}
         run: |
           if [ -n "$KV_ID" ]; then sed -i "s|^id = .*|id = \"$KV_ID\"|" wrangler.toml; fi
-          grep -q REMPLACE_PAR_L_IDENTIFIANT_KV wrangler.toml && { echo "::error::Identifiant KV manquant : variable KV_NAMESPACE_ID ou wrangler.toml (voir docs/GUIDE.md)."; exit 1; }
+          if grep -q REMPLACE_PAR_L_IDENTIFIANT_KV wrangler.toml; then echo "::error::Identifiant KV manquant (variable KV_NAMESPACE_ID ou wrangler.toml)."; exit 1; fi
           if [ -n "$ORIGIN" ]; then sed -i "s|^ALLOWED_ORIGIN = .*|ALLOWED_ORIGIN = \"$ORIGIN\"|" wrangler.toml; fi
           if [ -n "$REGION" ]; then sed -i "s|^COROS_REGION = .*|COROS_REGION = \"$REGION\"|" wrangler.toml; fi
-          grep -E "^(id|ALLOWED_ORIGIN|COROS_REGION) =" wrangler.toml
+          grep -E "^(id|ALLOWED_ORIGIN|COROS_REGION|directory) =" wrangler.toml
       - if: env.HAS_TOKEN == 'true'
         uses: cloudflare/wrangler-action@v3
         with:

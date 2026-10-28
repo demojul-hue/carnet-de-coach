@@ -30,8 +30,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   // Les appels à ton serveur de synchronisation ne passent jamais par le cache.
   if (req.headers.has('Authorization')) return;
-  // Polices Google et fichiers de l’appli : cache d’abord, mise à jour en arrière-plan.
-  const cacheable = url.origin === self.location.origin || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
+  // Fichiers de l’appli (racine ou nom avec extension) et polices Google : cache d’abord, mise à jour en arrière-plan.
+  // Les autres adresses de la même origine (/coros/login, /ping…) appartiennent au serveur : jamais en cache.
+  const root = new URL('./', self.location).pathname;
+  const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
+  const cacheable = appFile || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
   if (!cacheable) return;
   event.respondWith(
     caches.open(VERSION).then(async (cache) => {

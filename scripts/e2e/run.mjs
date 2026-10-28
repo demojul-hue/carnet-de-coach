@@ -1,12 +1,11 @@
-// Test de bout en bout : appli installable (dist/app) + serveur réel (wrangler dev) + fausses montres.
+// Test de bout en bout : serveur réel (wrangler dev) qui sert aussi l'appli installable, contre de fausses montres.
 // Le plus simple : bash scripts/e2e/all.sh (lance tout). Sinon, à la main :
 //   node scripts/e2e/mock-upstream.mjs 8790
 //   cd worker && npx wrangler dev --port 8787   (variables : voir all.sh)
-//   python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/app
 // puis : node scripts/e2e/run.mjs [dossier-captures]
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const APP = process.env.APP_URL || 'http://127.0.0.1:8080/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
+const APP = process.env.APP_URL || 'http://127.0.0.1:8787/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
 const TOK = process.env.APP_TOKEN || 'test-token-tres-long-0123456789'; const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:8790';
 const SHOTS = process.argv[2];
 let failed = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) failed++; };

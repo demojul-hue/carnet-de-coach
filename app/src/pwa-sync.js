@@ -100,7 +100,9 @@ async function refreshStatus(){const c=syncCfg();const el=$('#srcStatus');if(!el
     window.open(c.url.replace(/\/+$/,'')+'/coros/login?token='+encodeURIComponent(c.token),'_blank','noopener');showSync('Autorise l’accès dans la page COROS, puis reviens ici et appuie sur Synchroniser.');setTimeout(refreshStatus,15000)});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshStatus()});
   refreshStatus();
-  const c=syncCfg();if($('#sUrl'))$('#sUrl').value=c.url||'';if($('#sToken'))$('#sToken').value=c.token||'';
+  const c=syncCfg();if($('#sUrl'))$('#sUrl').value=c.url||'';
+  // Appli servie par ton serveur : son adresse est celle de la page.
+  if(!c.url&&location.protocol==='https:'&&$('#sUrl'))fetch(new URL('ping',location.href),{cache:'no-store'}).then(async r=>{if((r.status===401||r.status===500)&&/Code d’accès|APP_TOKEN/.test(await r.text())&&!$('#sUrl').value)$('#sUrl').value=new URL('./',location.href).href.replace(/\/$/,'')}).catch(()=>{});if($('#sToken'))$('#sToken').value=c.token||'';
   $('#syncSave').addEventListener('click',()=>{const url=$('#sUrl').value.trim(),token=$('#sToken').value.trim();
     if(!/^(https:\/\/\S+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?\S*)$/i.test(url)){showSync('L’adresse doit commencer par https://','err');return}
     if(token.length<12){showSync('Le code d’accès doit faire au moins 12 caractères.','err');return}

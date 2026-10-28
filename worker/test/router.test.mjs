@@ -74,3 +74,12 @@ test('Routeur : identifiant de séance invalide refusé', async () => {
   const r = await worker.fetch(req('/activity/' + encodeURIComponent('garmin:../../etc') + '/fit'), env);
   assert.equal(r.status, 400);
 });
+
+test('Routeur : l’appli servie par le serveur lui-même est autorisée, une autre origine non', async () => {
+  const env = { APP_TOKEN: TOKEN, ALLOWED_ORIGIN: '', KV: fakeKV() };
+  const same = 'https://carnet-sync.example.workers.dev';
+  let r = await worker.fetch(new Request(same + '/ping', { headers: { Authorization: 'Bearer ' + TOKEN, Origin: same } }), env);
+  assert.equal(r.status, 200);
+  r = await worker.fetch(new Request(same + '/ping', { headers: { Authorization: 'Bearer ' + TOKEN, Origin: 'https://pirate.example' } }), env);
+  assert.equal(r.status, 403);
+});

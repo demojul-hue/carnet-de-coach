@@ -5,6 +5,11 @@ main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
+# L'appli installable est servie par ce même serveur : construis-la d'abord avec `node scripts/build.mjs`.
+# Les fichiers existants sont servis tels quels ; toutes les autres adresses vont au code du serveur.
+[assets]
+directory = "../dist/app"
+
 # Espace de stockage pour les jetons COROS et les caches.
 # 1. `npx wrangler kv namespace create KV`
 # 2. Remplace l'identifiant ci-dessous par celui affiché.
@@ -13,8 +18,8 @@ binding = "KV"
 id = "a5b9086303634256a81782bf4eb7daa4"
 
 [vars]
-# Adresse(s) de l'appli autorisées, séparées par des virgules.
-ALLOWED_ORIGIN = "https://demojul-hue.github.io"
+# Option : autres adresses de l'appli, séparées par des virgules (l'appli servie par ce serveur est toujours autorisée).
+ALLOWED_ORIGIN = ""
 # Région COROS : laisse vide (redirection automatique) ou mets eu, us ou cn.
 COROS_REGION = ""
 

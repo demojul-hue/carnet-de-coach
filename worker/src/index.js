@@ -1,5 +1,6 @@
 /**
  * Carnet de coach — serveur de synchronisation (Cloudflare Worker), version 3.
+ * Il sert aussi l'appli installable (fichiers de dist/app, voir [assets] dans wrangler.toml).
  *
  * Connecteurs directs et officiels :
  *   - Garmin : API personnelle (clé créée dans Garmin Connect, lecture seule) ;
@@ -8,7 +9,8 @@
  *
  * Variables (voir docs/GUIDE.md) :
  *   APP_TOKEN (secret)       code d'accès de l'appli, 20 caractères ou plus
- *   ALLOWED_ORIGIN (texte)   adresse(s) de l'appli, séparées par des virgules
+ *   ALLOWED_ORIGIN (texte)   option : autres adresses de l'appli, séparées par des virgules
+ *                            (l'appli servie par ce serveur est toujours autorisée)
  *   GARMIN_API_KEY (secret)  option
  *   COROS_REGION (texte)     option : eu, us ou cn si la redirection automatique pose problème
  *   INTERVALS_API_KEY (secret) option
@@ -32,7 +34,8 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url); const origin = request.headers.get('Origin') || '';
     const allowed = (env.ALLOWED_ORIGIN || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean);
-    const okOrigin = !origin || allowed.length === 0 || allowed.includes(origin);
+    // L'appli servie par ce même serveur est toujours autorisée ; ALLOWED_ORIGIN ajoute d'autres adresses.
+    const okOrigin = !origin || origin === url.origin || allowed.includes(origin);
     const cors = { 'Access-Control-Allow-Origin': origin && okOrigin ? origin : (allowed[0] || '*'), 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' };
     const reply = (body, status = 200, extra = {}) => new Response(body, { status, headers: { ...cors, 'Cache-Control': 'no-store', ...extra } });
