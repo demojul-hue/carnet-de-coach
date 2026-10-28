@@ -74,7 +74,7 @@ export async function syncWatch(onReady){
     const date=Date.parse(a.start_date||(a.start_date_local?a.start_date_local+'Z':''));const dist=+(a.distance??a.icu_distance)||0;const mov=+(a.moving_time??a.elapsed_time)||0;
     if(!date||dist<500||!mov)continue;
     const r={id:'w-'+a.id,srcId:a.id,source:a.source||'intervals',date,name:String(a.name||'Course à pied').slice(0,80),km:dist/1000,mov:Math.min(mov,dist/1000*600),elapsed:+a.elapsed_time||null,
-      hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,file:'',src:'montre'};
+      hrAvg:+(a.average_heartrate??a.icu_average_hr)||null,hrMax:+(a.max_heartrate??a.icu_hr_max)||null,elev:+(a.total_elevation_gain??a.icu_elevation_gain)||0,rpe:+a.rpe||null,file:'',src:'montre'};
     if(known.some(x=>sameRun(x,r))||fresh.some(x=>sameRun(x,r))){skipped++;continue}
     if(a.fit===false)r.noFit=true;else r.fitPending=true;
     fresh.push(r);

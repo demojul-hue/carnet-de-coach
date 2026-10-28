@@ -5,7 +5,7 @@ import { axisStyle, frame, showTip } from './charts';
 import { chip, insertClair, selectTab } from './render';
 import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps } from './extras';
 import { fuelSvg } from './illustrations';
-import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal } from './objectifs';
+import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
 import { CHARTS } from './explain';
 
 /* =====================================================================
@@ -116,6 +116,9 @@ export function renderPlan0(A){
       ${e.pb?`<div class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</div>`:''}<button type="button" class="btn ghost on-dark" id="editMain">Modifier l’objectif</button></div>
     <div class="ph-track">${trackSvg(frac)}<div class="small"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</div></div>
   </div>
+  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
+    <p class="small muted">${P.dynamic?'Le plan s’ajuste chaque jour à tes séances, ta récupération et ta fatigue. Chaque changement est marqué ↻ et expliqué.':'Le plan reste tel qu’il a été construit. En mode dynamique, il s’ajusterait à tes séances, ta récupération et ta fatigue.'}</p></div>
+  ${P.dynamic?adjLogHtml(P.log||[]):''}
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
   <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
   <div class="phx">${[...new Set(P.W.map(w=>w.phase))].map(ph=>`<div><span class="sw" style="background:var(${PH[ph].c})"></span><b>${ph[0].toUpperCase()+ph.slice(1)}</b><p class="small">${PHX[ph]}</p></div>`).join('')}</div>
@@ -150,6 +153,7 @@ export function renderPlan0(A){
   <p class="note">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
   renderWeek(A);
   {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
+  document.querySelectorAll('#plan [data-pmode]').forEach(b=>b.addEventListener('click',()=>{if(planMode()===b.dataset.pmode)return;store.set('coach-plan-mode',b.dataset.pmode);refreshPlan(A)}));
   $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-carnet-de-coach.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le pour ajouter les séances à ton agenda. Si rien ne se passe ici, utilise l’appli installée ou le fichier autonome.':'Le téléchargement est bloqué ici : utilise l’appli installée ou le fichier autonome.'});
   document.querySelectorAll('#plan [data-pst]').forEach(b=>b.addEventListener('click',()=>{__set_PACE_ST(b.dataset.pst);const y=window.scrollY;renderPlan(A);insertClair('plan',A);CHARTS.plan(A);requestAnimationFrame(()=>window.scrollTo(0,y))}));
   document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
@@ -167,15 +171,15 @@ export function renderWeek(A){
      <div class="split"><i style="flex:${ekm.toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,qkm).toFixed(1)};background:var(--z4)"></i></div>
      <div class="small muted">${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité</div></div>
      <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
-   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${PLAN_D===s.k?' sel':''}${s.d.swap?' swapped':''}" data-day="${s.k}" role="button" tabindex="0" style="--i:${s.k}">
-      <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div>
+   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${PLAN_D===s.k?' sel':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-day="${s.k}" role="button" tabindex="0" style="--i:${s.k}">
+      <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
       <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>
       <div class="tl-km">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
       <div class="tl-z">${s.d.z||''}</div>
       ${s.t!=='X'&&s.d.km?`<label class="tl-done" onclick="event.stopPropagation()"><input type="checkbox" data-done="${s.key}" ${done.has(s.key)?'checked':''}><span>Fait</span></label>`:''}</div>`).join('')}</div>
    ${sel?`<div class="detail"><div class="libh">${ico(sel.t)}<h3>${DOW[sel.k]} · ${esc(sel.d.title)}</h3></div>
-     ${sel.d.det?`<p class="det">${sel.d.det}</p>`:''}${sel.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(sel.d.dbl)} km très facile.</p>`:''}${sel.d.strength?'<p><b>+ renforcement</b> 30 à 40 min : squat, fentes, mollets, gainage.</p>':''}
+     ${sel.d.adj?adjBoxHtml(sel.d.adj):''}${sel.d.det?`<p class="det">${sel.d.det}</p>`:''}${sel.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(sel.d.dbl)} km très facile.</p>`:''}${sel.d.strength?'<p><b>+ renforcement</b> 30 à 40 min : squat, fentes, mollets, gainage.</p>':''}
      ${profileSvg(sessProfile(sel.d,sel.t,w),56)}
      <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[sel.t].pq}</p></div><div><b>Comment</b><p>${SESS[sel.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[sel.t].rs}</p></div><div><b>Conseil</b><p>${SESS[sel.t].cs}</p></div></div>
      <span class="small muted">Sources ${cite(...SESS[sel.t].src)}</span>
@@ -218,3 +222,12 @@ export function drawTrack(){const svg=$('#trackSvg');if(!svg)return;const box=sv
 (function(){const sc=$('#scene'),hero=$('#hero');if(!sc||!hero)return;const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;if(reduce){sc.querySelectorAll('animateMotion').forEach(a=>a.remove());return}const st=sc.querySelector('.stage');
   hero.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;const r=hero.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;sc.classList.add('live');st.style.setProperty('--rz',(-22+x*22).toFixed(1)+'deg');st.style.setProperty('--rx',(57-y*12).toFixed(1)+'deg')});
   hero.addEventListener('pointerleave',()=>{sc.classList.remove('live');st.style.removeProperty('--rz');st.style.removeProperty('--rx')})})();
+
+/* ---- plan dynamique : ce qui a changé et pourquoi */
+const ADJ_LBL={'manquée':'séance manquée','trop facile':'trop facile','trop dure':'trop dure','récupération':'récupération','fatigue':'fatigue','régularité':'régularité'};
+// chaque morceau dans son élément : la traduction se fait morceau par morceau
+const partsHtml=ps=>(ps||[]).map(p=>typeof p==='string'?`<span>${esc(p)}</span>`:`<b>${esc(p.b)}</b>`).join(' ');
+export function adjBoxHtml(adj){return`<div class="adjbox"><b>↻ Ajustée par le plan dynamique</b>${adj.map(a=>`<p><span class="chip info">${ADJ_LBL[a.rule]||a.rule}</span> ${partsHtml(a.parts)} ${cite(...a.src)}</p>${a.from&&a.from.title?`<p class="small muted"><span>Prévu au départ :</span> <b>${esc(a.from.title)}</b>${a.from.km?`<span>, ${nf1.format(a.from.km)} km.</span>`:''}</p>`:''}`).join('')}</div>`}
+export function adjLogHtml(log){
+  if(!log.length)return`<div class="card adjlog"><h3>Plan dynamique</h3><p class="cap">Rien à changer pour l’instant : ta récupération, ta fatigue et tes dernières séances sont dans la norme. Le plan reste celui prévu.</p></div>`;
+  return`<div class="card adjlog"><h3>Ce que le plan dynamique a changé</h3><ul>${log.map(l=>`<li><span class="mono small">${dFmt(Date.parse(l.date))}</span><span class="chip ${l.rule==='trop facile'?'ok':l.rule==='manquée'?'info':'warn'}">${ADJ_LBL[l.rule]||l.rule}</span><span>${partsHtml(l.parts)} ${cite(...l.src)}</span></li>`).join('')}</ul><p class="small muted">Tu peux revenir au plan statique à tout moment : rien n’est perdu.</p></div>`}

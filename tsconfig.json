@@ -9,7 +9,7 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": false,
     "skipLibCheck": true,
-    "types": []
+    "types": ["node"]
   },
-  "include": ["app/src/**/*.ts", "app/src/**/*.svelte"]
+  "include": ["app/src/**/*.ts", "app/src/**/*.svelte", "app/test/**/*.ts"]
 }

@@ -5,7 +5,9 @@ import { num } from '../core/csv';
 import { DATA, profile } from './setup';
 import { STD, analyse, lvAt } from '../core/analyse';
 import { chip, insertClair, render, selectTab } from './render';
-import { heroLine, renderPlan } from './plan';
+import { doneSet, heroLine, renderPlan } from './plan';
+import { hrvAnalysis } from './watch';
+import { adaptPlan, readinessFrom } from '../core/adapt';
 import { CHARTS } from './explain';
 
 /* =====================================================================
@@ -37,7 +39,13 @@ export function goalEval(A,g){
   if(target)status=target>=tPru?'sûr':target>=tReal?'réaliste':target>=tAmb?'ambitieux':'hors de portée';
   return{t,months,tPru,tReal,tAmb,target,status,pb,goalT:target&&target>=tAmb?target:tReal};
 }
-export function buildPlan(A){
+/** Mode du plan choisi par le coureur : statique (par défaut) ou dynamique. */
+export const planMode=()=>store.get('coach-plan-mode')==='dynamic'?'dynamic':'static';
+/** Plan affiché : le plan statique, ajusté par le moteur dynamique si ce mode est choisi (core/adapt.ts). */
+export function buildPlan(A){const P=buildStaticPlan(A);if(!P||planMode()!=='dynamic')return P;
+  try{const r=adaptPlan(P,{today:A.today,runs:A.runs.map(x=>({date:x.date,km:x.km,mov:x.mov,hrAvg:x.hrAvg,mms:x.mms||null,rpe:x.rpe||null})),readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet()});
+    return{...r.plan,dynamic:true,log:r.log}}catch(e){console.error(e);return P}}
+export function buildStaticPlan(A){
   const G=GOALS.map(g=>({...g,...goalEval(A,g)})).filter(g=>g.t>A.today&&g.t<A.today+400*DAY).sort((a,b)=>a.t-b.t);
   if(!G.length)return null;
   const w0=wkStartU(A.today);const wi=t=>Math.floor((wkStartU(t)-w0)/(7*DAY));

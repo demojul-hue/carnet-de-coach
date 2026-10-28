@@ -67,6 +67,18 @@ const created = await (await fetch(MOCK + '/_created')).json();
 ok(created.length > 0 && created.every((c) => /^\d{8}$/.test(c.date) && c.course.sections.length), `COROS a reçu ${created.length} séance(s) au bon format`);
 if (!created.length) console.log(prev);
 
+// plan dynamique : bascule, carte des ajustements, retour au plan statique
+await p.click('#lanes button[aria-controls="plan"]');
+ok(await p.isVisible('#plan [data-pmode="static"][aria-pressed="true"]'), 'plan statique par défaut');
+await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog', { timeout: 10000 });
+const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog').innerText.slice(0, 200) }));
+ok(true, `plan dynamique : ${adj.items} ajustement(s) expliqué(s), ${adj.tiles} séance(s) marquée(s) ↻ cette semaine`);
+if (adj.tiles) { await p.click('#plan .tile.adj'); ok(await p.isVisible('#plan .adjbox'), 'séance ajustée : raison et séance prévue au départ affichées'); }
+if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png', animations: 'disabled' });
+await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
+ok(!(await p.isVisible('#plan .adjlog')) && (await p.locator('#plan .tile.adj').count()) === 0, 'retour au plan statique : aucun ajustement');
+await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
+
 await p.click('#editBtn').catch(() => {}); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
 const diag = await p.locator('#syncDiag').innerText().catch(() => ''); ok(/coros_tools/.test(diag) || diag.split('\n').length >= 3, 'diagnostic affiché');

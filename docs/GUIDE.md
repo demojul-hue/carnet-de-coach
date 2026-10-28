@@ -25,6 +25,15 @@ Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté re�
 2. Les séances sont d’abord vérifiées sans rien créer.
 3. Tu confirmes, et elles arrivent dans ton calendrier COROS.
 
+**Plan dynamique (onglet Plan) :** coche *Plan dynamique* pour que le plan s’ajuste chaque jour. Les séances changées sont marquées ↻, et chaque ajustement donne sa raison et ses sources :
+- **séance de qualité ou sortie longue manquée** : elle est déplacée au prochain jour libre, avec 48 h entre deux efforts durs, sinon abandonnée ;
+- **séance trop facile ou trop dure** : la meilleure vitesse tenue sur la durée des répétitions est comparée à l’allure cible, puis la prochaine séance du même type est accélérée de 1 %, ou allégée d’une répétition et de 1,5 % ;
+- **VFC basse ou FC de repos haute** : la séance dure des 2 prochains jours devient un footing, et elle est reportée si possible ;
+- **fatigue élevée** : −20 % de volume sur 3 jours ;
+- **moins de 70 % du volume prévu sur 14 jours** : −10 % sur 7 jours, pour reprendre sans à-coup.
+
+Le plan statique reste disponible à tout moment.
+
 **Concours « Most Improved Runner » (onglet ★) :**
 1. Choisis un nom d’utilisateur et une photo.
 2. Crée une équipe, puis touche **Inviter des coureurs** pour envoyer le lien. Tu peux aussi donner le code de l’équipe, que les autres saisissent dans **Rejoindre avec un code**.
