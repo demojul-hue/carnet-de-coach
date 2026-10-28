@@ -50,6 +50,11 @@ pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7
 pwa = replaceOnce(pwa, '    if(ZIPFILE){DATA=await importZip(ZIPFILE,p.months);ZIPFILE=null}\n',
   '    if(ZIPFILE){const prev=DATA;DATA=await importZip(ZIPFILE,p.months);ZIPFILE=null;if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src===\'montre\'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()}\n', 'import zip');
 pwa = replaceOnce(pwa, '  return {runs,lastDate,streamed:ok,cutoff};\n}\n', '  return {runs,lastDate,streamed:ok,cutoff};\n}\n' + rd('app/src/pwa-sync.js'), 'module de synchro');
+// onglet « Most Improved Runner » (équipes) : seulement dans l'appli installable, qui a un serveur
+pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
+  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Most Improved</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
+pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
+pwa = replaceOnce(pwa, rd('app/src/pwa-sync.js'), rd('app/src/pwa-sync.js') + rd('app/src/pwa-team.js'), 'module équipes');
 pwa = replaceOnce(pwa, "$('#setup').hidden=true;$('#editBtn').hidden=false;", "$('#setup').hidden=true;$('#editBtn').hidden=false;try{updateSyncUi()}catch(e){}", 'rendu');
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
 writeFileSync(join(DIST, 'app', 'index.html'), pwa);

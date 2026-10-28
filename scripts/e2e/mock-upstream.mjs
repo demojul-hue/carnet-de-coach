@@ -16,11 +16,12 @@ function zip(name, data) {
   return Buffer.concat([lh, nb, raw, cd, nb, eocd]);
 }
 // 90 jours de sorties : footings, une séance et une sortie longue par semaine.
-const RUNS = []; for (let k = 90; k >= 1; k -= 1) {
+// 400 jours : 90 derniers jours partagés entre Garmin et COROS, avant cela COROS seulement (concours sur 12 mois).
+const RUNS = []; for (let k = 400; k >= 1; k -= 1) {
   const t = today - k * DAY + 6.5 * 3600e3; const dow = new Date(t).getUTCDay();
   if (dow === 2 || dow === 5) continue;
   const km = dow === 0 ? 18 + (k % 3) * 2 : dow === 3 ? 12 : 8 + (k % 4); const pace = dow === 3 ? 270 : dow === 0 ? 315 : 320 - (k % 5) * 3;
-  RUNS.push({ id: 7000000 + k, t, km, pace, dow, coros: k % 2 === 0 });
+  RUNS.push({ id: 7000000 + k, k, t, km, pace, dow, coros: k > 90 || k % 2 === 0 });
 }
 const LABEL = (r) => '48128458043' + String(r.id).padStart(7, '0'); // 18 chiffres, comme les vrais identifiants COROS
 const runOf = (id) => RUNS.find((r) => String(r.id) === String(id) || 'C' + r.id === String(id) || LABEL(r) === String(id));
@@ -40,14 +41,19 @@ const COROS_TOOLS = [
     sections: { type: 'array', minItems: 1, items: { type: 'object', required: ['sectionType'], properties: { sectionType: { type: 'string', enum: ['warmup', 'training', 'rest', 'cooldown'] }, repeat: { type: 'integer' }, durationSeconds: { type: 'integer' }, distanceMeters: { type: 'integer' }, paceLow: { type: 'integer' }, paceHigh: { type: 'integer' } } } } } } } } },
 ];
 const created = [];
-function corosTool(name, args) {
+// progression propre à chaque coureur : 1er connecté +10 %, 2e +4 %, 3e +7 %…
+const GAIN = [0.10, 0.04, 0.07];
+const paceFor = (r, who) => r.pace / (1 + GAIN[(who - 1) % GAIN.length] * (1 - r.k / 400));
+let AUTHS = 0;
+function corosTool(name, args, who = 1) {
   const ymd = (s) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`;
   if (name === 'querySportRecords') {
     const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T23:59:59Z');
     // format réel constaté sur un compte COROS (28/10/2026) : texte ré-encodé en chaîne JSON, LabelId à 18 chiffres
     const list = RUNS.filter((r) => r.coros && r.t >= a && r.t <= b).sort((x, y) => y.t - x.t).slice(0, args.limit || 20);
     const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = Math.round(sec % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
-    const text = `Sport Records — ${iso(a)} to ${iso(b)} (${list.length} records)\n========================\n\n` + list.map((r, i) => `${i + 1}. Outdoor Run — ${iso(r.t)}\n   Location: Bruxelles Course\n   Start Coordinates: 50.847000, 4.422000\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.km * r.pace)}\n   Duration: ${hms(r.km * r.pace)} | Distance: ${r.km.toFixed(2)} km\n   Average Pace: ${hms(r.pace)} /km | Avg HR: 148 bpm | Calories: 600 kcal\n   LabelId: ${LABEL(r)} | SportType: 100`).join('\n\n');
+    const pc = (r) => paceFor(r, who);
+    const text = `Sport Records — ${iso(a)} to ${iso(b)} (${list.length} records)\n========================\n\n` + list.map((r, i) => `${i + 1}. Outdoor Run — ${iso(r.t)}\n   Location: Bruxelles Course\n   Start Coordinates: 50.847000, 4.422000\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.km * pc(r))}\n   Duration: ${hms(r.km * pc(r))} | Distance: ${r.km.toFixed(2)} km\n   Average Pace: ${hms(pc(r))} /km | Avg HR: 148 bpm | Calories: 600 kcal\n   LabelId: ${LABEL(r)} | SportType: 100`).join('\n\n');
     return { content: [{ type: 'text', text: JSON.stringify(text) }] };
   }
   if (name === 'queryActivityFitFileDownloadUrls') return { content: [{ type: 'text', text: `File: ${BASE}/coros/fit/${args.labelId}.zip` }] };
@@ -82,11 +88,11 @@ http.createServer(async (req, res) => {
     if (p === '/coros/.well-known/openid-configuration') return send(res, 200, { issuer: BASE + '/coros' });
     if (p === '/coros/connect/register') return send(res, 201, { client_id: 'mock-client' });
     if (p === '/coros/oauth2/authorize') { const r = new URL(u.searchParams.get('redirect_uri')); r.searchParams.set('code', 'mock-code'); r.searchParams.set('state', u.searchParams.get('state')); res.writeHead(302, { Location: r.toString() }); return res.end(); }
-    if (p === '/coros/oauth2/token') return send(res, 200, { access_token: 'mock-access', refresh_token: 'mock-refresh', expires_in: 3600 });
+    if (p === '/coros/oauth2/token') { const f = new URLSearchParams(body); const n = f.get('grant_type') === 'refresh_token' ? f.get('refresh_token').split('-').pop() : ++AUTHS; return send(res, 200, { access_token: 'mock-access-' + n, refresh_token: 'mock-refresh-' + n, expires_in: 3600 }); }
     if (p === '/coros/mcp') {
-      if (req.headers.authorization !== 'Bearer mock-access') return send(res, 401, '');
+      const who = +((req.headers.authorization || '').match(/^Bearer mock-access-(\d+)$/) || [])[1]; if (!who) return send(res, 401, '');
       const msg = JSON.parse(body);
-      let result = msg.method === 'tools/list' ? { tools: COROS_TOOLS } : msg.method === 'tools/call' ? corosTool(msg.params.name, msg.params.arguments || {}) : {};
+      let result = msg.method === 'tools/list' ? { tools: COROS_TOOLS } : msg.method === 'tools/call' ? corosTool(msg.params.name, msg.params.arguments || {}, who) : {};
       // comme le vrai serveur : chaque texte est ré-encodé en chaîne JSON
       if (result.content) result = { ...result, content: result.content.map((c) => c.type === 'text' && !/^"/.test(c.text) ? { ...c, text: JSON.stringify(c.text) } : c) };
       return send(res, 200, `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n\n`, 'text/event-stream');

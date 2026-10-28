@@ -71,11 +71,41 @@ await p.click('#editBtn').catch(() => {}); await p.evaluate(() => { document.que
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
 const diag = await p.locator('#syncDiag').innerText().catch(() => ''); ok(/coros_tools/.test(diag) || diag.split('\n').length >= 3, 'diagnostic affiché');
 
-// 3. une autre personne, sur un autre téléphone : son propre compte, rien de partagé
-const q = await newPhone(); await q.goto(APP); await q.waitForSelector('#connectActions:not([hidden])');
-await connectCoros(q); await q.waitForSelector('#report:not([hidden])', { timeout: 180000 }); await q.waitForTimeout(800);
+// 3. concours d'équipe : Julien crée une équipe, Sarah la rejoint par le lien d'invitation
+await p.click('#lanes button[aria-controls="equipe"]');
+await p.waitForSelector('#tName', { timeout: 30000 });
+await p.fill('#tName', 'Julien'); await p.click('#tNameSave'); await p.waitForSelector('#tNameSave:has-text("Enregistrer")', { timeout: 15000 });
+const png = await p.screenshot({ clip: { x: 0, y: 0, width: 300, height: 300 } });
+await p.setInputFiles('#tPhoto', { name: 'moi.png', mimeType: 'image/png', buffer: png });
+await p.waitForSelector('.tprofile img.ava', { timeout: 15000 });
+ok(true, 'profil : nom et photo enregistrés');
+await p.fill('#tNew', 'Les Liégeois'); await p.click('#tCreate');
+await p.waitForSelector('.tboardcard', { timeout: 30000 });
+const code = (await p.textContent('.tteams + .actions .mono')).trim();
+ok(/^[A-Za-z0-9_-]{8,24}$/.test(code), 'équipe créée, code d’invitation : ' + code);
+
+const q = await newPhone(); await q.goto(APP + '?team=' + encodeURIComponent(code)); await q.waitForSelector('#connectActions:not([hidden])');
+await connectCoros(q); await q.waitForSelector('#report:not([hidden])', { timeout: 180000 });
+await q.waitForSelector('.tinvite', { timeout: 30000 });
+ok(/Les Liégeois/.test(await q.textContent('.tinvite')), 'invitation reçue par le lien, onglet ouvert tout seul');
+await q.fill('#tName', 'Sarah'); await q.click('#tNameSave'); await q.waitForSelector('.tinvite [data-tjoin]:not([disabled])', { timeout: 15000 });
+await q.click('.tinvite [data-tjoin]'); await q.waitForSelector('.tboardcard', { timeout: 30000 });
 const st2 = (await q.textContent('#srcStatus')).replace(/\s+/g, ' ');
-ok(/COROS · connecté/.test(st2) && /Garmin · non configuré/.test(st2), 'deuxième personne : compte séparé, sans la clé Garmin de la première');
+ok(/COROS · connecté/.test(st2) && /Garmin · non configuré/.test(st2), 'Sarah : compte séparé, sans la clé Garmin de Julien');
+// scores calculés par le serveur à l'ouverture de l'onglet : on attend que les deux soient classés
+const podiumOf = async (page) => page.evaluate(() => [...document.querySelectorAll('.podium .pod')].map((x) => [x.className.match(/p\d/)[0], x.querySelector('b').textContent, x.querySelector('.pod-pct').textContent.trim()]));
+let pod = [];
+for (let i = 0; i < 30; i++) {
+  await p.click('#lanes button[aria-controls="forme"]'); await p.click('#lanes button[aria-controls="equipe"]'); await p.waitForTimeout(1500);
+  pod = await podiumOf(p); if (pod.filter(([, n]) => n !== '—').length >= 2) break;
+}
+const first = pod.find(([c]) => c === 'p1') || [], second = pod.find(([c]) => c === 'p2') || [];
+ok(first[1] === 'Julien' && second[1] === 'Sarah', `podium : 1er ${first[1]} ${first[2]}, 2e ${second[1]} ${second[2]}`);
+ok(await p.isVisible('.p1 img.pod-ava'), 'photo de Julien sur la première marche');
+await q.waitForTimeout(6000);
+const redraws = await q.evaluate(() => new Promise((ok) => { let n = 0; const o = new MutationObserver((m) => { n += m.length; }); o.observe(document.querySelector('#equipe'), { childList: true, subtree: true }); setTimeout(() => { o.disconnect(); ok(n); }, 3000); }));
+ok(redraws === 0, `onglet stable une fois chargé (${redraws} modification(s) en 3 s)`);
+if (SHOTS) { await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium.png', animations: 'disabled' }); await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(800); await q.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium_mobile.png', animations: 'disabled' }); }
 await q.context().close();
 
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.

@@ -14,3 +14,40 @@ body::before{background:var(--night)}
 .adv[open] summary{margin-bottom:8px}
 .setup.watch-first>:not(#watchPanel){display:none}
 .linkbtn{background:none;border:0;padding:6px 0;margin-top:6px;color:var(--tartan);font:inherit;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* ---- concours d'équipe */
+.ava{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:inline-grid;place-items:center;background:var(--tint);color:var(--tartan);font-family:var(--f-display);font-weight:700;font-size:15px;border:2px solid var(--panel)}
+.ava-s{width:28px;height:28px;font-size:11px;border-width:1px}
+.ava-l{width:88px;height:88px;font-size:30px}
+.ava-empty{background:var(--panel-2);color:var(--ink-2)}
+.tp-row{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.tp-photo{position:relative;cursor:pointer;border-radius:50%}
+.tp-edit{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);font-size:11.5px;font-weight:600;background:var(--tartan);color:var(--tartan-ink);padding:2px 9px;border-radius:999px}
+.tp-name{flex:1 1 200px;min-width:0}
+.tforms{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;align-items:end;margin-top:6px}
+.tinvite{border-color:var(--tartan);background:color-mix(in srgb,var(--tartan) 7%,var(--panel))}
+.tteams button{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tboard .who{display:inline-flex;align-items:center;gap:8px}
+.tboard tr.me td{background:color-mix(in srgb,var(--tartan) 7%,transparent)}
+.tsteps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:10px;max-width:520px;width:100%;margin:22px auto 8px;perspective:900px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.pod b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod-ava{width:64px;height:64px;font-size:22px;box-shadow:0 0 0 3px var(--medal),0 8px 18px rgba(6,14,26,.25)}
+.p1 .pod-ava{width:84px;height:84px;font-size:28px}
+.p1{--medal:#D4A63A;--h:150px}.p2{--medal:#A9B4C2;--h:108px}.p3{--medal:#B9753F;--h:80px}
+.pod-pct{font-family:var(--f-data);font-weight:700;font-size:15px;color:var(--grass)}
+.step{position:relative;width:100%;height:var(--h);margin-top:22px;border-radius:0 0 4px 4px;transform-style:preserve-3d;
+  background:linear-gradient(180deg,var(--tartan) 0%,var(--tartan-deep) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 18px 30px -8px rgba(6,14,26,.4)}
+/* dessus de la marche, vu en perspective, à la couleur de la médaille */
+.step::before{content:"";position:absolute;left:0;right:0;top:0;height:40px;transform:translateY(-100%) rotateX(62deg);transform-origin:bottom;border-radius:6px 6px 0 0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--medal) 65%,#fff),var(--medal))}
+.step i{position:absolute;inset:auto 0 12px;font-style:normal;font-family:var(--f-display);font-weight:800;font-size:34px;color:#fff;opacity:.95;text-shadow:0 2px 0 color-mix(in srgb,var(--medal) 70%,#000)}
+.lvl{font-family:var(--f-data);white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+  .step{animation:podRise .9s var(--ease) both}.p1 .step{animation-delay:.15s}.p3 .step{animation-delay:.3s}
+  .pod-ava{animation:podPop .6s var(--ease) both;animation-delay:.7s}
+  @keyframes podRise{from{height:0}}
+  @keyframes podPop{from{opacity:0;transform:translateY(12px) scale(.8)}}
+}
+@media (max-width:520px){.tforms{grid-template-columns:1fr}.pod-ava{width:52px;height:52px}.p1 .pod-ava{width:68px;height:68px}}
+@media (max-width:520px){.tboard th:first-child,.tboard td:first-child{display:none}.tboard .who .chip{display:none}.tboard td,.tboard th{padding-left:6px;padding-right:6px;font-size:13.5px}.tboard .ava-s{width:24px;height:24px}}

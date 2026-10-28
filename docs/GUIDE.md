@@ -25,6 +25,12 @@ Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté re�
 2. Les séances sont d’abord vérifiées sans rien créer.
 3. Tu confirmes, et elles arrivent dans ton calendrier COROS.
 
+**Concours « Most Improved Runner » (onglet ★) :**
+1. Choisis un nom d’utilisateur et une photo.
+2. Crée une équipe, puis touche **Inviter des coureurs** pour envoyer le lien. Tu peux aussi donner le code de l’équipe, que les autres saisissent dans **Rejoindre avec un code**.
+
+Le serveur calcule la progression de chacun à partir de sa montre. Le niveau correspond aux 2 meilleures sorties de 3 km ou plus sur 3 mois (VDOT de Daniels). La progression compare les 3 premiers mois et les 3 derniers mois de la période. Deux classements sont proposés : sur 12 mois glissants, et par saison civile, avec un podium archivé en fin d’année. Tes coéquipiers ne voient que ton nom, ta photo, tes deux niveaux et ta progression.
+
 ---
 
 ## Pour l’administrateur : installer le serveur (une seule fois)
@@ -40,6 +46,8 @@ Le serveur est un petit programme sur un compte Cloudflare gratuit. Il sert l’
 3. **Sous-domaine :** sur un compte Cloudflare neuf, choisis une fois ton sous-domaine `workers.dev` (*Workers & Pages*).
 
 À la main, depuis la racine du dépôt : `node scripts/build.mjs`, puis `cd worker && npx wrangler deploy`.
+
+**Tâche planifiée :** toutes les 30 minutes, le serveur recalcule le score de 2 coureurs inscrits à une équipe, en commençant par les plus anciens (`[triggers]` dans `wrangler.toml`). Chaque coureur est ainsi mis à jour au moins une fois par jour.
 
 **Mises à jour :** chaque nouvelle version envoyée sur GitHub est en ligne en environ une minute. Les téléphones la reçoivent à la prochaine ouverture de l’appli, qui se recharge d’elle-même. Les données restent sur le téléphone.
 

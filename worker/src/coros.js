@@ -109,7 +109,7 @@ export function normalizeRecord(rec) {
   if (!start || !pd) return null;
   const hr = pick(rec, /^(avgHr|avgHeartRate|averageHeartRate|avg_hr|heartRateAvg)$/i), hm = pick(rec, /^(maxHr|maxHeartRate|max_hr|heartRateMax)$/i);
   return {
-    id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: 'Run', name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
+    id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: 'Run', sport: ({ 100: 'running', 101: 'treadmill', 102: 'trail_running', 103: 'track_running' })[code] || (/trail/i.test(sportName) ? 'trail_running' : /treadmill|indoor|tapis/i.test(sportName) ? 'treadmill' : 'running'), name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
     start_date: new Date(start).toISOString(), distance: pd.d, moving_time: pd.t, elapsed_time: pd.t,
     average_heartrate: hr != null ? +hr : null, max_heartrate: hm != null ? +hm : null,
     total_elevation_gain: +(pick(rec, /^(ascent|elevationGain|totalAscent|elevGain)$/i) ?? 0),

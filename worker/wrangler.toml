@@ -10,6 +10,11 @@ workers_dev = true
 [assets]
 directory = "../dist/app"
 
+# Mise à jour des scores du concours « Most Improved Runner », toutes les 30 minutes
+# (deux coureurs par passage, pour rester dans les limites de l'offre gratuite).
+[triggers]
+crons = ["*/30 * * * *"]
+
 # Espace de stockage pour les jetons COROS et les caches.
 # 1. `npx wrangler kv namespace create KV`
 # 2. Remplace l'identifiant ci-dessous par celui affiché.
