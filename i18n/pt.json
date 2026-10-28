@@ -1936,5 +1936,10 @@
 ". Ton niveau sur {0} mois est la moyenne de tes {1} meilleures sorties ; la progression compare les {2} derniers mois aux {3} premiers de la période.": ". O teu nível em {0} meses é a média das tuas {1} melhores corridas; a progressão compara os últimos {2} meses com os {3} primeiros do período.",
 "Version de l’appli :": "Versão da app:",
 "ex. {0}, {1} ou {2}": "ex. {0}, {1} ou {2}",
-"Temps visé illisible : écris par exemple {0}, {1} ou {2}.": "Tempo alvo ilegível: escreve por exemplo {0}, {1} ou {2}."
+"Temps visé illisible : écris par exemple {0}, {1} ou {2}.": "Tempo alvo ilegível: escreve por exemplo {0}, {1} ou {2}.",
+"Ce téléphone est relié à ton serveur par le code d’accès du propriétaire.": "Este telemóvel está ligado ao teu servidor com o código de acesso do proprietário.",
+"Les comptes, les amis et les groupes demandent la connexion sans code.": "As contas, os amigos e os grupos exigem a ligação sem código.",
+"Touche le bouton : tu autorises COROS une dernière fois, tes sorties reviennent toutes seules, puis tu crées ton compte ici.": "Toca no botão: autorizas o COROS uma última vez, as tuas corridas voltam sozinhas, e depois crias a tua conta aqui.",
+"Pour Garmin, colle ensuite ta clé avec « Connecter Garmin ».": "Para o Garmin, cola depois a tua chave com «Ligar Garmin».",
+"Passer à un compte": "Passar para uma conta"
 }

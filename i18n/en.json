@@ -1936,5 +1936,10 @@
 ". Ton niveau sur {0} mois est la moyenne de tes {1} meilleures sorties ; la progression compare les {2} derniers mois aux {3} premiers de la période.": ". Your level over {0} months is the average of your {1} best runs; progress compares the last {2} months with the first {3} of the period.",
 "Version de l’appli :": "App version:",
 "ex. {0}, {1} ou {2}": "e.g. {0}, {1} or {2}",
-"Temps visé illisible : écris par exemple {0}, {1} ou {2}.": "Target time unreadable: write e.g. {0}, {1} or {2}."
+"Temps visé illisible : écris par exemple {0}, {1} ou {2}.": "Target time unreadable: write e.g. {0}, {1} or {2}.",
+"Ce téléphone est relié à ton serveur par le code d’accès du propriétaire.": "This phone is linked to your server with the owner access code.",
+"Les comptes, les amis et les groupes demandent la connexion sans code.": "Accounts, friends and groups require the code-free connection.",
+"Touche le bouton : tu autorises COROS une dernière fois, tes sorties reviennent toutes seules, puis tu crées ton compte ici.": "Tap the button: you authorise COROS one last time, your runs come back on their own, then you create your account here.",
+"Pour Garmin, colle ensuite ta clé avec « Connecter Garmin ».": "For Garmin, then paste your key with “Connect Garmin”.",
+"Passer à un compte": "Switch to an account"
 }

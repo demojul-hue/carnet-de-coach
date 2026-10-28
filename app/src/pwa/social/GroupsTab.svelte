@@ -6,9 +6,10 @@
   import Recovery from './Recovery.svelte';
   import Friends from './Friends.svelte';
   import Groups from './Groups.svelte';
-  import { api, createAccount, errText, hasAccess, loginPasskey, passkeysOk, post, squarePhoto, type Board, type Friends as FriendsT, type Me } from './api';
+  import { ApiError, api, createAccount, errText, hasAccess, loginPasskey, passkeysOk, post, squarePhoto, type Board, type Friends as FriendsT, type Me } from './api';
   import { cite } from '../../core/sources';
   import { store } from '../../core/util';
+  import { corosConnect, refreshStatus, syncCfg, updateSyncUi } from '../sync';
 
   let { nonce }: { nonce: number } = $props();
   let access = $state(hasAccess());
@@ -18,8 +19,13 @@
   let loading = $state(false); let msg = $state(''); let note = $state(''); let busy = $state(false);
   let username = $state(''); let recovery: string | null = $state(null);
   let renaming = $state(false); let newName = $state('');
-  let refreshedAt = 0;
+  let refreshedAt = 0; let owner = $state(false);
   const pk = passkeysOk();
+  /** Téléphone relié par le code d'accès du propriétaire : on passe à une connexion sans code, qui donne droit à un compte. */
+  function leaveOwner() {
+    const c = syncCfg(); delete c.token; store.set('coach-sync', c); refreshStatus(); updateSyncUi();
+    window.dispatchEvent(new Event('carnet-session')); corosConnect();
+  }
 
   async function select(id: string | null) {
     cur = id; store.set('coach-team-cur', id);
@@ -29,6 +35,7 @@
     access = hasAccess(); if (!access) { me = null; return; }
     loading = true;
     try {
+      owner = false;
       const m = await api<Me>('/me'); me = m; msg = '';
       if (!m.account) { F = null; B = null; if (!username) username = (m.profile.name || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '').slice(0, 24); return; }
       const ids = m.teams.map((t) => t.id); if (!cur || !ids.includes(cur)) cur = ids[0] || null;
@@ -41,7 +48,7 @@
       const [f] = await Promise.all([api<FriendsT>('/friends'), select(cur)]); F = f;
       // score de plus de 6 h (ou jamais calculé) : le serveur le recalcule à partir de la montre
       const sc = m.score; if (m.teams.length && (!sc || Date.now() - sc.at > 6 * 3600e3) && Date.now() - refreshedAt > 10 * 60e3) refreshScore(true);
-    } catch (e) { msg = errText(e); } finally { loading = false; }
+    } catch (e) { owner = (e as ApiError).status === 409; msg = owner ? '' : errText(e); } finally { loading = false; }
   }
   async function refreshScore(auto = false) {
     refreshedAt = Date.now(); note = 'Calcul de ton score à partir de ta montre…';
@@ -79,6 +86,11 @@
 
 {#if !access}
   <div class="g12"><AccountLogin done={reload} /></div>
+{:else if owner}
+  <div class="g12"><div class="card s12 taccount"><h3>Crée ton compte</h3>
+    <p><span>Ce téléphone est relié à ton serveur par le code d’accès du propriétaire.</span> <span>Les comptes, les amis et les groupes demandent la connexion sans code.</span></p>
+    <p class="cap"><span>Touche le bouton : tu autorises COROS une dernière fois, tes sorties reviennent toutes seules, puis tu crées ton compte ici.</span> <span>Pour Garmin, colle ensuite ta clé avec « Connecter Garmin ».</span></p>
+    <div class="actions"><button type="button" class="btn" id="leaveOwner" onclick={leaveOwner}>Passer à un compte</button></div></div></div>
 {:else if !me}
   {#if msg}<p class="err">{msg}</p>{:else if loading}<p class="small muted">Chargement…</p>{/if}
 {:else if !me.account}
