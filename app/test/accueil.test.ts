@@ -104,3 +104,34 @@ test('Accueil : toutes les phrases ont une traduction EN et PT', () => {
   for (const v of Object.values(VERDICT_TXT)) { phrases.add(v.titre); phrases.add(v.phrase); }
   for (const l of ['en', 'pt']) { const d = dict(l); for (const p of phrases) assert.ok(p in d, `${l} : « ${p} » sans traduction`); }
 });
+
+import { seriesAccueil } from '../src/core/accueil.ts';
+
+const pmc70 = Array.from({ length: 70 }, (_, i) => ({ t: i, ctl: 50 + i / 10, atl: 40, tsb: i - 30, load: 10 }));
+
+test('Séries : fraîcheur et forme de fond, 60 derniers jours', () => {
+  const s = seriesAccueil({ pmc: pmc70 });
+  assert.equal(s.fraicheur!.length, 60); assert.equal(s.fraicheur![59], 39);
+  assert.equal(s.forme!.length, 60); assert.ok(Math.abs(s.forme![59] - 56.9) < 1e-9);
+});
+
+test('Séries : hausse de charge = 7 jours ÷ moyenne hebdomadaire sur 28 jours (1 pour une charge constante)', () => {
+  const s = seriesAccueil({ pmc: pmc70 });
+  assert.equal(s.charge!.length, 42); // il faut 28 jours d'historique avant le premier point
+  for (const v of s.charge!) assert.ok(Math.abs(v - 1) < 1e-9);
+});
+
+test('Séries : cœur au repos depuis les données de la montre, au moins 5 points', () => {
+  const w = Array.from({ length: 20 }, (_, i) => ({ date: `2026-10-${String(i + 1).padStart(2, '0')}`, restingHr: 50 + (i % 3) }));
+  assert.equal(seriesAccueil({ wellness: w }).coeur!.length, 20);
+  assert.equal(seriesAccueil({ wellness: w.slice(0, 4) }).coeur, null);
+  assert.equal(seriesAccueil({ wellness: [{ date: 'x', restingHr: 0 }] }).coeur, null);
+});
+
+test('Séries : niveau par mois ; sans données ou trop court, pas de courbe inventée', () => {
+  const m = [48, 49, null, 50, 51, 52].map((vd, i) => ({ t: i, vd }));
+  assert.deepEqual(seriesAccueil({ months: m }).niveau, [48, 49, 50, 51, 52]);
+  const vide = seriesAccueil({});
+  for (const k of ['fraicheur', 'forme', 'charge', 'coeur', 'jambes', 'niveau'] as const) assert.equal(vide[k], null, k);
+  assert.equal(seriesAccueil({ pmc: pmc70.slice(0, 5) }).fraicheur, null);
+});

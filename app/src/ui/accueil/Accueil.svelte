@@ -1,7 +1,8 @@
 <script lang="ts">
   // Page d'accueil : séance du jour, corps rempli selon la disponibilité du jour, six cases, météo en dernier.
   import { dispo, VERDICT_TXT } from '../../core/dispo';
-  import { casesAccueil, entreesAccueil, type Case } from '../../core/accueil';
+  import { casesAccueil, entreesAccueil, seriesAccueil, type Case } from '../../core/accueil';
+  import { spark } from './spark';
   import { cite } from '../../core/sources';
   import { readinessFrom } from '../../core/adapt';
   import { hrvAnalysis } from '../watch';
@@ -21,6 +22,7 @@
   const E = $derived(entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R));
   const D = $derived(dispo(E.dispo));
   const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
+  const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
   const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100,
     cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id })), { bpm: A.hrRest }));
   // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
@@ -67,10 +69,12 @@
         <span class="ac-dot" data-etat={c.etat}></span>
         <b class="ac-val">{c.valeur}</b>
         <span class="ac-t">{c.titre}</span>
+        {@html spark(series[c.id], c.etat)}
       </button>
     {/each}
   </div>
+  <p class="ac-hint"><span>Touche une case pour comprendre.</span></p>
 
   <div id="ac-meteo"></div>
-  {#if sel}<Fiche c={sel} {close} />{/if}
+  {#if sel}<Fiche c={sel} serie={series[sel.id]} {close} />{/if}
 </section>

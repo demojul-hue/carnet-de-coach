@@ -105,3 +105,31 @@ export function entreesAccueil(A: AccueilIn & { pmc?: unknown[] }, R: Disponible
     dispo: { tsb, acwr, hrv: R.hrv ?? null, rhrDelta: R.rhrDelta ?? null },
   };
 }
+
+export interface SeriesIn {
+  pmc?: Array<{ ctl: number; tsb: number; load: number }>;
+  wellness?: Array<{ date?: string; restingHr?: number | null }>;
+  months?: Array<{ vd?: number | null }>;
+}
+/** Les petites courbes des cases : 60 derniers jours (fraîcheur, forme de fond, hausse de charge, cœur au repos), 12 derniers mois (niveau). `null` quand il n'y a pas assez de points. */
+export function seriesAccueil(A: SeriesIn, n = 60): Record<Case['id'], number[] | null> {
+  const ok = (v: number[]) => (v.length >= 5 && v.every(fin) ? v : null);
+  const pmc = A.pmc ?? [];
+  const last = <T,>(xs: T[], k = n) => xs.slice(-k);
+  const charge: number[] = [];
+  for (let i = Math.max(28, pmc.length - n); i < pmc.length; i++) {
+    let a = 0, c = 0;
+    for (let j = i - 27; j <= i; j++) { c += pmc[j].load; if (j > i - 7) a += pmc[j].load; }
+    if (c > 0) charge.push(a / (c / 4));
+  }
+  const rhr = (A.wellness ?? []).filter((d) => fin(d.restingHr) && (d.restingHr as number) > 0).map((d) => d.restingHr as number);
+  const vd = (A.months ?? []).map((m) => m.vd).filter(fin);
+  return {
+    fraicheur: pmc.length >= 10 ? ok(last(pmc).map((d) => d.tsb)) : null,
+    forme: pmc.length >= 10 ? ok(last(pmc).map((d) => d.ctl)) : null,
+    charge: ok(charge),
+    coeur: ok(last(rhr)),
+    jambes: null,
+    niveau: ok(last(vd, 12)),
+  };
+}

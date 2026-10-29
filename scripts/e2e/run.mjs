@@ -109,7 +109,7 @@ if (SHOTS) await p.locator('#ac-meteo .wxcard').screenshot({ path: SHOTS + '/e2e
 
 await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
-await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
+await p.click('#goalOpen'); await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
@@ -290,7 +290,7 @@ if (SHOTS) {
   // la fiche ouverte survit à un changement de langue (la page est redessinée)
   await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche');
   await p.evaluate(() => document.querySelector('[data-lang="en"]').click()); await p.waitForTimeout(700);
-  ok((await p.locator('.ac-fiche').count()) === 1 && /What it says/.test(await p.textContent('.ac-fiche')), 'Accueil : fiche ouverte, langue changée : fiche toujours là, traduite');
+  ok((await p.locator('.ac-fiche').count()) === 1 && /See the detail/.test(await p.textContent('.ac-fiche')), 'Accueil : fiche ouverte, langue changée : fiche toujours là, traduite');
   await p.evaluate(() => document.querySelector('[data-lang="fr"]').click()); await p.waitForTimeout(700);
   await p.waitForSelector('.ac-fiche'); await p.click('.ac-fiche .btn');
   await p.waitForTimeout(600);
@@ -308,6 +308,15 @@ if (SHOTS) {
   await go(p, 'evolution'); await p.waitForTimeout(500);
   const b = await p.evaluate(() => ({ n: document.querySelectorAll('#evolution .b3d-c').length, h: Math.max(...[...document.querySelectorAll('#evolution .b3d-c .f')].map((e) => e.getBoundingClientRect().height || 0)), cap: !!document.querySelector('#evolution .b3d-card') }));
   ok(b.cap && b.n >= 4, `Évolution : ${b.n} colonnes 3D des dernières semaines`);
+  await go(p, 'forme');
+}
+// Objectifs : on arrive sur la ligne du temps, un bouton ajoute un objectif, le formulaire est caché au départ
+{
+  await go(p, 'objectifs'); await p.waitForTimeout(500);
+  const o = await p.evaluate(() => { const t = document.querySelector('#objectifs #chTimeline'), f = document.querySelector('#objectifs #goalForm'); return { tl: !!t, hidden: !!f && f.hidden, before: !!t && !!f && !!(t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), btn: !!document.querySelector('#objectifs #goalOpen') }; });
+  ok(o.tl && o.hidden && o.before && o.btn, 'Objectifs : ligne du temps d’abord, bouton « Ajouter un objectif », formulaire caché');
+  await p.click('#goalOpen'); await p.waitForTimeout(300);
+  ok(await p.isVisible('#goalForm'), 'Objectifs : le bouton ouvre le formulaire');
   await go(p, 'forme');
 }
 // Classement : le secondaire est replié derrière un bouton ; les zones vivent dans Référence, plus dans Forme

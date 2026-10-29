@@ -1,11 +1,15 @@
 <script lang="ts">
-  // Fiche courte d'une case : ce que ça dit, ce que tu peux faire, un lien vers le détail et les sources.
+  // Fiche d'une case : la valeur, sa courbe, une phrase, un conseil et le détail en un appui. Montée dans <body> pour rester
+  // collée à l'écran quelle que soit la page qui la porte.
   import { cite } from '../../core/sources';
   import type { Case } from '../../core/accueil';
   import { selectTab } from '../render';
+  import { spark } from './spark';
 
-  let { c, close }: { c: Case; close: () => void } = $props();
+  let { c, serie = null, close }: { c: Case; serie?: number[] | null; close: () => void } = $props();
   let box: HTMLElement | undefined = $state();
+
+  function portal(node: HTMLElement) { document.body.appendChild(node); return { destroy() { node.remove(); } }; }
 
   $effect(() => {
     const prev = document.activeElement as HTMLElement | null;
@@ -23,19 +27,18 @@
   }
 </script>
 
-<div class="ac-back" role="presentation" onclick={close}></div>
-<div class="ac-fiche" role="dialog" aria-modal="true" aria-labelledby="ac-ft" tabindex="-1" bind:this={box}
-     onkeydown={(e) => { if (e.key === 'Escape') close(); }}
-     onclick={(e) => { if ((e.target as HTMLElement).closest('a[data-src]')) close(); }}>
-  <div class="ac-fh">
-    <span class="ac-dot" data-etat={c.etat}></span>
-    <h3 id="ac-ft">{c.titre}</h3>
-    <b class="ac-fv">{c.valeur}</b>
+<div class="ac-layer" use:portal>
+  <div class="ac-back" role="presentation" onclick={close}></div>
+  <div class="ac-fiche" role="dialog" aria-modal="true" aria-labelledby="ac-ft" tabindex="-1" bind:this={box}
+       onkeydown={(e) => { if (e.key === 'Escape') close(); }}
+       onclick={(e) => { if ((e.target as HTMLElement).closest('a[data-src]')) close(); }}>
     <button type="button" class="ac-x" aria-label="Fermer" onclick={close}>×</button>
+    <p class="ac-ft"><span class="ac-dot" data-etat={c.etat}></span><span id="ac-ft">{c.titre}</span></p>
+    <p class="ac-fv">{c.valeur}</p>
+    {#if serie}<div class="ac-fs">{@html spark(serie, c.etat, 280, 64)}</div>{/if}
+    <p class="ac-fd"><span>{c.dit}</span></p>
+    <p class="ac-fc"><span>{c.conseil}</span></p>
+    <button type="button" class="btn" onclick={detail}>Voir le détail</button>
+    <p class="small muted ac-src">{#if c.estime}<span>Seuil estimé par le carnet, pas une valeur publiée.</span> {/if}<span>Sources</span> {@html cite(...c.src)}</p>
   </div>
-  <p><b>Ce que ça dit.</b> <span>{c.dit}</span></p>
-  <p><b>Ce que tu peux faire.</b> <span>{c.conseil}</span></p>
-  {#if c.estime}<p class="small muted"><span>Seuil estimé par le carnet, pas une valeur publiée.</span></p>{/if}
-  <p class="small muted"><span>Sources</span> {@html cite(...c.src)}</p>
-  <button type="button" class="btn sm" onclick={detail}>Voir le détail</button>
 </div>

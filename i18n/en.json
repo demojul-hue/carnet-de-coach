@@ -2506,5 +2506,10 @@
 "Tes dernières semaines": "Your recent weeks",
 "Kilomètres par semaine : plus la colonne est haute, plus la semaine était chargée. Les colonnes claires sont des semaines allégées.": "Kilometres per week: the taller the column, the heavier the week. Light columns are lighter weeks.",
 "Colonnes des kilomètres par semaine": "Columns of kilometres per week",
-"Dernière semaine : {0} km · moyenne {1} km": "Last week: {0} km · average {1} km"
+"Dernière semaine : {0} km · moyenne {1} km": "Last week: {0} km · average {1} km",
+"Touche une case pour comprendre.": "Tap a tile to understand.",
+"Ta préparation": "Your preparation",
+"Ta ligne du temps, de aujourd’hui au jour J.": "Your timeline, from today to race day.",
+"Aucun objectif pour le moment.": "No goal yet.",
+"Ajoute une course : la ligne du temps et le plan se construisent à partir de sa date.": "Add a race: the timeline and the plan are built from its date."
 }

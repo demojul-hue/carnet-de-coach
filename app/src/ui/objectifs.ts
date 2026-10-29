@@ -169,9 +169,15 @@ export function renderObjectifs(A){
   const ev=GOALS.map((g,i)=>({g,i,e:goalEval(A,g)})).sort((a,b)=>a.e.t-b.e.t);
   const stChip=s=>!s?'':chip(s==='sûr'||s==='réaliste'?'ok':s==='ambitieux'?'warn':'bad',s);
   $('#objectifs').innerHTML=`
-  <div class="tabhead"><span class="eyebrow">Couloir 7</span><h2>Objectifs</h2>
-  <p class="lede">Ajoute tes prochaines courses. Le carnet évalue chaque objectif selon ta progression, dessine la ligne du temps de la préparation et génère le plan semaine par semaine dans l’onglet 8.</p></div>
-  <form class="panel${EDIT_G!=null?' editing':''}" id="goalForm" novalidate>
+  <div class="tabhead"><span class="eyebrow">Ta préparation</span><h2>Objectifs</h2>
+  <p class="lede">Ta ligne du temps, de aujourd’hui au jour J.</p></div>
+  <div class="obj-bar"><button type="button" class="btn" id="goalOpen">Ajouter un objectif</button></div>
+  ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
+    <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
+    <div class="chart" id="chTimeline" style="min-height:300px"></div>
+    <div class="g12">${P.mains.map(g=>{const p=RP[g.dist];return`<div class="card s4" style="background:var(--paper)"><span class="eyebrow">Objectif A</span><h3>${DIST_LBL[g.dist]} · ${dFmt(g.t)}</h3><p class="small">${nm(g.name||'')} ${p.spec} semaines spécifiques, ${p.taper===1?'7 à 10 jours':'2 semaines'} d’affûtage, ${p.rec} semaine${p.rec>1?'s':''} de récupération. Allure visée : <b>${fP(g.goalT/(g.dist/1000))}/km</b> (${fT(g.goalT)}).</p></div>`}).join('')}</div></div>`
+   :`<div class="card obj-empty"><p><span>${ev.length?'Toutes tes échéances sont passées ou à plus de 13 mois.':'Aucun objectif pour le moment.'}</span></p><p class="small muted"><span>Ajoute une course : la ligne du temps et le plan se construisent à partir de sa date.</span></p></div>`}
+  <form class="panel${EDIT_G!=null?' editing':''}" id="goalForm" novalidate${EDIT_G!=null?'':' hidden'}>
     <div class="fields">
       <div class="field"><label for="gDate">Date</label><input id="gDate" type="date" min="${today}" required></div>
       <div class="field"><label for="gDist">Distance</label><select id="gDist"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></select></div>
@@ -187,16 +193,12 @@ export function renderObjectifs(A){
   ${ev.length?`<div class="card"><h3>Tes échéances</h3><div class="tw"><table><thead><tr><th>Date</th><th>Course</th><th>Prio.</th><th class="n">Ton record</th><th class="n">Visé</th><th class="n">Prudent</th><th class="n">Réaliste</th><th class="n">Ambitieux</th><th>Faisabilité</th><th></th></tr></thead><tbody>
     ${ev.map(({g,i,e})=>`<tr><td>${dFmt(e.t)}</td><td><b>${DIST_LBL[g.dist]}</b>${g.name?' · '+nm(g.name):''}${e.t<=A.today?' <span class="muted small">(passée)</span>':''}</td><td>${g.prio}</td><td class="n">${e.pb?fT(e.pb.t):'—'}</td><td class="n">${e.target?fT(e.target):'—'}</td><td class="n">${fT(e.tPru)}</td><td class="n">${fT(e.tReal)}</td><td class="n">${fT(e.tAmb)}</td><td>${e.target?stChip(e.status):'<span class="small muted">Objectif proposé : '+fT(e.tReal)+'</span>'}</td><td><button type="button" class="btn ghost" data-del="${i}" style="padding:4px 10px;font-size:13px" aria-label="Supprimer">Retirer</button><button type="button" class="btn ghost" data-edit="${i}" style="padding:4px 10px;font-size:13px;margin-left:6px">Modifier</button></td></tr>`).join('')}
   </tbody></table></div><p class="cap">Temps estimés à la date de course selon les 3 scénarios de l’onglet 4 ${cite('daniels')}. « Hors de portée » : le temps visé demande une progression plus rapide que le scénario ambitieux ; le plan utilise alors l’allure réaliste.</p></div>`:''}
-  ${levelBlock(A)}
-  ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
-    <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
-    <div class="chart" id="chTimeline" style="min-height:300px"></div>
-    <div class="g12">${P.mains.map(g=>{const p=RP[g.dist];return`<div class="card s4" style="background:var(--paper)"><span class="eyebrow">Objectif A</span><h3>${DIST_LBL[g.dist]} · ${dFmt(g.t)}</h3><p class="small">${nm(g.name||'')} ${p.spec} semaines spécifiques, ${p.taper===1?'7 à 10 jours':'2 semaines'} d’affûtage, ${p.rec} semaine${p.rec>1?'s':''} de récupération. Allure visée : <b>${fP(g.goalT/(g.dist/1000))}/km</b> (${fT(g.goalT)}).</p></div>`}).join('')}</div></div>`
-   :`<div class="card"><p>${ev.length?'Toutes tes échéances sont passées ou à plus de 13 mois.':'Aucune échéance pour le moment.'} Ajoute une course pour voir la ligne du temps et le plan.</p></div>`}`;
+  ${levelBlock(A)}`;
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
     const tg0=$('#gTarget').value.trim();const tgS=tg0?parseHMS(tg0):null;if(tg0&&!tgS){err.textContent='Temps visé illisible : écris par exemple 1:12:00, 1.12.00 ou 11200.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     const G1={date:d,dist:+$('#gDist').value,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
+  $('#goalOpen').addEventListener('click',()=>{const f=$('#goalForm');f.hidden=!f.hidden;if(!f.hidden){f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)}});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
   $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=parseHMS(e.target.value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});

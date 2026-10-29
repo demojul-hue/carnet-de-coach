@@ -2506,5 +2506,10 @@
 "Tes dernières semaines": "As tuas últimas semanas",
 "Kilomètres par semaine : plus la colonne est haute, plus la semaine était chargée. Les colonnes claires sont des semaines allégées.": "Quilómetros por semana: quanto mais alta a coluna, mais carregada foi a semana. As colunas claras são semanas aliviadas.",
 "Colonnes des kilomètres par semaine": "Colunas dos quilómetros por semana",
-"Dernière semaine : {0} km · moyenne {1} km": "Última semana: {0} km · média {1} km"
+"Dernière semaine : {0} km · moyenne {1} km": "Última semana: {0} km · média {1} km",
+"Touche une case pour comprendre.": "Toca num quadrado para perceber.",
+"Ta préparation": "A tua preparação",
+"Ta ligne du temps, de aujourd’hui au jour J.": "A tua linha do tempo, de hoje ao dia da corrida.",
+"Aucun objectif pour le moment.": "Ainda sem objetivo.",
+"Ajoute une course : la ligne du temps et le plan se construisent à partir de sa date.": "Adiciona uma corrida: a linha do tempo e o plano constroem-se a partir da data."
 }
