@@ -33,7 +33,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', equipe: 'groupes', moi: 'moi', sources: 'moi' };
+const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', equipe: 'groupes', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -258,7 +258,7 @@ if (SHOTS) {
 // mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
 {
   await p.setViewportSize({ width: 360, height: 780 }); const over = [];
-  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'sources']) {
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'methode', 'sources']) {
     await go(p, id); await p.waitForTimeout(400);
     over.push(...(await p.evaluate((id) => {
       const W = document.documentElement.clientWidth; const out = [];
@@ -269,6 +269,16 @@ if (SHOTS) {
   }
   if (over.length) console.log(over.join('\n'));
   ok(over.length === 0, `mise en page téléphone (360 px) : ${over.length} élément(s) qui dépassent de l’écran`);
+  await p.setViewportSize({ width: 1280, height: 900 });
+}
+// Comment ça marche : 9 blocs touchables (≥ 44 px à 360 px), un appui ouvre la fiche du bloc
+{
+  await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'methode'); await p.waitForTimeout(400);
+  const n = await p.locator('#methode .mt-node').count();
+  const h = await p.evaluate(() => Math.min(...[...document.querySelectorAll('#methode .mt-node')].map((g) => g.getBoundingClientRect().height)));
+  ok(n === 9 && h >= 44, `Comment ça marche : ${n} blocs, plus petite cible ${Math.round(h)} px`);
+  await p.locator('#methode .mt-node[data-bloc="meteo"]').click(); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById('mt-meteo').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 5 rubriques, grand en-tête remplacé par la barre du haut');

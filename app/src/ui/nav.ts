@@ -13,7 +13,7 @@ export const SECS: Sec[] = [
   { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
   { id: 'progres', label: 'Progrès', tabs: ['evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
   { id: 'groupes', label: 'Groupes', tabs: ['equipe'], icon: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.4 5 4.4"/>') },
-  { id: 'moi', label: 'Moi', tabs: ['moi', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
+  { id: 'moi', label: 'Moi', tabs: ['moi', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
 ];
 export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || SECS[0];
 const last: Record<string, string> = store.get('coach-nav-last') || {};
@@ -65,6 +65,7 @@ function buildMoi() {
       <ul class="moi-list">
         <li><button type="button" data-gobilan><b>Mon bilan d’athlète</b><span class="small muted">Santé, blessures, emploi du temps, sommeil : ce qui adapte ton plan</span></button></li>
         <li class="moi-acct" hidden><button type="button" data-gotab="equipe"><b>Mon compte</b><span class="small muted">Photo, nom d’utilisateur, passkeys, amis</span></button></li>
+        <li><button type="button" data-gotab="methode"><b>Comment ça marche</b><span class="small muted">Du carnet de sorties à ton plan, étape par étape</span></button></li>
         <li><button type="button" data-gotab="sources"><b>Sources scientifiques</b><span class="small muted">Chaque calcul renvoie à l’étude dont il vient</span></button></li>
         <li class="moi-prefs"><div><b>Langue et thème</b></div></li>
         ${install ? '<li class="moi-install" hidden><button type="button" data-install><b>Installer l’appli</b><span class="small muted">Sur l’écran d’accueil, comme une vraie appli</span></button></li>' : ''}

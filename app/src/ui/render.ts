@@ -2,6 +2,7 @@
 import { $, css, dFmt, esc, fT, nf0, nf1, runHooks } from '../core/util';
 import { renderEvolution, renderForme, renderLabo, renderProgresser, renderProjections, renderSources, renderStats } from './tabs';
 import { buildPlan, renderObjectifs } from './objectifs';
+import { renderMethode } from './methode';
 import { countUp, heroLine, renderPlan } from './plan';
 import { CHARTS, CLAIR } from './explain';
 
@@ -25,10 +26,10 @@ export function render0(A){
   $('#bibDate').textContent=`Dernière sortie : ${dFmt(A.lastDate)}`;
   A.plan=null;try{A.plan=buildPlan(A)}catch(e){console.error(e)}
   [['forme',renderForme],['evolution',renderEvolution],['progresser',renderProgresser],['projections',renderProjections],['stats',renderStats],['labo',renderLabo],['objectifs',renderObjectifs],['plan',renderPlan]].forEach(([id,f])=>{try{f(A)}catch(e){console.error(e);$('#'+id).innerHTML=`<div class="card"><p class="err">Cette section n’a pas pu être calculée avec tes données (${esc(e.message)}).</p></div>`}});
-  renderSources();
+  renderSources();renderMethode();
   ['forme','evolution','progresser','projections','stats','labo','objectifs','plan','sources'].forEach(id=>insertClair(id,A));
   $('#heroPlain').innerHTML=heroLine(A);
-  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','renfo','sources'].includes(h)?h:'forme');
+  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','renfo','methode','sources'].includes(h)?h:'forme');
 }
 $('#editBtn').addEventListener('click',()=>{const s=$('#setup');s.hidden=!s.hidden;$('#editBtn').textContent=s.hidden?'Modifier le profil ou changer de fichier':'Masquer le profil'});
 document.querySelectorAll('#lanes button').forEach(b=>b.addEventListener('click',()=>selectTab(b.getAttribute('aria-controls'))));
