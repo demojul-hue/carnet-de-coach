@@ -98,13 +98,14 @@ const st = await p.textContent('#srcStatus'); ok(/Garmin/.test(st) && /COROS/.te
 
 // fin de la synchro (fichiers détaillés en arrière-plan) avant de parcourir les onglets
 await p.waitForFunction(() => { const b = document.querySelector('#syncBtn'); return b && !b.disabled; }, null, { timeout: 180000 }); await p.waitForTimeout(800);
+await go(p, 'details'); await p.waitForTimeout(500);
+ok(await p.isVisible('#details .watch'), 'Détails : carte « ta montre » affichée');
+if (SHOTS) await p.locator('#details .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
 await go(p, 'forme'); await p.waitForTimeout(500);
-ok(await p.isVisible('#forme .watch'), 'Forme : carte « ta montre » affichée');
 await p.waitForFunction(() => window.__A && window.__A.runs.filter((r) => r.wx).length > 20, null, { timeout: 30000 });
-const wx = await p.evaluate(() => { const r = window.__A.runs.filter((x) => x.wx); return { n: r.length, pos: window.__A.runs.filter((x) => x.pos).length, cost: r.some((x) => x.wx.cost > 0), rows: document.querySelectorAll('#forme .wxcard .wxt tbody tr').length, days: document.querySelectorAll('#forme .wxcard .wx-day').length }; });
-ok(wx.n > 20 && wx.pos > 0 && wx.rows > 0 && wx.days >= 5, `météo : ${wx.n} sorties avec leurs conditions, prévisions sur ${wx.days} jours, position venue des sorties Garmin`);
-if (SHOTS) await p.locator('#forme .wxcard').screenshot({ path: SHOTS + '/e2e_meteo.png' });
-if (SHOTS) await p.locator('#forme .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
+const wx = await p.evaluate(() => { const r = window.__A.runs.filter((x) => x.wx); return { n: r.length, pos: window.__A.runs.filter((x) => x.pos).length, cost: r.some((x) => x.wx.cost > 0), days: document.querySelectorAll('#ac-meteo .wxcard .wx-day').length }; });
+ok(wx.n > 20 && wx.pos > 0 && wx.days >= 5, `météo : ${wx.n} sorties avec leurs conditions, prévisions sur ${wx.days} jours, position venue des sorties Garmin`);
+if (SHOTS) await p.locator('#ac-meteo .wxcard').screenshot({ path: SHOTS + '/e2e_meteo.png' });
 
 await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
@@ -270,6 +271,26 @@ if (SHOTS) {
   if (over.length) console.log(over.join('\n'));
   ok(over.length === 0, `mise en page téléphone (360 px) : ${over.length} élément(s) qui dépassent de l’écran`);
   await p.setViewportSize({ width: 1280, height: 900 });
+}
+// Accueil : le corps en jauge, six cases, la météo en dernier sans tableau, une fiche courte, le détail dans Progrès
+{
+  await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'forme'); await p.waitForTimeout(500);
+  const h = await p.evaluate(() => ({
+    corps: !!document.querySelector('#forme svg.corps'), n: document.querySelectorAll('#forme .ac-case').length,
+    min: Math.min(...[...document.querySelectorAll('#forme .ac-case')].map((b) => b.getBoundingClientRect().height)),
+    table: !!document.querySelector('#forme table'), last: document.querySelector('#forme .ac')?.lastElementChild?.id,
+    meteo: !!document.querySelector('#ac-meteo .wxcard'),
+  }));
+  ok(h.corps && h.n === 6 && h.min >= 44, `Accueil : corps en jauge et ${h.n} cases (plus petite ${Math.round(h.min)} px)`);
+  ok(!h.table && h.last === 'ac-meteo' && h.meteo, 'Accueil : météo en dernier, aucun tableau');
+  await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche', { timeout: 5000 });
+  ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  ok((await p.locator('.ac-fiche').count()) === 0, 'Accueil : Échap ferme la fiche');
+  await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche'); await p.click('.ac-fiche .btn');
+  await p.waitForTimeout(400);
+  ok(await p.isVisible('#details') && !(await p.isVisible('#forme')), 'Accueil : « Voir le détail » ouvre la page Détails');
+  await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
 // Comment ça marche : 9 blocs touchables (≥ 44 px à 360 px), un appui ouvre la fiche du bloc
 {

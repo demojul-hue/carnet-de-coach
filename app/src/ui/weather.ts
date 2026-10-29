@@ -81,18 +81,16 @@ export function forecast(): DayWx[] | null { const f = store.get(FC) as { at: nu
 /* ------------------------------------------------------------------ carte « Météo » (onglet Forme) */
 const LBL: Record<string, string> = { 'idéal': 'ok', 'frais': 'info', 'doux': 'info', 'chaud': 'warn', 'très chaud': 'bad', 'dangereux': 'bad', 'froid': 'info' };
 export function weatherCardHtml(A: { runs: Run[]; today: number; vdot: number }) {
-  const runs = A.runs.filter((r) => r.wx).slice(-6).reverse();
   const fc = forecast(); const acc = acclimatation(A.runs as never, A.today);
   const home = homePos(A.runs);
   const lc = (LOCS as Record<string, string>)[LANG] || 'fr-BE';
   const fcHtml = fc ? `<div class="wx-days">${fc.slice(0, 7).map((d) => { const c = costOf(d.w, 1000 / ((A as never as { paces: { E: number[] } }).paces?.E?.[0] || 330), A.vdot);
     return `<div class="wx-day"><b translate="no">${new Date(d.date + 'T12:00:00Z').toLocaleDateString(lc, { weekday: 'short' })}</b><span class="wx-t">${Math.round(d.w.t)}°</span><span class="small muted">${Math.round(d.w.ws)} km/h</span><span class="chip ${LBL[c.label]}">${c.total >= 0.005 ? '+' + nf1.format(c.total * 100) + ' %' : c.label}</span></div>`; }).join('')}</div>
     <p class="small muted"><span>Prévisions à ${fc[0]?.hour ?? 18} h, ton heure habituelle (bilan).</span> <span>Le pourcentage est le ralentissement à effort égal : le plan ajuste les allures des séances de ces jours-là.</span></p>` : '';
-  const rows = runs.map((r) => { const w = r.wx!; const pace = r.mov / r.km; return `<tr><td translate="no">${new Date(r.date).toLocaleDateString(lc, { day: 'numeric', month: 'short' })}</td><td class="n">${nf1.format(w.t)} °C · ${w.rh} %</td><td class="n">${Math.round(w.ws)} km/h</td><td class="n">${fP(pace)}</td><td class="n"><b>${fP(pace / (1 + w.cost))}</b>${w.cost >= 0.005 ? ` <span class="small muted">(−${nf1.format(w.cost * 100)} %)</span>` : ''}</td></tr>`; }).join('');
   return `<div class="card s12 wxcard"><div class="wt-top"><div><span class="eyebrow">Chaleur, humidité, vent</span><h3>Météo et tes sorties</h3></div>${chipAcc(acc.state)}</div>
     <p class="cap">Courir à 15 km/h par 25 °C ne coûte pas le même effort qu’à 10 °C. Chaque sortie est corrigée de la chaleur, de l’humidité et du vent : ton niveau (VDOT) et tes allures de référence ne baissent pas à cause d’une journée chaude ${cite('mantzios2022', 'ely2007', 'pugh1971', 'davies1980', 'bomwbgt')}.</p>
     ${fcHtml}
-    ${rows ? `<div class="tw"><table class="tboard wxt"><thead><tr><th>Sortie</th><th>Température</th><th>Vent</th><th>Allure</th><th>Par temps idéal</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="small muted">${home ? 'Météo des sorties en cours de chargement…' : 'Pour la météo de tes sorties, il faut une position approximative (à 10 km près).'}</p>`}
+    ${!fc && !home ? `<p class="small muted"><span>Pour la météo de tes sorties, il faut une position approximative (à 10 km près).</span></p>` : ''}
     <p class="small muted"><span>${acc.hot > 1 ? `Acclimatation à la chaleur : ${acc.hot} sorties par temps chaud ces 14 derniers jours.` : `Acclimatation à la chaleur : ${acc.hot} sortie par temps chaud ces 14 derniers jours.`}</span> <span>Il en faut 5 à 10, sur 1 à 2 semaines, pour s’adapter : on transpire plus tôt, le cœur monte moins ${cite('racinais2015')}.</span></p>
     ${home ? `<p class="small muted"><span>Position utilisée : à 10 km près, envoyée à Open-Meteo sans autre information.</span></p>` : `<button type="button" class="btn ghost sm" data-wxpos>Utiliser ma position (à 10 km près)</button>`}
   </div>`;
@@ -101,16 +99,21 @@ const chipAcc = (s: string) => `<span class="chip ${s === 'acclimaté' ? 'ok' : 
 
 /* ------------------------------------------------------------------ branchement */
 let lastSig = '';
+/** La carte météo ferme la page d'accueil ; l'accueil prévient (accueil:ready) quand sa place existe. */
+function placeMeteo(a: { runs: Run[]; today: number; vdot: number }) {
+  const host = $('#ac-meteo'); if (host && !host.querySelector('.wxcard')) host.innerHTML = weatherCardHtml(a);
+}
+document.addEventListener('accueil:ready', () => { const A = (window as unknown as { __A?: { runs: Run[]; today: number; vdot: number } }).__A; if (A) placeMeteo(A); });
 (HOOKS.render as Array<(A: never) => void>).push((A: never) => {
   const a = A as { runs: Run[]; today: number; vdot: number };
-  const host = $('#forme'); if (host && !host.querySelector('.wxcard')) { const g = host.querySelector('.watch')?.parentElement || host.querySelector('.g12'); (g || host).insertAdjacentHTML('beforeend', weatherCardHtml(a)); }
+  placeMeteo(a);
   // nouvelle sortie ou position connue depuis la dernière fois : on complète la météo
   const home = homePos(a.runs); const sig = `${a.runs.length}:${home ? home.join(',') : ''}`;
   if (sig === lastSig) return; lastSig = sig;
   setTimeout(async () => {
     const n = await ensureWeather(a.runs, a.vdot).catch((e) => { console.warn('météo', e); return 0; });
     if (n) window.dispatchEvent(new CustomEvent('carnet-weather', { detail: n }));
-    else { const c = $('#forme .wxcard'); if (c) c.outerHTML = weatherCardHtml(a); }
+    else { const c = $('#ac-meteo .wxcard'); if (c) c.outerHTML = weatherCardHtml(a); }
   }, 1500);
 });
 document.addEventListener('click', async (e) => {
