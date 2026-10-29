@@ -76,8 +76,8 @@ export function casesAccueil(A: AccueilIn, f: Fmt): Case[] {
     mk('fraicheur', 'Fraîcheur', fin(t) ? (t >= 0 ? '+' : '') + f.n0(t) : '—', etFra, 'd-fraicheur', ['banister1991'], [150, 44]),
     mk('forme', 'Forme de fond', fin(A.ctl) ? f.n0(A.ctl) : '—', etForme, 'd-forme', ['banister1991', 'coggan'], [150, 272]),
     mk('charge', 'Hausse de charge', fin(a) ? f.n1(a) : '—', etCharge, 'd-charge', ['gabbett2016', 'impellizzeri2020'], [186, 590]),
-    mk('coeur', 'Cœur au repos', fin(A.hrRest) ? `${f.n0(A.hrRest)} bpm` : '—', etCoeur, 'd-coeur', ['buchheit2014'], [160, 174]),
+    mk('coeur', 'Cœur au repos', fin(A.hrRest) ? `${f.n0(A.hrRest)} bpm` : '—', etCoeur, 'd-coeur', ['buchheit2014'], [168, 178]),
     mk('jambes', 'Jambes', fin(dec) ? `${f.n1(dec * 100)} %` : '—', etJambes, 'd-jambes', ['maunder2021'], [175, 398]),
-    mk('niveau', 'Niveau', f.n1(A.vdot), etNiveau, 'd-niveau', ['daniels', 'billat1996'], [128, 170]),
+    mk('niveau', 'Niveau', f.n1(A.vdot), etNiveau, 'd-niveau', ['daniels', 'billat1996'], [116, 150]),
   ];
 }
