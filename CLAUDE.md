@@ -34,7 +34,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   `onboarding.svelte.ts` (compte → code de secours → bilan), `social/*` (compte, amis, groupes en Svelte 5).
 - `scripts/build.mjs` — Vite (IIFE) + Svelte, injecte le script et les traductions dans le gabarit, produit les 3 versions.
 - `i18n/en.json`, `i18n/pt.json` — clé = phrase française, nombres masqués en `{0}`, `{1}`… (voir `i18nMask`).
-- `docs/GUIDE.md` (utilisateurs et administrateur), `docs/CONNECTEURS.md` (détails COROS/Garmin).
+- `docs/GUIDE.md` (utilisateurs et administrateur), `docs/CONNECTEURS.md` (détails COROS/Garmin), `docs/A-FAIRE.md` (prochaines tâches).
 
 ## Règles du projet
 
