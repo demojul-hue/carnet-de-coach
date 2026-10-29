@@ -2588,5 +2588,17 @@
 "Séance faite, bravo ! Le repos fait partie du plan.": "Session done, well done! Rest is part of the plan.",
 "Aujourd’hui, séance de {0} min : reste à une allure où tu peux parler.": "Today, a {0}-minute session: stay at a pace where you can talk.",
 "Pas de séance aujourd’hui : ton corps se renforce quand il se repose.": "No session today: your body gets stronger when it rests.",
-"{0} semaines d’affilée : tu es régulier, c’est ça qui fait progresser.": "{0} weeks in a row: you are consistent, and that is what makes you progress."
+"{0} semaines d’affilée : tu es régulier, c’est ça qui fait progresser.": "{0} weeks in a row: you are consistent, and that is what makes you progress.",
+"Courir {0} minutes sans m’arrêter": "Run {0} minutes without stopping",
+"Finir mon premier {0} km": "Finish my first {0} km",
+"Finir un {0} km": "Finish a {0} km",
+"Moins d’{0} minute": "Less than {0} minute",
+"De {0} à {1} minutes": "From {0} to {1} minutes",
+"Plus de {0} minutes": "More than {0} minutes",
+"Ton chemin jusqu’à l’objectif, une case par semaine": "Your path to the goal, one box per week",
+"{0} · {1} min": "{0} · {1} min",
+"Une course": "A race",
+"Date, distance, temps visé": "Date, distance, target time",
+"Un objectif de progression": "A progress goal",
+"Sans course : courir {0} minutes, finir un {1} km…": "No race: run {0} minutes, finish a {1} km…"
 }

@@ -2588,5 +2588,17 @@
 "Séance faite, bravo ! Le repos fait partie du plan.": "Treino feito, parabéns! O descanso faz parte do plano.",
 "Aujourd’hui, séance de {0} min : reste à une allure où tu peux parler.": "Hoje, treino de {0} min: mantém um ritmo em que consigas falar.",
 "Pas de séance aujourd’hui : ton corps se renforce quand il se repose.": "Sem treino hoje: o teu corpo fortalece-se quando descansa.",
-"{0} semaines d’affilée : tu es régulier, c’est ça qui fait progresser.": "{0} semanas seguidas: és regular, e é isso que faz progredir."
+"{0} semaines d’affilée : tu es régulier, c’est ça qui fait progresser.": "{0} semanas seguidas: és regular, e é isso que faz progredir.",
+"Courir {0} minutes sans m’arrêter": "Correr {0} minutos sem parar",
+"Finir mon premier {0} km": "Terminar os meus primeiros {0} km",
+"Finir un {0} km": "Terminar uns {0} km",
+"Moins d’{0} minute": "Menos de {0} minuto",
+"De {0} à {1} minutes": "De {0} a {1} minutos",
+"Plus de {0} minutes": "Mais de {0} minutos",
+"Ton chemin jusqu’à l’objectif, une case par semaine": "O teu caminho até ao objetivo, um quadrado por semana",
+"{0} · {1} min": "{0} · {1} min",
+"Une course": "Uma corrida",
+"Date, distance, temps visé": "Data, distância, tempo alvo",
+"Un objectif de progression": "Um objetivo de progressão",
+"Sans course : courir {0} minutes, finir un {1} km…": "Sem corrida: correr {0} minutos, terminar uns {1} km…"
 }
