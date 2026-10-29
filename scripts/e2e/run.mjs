@@ -298,6 +298,18 @@ if (SHOTS) {
   ok(await p.evaluate(() => { const r = document.getElementById('d-fraicheur')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), 'Accueil : « Voir le détail » amène à la carte Fraîcheur');
   await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
+// Le coach parle, le corps vit, les colonnes 3D de l'Évolution
+{
+  await go(p, 'forme'); await p.waitForTimeout(500);
+  const c = await p.evaluate(() => ({ txt: (document.querySelector('#forme .ac-coach .ac-bt')?.textContent || '').trim(), orb: !!document.querySelector('#forme .ac-orb .core'), wave: !!document.querySelector('#forme .corps-wave') }));
+  ok(c.txt.length > 20 && c.orb && c.wave && !/NaN|undefined/.test(c.txt), `Coach : « ${c.txt.slice(0, 60)}… », orbe et corps animés`);
+  const t0 = c.txt; const autre = await p.locator('#forme .ac-coach .ac-link').first();
+  if (await autre.count()) { await autre.click(); await p.waitForTimeout(500); }
+  await go(p, 'evolution'); await p.waitForTimeout(500);
+  const b = await p.evaluate(() => ({ n: document.querySelectorAll('#evolution .b3d-c').length, h: Math.max(...[...document.querySelectorAll('#evolution .b3d-c .f')].map((e) => e.getBoundingClientRect().height || 0)), cap: !!document.querySelector('#evolution .b3d-card') }));
+  ok(b.cap && b.n >= 4, `Évolution : ${b.n} colonnes 3D des dernières semaines`);
+  await go(p, 'forme');
+}
 // Classement : le secondaire est replié derrière un bouton ; les zones vivent dans Référence, plus dans Forme
 {
   await go(p, 'stats'); await p.waitForTimeout(400);

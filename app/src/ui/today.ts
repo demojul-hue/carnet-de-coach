@@ -18,6 +18,11 @@ function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
     ${big && !rest && d.det ? `<p class="small td-det">${d.det}</p>` : ''}
     ${big && rest ? '<p class="small muted">Récupérer fait partie de l’entraînement : c’est pendant le repos que le corps s’adapte.</p>' : ''}</div>`;
 }
+/** La séance du jour au plan (titre, repos ou non, km), ou null sans plan ou hors plan. */
+export function seanceDuJour(A: A): { titre: string; repos: boolean; min: null; km: number } | null {
+  const x = dayAt(A, Math.floor(A.today / DAY) * DAY); if (!x) return null;
+  return { titre: x.d.title, repos: x.d.k === 'X', min: null, km: x.d.km };
+}
 /** La séance du jour (grande) et celle de demain (petite) ; sans plan, une invitation à ajouter un objectif. */
 export function seanceHtml(A: A) {
   const t0 = Math.floor(A.today / DAY) * DAY; const dow = (new Date(t0).getUTCDay() + 6) % 7;

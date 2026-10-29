@@ -7,18 +7,30 @@
   import { hrvAnalysis } from '../watch';
   import { nf0, nf1 } from '../../core/util';
   import { corpsSvg } from './corps';
-  import { seanceHtml } from '../today';
+  import { seanceHtml, seanceDuJour } from '../today';
+  import { paroles, nouveautes, type Parole } from '../../core/coach';
+  import { forecast } from '../weather';
+  import { costOf } from '../../core/weather';
+  import Coach from './Coach.svelte';
   import Fiche from './Fiche.svelte';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let { A, sel0 = null, onsel = () => {} }: { A: any; sel0?: string | null; onsel?: (id: string | null) => void } = $props();
+  let { A, sel0 = null, onsel = () => {}, vu = null }: { A: any; sel0?: string | null; onsel?: (id: string | null) => void; vu?: number | null } = $props();
   const R = $derived(readinessFrom(A.pmc, hrvAnalysis(A)));
   // fraîcheur de la veille (comme la page Détails) ; sans 42 jours de charge, ni verdict ni cases de charge
   const E = $derived(entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R));
   const D = $derived(dispo(E.dispo));
   const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
   const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100,
-    cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id }))));
+    cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id })), { bpm: A.hrRest }));
+  // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
+  const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
+  const joursSans = A.runs?.length ? Math.max(0, Math.floor((A.today - A.runs[A.runs.length - 1].date) / 86400000)) : null;
+  const dits: Parole[] = $derived.by(() => {
+    const base = paroles({ verdict: D.verdict, hasPlan: !!A.plan, seance: seanceDuJour(A), joursSansCourir: joursSans, acwr: E.dispo.acwr ?? null, chaud });
+    const n = nouveautes(vu, A.runs || [], (v) => nf1.format(v));
+    return n ? [n, ...base] : base;
+  });
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
   // la page est redessinée à chaque calcul (météo, synchro, plan) : la fiche ouverte est mémorisée hors du composant
@@ -31,6 +43,8 @@
 <section class="ac">
   <p class="ac-hello"><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
   <div class="card ac-seance">{@html seanceHtml(A)}</div>
+
+  <Coach items={dits} />
 
   <div class="card ac-corps">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->

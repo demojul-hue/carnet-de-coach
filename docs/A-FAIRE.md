@@ -1,24 +1,18 @@
 # À faire — reprise dans Claude Code
 
-État au 29 octobre 2026 (version en ligne `f840539`) : comptes par passkey, amis, groupes et défis, bilan de l'athlète
-chiffré, météo, navigation mobile (Aujourd'hui / Plan / Progrès / Groupes / Moi), zoom bloqué. Tout est testé (e2e : 52 ✓).
+État au 29 octobre 2026 : comptes par passkey, amis, groupes et défis, bilan de l'athlète chiffré, météo, navigation mobile
+(Aujourd'hui / Plan / Progrès / Groupes / Moi), page « Comment ça marche », nouvelle page d'accueil (séance, coach qui parle,
+corps en jauge selon la disponibilité du jour, six cases, météo en dernier), classement des pages (le principal d'abord, le
+reste derrière « Afficher plus de détails », zones et allures dans Progrès › Référence), colonnes 3D dans Évolution.
+Tout est testé (e2e : `bash scripts/e2e/all.sh`, 0 ✗).
 
-## 1. Page « Comment ça marche »
+## 1. Mode débutant, sans montre ni Strava (conçu, pas commencé)
 
-Demande de Julien : une page qui explique comment fonctionnent les calculs, avec un schéma (flow chart) pour que les gens
-comprennent la philosophie des plans, en plus de la page Sources.
+La spec est dans `docs/superpowers/specs/2026-10-29-mode-debutant-design.md` (mode débutant = étape, bascule vers le mode montre
+confirmée par la personne, sorties saisies gardées sur le téléphone, plan en durée et en ressenti, pas d'adaptation automatique).
+Il reste à écrire le plan d'implémentation (`superpowers:writing-plans`) puis à le réaliser. Le contenu ci-dessous rappelle la demande.
 
-Proposition :
-- Nouvelle page dans la rubrique **Moi**, à côté de Sources (`#methode`, ajouter l'onglet dans `SECS` de `app/src/ui/nav.ts`).
-- Schéma SVG (clair et sombre, lisible à 360 px, de haut en bas sur téléphone) :
-  sorties (montre, Strava, saisie) → nettoyage et météo → niveau (VDOT), zones, charge et fraîcheur
-  → objectif → plan statique (périodisation : développement, spécifique, affûtage, course, récupération ; 80/20)
-  → bilan de l'athlète → météo → plan dynamique (séance manquée, trop facile/dure, VFC, fatigue, régularité).
-- Chaque bloc touchable : une phrase simple, le « pourquoi », et ses sources (`cite()`).
-- La philosophie en quelques principes : progressivité, majorité de facile, deux séances de qualité, sortie longue
-  plafonnée, récupération, individualisation, prudence quand un signal de santé apparaît.
-
-## 2. Mode débutant, sans montre ni Strava
+### Rappel de la demande
 
 Demande de Julien : l'appli doit aussi s'adresser aux débutants. Les objectifs ne sont pas forcément des courses mais des
 objectifs de progression ou d'amélioration, et on doit pouvoir utiliser l'appli sans connecter de montre ni Strava.
@@ -34,3 +28,12 @@ Proposition :
 - Saisie manuelle d'une sortie (date, durée, distance facultative, ressenti 1–10) qui alimente l'analyse ; l'onglet Progrès
   s'affiche quand il y a assez de sorties.
 - Sources à vérifier et citer (programmes de reprise progressive, course-marche, progression du volume chez le débutant).
+
+## 2. Reste de la relecture de la page d'accueil (points secondaires, non traités)
+
+- Fiche : piège du focus clavier et défilement de la page derrière ; après « Voir le détail », donner le focus à la carte cible.
+- L'état des cases (ok / attention / rouge) n'est annoncé que par la couleur : ajouter un libellé masqué pour les lecteurs d'écran.
+- L'accueil se monte deux fois par calcul (crochets `plan` puis `render`) ; la carte météo dépend de l'événement `accueil:ready`.
+- Pas de carte d'erreur si le montage de l'accueil échoue (les autres onglets en ont une).
+- Case « Niveau » : pas de contrôle de finitude du VDOT ; texte « ou renseigne ton profil » de la case Cœur à revoir.
+- Plan et Objectifs : repli `.low` posé sur les gabarits, à revoir avec de vraies données si une page paraît encore chargée.

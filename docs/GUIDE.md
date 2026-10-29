@@ -3,9 +3,10 @@
 ## Pour les coureurs : installer l’appli et connecter sa montre
 
 **Se repérer dans l’appli :** la barre du bas a 5 rubriques, comme dans les applis de sport :
-- **Aujourd’hui** : la séance du jour et celle de demain, ton niveau, ta forme, puis le détail de ta forme et la météo.
+- **Aujourd’hui** : la séance du jour, ton coach qui te parle (« Autre conseil », « Écouter »), un corps qui se remplit selon ta disponibilité du jour (prêt à courir, va doucement, repos conseillé), six repères à point vert, ambre ou rouge (touche-les pour une explication courte), puis la météo.
 - **Plan** : le plan semaine par semaine, tes objectifs et le renforcement (onglets en haut).
-- **Progrès** : évolution, leviers pour progresser, projections, statistiques, labo.
+- **Progrès** : forme (les indicateurs qui bougent), évolution (avec les colonnes 3D de tes dernières semaines), leviers pour progresser, projections, statistiques, labo, et **Référence** (tes zones, tes seuils et tes allures : ce qui change peu).
+  Chaque page montre d’abord l’essentiel ; le bouton **Afficher plus de détails** en bas ouvre le reste.
 - **Groupes** : amis, groupes et défis.
 - **Moi** : ton bilan d’athlète, ton compte, tes sources de données (montre, Strava, profil), la langue, le thème et les sources scientifiques.
 
@@ -73,7 +74,7 @@ L’appli récupère la météo de chaque sortie (température, humidité, vent)
 Ce que ça change :
 - **Analyse** : ton niveau (VDOT) et tes allures de référence sont calculés sur l’allure « par temps idéal ». Une sortie lente par 28 °C ne fait donc pas baisser ta forme.
 - **Plan** : les séances dures et les sorties longues des 7 prochains jours sont ralenties selon les prévisions, à ton heure habituelle (bilan), avec un horaire plus frais proposé. Par stress thermique dangereux (WBGT ≥ 28 °C), la séance dure devient un footing court.
-- **Acclimatation** : la carte Météo de l’onglet Forme compte tes sorties par temps chaud des 14 derniers jours.
+- **Acclimatation** : la carte Météo, en bas de la page Aujourd’hui, compte tes sorties par temps chaud des 14 derniers jours.
 
 **Compte, amis et défis (onglet ★ Groupes) :**
 1. Connecte d’abord ta montre, puis crée ton compte : un nom d’utilisateur et une **passkey** (Face ID, empreinte ou code du téléphone). Il n’y a ni mot de passe ni adresse e-mail.

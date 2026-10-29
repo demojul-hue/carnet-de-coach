@@ -2502,5 +2502,9 @@
 "{0} nouvelles sorties depuis ta dernière visite, {1} km au total.": "{0} novos treinos desde a tua última visita, {1} km no total.",
 "Ton coach": "O teu treinador",
 "Autre conseil": "Outro conselho",
-"Écouter": "Ouvir"
+"Écouter": "Ouvir",
+"Tes dernières semaines": "As tuas últimas semanas",
+"Kilomètres par semaine : plus la colonne est haute, plus la semaine était chargée. Les colonnes claires sont des semaines allégées.": "Quilómetros por semana: quanto mais alta a coluna, mais carregada foi a semana. As colunas claras são semanas aliviadas.",
+"Colonnes des kilomètres par semaine": "Colunas dos quilómetros por semana",
+"Dernière semaine : {0} km · moyenne {1} km": "Última semana: {0} km · média {1} km"
 }
