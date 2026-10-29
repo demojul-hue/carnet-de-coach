@@ -287,6 +287,9 @@ if (SHOTS) {
   ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   ok((await p.locator('.ac-fiche').count()) === 0, 'Accueil : Échap ferme la fiche');
+  await p.locator('#forme .ac-verdict .ac-link').click(); await p.waitForSelector('.ac-fiche');
+  ok(/Disponibilité|Readiness/.test(await p.textContent('.ac-fiche')) && /\[\d+\]/.test(await p.textContent('.ac-fiche')), 'Accueil : « Pourquoi ? » ouvre le calcul du verdict avec ses sources');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   // la fiche ouverte survit à un changement de langue (la page est redessinée)
   await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche');
   await p.evaluate(() => document.querySelector('[data-lang="en"]').click()); await p.waitForTimeout(700);
@@ -378,6 +381,13 @@ const dkeys = new Set();
   await go(d, 'objectifs'); await d.click('#goalOpen'); await d.waitForSelector('.db-sheet'); await scan(); await d.keyboard.press('Escape');
   await go(d, 'evolution'); await d.click('#evolution .db-del'); await d.waitForTimeout(500);
   ok((await d.locator('#evolution .db-run').count()) === 0, 'Débutant : on peut supprimer une sortie');
+  // semaine précédente manquée : le coach propose de la refaire, la personne décide
+  await d.evaluate(() => { const p = JSON.parse(localStorage.getItem('coach-prog')); p.debut = new Date(Date.now() - 8 * 86400000).toISOString().slice(0, 10); localStorage.setItem('coach-prog', JSON.stringify(p)); localStorage.setItem('coach-sorties', '[]'); });
+  await d.reload(); await d.waitForSelector('#forme .db-prop', { timeout: 10000 }); await go(d, 'forme'); await scan();
+  const avant = await d.evaluate(() => document.querySelectorAll('#plan .db-w').length);
+  await d.click('#refaire'); await d.waitForTimeout(700);
+  const apres = await d.evaluate(() => ({ prop: !!document.querySelector('#forme .db-prop'), n: document.querySelectorAll('#plan .db-w').length, rep: !![...document.querySelectorAll('#plan .chip')].find((c) => /Refaite|Repeated/.test(c.textContent)) }));
+  ok(avant >= 9 && apres.n === avant + 1 && !apres.prop && apres.rep, `Débutant : « Refaire la semaine » ajoute une semaine (${avant} → ${apres.n}) et la proposition disparaît`);
   await d.reload(); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
   ok(true, 'Débutant : au rechargement, le plan est toujours là (rien n’a quitté le téléphone)');
   await go(d, 'moi'); await d.evaluate(() => { document.querySelector('[data-go-montre]').click(); }); await d.waitForSelector('#debutGo', { state: 'attached', timeout: 15000 });

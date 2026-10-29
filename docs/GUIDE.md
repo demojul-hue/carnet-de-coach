@@ -35,6 +35,13 @@ Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté re�
 2. Les séances sont d’abord vérifiées sans rien créer.
 3. Tu confirmes, et elles arrivent dans ton calendrier COROS.
 
+**Sans montre, ou sans course en vue (mode débutant) :** sur la première page, *Commencer sans montre* crée un plan de
+course-marche. Tu choisis un objectif (courir 30 minutes sans t’arrêter, finir un 5 km ou un 10 km, te mettre en forme, courir
+régulièrement) et ce que tu sais courir aujourd’hui ; tu notes tes sorties à la main (*J’ai couru*). Le plan avance d’un cran par
+semaine, allège une semaine sur quatre et propose un petit test toutes les six semaines. Si une semaine est manquée ou trop dure,
+le coach propose de la refaire : c’est toi qui décides. Tout reste sur ton téléphone. Avec une montre, la page **Objectifs**
+propose aussi *Un objectif de progression* ; **Moi › Passer en mode montre** connecte ta montre sans rien perdre.
+
 **Plan dynamique (onglet Plan) :** coche *Plan dynamique* pour que le plan s’ajuste chaque jour. Les séances changées sont marquées ↻, et chaque ajustement donne sa raison et ses sources :
 - **séance de qualité ou sortie longue manquée** : elle est déplacée au prochain jour libre, avec 48 h entre deux efforts durs, sinon abandonnée ;
 - **séance trop facile ou trop dure** : la meilleure vitesse tenue sur la durée des répétitions est comparée à l’allure cible, puis la prochaine séance du même type est accélérée de 1 %, ou allégée d’une répétition et de 1,5 % ;

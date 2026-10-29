@@ -42,7 +42,11 @@
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
   // la page est redessinée à chaque calcul (météo, synchro, plan) : la fiche ouverte est mémorisée hors du composant
   let selId: string | null = $state(sel0);
-  const sel = $derived(cases.find((c) => c.id === selId) || null);
+  // le verdict a sa propre fiche : le calcul et ses sources, sans encombrer la page
+  const ETAT = { pret: 'ok', doucement: 'warn', repos: 'bad', inconnu: 'none' } as const;
+  const casVerdict: Case = $derived({ id: 'fraicheur', titre: 'Disponibilité du jour', valeur: D.score == null ? '—' : `${D.score} %`, etat: ETAT[D.verdict], dit: VERDICT_TXT[D.verdict].phrase,
+    conseil: 'Calculée à partir de ta fraîcheur, de ta charge et, avec une montre, de ta variabilité cardiaque.', detail: 'd-fraicheur', src: D.src, estime: true, point: [0, 0] });
+  const sel = $derived(selId === 'verdict' ? casVerdict : cases.find((c) => c.id === selId) || null);
   const open = (id: string) => { selId = id; onsel(id); };
   const close = () => { selId = null; onsel(null); };
 </script>
@@ -55,12 +59,12 @@
 
   <div class="card ac-corps">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="ac-fig" onclick={(e) => { const p = (e.target as Element).closest('[data-case]'); if (p) open(p.getAttribute('data-case')!); }}>{@html svg}</div>
+    <div class="ac-fig" onclick={(e) => { const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
     <div class="ac-verdict" data-verdict={D.verdict}>
       <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
       <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>
       {#if D.score != null}
-        <p class="small muted"><span>Estimation du carnet.</span> {@html cite(...D.src)}</p>
+        <p class="small muted"><span>Estimation du carnet.</span> <button type="button" class="ac-link" onclick={() => { selId = 'verdict'; onsel('verdict'); }}>Pourquoi ?</button></p>
         {#if D.missing.length === 2}
           <p class="small muted"><span>Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span></p>
         {/if}
@@ -81,5 +85,5 @@
   <p class="ac-hint"><span>Touche une case pour comprendre.</span></p>
 
   <div id="ac-meteo"></div>
-  {#if sel}<Fiche c={sel} serie={series[sel.id]} {close} />{/if}
+  {#if sel}<Fiche c={sel} serie={selId === 'verdict' ? series.fraicheur : series[sel.id]} {close} />{/if}
 </section>

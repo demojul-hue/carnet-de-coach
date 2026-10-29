@@ -25,14 +25,15 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`.
 - `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons de couleur en variables CSS, mode sombre).
 - `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
-  le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach),
+  le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach), `beginner.ts` (plan de course-marche), `suivi.ts` (suivi du plan débutant),
   `barres.ts`, `methode.ts`.
   Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
 - `app/src/ui/` — interface : `render.ts` (`render(A)`, `selectTab(id)`), `objectifs.ts` (`buildPlan` = statique → bilan →
   météo → dynamique), `plan.ts`, `nav.ts` (barre du bas : Aujourd'hui / Plan / Progrès / Groupes / Moi), `today.ts`,
   `weather.ts`, `bilan*.ts` + `bilan/*.svelte`, `i18n.ts`, `accueil/*.svelte` (page Aujourd'hui : séance, coach, corps en jauge,
   six cases, fiche), `classement.ts` (les blocs `.low` des gabarits sont repliés derrière « Afficher plus de détails »),
-  `barres3d.ts` (colonnes 3D de l'Évolution), `methode.ts` (page « Comment ça marche »). Onglets de Progrès : `details` (libellé
+  `barres3d.ts` (colonnes 3D de l'Évolution), `debutant/*.svelte` + `debutant.svelte.ts` (mode débutant : plan de
+  course-marche sans montre, sorties notées à la main, chemin 3D des objectifs, confettis `fete.ts`), `methode.ts` (page « Comment ça marche »). Onglets de Progrès : `details` (libellé
   « Forme », indicateurs qui bougent), `evolution`, `progresser`, `projections`, `stats`, `labo`, `reference` (zones, seuils, allures).
 - `app/src/pwa/` — appli installée : `sync.ts` (synchro montre en deux temps), `health.ts` (chiffrement du bilan),
   `onboarding.svelte.ts` (compte → code de secours → bilan), `social/*` (compte, amis, groupes en Svelte 5).
