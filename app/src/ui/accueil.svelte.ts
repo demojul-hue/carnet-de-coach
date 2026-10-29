@@ -4,9 +4,11 @@ import Accueil from './accueil/Accueil.svelte';
 import { HOOKS, store } from '../core/util';
 
 let inst: ReturnType<typeof mount> | null = null;
+let lastA: unknown = null;
 let selId: string | null = null; // fiche ouverte : survit aux redessins
 const vu: number | null = store.get('coach-vu'); // dernière sortie connue à la visite précédente
 export function mountAccueil(A: unknown) {
+  lastA = A;
   const host = document.getElementById('forme'); if (!host) return;
   if (inst) { try { unmount(inst); } catch (e) { console.warn(e); } inst = null; }
   host.innerHTML = '';
@@ -17,3 +19,5 @@ export function mountAccueil(A: unknown) {
 }
 (HOOKS.render as Array<(A: unknown) => void>).push(mountAccueil);
 (HOOKS.plan as Array<(A: unknown) => void>).push(mountAccueil); // plan recalculé (objectif, bilan, météo) : la séance du jour suit
+// une sortie notée à la main (objectif de progression) : la séance du jour se met à jour
+window.addEventListener('debutant:change', () => { if (lastA && document.body.dataset.mode !== 'debutant') mountAccueil(lastA); });

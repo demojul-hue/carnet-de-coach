@@ -13,6 +13,9 @@
   import { forecast } from '../weather';
   import { costOf } from '../../core/weather';
   import Coach from './Coach.svelte';
+  import CarteSeance from '../debutant/CarteSeance.svelte';
+  import { getProg, getSorties, planCourant } from '../debutant/store';
+  import { suivi } from '../../core/suivi';
   import Fiche from './Fiche.svelte';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,6 +36,8 @@
     const n = nouveautes(vu, A.runs || [], (v) => nf1.format(v));
     return n ? [n, ...base] : base;
   });
+  // sans course au plan mais avec un objectif de progression (débutant) : la séance vient de ce plan
+  const sDeb = (() => { try { const p = planCourant(); return !A.plan && getProg() && p ? suivi(p, getSorties(), Date.now()) : null; } catch { return null; } })();
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
   // la page est redessinée à chaque calcul (météo, synchro, plan) : la fiche ouverte est mémorisée hors du composant
@@ -44,7 +49,7 @@
 
 <section class="ac">
   <p class="ac-hello"><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
-  <div class="card ac-seance">{@html seanceHtml(A)}</div>
+  {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
 
   <Coach items={dits} />
 

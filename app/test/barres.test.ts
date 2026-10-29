@@ -30,3 +30,19 @@ test('Barres : sans données ou valeurs aberrantes, pas de division par zéro ni
   const b = semainesRecentes([{ t: 1, km: NaN }, { t: 2, km: 10 }], 12);
   assert.ok(b.semaines.every((s) => Number.isFinite(s.h)));
 });
+
+import { minutesParSemaine } from '../src/core/barres.ts';
+
+test('Minutes par semaine : les n dernières semaines (lundis), les semaines vides comptent zéro', () => {
+  const now = Date.parse('2026-11-18T12:00:00Z'); // mercredi
+  const r = minutesParSemaine([{ date: '2026-11-02', min: 20 }, { date: '2026-11-04', min: 25 }, { date: '2026-11-17', min: 30 }], now, 4);
+  assert.deepEqual(r.map((w) => w.km), [0, 45, 0, 30]);
+  assert.equal(r.length, 4);
+  assert.equal(r[3].t, Date.parse('2026-11-16T00:00:00Z'));
+});
+
+test('Minutes par semaine : dates ou durées invalides ignorées', () => {
+  const now = Date.parse('2026-11-18T12:00:00Z');
+  const r = minutesParSemaine([{ date: 'oups', min: 20 }, { date: '2026-11-17', min: NaN }, { date: '2026-11-17', min: 10 }], now, 2);
+  assert.deepEqual(r.map((w) => w.km), [0, 10]);
+});

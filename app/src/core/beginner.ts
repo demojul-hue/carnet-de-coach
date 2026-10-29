@@ -13,7 +13,7 @@ export type Niveau = 0 | 1 | 2 | 3 | 4;
 export interface Pref { kind: Kind; niveau: Niveau; parSemaine: 2 | 3; /** date de début, AAAA-MM-JJ : le plan commence le lundi de cette semaine. */ debut: string; /** indices (dans le plan de base) des semaines refaites. */ repetes?: number[] }
 export interface Bloc { type: 'marche' | 'course' | 'libre'; min: number }
 export interface Seance { /** 0 = lundi. */ jour: number; titre: string; blocs: Bloc[]; minutes: number; test?: boolean }
-export interface Semaine { i: number; /** lundi 00:00 UTC. */ t: number; etage: number; type: 'normale' | 'allegee' | 'repetee'; seances: Seance[]; minutes: number }
+export interface Semaine { i: number; /** indice dans le plan de base : une semaine refaite garde celui de la semaine d'origine. */ base: number; /** lundi 00:00 UTC. */ t: number; etage: number; type: 'normale' | 'allegee' | 'repetee'; seances: Seance[]; minutes: number }
 export interface Plan { kind: Kind; semaines: Semaine[]; cible: number; /** l'objectif est déjà atteint au départ : le plan entretient. */ atteint: boolean }
 
 export const ECHELLE: Array<{ course: number; marche: number; reps: number }> = [
@@ -67,7 +67,7 @@ export function planDebutant(p: Pref): Plan {
   for (let i = 0; i < 80 && !fini(); i++) {
     const allegee = i % 4 === 3;
     if (!allegee) { if (monte && etage < cible) etage++; monte = true; }
-    base.push({ i, t: t0 + i * 7 * DAY, etage, type: allegee ? 'allegee' : 'normale', seances: [], minutes: 0 });
+    base.push({ i, base: i, t: t0 + i * 7 * DAY, etage, type: allegee ? 'allegee' : 'normale', seances: [], minutes: 0 });
   }
   // un petit test toutes les 6 semaines, jamais pendant une semaine allégée (il glisse d'une semaine)
   const tests = new Set<number>();
@@ -94,4 +94,17 @@ export function consigne(s: Seance): string {
   if (cs.length === 1) return `${a} min de marche, puis ${cs[0].min} min de course continue, puis ${z} min de marche.`;
   const m = s.blocs.find((b, k) => b.type === 'marche' && k > 0 && k < s.blocs.length - 1)!.min;
   return `${a} min de marche, puis ${cs.length} × ${cs[0].min} min de course entrecoupées de ${m} min de marche, puis ${z} min de marche.`;
+}
+
+export interface Prog extends Pref { repetes: number[]; prenom?: string }
+const KINDS: Kind[] = ['30min', '5k', '10k', 'forme', 'regul'];
+/** Vérifie une préférence relue du stockage ; null si elle est inutilisable. */
+export function normaliserProg(x: unknown): Prog | null {
+  if (!x || typeof x !== 'object') return null;
+  const o = x as Record<string, unknown>;
+  if (!KINDS.includes(o.kind as Kind) || ![0, 1, 2, 3, 4].includes(o.niveau as number) || ![2, 3].includes(o.parSemaine as number)) return null;
+  if (typeof o.debut !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.debut) || !Number.isFinite(Date.parse(o.debut + 'T00:00:00Z'))) return null;
+  const repetes = [...new Set(Array.isArray(o.repetes) ? (o.repetes as unknown[]).filter((v): v is number => Number.isInteger(v) && (v as number) >= 0) : [])].sort((a, b) => a - b);
+  const prenom = typeof o.prenom === 'string' && o.prenom.trim() ? o.prenom.trim().slice(0, 40) : undefined;
+  return { kind: o.kind as Kind, niveau: o.niveau as Niveau, parSemaine: o.parSemaine as 2 | 3, debut: o.debut, repetes, ...(prenom ? { prenom } : {}) };
 }

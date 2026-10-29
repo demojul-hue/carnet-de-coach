@@ -1,6 +1,7 @@
 // Le coach parle : des phrases courtes tirées de tes vrais chiffres (verdict du jour, séance, charge, météo, pause, nouveautés).
 // Aucune phrase n'est inventée : chacune a sa condition, et sans donnée suffisante le coach le dit au lieu de rassurer.
 import type { Verdict } from './dispo';
+import type { Suivi } from './suivi';
 
 export interface Parole { id: string; texte: string; ton: 'ok' | 'warn' | 'info' }
 export interface CoachIn {
@@ -40,4 +41,18 @@ export function nouveautes(dejaVu: number | null, runs: Array<{ date: number; km
   if (!n.length) return null;
   const km = fmt(n.reduce((s, r) => s + (fin(r.km) ? r.km : 0), 0));
   return { id: 'nouveau', ton: 'ok', texte: n.length === 1 ? `1 nouvelle sortie depuis ta dernière visite, ${km} km au total.` : `${n.length} nouvelles sorties depuis ta dernière visite, ${km} km au total.` };
+}
+
+/** Les phrases du coach pour le mode débutant, tirées du suivi du plan (voir core/suivi.ts). */
+export function parolesDebutant(s: Suivi): Parole[] {
+  const out: Parole[] = [];
+  if (s.proposition?.raison === 'manquee') out.push({ id: 'manquee', ton: 'info', texte: 'La semaine dernière a été légère. Si tu veux, on la refait pour repartir sur de bonnes bases.' });
+  else if (s.proposition?.raison === 'dure') out.push({ id: 'dure', ton: 'info', texte: 'La semaine dernière était dure pour toi. On peut la refaire plus tranquillement, si tu veux.' });
+  if (s.fini) out.push({ id: 'fini', ton: 'ok', texte: 'Ton plan est terminé : bravo ! Tu peux te fixer un nouvel objectif.' });
+  else if (s.avant) out.push({ id: 'avant', ton: 'info', texte: 'Ton plan commence lundi : repose-toi, prépare tes chaussures et tes vêtements.' });
+  else if (s.faiteAujourdhui) out.push({ id: 'faite', ton: 'ok', texte: 'Séance faite, bravo ! Le repos fait partie du plan.' });
+  else if (s.aujourdhui) out.push({ id: 'seance', ton: 'info', texte: `Aujourd’hui, séance de ${s.aujourdhui.minutes} min : reste à une allure où tu peux parler.` });
+  else out.push({ id: 'repos', ton: 'info', texte: 'Pas de séance aujourd’hui : ton corps se renforce quand il se repose.' });
+  if (s.serie >= 2) out.push({ id: 'serie', ton: 'ok', texte: `${s.serie} semaines d’affilée : tu es régulier, c’est ça qui fait progresser.` });
+  return out;
 }

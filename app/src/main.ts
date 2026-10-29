@@ -26,6 +26,7 @@ import './ui/today';
 import './ui/accueil.svelte';
 import './ui/classement';
 import './ui/barres3d';
+import './ui/debutant.svelte';
 import { HOOKS, store } from './core/util';
 import { bilanDone } from './ui/bilan';
 import { openBilan, bilanOpen } from './ui/bilan-sheet.svelte';

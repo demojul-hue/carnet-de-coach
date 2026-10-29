@@ -109,7 +109,7 @@ if (SHOTS) await p.locator('#ac-meteo .wxcard').screenshot({ path: SHOTS + '/e2e
 
 await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
-await p.click('#goalOpen'); await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
+await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
@@ -316,7 +316,9 @@ if (SHOTS) {
   const o = await p.evaluate(() => { const t = document.querySelector('#objectifs #chTimeline'), f = document.querySelector('#objectifs #goalForm'); return { tl: !!t, hidden: !!f && f.hidden, before: !!t && !!f && !!(t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), btn: !!document.querySelector('#objectifs #goalOpen') }; });
   ok(o.tl && o.hidden && o.before && o.btn, 'Objectifs : ligne du temps d’abord, bouton « Ajouter un objectif », formulaire caché');
   await p.click('#goalOpen'); await p.waitForTimeout(300);
-  ok(await p.isVisible('#goalForm'), 'Objectifs : le bouton ouvre le formulaire');
+  ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : le bouton propose une course ou un objectif de progression');
+  await p.click('#goalCourse'); await p.waitForTimeout(300);
+  ok(await p.isVisible('#goalForm'), 'Objectifs : « Une course » ouvre le formulaire');
   await go(p, 'forme');
 }
 // Classement : le secondaire est replié derrière un bouton ; les zones vivent dans Référence, plus dans Forme
@@ -345,8 +347,45 @@ if (SHOTS) {
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 5 rubriques, grand en-tête remplacé par la barre du haut');
+// Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
+const dkeys = new Set();
+{
+  const d = await newPhone(); await d.setViewportSize({ width: 360, height: 780 });
+  const scan = async () => { for (const k of await d.evaluate(() => window.__i18nScan())) dkeys.add(k); };
+  await d.goto(APP); await d.waitForSelector('#debutGo', { state: 'visible', timeout: 20000 });
+  ok(true, 'Débutant : l’invitation « Commencer sans montre » est sur la première page');
+  await d.click('#debutGo'); await d.waitForSelector('.db-sheet'); await scan();
+  await d.click('.db-sheet .btn'); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
+  const t = await d.evaluate(() => ({ coach: (document.querySelector('#forme .ac-bt')?.textContent || '').trim(), min: +document.querySelector('#forme .db-min b')?.textContent, bar: document.querySelectorAll('#forme .bs i').length, secs: [...document.querySelectorAll('#tabbar [data-sec]')].map((b) => b.dataset.sec), mode: document.body.dataset.mode }));
+  ok(t.mode === 'debutant' && t.coach.length > 10 && t.min > 0 && t.bar > 3, `Débutant : plan créé, séance de ${t.min} min, coach « ${t.coach.slice(0, 50)}… »`);
+  await scan();
+  if (SHOTS) await d.screenshot({ path: SHOTS + '/d_forme.png' });
+  await d.click('#jaiCouru'); await d.waitForSelector('.db-sheet'); await scan();
+  await d.click('#sSave'); await d.waitForTimeout(600);
+  ok(await d.isVisible('#forme .db-ok'), 'Débutant : « J’ai couru » enregistre la sortie, la séance est faite');
+  await scan();
+  const flux = {};
+  for (const tab of ['evolution', 'plan', 'objectifs', 'moi']) {
+    await go(d, tab); await d.waitForTimeout(900); await scan();
+    if (SHOTS) await d.screenshot({ path: SHOTS + '/d_' + tab + '.png' });
+    flux[tab] = await d.evaluate((tab) => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, n: tab === 'evolution' ? document.querySelectorAll('#evolution .db-run').length : tab === 'plan' ? document.querySelectorAll('#plan .db-w').length : tab === 'objectifs' ? document.querySelectorAll('#objectifs .road .rd').length : document.querySelectorAll('#moi [data-go-montre]').length, cols: document.querySelectorAll('#evolution .b3d-c').length }), tab);
+  }
+  ok(flux.evolution.n === 1 && flux.evolution.cols >= 4, `Débutant : la sortie est dans « Mes sorties », ${flux.evolution.cols} colonnes 3D`);
+  ok(flux.plan.n >= 9, `Débutant : le plan compte ${flux.plan.n} semaines`);
+  ok(flux.objectifs.n === flux.plan.n, 'Débutant : la ligne du temps a une case par semaine');
+  ok(flux.moi.n === 1, 'Débutant : « Passer en mode montre » est dans Moi');
+  ok(Object.values(flux).every((f) => f.over <= 1), 'Débutant : rien ne dépasse à 360 px');
+  await go(d, 'objectifs'); await d.click('#goalOpen'); await d.waitForSelector('.db-sheet'); await scan(); await d.keyboard.press('Escape');
+  await go(d, 'evolution'); await d.click('#evolution .db-del'); await d.waitForTimeout(500);
+  ok((await d.locator('#evolution .db-run').count()) === 0, 'Débutant : on peut supprimer une sortie');
+  await d.reload(); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
+  ok(true, 'Débutant : au rechargement, le plan est toujours là (rien n’a quitté le téléphone)');
+  await go(d, 'moi'); await d.evaluate(() => { document.querySelector('[data-go-montre]').click(); }); await d.waitForSelector('#debutGo', { state: 'attached', timeout: 15000 });
+  ok(await d.evaluate(() => !document.body.dataset.mode), 'Débutant : « Passer en mode montre » rend la main au parcours montre');
+}
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();
+for (const k of dkeys) keys.add(k);
 for (const tab of await p.$$eval('#lanes button[aria-controls]', (bs) => bs.map((x) => x.getAttribute('aria-controls')))) {
   await go(p, tab); await p.waitForTimeout(250);
   for (const k of await p.evaluate(() => window.__i18nScan())) keys.add(k);

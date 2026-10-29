@@ -58,3 +58,48 @@ test('Coach : toutes ses phrases ont une traduction EN et PT', () => {
   const j = 86400000; for (const s of [8 * j, 10 * j]) all.add(nouveautes(s, [{ date: 10 * j, km: 8 }, { date: 11 * j, km: 12.5 }])!.texte);
   for (const l of ['en', 'pt']) { const d = dict(l); for (const t of all) assert.ok(mask(t) in d, `${l} : « ${mask(t)} » sans traduction`); }
 });
+
+import { parolesDebutant } from '../src/core/coach.ts';
+import { planDebutant } from '../src/core/beginner.ts';
+import { suivi } from '../src/core/suivi.ts';
+
+const plan = planDebutant({ kind: '30min', niveau: 0, parSemaine: 3, debut: '2026-11-02' });
+const jour = (iso: string) => Date.parse(iso + 'T12:00:00Z');
+const run = (date: string, rpe = 4) => ({ id: date, date, min: 20, rpe });
+const ids = (s: ReturnType<typeof suivi>) => parolesDebutant(s).map((p) => p.id);
+
+test('Coach débutant : jour de séance non faite, jour de séance faite, jour de repos', () => {
+  assert.equal(ids(suivi(plan, [], jour('2026-11-04')))[0], 'seance');   // mercredi : séance prévue
+  assert.equal(ids(suivi(plan, [run('2026-11-04')], jour('2026-11-04')))[0], 'faite');
+  assert.equal(ids(suivi(plan, [], jour('2026-11-03')))[0], 'repos');    // mardi : repos
+});
+
+test('Coach débutant : avant le début et après la fin', () => {
+  assert.equal(ids(suivi(plan, [], jour('2026-10-20')))[0], 'avant');
+  assert.equal(ids(suivi(plan, [], jour('2027-03-01')))[0], 'fini');
+});
+
+test('Coach débutant : il propose de refaire la semaine, et passe avant le reste', () => {
+  const m = parolesDebutant(suivi(plan, [run('2026-11-02')], jour('2026-11-11')));
+  assert.equal(m[0].id, 'manquee'); assert.equal(m[0].ton, 'info');
+  const d = parolesDebutant(suivi(plan, [run('2026-11-02', 9), run('2026-11-04', 8), run('2026-11-07', 8)], jour('2026-11-11')));
+  assert.equal(d[0].id, 'dure');
+});
+
+test('Coach débutant : félicite une série de semaines tenues', () => {
+  const s = suivi(plan, [run('2026-11-02'), run('2026-11-04'), run('2026-11-07'), run('2026-11-09'), run('2026-11-11'), run('2026-11-14'), run('2026-11-16')], jour('2026-11-17'));
+  const t = parolesDebutant(s).find((p) => p.id === 'serie');
+  assert.ok(t && /2 semaines d’affilée/.test(t.texte));
+});
+
+test('Coach débutant : toutes ses phrases ont une traduction EN et PT', () => {
+  const dict = (l: string) => JSON.parse(readFileSync(new URL(`../../i18n/${l}.json`, import.meta.url), 'utf8')) as Record<string, string>;
+  const mask = (s: string) => { let i = 0; return s.replace(/\d+(?:[.,]\d+)*/g, () => `{${i++}}`); };
+  const all = new Set<string>();
+  const cas = [suivi(plan, [], jour('2026-11-04')), suivi(plan, [run('2026-11-04')], jour('2026-11-04')), suivi(plan, [], jour('2026-11-03')),
+    suivi(plan, [], jour('2026-10-20')), suivi(plan, [], jour('2027-03-01')), suivi(plan, [run('2026-11-02')], jour('2026-11-11')),
+    suivi(plan, [run('2026-11-02', 9), run('2026-11-04', 8), run('2026-11-07', 8)], jour('2026-11-11')),
+    suivi(plan, [run('2026-11-02'), run('2026-11-04'), run('2026-11-07'), run('2026-11-09'), run('2026-11-11'), run('2026-11-14'), run('2026-11-16')], jour('2026-11-17'))];
+  for (const s of cas) for (const p of parolesDebutant(s)) all.add(p.texte);
+  for (const l of ['en', 'pt']) { const d = dict(l); for (const t of all) assert.ok(mask(t) in d, `${l} : « ${mask(t)} » sans traduction`); }
+});

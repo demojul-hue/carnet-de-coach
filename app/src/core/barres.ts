@@ -8,3 +8,16 @@ export function semainesRecentes(weeks: Array<{ t: number; km: number }>, n = 12
   const moyenne = w.length ? w.reduce((s, x) => s + x.km, 0) / w.length : 0;
   return { max, moyenne, semaines: w.map((x) => ({ ...x, h: max > 0 ? x.km / max : 0, legere: moyenne > 0 && x.km < 0.75 * moyenne })) };
 }
+
+/** Minutes courues par semaine (lundi à dimanche) sur les n dernières semaines, pour les colonnes du mode débutant (la valeur est rangée dans `km`). */
+export function minutesParSemaine(sorties: Array<{ date: string; min: number }>, now: number, n = 12): Array<{ t: number; km: number }> {
+  const DAY = 86400000;
+  const lundi = (t: number) => { const d = Math.floor(t / DAY) * DAY; return d - ((new Date(d).getUTCDay() + 6) % 7) * DAY; };
+  const fin = lundi(now);
+  const out = Array.from({ length: n }, (_, i) => ({ t: fin - (n - 1 - i) * 7 * DAY, km: 0 }));
+  for (const s of sorties) {
+    const t = Date.parse(s.date + 'T00:00:00Z'); if (!Number.isFinite(t) || !Number.isFinite(s.min) || s.min <= 0) continue;
+    const w = out.find((x) => t >= x.t && t < x.t + 7 * DAY); if (w) w.km += s.min;
+  }
+  return out;
+}

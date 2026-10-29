@@ -82,6 +82,7 @@ test('Débutant : refaire une semaine la répète sans avancer', () => {
   assert.equal(p.semaines.length, 11);
   assert.equal(p.semaines[3].etage, p.semaines[2].etage);
   assert.equal(p.semaines[3].type, 'repetee');
+  assert.equal(p.semaines[3].base, 2); assert.equal(p.semaines[4].base, 3);
 });
 
 test('Débutant : minutes cohérentes, consignes lisibles, jamais de NaN', () => {
@@ -93,4 +94,14 @@ test('Débutant : minutes cohérentes, consignes lisibles, jamais de NaN', () =>
       const c = consigne(s); assert.ok(c.length > 10 && !/NaN|undefined/.test(c), c);
     }
   }
+});
+
+import { normaliserProg } from '../src/core/beginner.ts';
+
+test('Débutant : une préférence enregistrée est vérifiée avant usage', () => {
+  const ok = normaliserProg({ kind: '5k', niveau: 2, parSemaine: 2, debut: '2026-11-02', repetes: [1, 1, -3, 'x', 4.5, 2], prenom: '  Léa  ' });
+  assert.deepEqual(ok, { kind: '5k', niveau: 2, parSemaine: 2, debut: '2026-11-02', repetes: [1, 2], prenom: 'Léa' });
+  for (const bad of [null, undefined, 3, 'x', {}, { kind: 'marathon', niveau: 0, parSemaine: 3, debut: '2026-11-02' }, { kind: '30min', niveau: 9, parSemaine: 3, debut: '2026-11-02' },
+    { kind: '30min', niveau: 0, parSemaine: 5, debut: '2026-11-02' }, { kind: '30min', niveau: 0, parSemaine: 3, debut: 'demain' }]) assert.equal(normaliserProg(bad), null);
+  assert.deepEqual(normaliserProg({ kind: '30min', niveau: 0, parSemaine: 3, debut: '2026-11-02' })!.repetes, []);
 });

@@ -19,7 +19,9 @@ export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || 
 const last: Record<string, string> = store.get('coach-nav-last') || {};
 
 /** Onglets réellement présents (l'onglet Groupes n'existe que dans l'appli installée). */
-const present = (s: Sec) => s.tabs.filter((t) => document.getElementById(t));
+// sans montre (mode débutant), les pages qui demandent des données de montre ne sont pas proposées
+const DATA_TABS = new Set(['details', 'progresser', 'projections', 'stats', 'labo', 'reference', 'renfo']);
+const present = (s: Sec) => s.tabs.filter((t) => document.getElementById(t) && !(document.body.dataset.mode === 'debutant' && DATA_TABS.has(t)));
 
 function buildTabbar() {
   const bar = $('#tabbar') as HTMLElement | null; if (!bar || bar.childElementCount) return;
@@ -80,10 +82,21 @@ function buildMoi() {
     });
     if (install) new MutationObserver(() => { const li = moi.querySelector('.moi-install') as HTMLElement | null; if (li) li.hidden = install.hidden; }).observe(install, { attributes: true });
   }
+  // sans montre : un moyen d'en connecter une, sans rien perdre
+  const deb = document.body.dataset.mode === 'debutant', has = moi.querySelector('.moi-montre');
+  if (deb && !has) moi.querySelector('.moi-prefs')?.insertAdjacentHTML('beforebegin', '<li class="moi-montre"><button type="button" data-go-montre><b>Passer en mode montre</b><span class="small muted">Connecte ta montre ou importe Strava : ton objectif et tes sorties notées sont conservés</span></button></li>');
+  if (!deb && has) has.remove();
   const setup = $('#setup') as HTMLElement | null; const slot = moi.querySelector('.moi-setup');
   if (setup && slot && setup.parentElement !== slot) slot.appendChild(setup);
   if (setup) setup.hidden = false;
   const li = moi.querySelector('.moi-install') as HTMLElement | null; const install = $('#installBtn') as HTMLElement | null; if (li && install) li.hidden = install.hidden;
+}
+
+/** Entre en mode appli sans passer par un calcul (mode débutant) : barres, page Moi, rubrique courante. */
+export function enterAppli() {
+  appMode(); buildMoi();
+  const cur = document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls') || 'forme';
+  syncNav(cur);
 }
 
 (HOOKS.render as Array<(A: unknown, h?: string) => void>).push((_A, h) => {

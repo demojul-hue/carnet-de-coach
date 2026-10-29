@@ -172,6 +172,10 @@ export function renderObjectifs(A){
   <div class="tabhead"><span class="eyebrow">Ta préparation</span><h2>Objectifs</h2>
   <p class="lede">Ta ligne du temps, de aujourd’hui au jour J.</p></div>
   <div class="obj-bar"><button type="button" class="btn" id="goalOpen">Ajouter un objectif</button></div>
+  <div class="db-grp two obj-choice" id="goalChoice" hidden>
+    <button type="button" class="db-tile" id="goalCourse"><b>Une course</b><span class="small muted">Date, distance, temps visé</span></button>
+    <button type="button" class="db-tile" id="goalProg"><b>Un objectif de progression</b><span class="small muted">Sans course : courir 30 minutes, finir un 5 km…</span></button>
+  </div>
   ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
     <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
     <div class="chart" id="chTimeline" style="min-height:300px"></div>
@@ -198,7 +202,9 @@ export function renderObjectifs(A){
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
     const tg0=$('#gTarget').value.trim();const tgS=tg0?parseHMS(tg0):null;if(tg0&&!tgS){err.textContent='Temps visé illisible : écris par exemple 1:12:00, 1.12.00 ou 11200.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     const G1={date:d,dist:+$('#gDist').value,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
-  $('#goalOpen').addEventListener('click',()=>{const f=$('#goalForm');f.hidden=!f.hidden;if(!f.hidden){f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)}});
+  $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
+  $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
+  $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir'))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
   $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=parseHMS(e.target.value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
