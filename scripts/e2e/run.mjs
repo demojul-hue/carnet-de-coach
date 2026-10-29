@@ -255,6 +255,22 @@ if (SHOTS) {
   for (const id of ['forme', 'plan', 'stats', 'equipe', 'moi']) { await go(p, id); await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/m_${id}.png` }); }
   await p.setViewportSize({ width: 1280, height: 900 });
 }
+// mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
+{
+  await p.setViewportSize({ width: 360, height: 780 }); const over = [];
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'sources']) {
+    await go(p, id); await p.waitForTimeout(400);
+    over.push(...(await p.evaluate((id) => {
+      const W = document.documentElement.clientWidth; const out = [];
+      const scrolls = (el) => { for (let x = el.parentElement; x; x = x.parentElement) { const o = getComputedStyle(x).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden' || o === 'clip') return true; } return false; };
+      for (const el of document.querySelectorAll(`#${id} *`)) { const r = el.getBoundingClientRect(); if (!r.width || r.right <= W + 1 || scrolls(el)) continue; out.push(`${id}: ${el.tagName.toLowerCase()}.${String(el.className.baseVal ?? el.className).split(' ')[0]} ${Math.round(r.right)}px`); }
+      return out.slice(0, 4);
+    }, id)));
+  }
+  if (over.length) console.log(over.join('\n'));
+  ok(over.length === 0, `mise en page téléphone (360 px) : ${over.length} élément(s) qui dépassent de l’écran`);
+  await p.setViewportSize({ width: 1280, height: 900 });
+}
 ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 5 rubriques, grand en-tête remplacé par la barre du haut');
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();

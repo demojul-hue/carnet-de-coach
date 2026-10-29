@@ -96,3 +96,7 @@ document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('#editBtn'); if (!b || !document.body.classList.contains('app-ready')) return;
   e.stopImmediatePropagation(); selectTab('moi'); window.scrollTo({ top: 0 });
 }, true);
+// Safari (iPhone) ignore parfois « user-scalable=no » : on bloque aussi le geste de zoom et le double-toucher
+document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+let lastTouch = 0;
+document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 300 && !(e.target as HTMLElement).closest('input,textarea,select')) e.preventDefault(); lastTouch = t; }, { passive: false });

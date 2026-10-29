@@ -1,0 +1,62 @@
+# Carnet de coach — guide pour Claude Code
+
+Appli de coaching de course à pied fondée sur la science (VDOT de Daniels, charge et fraîcheur, plan statique ou dynamique,
+renforcement, bilan de l'athlète, météo, amis, groupes et défis). Interface en français, traduite en anglais et en portugais.
+Propriétaire : Julien (montre COROS ; amis sur Garmin). Appli en ligne : https://carnet-sync.demojul.workers.dev
+
+## Commandes
+
+```bash
+npm install && npm --prefix worker install
+npm test                         # tests du serveur (node:test) — dans worker/
+node --test "app/test/*.test.ts" # tests des modules purs de l'appli (Node 22 lit le TypeScript)
+npm run check                    # tsc strict
+npm run build                    # dist/ : app/ (PWA servie par le Worker), carnet-de-coach.html, artifact.html
+bash scripts/e2e/all.sh [dossier-captures]   # parcours complet : faux COROS/Garmin/Open-Meteo, wrangler dev, Chromium
+```
+
+Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e (≈ 5 min, doit finir avec 0 ✗).
+`I18N_MISSING=/chemin/miss bash scripts/e2e/all.sh` écrit les phrases sans traduction.
+
+## Organisation
+
+- `worker/` — serveur Cloudflare (sert aussi l'appli) : `index.js` (routes), `session.js` (sessions sans mot de passe,
+  préfixe KV par utilisateur `u:<uid>:`), `accounts.js` (passkeys @simplewebauthn/server, code de secours, amis, bilan chiffré),
+  `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`.
+- `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons de couleur en variables CSS, mode sombre).
+- `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
+  le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références).
+  Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
+- `app/src/ui/` — interface : `render.ts` (`render(A)`, `selectTab(id)`), `objectifs.ts` (`buildPlan` = statique → bilan →
+  météo → dynamique), `plan.ts`, `nav.ts` (barre du bas : Aujourd'hui / Plan / Progrès / Groupes / Moi), `today.ts`,
+  `weather.ts`, `bilan*.ts` + `bilan/*.svelte`, `i18n.ts`.
+- `app/src/pwa/` — appli installée : `sync.ts` (synchro montre en deux temps), `health.ts` (chiffrement du bilan),
+  `onboarding.svelte.ts` (compte → code de secours → bilan), `social/*` (compte, amis, groupes en Svelte 5).
+- `scripts/build.mjs` — Vite (IIFE) + Svelte, injecte le script et les traductions dans le gabarit, produit les 3 versions.
+- `i18n/en.json`, `i18n/pt.json` — clé = phrase française, nombres masqués en `{0}`, `{1}`… (voir `i18nMask`).
+- `docs/GUIDE.md` (utilisateurs et administrateur), `docs/CONNECTEURS.md` (détails COROS/Garmin).
+
+## Règles du projet
+
+- **Textes** : toute phrase affichée est en français, chacune dans son propre élément (`<span>`) pour être traduite
+  morceau par morceau ; ajouter sa traduction EN et PT. Noms propres et noms d'utilisateur en `translate="no"`.
+- **Science** : chaque calcul cite sa source (`cite('id')`, entrée dans `core/sources.ts` avec ce qu'on en utilise).
+  Dire honnêtement quand un seuil est une estimation ou une règle de terrain.
+- **Nouveaux écrans** en Svelte 5 (runes), nouveaux calculs en TypeScript strict dans `core/` avec tests.
+- **Extension par crochets** : `HOOKS.render`, `HOOKS.tab`, `HOOKS.plan` (core/util) plutôt que réassigner des fonctions.
+- **Mobile d'abord** : pas de zoom, rien ne doit dépasser à 360 px (contrôle dans l'e2e), cibles tactiles ≥ 44 px.
+- **Confidentialité** : aucun secret dans le dépôt ni dans l'appli (APP_TOKEN, clés Garmin, jetons Cloudflare : secrets
+  Cloudflare/GitHub). Le bilan de santé est chiffré sur le téléphone (le serveur ne voit qu'un bloc illisible et
+  l'empreinte du code de secours). Les amis ne voient que nom, photo et résultats aux défis. Pas de récupération Strava
+  par scraping ; les données de l'API Strava ne doivent pas nourrir une IA ; la clé Garmin personnelle est par utilisateur.
+- **Messages de commit** en français, avec le pourquoi.
+
+## Pièges connus
+
+- Les passkeys exigent un nom de domaine : l'e2e tourne sur `http://localhost:8787` (pas 127.0.0.1) avec l'authentificateur
+  virtuel de Chromium.
+- `pkill -f "wrangler dev"` tue aussi le shell qui lance la commande : arrêter les processus par PID.
+- `all.sh` arrête tout l'arbre de processus (workerd) ; vérifier `ps aux | grep workerd` si un test trouve des données d'avant.
+- COROS MCP : texte JSON encodé deux fois, identifiants de 18 chiffres à garder en chaîne, quota de 50 fichiers .fit/jour.
+- Limites Cloudflare gratuites : 50 sous-requêtes par invocation, 1000 écritures KV par jour.
+- Déploiement : chaque envoi sur `main` lance `.github/workflows/ci.yml` et `worker.yml` (déploiement Cloudflare).
