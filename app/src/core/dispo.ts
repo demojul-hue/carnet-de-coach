@@ -1,0 +1,35 @@
+// Disponibilité du jour : « es-tu prêt à courir aujourd'hui ? », de 0 à 100.
+// Base : la fraîcheur (TSB de Banister). On retire des points quand la charge monte vite, que la variabilité
+// cardiaque est basse ou que le cœur au repos est nettement plus haut que d'habitude.
+// Les seuils (−30 → 15, +10 → 100, retraits de 10 / 25 / 20 / 10, verdicts à 70 et 40) sont des estimations du carnet,
+// pas des valeurs publiées : ils servent de signal, jamais de certitude.
+
+export interface DispoIn { tsb?: number | null; acwr?: number | null; hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null }
+export type Verdict = 'pret' | 'doucement' | 'repos' | 'inconnu';
+export interface Dispo { score: number | null; verdict: Verdict; used: Array<'tsb' | 'acwr' | 'hrv' | 'rhr'>; missing: Array<'hrv' | 'rhr'>; src: string[] }
+
+export const VERDICT_TXT: Record<Verdict, { titre: string; phrase: string }> = {
+  pret: { titre: 'Prêt à courir', phrase: 'Tu es frais : une séance normale te va bien aujourd’hui.' },
+  doucement: { titre: 'Va doucement', phrase: 'Un peu de fatigue : privilégie une séance facile.' },
+  repos: { titre: 'Repos conseillé', phrase: 'Ton corps accumule de la fatigue : repose-toi ou marche.' },
+  inconnu: { titre: 'Pas assez de données', phrase: 'Il faut quelques semaines de sorties pour estimer ta fraîcheur.' },
+};
+
+const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+export function dispo(x: DispoIn): Dispo {
+  const used: Dispo['used'] = [], missing: Dispo['missing'] = [], src = ['banister1991'];
+  if (!fin(x.tsb)) return { score: null, verdict: 'inconnu', used, missing: ['hrv', 'rhr'], src };
+  used.push('tsb');
+  const t = Math.max(-30, Math.min(10, x.tsb));
+  let score = Math.round(15 + (t + 30) * (85 / 40));
+  if (fin(x.acwr)) {
+    used.push('acwr'); src.push('gabbett2016', 'impellizzeri2020');
+    if (x.acwr > 1.5) score -= 25; else if (x.acwr > 1.3) score -= 10;
+  }
+  if (x.hrv) { used.push('hrv'); src.push('plews2013'); if (x.hrv === 'low') score -= 20; } else missing.push('hrv');
+  if (fin(x.rhrDelta)) { used.push('rhr'); if (x.rhrDelta >= 5) score -= 10; } else missing.push('rhr');
+  if (used.includes('hrv') || used.includes('rhr')) src.push('buchheit2014');
+  score = Math.max(0, Math.min(100, score));
+  return { score, verdict: score >= 70 ? 'pret' : score >= 40 ? 'doucement' : 'repos', used, missing, src };
+}
