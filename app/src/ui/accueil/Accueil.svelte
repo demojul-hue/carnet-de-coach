@@ -1,7 +1,8 @@
 <script lang="ts">
   // Page d'accueil : séance du jour, corps rempli selon la disponibilité du jour, six cases, météo en dernier.
   import { dispo, VERDICT_TXT } from '../../core/dispo';
-  import { casesAccueil, type Case } from '../../core/accueil';
+  import { casesAccueil, entreesAccueil, type Case } from '../../core/accueil';
+  import { cite } from '../../core/sources';
   import { readinessFrom } from '../../core/adapt';
   import { hrvAnalysis } from '../watch';
   import { nf0, nf1 } from '../../core/util';
@@ -10,20 +11,21 @@
   import Fiche from './Fiche.svelte';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let { A }: { A: any } = $props();
+  let { A, sel0 = null, onsel = () => {} }: { A: any; sel0?: string | null; onsel?: (id: string | null) => void } = $props();
   const R = $derived(readinessFrom(A.pmc, hrvAnalysis(A)));
-  const D = $derived(dispo(R));
-  // la fraîcheur et la charge n'existent qu'avec 28 jours de charge : sinon la case reste grise
-  const cases: Case[] = $derived(casesAccueil({
-    vdot: A.vdot, tsb: R.tsb, acwr: R.acwr, ctl: R.tsb != null ? A.ctl : null, ctlPeak: A.ctlPeak,
-    hrRest: A.hrRest, rhrDelta: R.rhrDelta, lv: A.lv, lab: A.lab,
-  }, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
+  // fraîcheur de la veille (comme la page Détails) ; sans 42 jours de charge, ni verdict ni cases de charge
+  const E = $derived(entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R));
+  const D = $derived(dispo(E.dispo));
+  const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
   const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100,
     cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id }))));
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
-  let sel: Case | null = $state(null);
-  const open = (id: string) => { sel = cases.find((c) => c.id === id) || null; };
+  // la page est redessinée à chaque calcul (météo, synchro, plan) : la fiche ouverte est mémorisée hors du composant
+  let selId: string | null = $state(sel0);
+  const sel = $derived(cases.find((c) => c.id === selId) || null);
+  const open = (id: string) => { selId = id; onsel(id); };
+  const close = () => { selId = null; onsel(null); };
 </script>
 
 <section class="ac">
@@ -35,9 +37,12 @@
     <div class="ac-fig" onclick={(e) => { const p = (e.target as Element).closest('[data-case]'); if (p) open(p.getAttribute('data-case')!); }}>{@html svg}</div>
     <div class="ac-verdict" data-verdict={D.verdict}>
       <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
-      <p>{VERDICT_TXT[D.verdict].phrase}</p>
-      {#if D.score != null && D.missing.length === 2}
-        <p class="small muted">Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge. C’est une estimation du carnet.</p>
+      <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>
+      {#if D.score != null}
+        <p class="small muted"><span>Estimation du carnet.</span> {@html cite(...D.src)}</p>
+        {#if D.missing.length === 2}
+          <p class="small muted"><span>Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span></p>
+        {/if}
       {/if}
     </div>
   </div>
@@ -53,5 +58,5 @@
   </div>
 
   <div id="ac-meteo"></div>
-  {#if sel}<Fiche c={sel} close={() => { sel = null; }} />{/if}
+  {#if sel}<Fiche c={sel} {close} />{/if}
 </section>

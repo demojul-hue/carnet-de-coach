@@ -16,7 +16,8 @@ export function corpsSvg(id: string, niveau: number | null, points: Point[]): st
   const n = ok ? Math.max(0, Math.min(1, niveau)) : 0;
   const y = Math.round(610 * (1 - n));
   const fill = ok ? `<rect class="corps-fill" x="0" y="${y}" width="300" height="${610 - y}" fill="var(--tartan)" opacity=".85"/><rect x="0" y="${y}" width="300" height="5" fill="var(--tartan)"/>` : '';
-  const pts = points.map((p) => `<circle class="corps-pt" data-case="${p.id}" cx="${p.x}" cy="${p.y}" r="15" fill="${COUL[p.etat]}" stroke="var(--panel)" stroke-width="4"/>`).join('');
+  // un disque transparent agrandit la zone qui réagit au toucher
+  const pts = points.map((p) => `<circle class="corps-hit" data-case="${p.id}" cx="${p.x}" cy="${p.y}" r="34" fill="transparent"/><circle class="corps-pt" data-case="${p.id}" cx="${p.x}" cy="${p.y}" r="15" fill="${COUL[p.etat]}" stroke="var(--panel)" stroke-width="4"/>`).join('');
   return `<svg class="corps" viewBox="0 0 300 610" role="img" aria-label="Silhouette d’un coureur, remplie selon ta disponibilité du jour">`
     + `<defs><mask id="m${id}"><g fill="#fff">${FORMES}</g></mask></defs>`
     + `<g mask="url(#m${id})"><rect x="0" y="0" width="300" height="610" fill="var(--line)"/>${fill}</g>${pts}</svg>`;

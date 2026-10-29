@@ -35,6 +35,7 @@
   </div>
   <p><b>Ce que ça dit.</b> <span>{c.dit}</span></p>
   <p><b>Ce que tu peux faire.</b> <span>{c.conseil}</span></p>
+  {#if c.estime}<p class="small muted"><span>Seuil estimé par le carnet, pas une valeur publiée.</span></p>{/if}
   <p class="small muted"><span>Sources</span> {@html cite(...c.src)}</p>
   <button type="button" class="btn sm" onclick={detail}>Voir le détail</button>
 </div>

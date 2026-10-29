@@ -287,9 +287,15 @@ if (SHOTS) {
   ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   ok((await p.locator('.ac-fiche').count()) === 0, 'Accueil : Échap ferme la fiche');
-  await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche'); await p.click('.ac-fiche .btn');
-  await p.waitForTimeout(400);
+  // la fiche ouverte survit à un changement de langue (la page est redessinée)
+  await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche');
+  await p.evaluate(() => document.querySelector('[data-lang="en"]').click()); await p.waitForTimeout(700);
+  ok((await p.locator('.ac-fiche').count()) === 1 && /What it says/.test(await p.textContent('.ac-fiche')), 'Accueil : fiche ouverte, langue changée : fiche toujours là, traduite');
+  await p.evaluate(() => document.querySelector('[data-lang="fr"]').click()); await p.waitForTimeout(700);
+  await p.waitForSelector('.ac-fiche'); await p.click('.ac-fiche .btn');
+  await p.waitForTimeout(600);
   ok(await p.isVisible('#details') && !(await p.isVisible('#forme')), 'Accueil : « Voir le détail » ouvre la page Détails');
+  ok(await p.evaluate(() => { const r = document.getElementById('d-fraicheur')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), 'Accueil : « Voir le détail » amène à la carte Fraîcheur');
   await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
 // Comment ça marche : 9 blocs touchables (≥ 44 px à 360 px), un appui ouvre la fiche du bloc

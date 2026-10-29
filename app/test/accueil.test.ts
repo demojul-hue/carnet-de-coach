@@ -39,7 +39,7 @@ test('Accueil : cœur au repos et jambes sans données → gris, valeur « — �
   assert.equal(c.coeur.etat, 'none'); assert.equal(c.coeur.valeur, '—');
   assert.equal(c.jambes.etat, 'none'); assert.equal(c.jambes.valeur, '—');
   assert.equal(by({ ...full, rhrDelta: 6 }).coeur.etat, 'warn');
-  assert.equal(by({ ...full, lab: { decNow: 0.032 } }).jambes.etat, 'warn');
+  assert.equal(by({ ...full, lab: { decNow: 0.06 } }).jambes.etat, 'warn');
   assert.equal(by({ ...full, lab: { decNow: 0.08 } }).jambes.etat, 'bad');
 });
 
@@ -57,4 +57,50 @@ test('Accueil : mots simples et sources connues', () => {
     assert.equal(c.point.length, 2);
     for (const s of c.src) assert.ok(ids.has(s), `${c.id} : ${s}`);
   }
+});
+
+import { readFileSync } from 'node:fs';
+import { TEXTES, entreesAccueil } from '../src/core/accueil.ts';
+import { VERDICT_TXT } from '../src/core/dispo.ts';
+
+test('Accueil : une semaine très légère n’est pas « comme d’habitude »', () => {
+  const c = by({ ...full, acwr: 0.5 }).charge;
+  assert.equal(c.etat, 'ok');
+  assert.match(c.dit, /moins que d’habitude/);
+});
+
+test('Accueil : jambes, même seuil que le reste de l’appli (5 %)', () => {
+  assert.equal(by({ ...full, lab: { decNow: 0.04 } }).jambes.etat, 'ok');
+  assert.equal(by({ ...full, lab: { decNow: 0.06 } }).jambes.etat, 'warn');
+  assert.equal(by({ ...full, lab: { decNow: 0.09 } }).jambes.etat, 'bad');
+});
+
+test('Accueil : les seuils propres au carnet sont marqués comme estimations', () => {
+  const c = by(full);
+  for (const id of ['forme', 'coeur', 'jambes', 'niveau']) assert.equal(c[id].estime, true, id);
+  for (const id of ['fraicheur', 'charge']) assert.equal(c[id].estime, false, id);
+});
+
+test('Accueil : la fraîcheur de l’accueil est celle de la page Détails (la veille)', () => {
+  const pmc = Array.from({ length: 60 }, () => ({}));
+  const e = entreesAccueil({ vdot: 50, tsb: -12, ctl: 70, ctlPeak: 75, pmc }, { tsb: -25, acwr: 1.0 });
+  assert.equal(e.accueil.tsb, -12);
+  assert.equal(e.dispo.tsb, -12);
+});
+
+test('Accueil : moins de 42 jours de charge, ni verdict ni cases de charge (le modèle démarre à zéro)', () => {
+  const pmc = Array.from({ length: 35 }, () => ({}));
+  const e = entreesAccueil({ vdot: 50, tsb: -25, ctl: 30, ctlPeak: 30, pmc }, { tsb: -25, acwr: 1.0 });
+  assert.equal(e.dispo.tsb, null);
+  assert.equal(e.accueil.tsb, null); assert.equal(e.accueil.acwr, null); assert.equal(e.accueil.ctl, null);
+  const none = entreesAccueil({ vdot: 50, tsb: 3, pmc: Array.from({ length: 60 }, () => ({})) }, {});
+  assert.equal(none.dispo.tsb, null, 'sans fraîcheur calculée par adapt, pas de verdict');
+});
+
+test('Accueil : toutes les phrases ont une traduction EN et PT', () => {
+  const dict = (l: string) => JSON.parse(readFileSync(new URL(`../../i18n/${l}.json`, import.meta.url), 'utf8')) as Record<string, string>;
+  const phrases = new Set<string>();
+  for (const etats of Object.values(TEXTES)) for (const [a, b] of Object.values(etats)) { phrases.add(a); phrases.add(b); }
+  for (const v of Object.values(VERDICT_TXT)) { phrases.add(v.titre); phrases.add(v.phrase); }
+  for (const l of ['en', 'pt']) { const d = dict(l); for (const p of phrases) assert.ok(p in d, `${l} : « ${p} » sans traduction`); }
 });

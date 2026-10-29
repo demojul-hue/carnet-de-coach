@@ -2474,5 +2474,11 @@
 "Ce que ça dit.": "What it says.",
 "Ce que tu peux faire.": "What you can do.",
 "Voir le détail": "See the detail",
-"Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge. C’est une estimation du carnet.": "Without your watch’s heart-rate variability and resting heart rate, the estimate rests only on your freshness and load. It is the log’s estimate."
+"Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge. C’est une estimation du carnet.": "Without your watch’s heart-rate variability and resting heart rate, the estimate rests only on your freshness and load. It is the log’s estimate.",
+"Rien d’inquiétant si c’est voulu ; sinon reprends tranquillement.": "Nothing to worry about if it was intended; otherwise ease back in.",
+"Tu es proche de ton meilleur niveau.": "You are close to your best level.",
+"Tes allures du plan sont à jour.": "Your plan paces are up to date.",
+"Estimation du carnet.": "The log’s estimate.",
+"Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.": "Without your watch’s heart-rate variability and resting heart rate, the estimate rests only on your freshness and load.",
+"Seuil estimé par le carnet, pas une valeur publiée.": "Threshold estimated by the log, not a published value."
 }

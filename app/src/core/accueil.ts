@@ -8,6 +8,8 @@ export interface Case {
   titre: string; valeur: string; etat: Etat; dit: string; conseil: string;
   /** id de la carte correspondante dans la page Détails. */
   detail: string; src: string[];
+  /** vrai quand le seuil de couleur est une estimation du carnet, pas une valeur publiée. */
+  estime: boolean;
   /** position du point coloré sur la silhouette (viewBox 300 × 610). */
   point: [number, number];
 }
@@ -18,7 +20,8 @@ export interface AccueilIn {
 export interface Fmt { n0: (v: number) => string; n1: (v: number) => string }
 
 const fin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const TXT: Record<Case['id'], Record<Etat, [string, string]>> = {
+export const TEXTES: Record<string, Partial<Record<Etat, [string, string]>>> = {
+  chargeBasse: { ok: ['Tu cours moins que d’habitude cette semaine.', 'Rien d’inquiétant si c’est voulu ; sinon reprends tranquillement.'] },
   fraicheur: {
     ok: ['Tu es frais : ton corps a récupéré.', 'Une séance normale te va bien.'],
     warn: ['Tu es fatigué, mais c’est cette fatigue qui fait progresser.', 'Garde les séances faciles faciles.'],
@@ -57,9 +60,14 @@ const TXT: Record<Case['id'], Record<Etat, [string, string]>> = {
   },
 };
 
+// seuils de couleur propres au carnet (la fraîcheur et la charge reprennent ceux de la page Détails)
+const ESTIME = new Set<Case['id']>(['forme', 'coeur', 'jambes', 'niveau']);
+
 export function casesAccueil(A: AccueilIn, f: Fmt): Case[] {
-  const mk = (id: Case['id'], titre: string, valeur: string, etat: Etat, detail: string, src: string[], point: [number, number]): Case =>
-    ({ id, titre, valeur, etat, dit: TXT[id][etat][0], conseil: TXT[id][etat][1], detail, src, point });
+  const mk = (id: Case['id'], titre: string, valeur: string, etat: Etat, detail: string, src: string[], point: [number, number], basse = false): Case => {
+    const t = (basse ? TEXTES.chargeBasse.ok : TEXTES[id][etat]) as [string, string];
+    return ({ id, titre, valeur, etat, dit: t[0], conseil: t[1], detail, src, point, estime: ESTIME.has(id) });
+  };
   const t = A.tsb, a = A.acwr;
   const etFra: Etat = !fin(t) ? 'none' : t >= -10 ? 'ok' : t >= -30 ? 'warn' : 'bad';
   const r = fin(A.ctl) && fin(A.ctlPeak) && A.ctlPeak > 0 ? A.ctl / A.ctlPeak : null;
@@ -68,16 +76,32 @@ export function casesAccueil(A: AccueilIn, f: Fmt): Case[] {
   const d = A.rhrDelta;
   const etCoeur: Etat = !fin(A.hrRest) || !fin(d) ? 'none' : d >= 8 ? 'bad' : d >= 5 ? 'warn' : 'ok';
   const dec = A.lab?.decNow;
-  const etJambes: Etat = !fin(dec) ? 'none' : dec < 0.03 ? 'ok' : dec < 0.06 ? 'warn' : 'bad';
+  const etJambes: Etat = !fin(dec) ? 'none' : dec < 0.05 ? 'ok' : dec < 0.08 ? 'warn' : 'bad';
   const pb = A.lv?.vPb;
   const q = fin(pb) && pb > 0 ? A.vdot / pb : null;
   const etNiveau: Etat = q == null ? 'none' : q >= 0.97 ? 'ok' : q >= 0.92 ? 'warn' : 'bad';
   return [
     mk('fraicheur', 'Fraîcheur', fin(t) ? (t >= 0 ? '+' : '') + f.n0(t) : '—', etFra, 'd-fraicheur', ['banister1991'], [150, 44]),
     mk('forme', 'Forme de fond', fin(A.ctl) ? f.n0(A.ctl) : '—', etForme, 'd-forme', ['banister1991', 'coggan'], [150, 272]),
-    mk('charge', 'Hausse de charge', fin(a) ? f.n1(a) : '—', etCharge, 'd-charge', ['gabbett2016', 'impellizzeri2020'], [186, 590]),
+    mk('charge', 'Hausse de charge', fin(a) ? f.n1(a) : '—', etCharge, 'd-charge', ['gabbett2016', 'impellizzeri2020'], [186, 590], etCharge === 'ok' && fin(a) && a < 0.8),
     mk('coeur', 'Cœur au repos', fin(A.hrRest) ? `${f.n0(A.hrRest)} bpm` : '—', etCoeur, 'd-coeur', ['buchheit2014'], [168, 178]),
     mk('jambes', 'Jambes', fin(dec) ? `${f.n1(dec * 100)} %` : '—', etJambes, 'd-jambes', ['maunder2021'], [175, 398]),
     mk('niveau', 'Niveau', f.n1(A.vdot), etNiveau, 'd-niveau', ['daniels', 'billat1996'], [116, 150]),
   ];
+}
+
+export interface Disponibles { tsb?: number | null; acwr?: number | null; hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null }
+/**
+ * Les entrées de la page d'accueil. `R` vient de readinessFrom (adapt.ts), qui donne la fraîcheur du jour même ; l'accueil
+ * garde celle de la veille (A.tsb), comme la page Détails. Le modèle de charge démarre à zéro : avant 42 jours de sorties,
+ * un coureur régulier paraît fatigué à tort, donc ni verdict ni cases de charge.
+ */
+export function entreesAccueil(A: AccueilIn & { pmc?: unknown[] }, R: Disponibles): { accueil: AccueilIn; dispo: Disponibles } {
+  const { pmc, ...rest } = A;
+  const ok = (pmc?.length ?? 0) >= 42 && fin(R.tsb) && fin(A.tsb);
+  const tsb = ok ? (A.tsb as number) : null, acwr = ok && fin(R.acwr) ? R.acwr : null;
+  return {
+    accueil: { ...rest, tsb, acwr, ctl: ok ? A.ctl ?? null : null, rhrDelta: R.rhrDelta ?? null },
+    dispo: { tsb, acwr, hrv: R.hrv ?? null, rhrDelta: R.rhrDelta ?? null },
+  };
 }
