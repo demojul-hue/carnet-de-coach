@@ -37,7 +37,7 @@ export function bodySvg(A){
    <g class="organ o-feet"><ellipse cx="114" cy="590" rx="17" ry="7"/><ellipse cx="186" cy="590" rx="17" ry="7"/></g>
   </svg>`}
 export const BODY_PTS={heart:[160,174],lungs:[128,170],brain:[150,44],core:[150,272],legs:[175,398],feet:[186,590]};
-export function bodyBlock(A){const D=bodyData(A);const card=(d,i)=>`<article class="bcard" data-org="${d.id}" tabindex="0" style="--i:${i}"><div class="bc-top"><span class="bc-dot" style="background:${d.col}"></span><h3>${d.t}</h3></div>
+export function bodyBlock(A){const D=bodyData(A);const card=(d,i)=>`<article class="bcard" id="${({heart:'d-coeur',legs:'d-jambes',lungs:'d-niveau'})[d.id]||'b-'+d.id}" data-org="${d.id}" tabindex="0" style="--i:${i}"><div class="bc-top"><span class="bc-dot" style="background:${d.col}"></span><h3>${d.t}</h3></div>
    <div class="bc-mid"><div class="bc-v">${d.v}<small>${d.u}</small></div>${d.g!=null?miniGauge(d.g,d.col,d.band):''}</div><p class="small">${d.plain}</p><span class="small muted">${cite(...d.src)}</span></article>`;
   return`<section class="bodysec"><div class="tabhead"><span class="eyebrow">Vue d’ensemble</span><h2>Ton corps de coureur</h2><p class="lede">Six repères, chacun là où il se joue dans le corps. Survole une carte pour voir la zone concernée. Le cœur bat au rythme de ta fréquence de repos.</p></div>
    <div class="bodygrid"><div class="bcol">${D.filter(d=>d.side==='l').map(card).join('')}</div>

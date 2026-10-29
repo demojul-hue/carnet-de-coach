@@ -27,6 +27,8 @@ export const CLAIR={
  plan:A=>{const P=A.plan;if(!P)return null;const w=P.W[0];const q=w.days.filter(d=>['Q','L','R'].includes(d.k));return[`Cette semaine : <b>${nf0.format(w.total)} km</b> en ${w.days.filter(d=>d.km>0).length} sorties.`,q.length?`Les séances clés : ${q.map(d=>d.title.toLowerCase()).join(', ')}.`:null,`Tout le reste se court <b>facile</b>, cœur sous ${A.zoneBpm[1]} bpm. C’est ce qui permet d’encaisser les séances clés.`,PHILO==='volume'?'Philosophie « kilomètres d’abord » : beaucoup de facile, une sortie moyenne-longue en semaine, une seule séance dure.':'Philosophie équilibrée : deux séances de qualité par semaine, le reste en facile.']},
  sources:()=>['Chaque [numéro rouge] dans le carnet renvoie à une étude ou un ouvrage de cette liste.','Le lexique explique chaque terme technique en une phrase.']
 };
+// la page Détails reprend le « en clair » de l'ancienne page Forme
+CLAIR.details=CLAIR.forme;
 export const CHARTS={
   objectifs(A){const el=$('#chTimeline');if(el)timeline(el,A)},
   plan(A){const P=A.plan;if(!P)return;
