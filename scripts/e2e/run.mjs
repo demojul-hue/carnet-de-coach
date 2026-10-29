@@ -33,7 +33,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', equipe: 'groupes', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -259,7 +259,7 @@ if (SHOTS) {
 // mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
 {
   await p.setViewportSize({ width: 360, height: 780 }); const over = [];
-  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'methode', 'sources']) {
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'methode', 'sources']) {
     await go(p, id); await p.waitForTimeout(400);
     over.push(...(await p.evaluate((id) => {
       const W = document.documentElement.clientWidth; const out = [];
@@ -297,6 +297,21 @@ if (SHOTS) {
   ok(await p.isVisible('#details') && !(await p.isVisible('#forme')), 'Accueil : « Voir le détail » ouvre la page Détails');
   ok(await p.evaluate(() => { const r = document.getElementById('d-fraicheur')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), 'Accueil : « Voir le détail » amène à la carte Fraîcheur');
   await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
+}
+// Classement : le secondaire est replié derrière un bouton ; les zones vivent dans Référence, plus dans Forme
+{
+  await go(p, 'stats'); await p.waitForTimeout(400);
+  const hid = () => p.evaluate(() => [...document.querySelectorAll('#stats .low')].map((e) => getComputedStyle(e).display === 'none'));
+  const h0 = await hid(); const bar = await p.isVisible('#stats > .more-bar [data-more]');
+  ok(h0.length > 0 && h0.every(Boolean) && bar, `Classement : Statistiques replie ${h0.length} bloc(s) derrière un bouton`);
+  await p.click('#stats [data-more]'); await p.waitForTimeout(300);
+  ok((await hid()).every((x) => !x), 'Classement : le bouton ouvre le détail');
+  await p.click('#stats [data-more]'); await p.waitForTimeout(200);
+  ok((await hid()).every(Boolean), 'Classement : le bouton le referme');
+  await go(p, 'reference'); await p.waitForTimeout(300);
+  const z = await p.evaluate(() => ({ ref: !!document.querySelector('#reference .zt'), det: !!document.querySelector('#details .zt'), stairs: !!document.querySelector('#reference .stairs-card') }));
+  ok(z.ref && z.stairs && !z.det, 'Classement : les zones sont dans Référence, plus dans Forme');
+  await go(p, 'forme');
 }
 // Comment ça marche : 9 blocs touchables (≥ 44 px à 360 px), un appui ouvre la fiche du bloc
 {

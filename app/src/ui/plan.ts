@@ -123,6 +123,9 @@ export function renderPlan0(A){
   ${weatherLogHtml(P)}
   ${P.dynamic?adjLogHtml(P.log||[]):''}
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
+  <div class="card"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
+    <div id="wkView"></div></div>
+  <div class="low">
   <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
   <div class="phx">${[...new Set(P.W.map(w=>w.phase))].map(ph=>`<div><span class="sw" style="background:var(${PH[ph].c})"></span><b>${ph[0].toUpperCase()+ph.slice(1)}</b><p class="small">${PHX[ph]}</p></div>`).join('')}</div>
   <div class="g12">
@@ -131,8 +134,6 @@ export function renderPlan0(A){
     ${(()=>{const F=futureForm(A);if(!F)return'';A.ff=F;const best=A.lab&&A.lab.tsbBest;return`<div class="card s12"><h3>Ta forme jusqu’au jour J</h3><p class="cap">Si tu suis le plan, voici comment évoluent ta forme de fond (bleu) et ta fraîcheur (rouge). Même calcul que l’onglet Stats ${cite('banister1991')}, avec une charge estimée par kilomètre d’après tes 12 dernières semaines. Idée reprise de TrainingPeaks et intervals.icu ${cite('tool-intervals')}.</p>
       ${F.raceTsb!=null?`<p><b>Fraîcheur prévue le jour J : ${(F.raceTsb>=0?'+':'')+nf0.format(F.raceTsb)}</b>${best?` · tes meilleures courses sont arrivées autour de ${(best[1]>=0?'+':'')+nf0.format(best[1])}${F.raceTsb>best[2]+10?' : le plan t’amène plus frais que d’habitude, l’affûtage est plus marqué que ceux que tu as faits jusqu’ici':F.raceTsb<best[0]-10?' : le plan t’amène moins frais que d’habitude':''}.`:'. Une fraîcheur entre +5 et +25 correspond en général à un bon affûtage.'}</p>`:''}<div class="chart" id="chPlanForm"></div></div>`})()}
   </div>
-  <div class="card"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
-    <div id="wkView"></div></div>
   <div class="tabhead"><span class="eyebrow">Mode d’emploi</span><h2>Les séances expliquées</h2><p class="lede">Chaque profil montre la séance dans le temps : la hauteur et la couleur indiquent l’intensité, de Z1 (bleu clair) à Z5 (rouge).</p></div>
   <div class="lib">${typesUsed.map(t=>{const s=SESS[t];const ex=P.W.flatMap(w=>w.days.map(d=>({d,w}))).find(x=>sessType(x.d)===t);return`<article class="libc"><div class="libh">${ico(t)}<h3>${s.n}</h3></div>${ex?profileSvg(sessProfile(ex.d,t,ex.w)):''}<p><b>Pourquoi.</b> ${s.pq}</p><p><b>Comment.</b> ${s.cm}</p><p><b>Ressenti.</b> ${s.rs}</p><p class="tipc"><b>Conseil.</b> ${s.cs}</p><span class="small muted">Sources ${cite(...s.src)}</span></article>`}).join('')}</div>
   <div class="tabhead"><span class="eyebrow">Jour J · ${dFmt(g.t)}</span><h2>Jour de course</h2></div>
@@ -153,6 +154,7 @@ export function renderPlan0(A){
     <li>Sortie longue ≤ 25–30 % du volume et jamais plus de 10 % au-dessus de la plus longue des 30 jours précédents ${cite('daniels','frandsen2025')}.</li>
     <li>Affûtage : volume −30 % puis −50 %, intensité gardée ${cite('bosquet2007','mujika2003')}.</li>
     <li>Règles de terrain, sans étude dédiée : semaine allégée toutes les 4 semaines, hausse du volume ≤ 7 % par semaine, 1 à 2 semaines de récupération après un objectif.</li></ul></div>
+  </div>
   <p class="note">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
   renderWeek(A);
   {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}

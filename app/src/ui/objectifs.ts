@@ -222,7 +222,7 @@ export function levelBlock(A){
   const lv=A.lv||{pbs:{}};const gap=lv.vPb!=null?Math.max(0,lv.vPb-A.vdot):0;const lbl=L=>(STD.find(x=>x[0]===+L)||[0,(L/1000)+' km'])[1];
   const lo=Math.min(A.vdot,lv.vPb||A.vdot)-4,hi=Math.max(A.vdot,lv.vPb||A.vdot)+2;const X=v=>((v-lo)/(hi-lo)*100).toFixed(1);
   const races=raceList(A);const today=new Date(A.today).toISOString().slice(0,10);
-  return `<div class="g12">
+  return `<div class="g12 low">
   <div class="card s5"><h3>Ton niveau de référence</h3>
     <div class="lvrow"><div><span class="k">Forme actuelle</span><span class="big">${nf1.format(A.vdot)}</span><span class="small muted">Semi ≈ ${fT(A.eq[21097.5])}</span></div>
     <div><span class="k">Niveau record · 24 mois</span><span class="big">${lv.vPb?nf1.format(lv.vPb):'—'}</span><span class="small muted">${lv.pbBest?`${lbl(lv.pbBest.L)} en ${fT(lv.pbBest.t)}`:''}</span></div></div>

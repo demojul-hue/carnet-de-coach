@@ -9,7 +9,37 @@ import { bindBody, bodyBlock, tanksBlock, zoneStairs } from './illustrations';
 import { assessmentCard, glance, watchCard } from './watch';
 import { CHARTS } from './explain';
 
-export function renderDetails(A){renderForme0(A);const th=document.querySelector('#details .tabhead');if(th)th.insertAdjacentHTML('afterend',statusCard(A)+(A.wellness?`<div class="g12">${watchCard(A)}</div>`:'')+bodyBlock(A)+glance(A)+`<div class="g12">${vmaCard(A)}</div>`);bindBody();const zh=[...document.querySelectorAll('#details .tabhead')].find(t=>/Tes 5 zones/.test(t.textContent));if(zh)zh.insertAdjacentHTML('afterend',`<div class="g12">${zoneStairs(A)}</div>`)}
+export function renderReference(A){
+  $('#reference').innerHTML=`
+  <div class="tabhead"><span class="eyebrow">Référence · ce qui change peu</span><h2>Tes repères</h2>
+  <p class="lede">Tes zones, tes seuils et tes allures. Ils bougent lentement : ils sont ici pour être consultés, pas surveillés.</p></div>
+  <div class="g12">
+   ${kpi({plain:`Ton cœur monte au maximum à ${nf0.format(A.hrMax)} battements par minute : toutes tes zones en dépendent.`,k:'FC max',v:nf0.format(A.hrMax),unit:'bpm',d:`${A.hrMaxSrc==='mesurée'?'Mesurée dans tes sorties (24 mois)':A.hrMaxSrc==='saisie'?'Saisie dans le profil':'Estimée'} · formule : ${nf0.format(A.hrMaxPred)} bpm`,state:'info',stateTxt:`FC repos ${A.hrRest} bpm`,
+     exp:`Base des zones cardiaques. Une FC max mesurée en course vaut mieux qu’une formule : ${A.p.sex==='F'?'206 − 0,88 × âge chez la femme':'208 − 0,7 × âge chez l’homme'} a une erreur de ±10 bpm ${cite(A.p.sex==='F'?'gulati2010':'tanaka2001')}.`})}
+  </div>
+
+  <div class="tabhead"><span class="eyebrow">Plages d’intensité</span><h2>Tes 5 zones</h2>
+  <p class="lede">Échelle à 5 zones de Seiler (Olympiatoppen) en % de la FC max ${cite('seiler2010')}. ${A.paceSrc==='fc'?`Les allures Z1–Z2 viennent de ta propre relation FC–allure mesurée sur ${A.hrReg.n} sorties récentes (corrélation ${nf2.format(A.hrReg.r)}) ; celles de Z3 à Z5 des allures de course de ton VDOT ${nf1.format(A.vdot)} (marathon, seuil, VO2max) ${cite('daniels')}.`:`Allures tirées de ton VDOT ${nf1.format(A.vdot)} : allures de course de Daniels pour Z3–Z5, approximation de ses tables pour Z1–Z2 ${cite('daniels')}. Avec un cardio, elles seraient calées sur ta propre relation FC–allure.`} Les seuils VT1 et VT2 sont les deux bornes physiologiques du modèle à 3 zones.</p></div>
+  <div class="card s12"><div class="tw"><table class="zt"><thead><tr><th>Zone</th><th class="n">Cœur (bpm)</th><th class="n">Allure (/km)</th><th class="n">Ressenti /10</th><th>Test de la parole</th><th>À quoi elle sert</th></tr></thead><tbody>
+   ${ZN.map((z,i)=>{const lo=i===0?Math.round(0.60*A.hrMax):A.zoneBpm[i-1],hi=i===4?A.hrMax:A.zoneBpm[i]-1;const pcts=[['60','72'],['72','82'],['82','87'],['87','92'],['92','100']][i];const vo=[['50','65'],['66','80'],['81','87'],['88','93'],['94','100']][i];const la=['0,8–1,5','1,5–2,5','2,5–4','4–6','6–10'][i];const rpe=['1–2','3–4','5–6','7–8','9–10'][i];const talk=['Tu discutes sans effort','Phrases complètes','Phrases courtes','Quelques mots','Impossible de parler'][i];
+     return`<tr><td><span class="zswatch" style="background:var(--z${i+1})"></span><span class="zname">${z.n}</span><div class="small muted" style="margin-left:22px">${z.p}</div></td><td class="n">${lo}–${hi}</td><td class="n">${fP(A.zonePace[i][0])}–${fP(A.zonePace[i][1])}</td><td class="n">${rpe}</td><td>${talk}</td><td>${z.use}</td></tr>`}).join('')}
+  </tbody></table></div><details class="how" style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink-2)">+ Détails physiologiques (% FC max, % VO2max, lactate)</summary><div class="tw"><table><thead><tr><th>Zone</th><th class="n">% FC max</th><th class="n">% VO2max</th><th class="n">Lactate</th></tr></thead><tbody>${['Z1','Z2','Z3','Z4','Z5'].map((z,i)=>`<tr><td>${z}</td><td class="n">${['60–72','72–82','82–87','87–92','92–100'][i]} %</td><td class="n">${['50–65','66–80','81–87','88–93','94–100'][i]} %</td><td class="n">${['0,8–1,5','1,5–2,5','2,5–4','4–6','6–10'][i]} mmol/L</td></tr>`).join('')}</tbody></table></div></details><p class="cap">Ressenti sur l’échelle de Borg CR10 ${cite('borg1982')} ; test de la parole validé comme repère des seuils ventilatoires ${cite('foster2018')}. FC max ${A.hrMax} bpm (${A.hrMaxSrc}). Les zones FC et allure se recoupent bien sur terrain plat et au frais. Par chaleur ou en côte, fie-toi à la FC pour Z1–Z3, à l’allure pour Z4–Z5 (la FC réagit avec retard sur les fractions courtes).</p></div>
+  <div class="g12">
+   <div class="card s4"><h3>Seuil aérobie · VT1</h3><span class="kpi"><span class="v">${A.zoneBpm[1]}<small>bpm</small></span></span><p class="small">≈ ${fP(A.zonePace[1][0])}/km. Au-dessus, le lactate commence à monter. Plafond de tes footings et de tes sorties longues ${cite('seiler2010')}.</p></div>
+   <div class="card s4"><h3>Seuil anaérobie · VT2</h3><span class="kpi"><span class="v">${A.zoneBpm[2]}–${A.zoneBpm[3]}<small>bpm</small></span></span><p class="small">≈ ${fP(thr(A))}/km${A.cs&&!A.csLow?' (vitesse critique)':' (allure seuil Daniels)'}. Limite du domaine sévère : au-dessus, la fatigue s’accumule jusqu’à l’arrêt ${cite('jones2017')}.</p></div>
+   <div class="card s4"><h3>VMA · vVO2max</h3><span class="kpi"><span class="v">${nf1.format(velAtVO2(A.vdot)*0.06)}<small>km/h</small></span></span><p class="small">${fP(A.paces.I)}/km. Vitesse à 100 % de VO2max, tenable ~6 à 10 min ${cite('daniels')}.</p></div>
+  </div>
+  <div class="card s12"><h3>Allures d’entraînement Daniels</h3><p class="cap">Les 5 allures de référence de Daniels pour ton VDOT ${cite('daniels')}${A.paceSrc==='fc'?' ; l’allure E est calée sur ta FC réelle':''}.</p><div class="tw"><table><thead><tr><th>Allure</th><th class="n">/km</th><th>Ce que c’est</th><th>Usage</th></tr></thead><tbody>
+   <tr><td><b>E · Easy</b></td><td class="n">${fP(A.paces.E[0])}–${fP(A.paces.E[1])}</td><td>${A.paceSrc==='fc'?'Ton allure sous VT1 (FC '+A.zoneBpm[0]+'–'+A.zoneBpm[1]+')':'≈ 59–74 % VO2max'}</td><td>Footings, sortie longue, récupération. La majorité du volume.</td></tr>
+   <tr><td><b>M · Marathon</b></td><td class="n">${fP(A.paces.M)}</td><td>Allure marathon prédite par ton VDOT</td><td>Blocs de 20 à 60 min, souvent en fin de sortie longue.</td></tr>
+   <tr><td><b>T · Threshold</b></td><td class="n">${fP(A.paces.T)}</td><td>Allure tenable ~60 min en course</td><td>Tempo de 20 min ou fractions de 5 à 10 min, récup. 1 min. Max ~10 % du volume hebdo.</td></tr>
+   <tr><td><b>I · Interval</b></td><td class="n">${fP(A.paces.I)}</td><td>vVO2max, ≈ allure 3 000–5 000 m</td><td>Fractions de 3 à 5 min, récup. égale ou un peu plus courte. Max 8 % du volume.</td></tr>
+   <tr><td><b>R · Repetition</b></td><td class="n">${fP(A.paces.R)}</td><td>Allure 1 500 m – mile</td><td>200–400 m, récupération complète. Vitesse et économie.</td></tr>
+  </tbody></table></div></div>`;
+  const zh=[...document.querySelectorAll('#reference .tabhead')].find(t=>/Tes 5 zones/.test(t.textContent));if(zh)zh.insertAdjacentHTML('afterend',`<div class="g12">${zoneStairs(A)}</div>`);
+}
+
+export function renderDetails(A){renderForme0(A);const th=document.querySelector('#details .tabhead');if(th)th.insertAdjacentHTML('afterend',statusCard(A)+(A.wellness?`<div class="g12">${watchCard(A)}</div>`:'')+bodyBlock(A)+glance(A)+`<div class="g12">${vmaCard(A)}</div>`);bindBody()}
 export function renderForme0(A){
   const t=A.tsb,acwr=A.acwr,mono=A.monotony;
   const tsbState=t>15?['info','Très frais, désentraînement possible']:t>=5?['ok','Frais, prêt à courir vite']:t>=-10?['ok','Équilibré']:t>=-30?['warn','Fatigue productive']:['bad','Fatigue élevée'];
@@ -20,7 +50,7 @@ export function renderForme0(A){
   const vr=A.vdotRun;const perf=vr&&vr.perf?`${vr.perf.whole?'sortie entière':'meilleur '+(vr.perf.d>=1000?nf1.format(vr.perf.d/1000).replace(',0','')+' km':vr.perf.d+' m')} en ${fT(vr.perf.t)} le ${dFmt(vr.date)}`:'';
   const efD=A.efNow&&A.efYr?(A.efNow/A.efYr-1):null;
   $('#details').innerHTML=`
-  <div class="tabhead"><span class="eyebrow">Détails · au ${dFmt(A.today)}</span><h2>Forme actuelle</h2>
+  <div class="tabhead"><span class="eyebrow">Forme · au ${dFmt(A.today)}</span><h2>Forme actuelle</h2>
   <p class="lede">Chaque indicateur est calculé sur tes données les plus récentes. Sous chaque chiffre : ce qu’il mesure, comment il est calculé et comment le lire.</p></div>
   <div class="g12">
    ${kpi({plain:`Ton niveau actuel vaut <b>${fT(A.eq[5000])}</b> au 5 km, <b>${fT(A.eq[10000])}</b> au 10 km et <b>${fT(A.eq[21097.5])}</b> au semi, sur parcours plat.`,k:'Indice de niveau (VDOT)',v:nf1.format(A.vdot),d:A.vdotWindow?`Meilleure perf. des ${A.vdotWindow} derniers jours : ${esc(perf)}`:'Aucune perf. récente : dernière valeur connue',state:'info',stateTxt:`Semi équivalent ${fT(A.eq[21097.5])}`,
@@ -43,30 +73,10 @@ export function renderForme0(A){
      exp:`Kilomètres moyens par semaine. Le volume en endurance est l’un des facteurs les plus liés à la performance chez les fondeurs entraînés ${cite('casado2022','haugen2022')} et, pour le marathon, chez les amateurs ${cite('vickers2016')}.`})}
    ${kpi({plain:efD==null?'Pas assez de données.':efD>0.01?'À effort cardiaque égal, tu cours plus vite qu’il y a un an.':efD>-0.02?'À effort cardiaque égal, tu cours aussi vite qu’il y a un an.':'À effort cardiaque égal, tu cours un peu moins vite qu’il y a un an.',k:'Efficacité aérobie',v:A.efNow?nf1.format(A.efNow):'—',unit:'m/min/bpm',d:efD!=null?`${efD>=0?'+':''}${nf1.format(efD*100)} % vs il y a un an`:'',state:efD==null?'info':efD>0.01?'ok':efD>-0.02?'warn':'bad',stateTxt:efD==null?'Données insuffisantes':efD>0.01?'En progrès':efD>-0.02?'Stable':'En recul',
      exp:`Vitesse ÷ FC moyenne sur tes sorties faciles plates (FC moyenne sous VT1), médiane sur 8 semaines. Plus elle monte, plus tu cours vite pour le même effort cardiaque. Indicateur de terrain ${cite('coggan')}, sensible à la chaleur : compare des saisons équivalentes.`})}
-   ${kpi({plain:`Ton cœur monte au maximum à ${nf0.format(A.hrMax)} battements par minute : toutes tes zones en dépendent.`,k:'FC max',v:nf0.format(A.hrMax),unit:'bpm',d:`${A.hrMaxSrc==='mesurée'?'Mesurée dans tes sorties (24 mois)':A.hrMaxSrc==='saisie'?'Saisie dans le profil':'Estimée'} · formule : ${nf0.format(A.hrMaxPred)} bpm`,state:'info',stateTxt:`FC repos ${A.hrRest} bpm`,
-     exp:`Base des zones cardiaques. Une FC max mesurée en course vaut mieux qu’une formule : ${A.p.sex==='F'?'206 − 0,88 × âge chez la femme':'208 − 0,7 × âge chez l’homme'} a une erreur de ±10 bpm ${cite(A.p.sex==='F'?'gulati2010':'tanaka2001')}.`})}
    ${kpi({plain:`Ta plus longue sortie des 8 dernières semaines.`,k:'Sortie longue',v:nf1.format(A.long8w),unit:'km',d:`Plus longue sur 8 sem. · ${A.long25_12w} sortie(s) ≥ 25 km sur 12 sem.`,state:A.long8w>=28?'ok':A.long8w>=20?'warn':'bad',stateTxt:A.long8w>=28?'Prêt pour un bloc marathon':'Endurance spécifique à construire',
      exp:`Les marathoniens de haut niveau font une sortie longue hebdomadaire, souvent de 25 à 40 km ${cite('haugen2022')}. C’est le principal déterminant de l’écart entre ton potentiel VDOT et ton marathon réel.`})}
   </div>
-
-  <div class="tabhead"><span class="eyebrow">Plages d’intensité</span><h2>Tes 5 zones</h2>
-  <p class="lede">Échelle à 5 zones de Seiler (Olympiatoppen) en % de la FC max ${cite('seiler2010')}. ${A.paceSrc==='fc'?`Les allures Z1–Z2 viennent de ta propre relation FC–allure mesurée sur ${A.hrReg.n} sorties récentes (corrélation ${nf2.format(A.hrReg.r)}) ; celles de Z3 à Z5 des allures de course de ton VDOT ${nf1.format(A.vdot)} (marathon, seuil, VO2max) ${cite('daniels')}.`:`Allures tirées de ton VDOT ${nf1.format(A.vdot)} : allures de course de Daniels pour Z3–Z5, approximation de ses tables pour Z1–Z2 ${cite('daniels')}. Avec un cardio, elles seraient calées sur ta propre relation FC–allure.`} Les seuils VT1 et VT2 sont les deux bornes physiologiques du modèle à 3 zones.</p></div>
-  <div class="card s12"><div class="tw"><table class="zt"><thead><tr><th>Zone</th><th class="n">Cœur (bpm)</th><th class="n">Allure (/km)</th><th class="n">Ressenti /10</th><th>Test de la parole</th><th>À quoi elle sert</th></tr></thead><tbody>
-   ${ZN.map((z,i)=>{const lo=i===0?Math.round(0.60*A.hrMax):A.zoneBpm[i-1],hi=i===4?A.hrMax:A.zoneBpm[i]-1;const pcts=[['60','72'],['72','82'],['82','87'],['87','92'],['92','100']][i];const vo=[['50','65'],['66','80'],['81','87'],['88','93'],['94','100']][i];const la=['0,8–1,5','1,5–2,5','2,5–4','4–6','6–10'][i];const rpe=['1–2','3–4','5–6','7–8','9–10'][i];const talk=['Tu discutes sans effort','Phrases complètes','Phrases courtes','Quelques mots','Impossible de parler'][i];
-     return`<tr><td><span class="zswatch" style="background:var(--z${i+1})"></span><span class="zname">${z.n}</span><div class="small muted" style="margin-left:22px">${z.p}</div></td><td class="n">${lo}–${hi}</td><td class="n">${fP(A.zonePace[i][0])}–${fP(A.zonePace[i][1])}</td><td class="n">${rpe}</td><td>${talk}</td><td>${z.use}</td></tr>`}).join('')}
-  </tbody></table></div><details class="how" style="margin-top:6px"><summary class="small" style="cursor:pointer;font-weight:600;color:var(--ink-2)">+ Détails physiologiques (% FC max, % VO2max, lactate)</summary><div class="tw"><table><thead><tr><th>Zone</th><th class="n">% FC max</th><th class="n">% VO2max</th><th class="n">Lactate</th></tr></thead><tbody>${['Z1','Z2','Z3','Z4','Z5'].map((z,i)=>`<tr><td>${z}</td><td class="n">${['60–72','72–82','82–87','87–92','92–100'][i]} %</td><td class="n">${['50–65','66–80','81–87','88–93','94–100'][i]} %</td><td class="n">${['0,8–1,5','1,5–2,5','2,5–4','4–6','6–10'][i]} mmol/L</td></tr>`).join('')}</tbody></table></div></details><p class="cap">Ressenti sur l’échelle de Borg CR10 ${cite('borg1982')} ; test de la parole validé comme repère des seuils ventilatoires ${cite('foster2018')}. FC max ${A.hrMax} bpm (${A.hrMaxSrc}). Les zones FC et allure se recoupent bien sur terrain plat et au frais. Par chaleur ou en côte, fie-toi à la FC pour Z1–Z3, à l’allure pour Z4–Z5 (la FC réagit avec retard sur les fractions courtes).</p></div>
-  <div class="g12">
-   <div class="card s4"><h3>Seuil aérobie · VT1</h3><span class="kpi"><span class="v">${A.zoneBpm[1]}<small>bpm</small></span></span><p class="small">≈ ${fP(A.zonePace[1][0])}/km. Au-dessus, le lactate commence à monter. Plafond de tes footings et de tes sorties longues ${cite('seiler2010')}.</p></div>
-   <div class="card s4"><h3>Seuil anaérobie · VT2</h3><span class="kpi"><span class="v">${A.zoneBpm[2]}–${A.zoneBpm[3]}<small>bpm</small></span></span><p class="small">≈ ${fP(thr(A))}/km${A.cs&&!A.csLow?' (vitesse critique)':' (allure seuil Daniels)'}. Limite du domaine sévère : au-dessus, la fatigue s’accumule jusqu’à l’arrêt ${cite('jones2017')}.</p></div>
-   <div class="card s4"><h3>VMA · vVO2max</h3><span class="kpi"><span class="v">${nf1.format(velAtVO2(A.vdot)*0.06)}<small>km/h</small></span></span><p class="small">${fP(A.paces.I)}/km. Vitesse à 100 % de VO2max, tenable ~6 à 10 min ${cite('daniels')}.</p></div>
-  </div>
-  <div class="card s12"><h3>Allures d’entraînement Daniels</h3><p class="cap">Les 5 allures de référence de Daniels pour ton VDOT ${cite('daniels')}${A.paceSrc==='fc'?' ; l’allure E est calée sur ta FC réelle':''}.</p><div class="tw"><table><thead><tr><th>Allure</th><th class="n">/km</th><th>Ce que c’est</th><th>Usage</th></tr></thead><tbody>
-   <tr><td><b>E · Easy</b></td><td class="n">${fP(A.paces.E[0])}–${fP(A.paces.E[1])}</td><td>${A.paceSrc==='fc'?'Ton allure sous VT1 (FC '+A.zoneBpm[0]+'–'+A.zoneBpm[1]+')':'≈ 59–74 % VO2max'}</td><td>Footings, sortie longue, récupération. La majorité du volume.</td></tr>
-   <tr><td><b>M · Marathon</b></td><td class="n">${fP(A.paces.M)}</td><td>Allure marathon prédite par ton VDOT</td><td>Blocs de 20 à 60 min, souvent en fin de sortie longue.</td></tr>
-   <tr><td><b>T · Threshold</b></td><td class="n">${fP(A.paces.T)}</td><td>Allure tenable ~60 min en course</td><td>Tempo de 20 min ou fractions de 5 à 10 min, récup. 1 min. Max ~10 % du volume hebdo.</td></tr>
-   <tr><td><b>I · Interval</b></td><td class="n">${fP(A.paces.I)}</td><td>vVO2max, ≈ allure 3 000–5 000 m</td><td>Fractions de 3 à 5 min, récup. égale ou un peu plus courte. Max 8 % du volume.</td></tr>
-   <tr><td><b>R · Repetition</b></td><td class="n">${fP(A.paces.R)}</td><td>Allure 1 500 m – mile</td><td>200–400 m, récupération complète. Vitesse et économie.</td></tr>
-  </tbody></table></div></div>`;
+`;
 }
 
 export function renderEvolution(A){
@@ -89,12 +99,12 @@ export function renderEvolution(A){
      <div class="kpi"><span class="k">Volume 12 mois</span><span class="v">${nf0.format(A.km12m)}<small>km</small></span><span class="d muted">${kmGrow!=null?`${kmGrow>=0?'+':''}${nf0.format(kmGrow*100)} % vs 12 mois d’avant`:''}</span></div>
      <p class="note">Une progression ralentit avec le niveau : les gains des premières années ne se répètent pas. Les leviers de l’onglet 3 servent à garder la pente.</p>
    </div>
-   <div class="card s12"><h3>Année par année</h3><div class="tw"><table><thead><tr><th>Année</th><th class="n">Sorties</th><th class="n">km</th><th class="n">km/sem</th><th class="n">Heures</th><th class="n">Plus longue</th><th class="n">VDOT max</th><th class="n">5 km</th><th class="n">10 km</th><th class="n">Semi</th><th class="n">Marathon</th></tr></thead><tbody>
+   <div class="card s12 low"><h3>Année par année</h3><div class="tw"><table><thead><tr><th>Année</th><th class="n">Sorties</th><th class="n">km</th><th class="n">km/sem</th><th class="n">Heures</th><th class="n">Plus longue</th><th class="n">VDOT max</th><th class="n">5 km</th><th class="n">10 km</th><th class="n">Semi</th><th class="n">Marathon</th></tr></thead><tbody>
    ${A.years.map(y=>{const rec=L=>{const x=A.records.find(r=>r.y===y.y&&r.L===L);return x?fT(x.t):'—'};const wks=y.y===new Date(A.today).getUTCFullYear()?((A.today-Date.UTC(y.y,0,1))/DAY/7):52.14;return`<tr><td class="m">${y.y}</td><td class="n">${y.n}</td><td class="n">${nf0.format(y.km)}</td><td class="n">${nf1.format(y.km/wks)}</td><td class="n">${nf0.format(y.h)}</td><td class="n">${nf1.format(y.long)}</td><td class="n">${y.vd?nf1.format(y.vd):'—'}</td><td class="n">${rec(5000)}</td><td class="n">${rec(10000)}</td><td class="n">${rec(21097.5)}</td><td class="n">${rec(42195)}</td></tr>`}).join('')}
    </tbody></table></div><p class="cap">Temps : meilleur segment mesuré dans les fichiers .fit (période d’analyse détaillée) ou sortie entière de la bonne distance (±3 %). Avant la période détaillée, seules les sorties entières comptent.</p></div>
   </div>
 
-  <div class="tabhead"><span class="eyebrow">Profil du coureur</span><h2>Composition corporelle</h2>
+  <div class="low"><div class="tabhead"><span class="eyebrow">Profil du coureur</span><h2>Composition corporelle</h2>
   <p class="lede">Il n’existe pas de composition idéale unique ${cite('thomas2016')}. La fourchette ci-dessous combine les valeurs observées chez les fondeurs de haut niveau ${cite('costill1970','mooses2017')} et les seuils de santé ${cite('acsm','mountjoy2023')}.</p></div>
   <div class="g12">
    ${kpi({plain:'Repère grossier de corpulence : il ne distingue pas muscle et graisse.',k:'IMC',v:nf1.format(A.bmi),d:`${p.height} cm · ${nf1.format(p.weight)} kg`,exp:`Poids ÷ taille². Mesure grossière : ne distingue pas muscle et graisse.`})}
@@ -106,7 +116,7 @@ export function renderEvolution(A){
      <p class="small muted">Échelle 0–30 % de masse grasse. En vert, la fourchette visée. Plancher de santé : ${A.bfFloor} % ${cite('acsm')}.</p>
      <p>${p.weight<=A.wIdeal[1]+0.3&&p.weight>=A.wIdeal[0]-0.3?'Ton poids actuel est dans la fourchette : aucune perte à chercher.':p.weight>A.wIdeal[1]?`Tu es ${nf1.format(p.weight-A.wIdeal[1])} à ${nf1.format(p.weight-A.wIdeal[0])} kg au-dessus. Si tu choisis de perdre, vise au plus ~0,7 % du poids par semaine (≈ ${nf1.format(p.weight*0.007)} kg), hors période de compétition, avec un apport protéique suffisant et la musculation maintenue ${cite('garthe2011','thomas2016')}.`:`Tu es sous la fourchette. Ne cherche pas à perdre davantage : une disponibilité énergétique trop basse dégrade la santé osseuse, hormonale et la performance ${cite('mountjoy2023','mooses2017')}.`}</p>
      <p class="note">${A.bfSrc==='estimée'?'Cette fourchette dépend de l’estimation de masse grasse. Avec une mesure réelle, elle sera plus fiable. ':''}Toute perte de poids pendant un gros bloc d’entraînement augmente le risque de déficit énergétique (RED-S) ${cite('mountjoy2023')}. Parles-en à un médecin du sport ou un diététicien si tu veux t’y engager.</p></div>
-  </div>`;
+  </div></div>`;
 }
 
 export function renderProgresser(A){
@@ -139,7 +149,7 @@ export function renderProgresser(A){
   <div class="tabhead"><span class="eyebrow">Couloir 3</span><h2>Comment progresser</h2>
   <p class="lede">Classés par effet attendu sur tes performances, à partir de tes chiffres. Chaque recommandation renvoie aux études qui la fondent.</p></div>
   <div style="display:flex;flex-direction:column;gap:12px">${L.map((l,i)=>`<article class="lever"><span class="rank ${i<2?'p1':''}">${i+1}</span><div class="bd"><h3>${l.t}</h3><p class="why">${l.f}</p><ul>${l.a.map(x=>`<li>${x}</li>`).join('')}</ul><span class="small muted">Sources ${cite(...l.r)}</span></div></article>`).join('')}</div>
-  <div class="card"><h3>Une semaine type</h3><p class="cap">Exemple qui applique les priorités ci-dessus, à adapter à ton calendrier.</p><div class="tw"><table><thead><tr><th>Jour</th><th>Séance</th><th>Zone</th></tr></thead><tbody>
+  <div class="card low"><h3>Une semaine type</h3><p class="cap">Exemple qui applique les priorités ci-dessus, à adapter à ton calendrier.</p><div class="tw"><table><thead><tr><th>Jour</th><th>Séance</th><th>Zone</th></tr></thead><tbody>
    <tr><td>Lundi</td><td>Repos ou footing 30–40 min + musculation</td><td>Z1</td></tr>
    <tr><td>Mardi</td><td>Seuil : 5–6 × 6 min à ${fP(thr(A))}/km, récup. 1 min</td><td>Z4</td></tr>
    <tr><td>Mercredi</td><td>Footing 50–70 min sous ${A.zoneBpm[1]} bpm + lignes droites</td><td>Z1–Z2</td></tr>
@@ -151,7 +161,7 @@ export function renderProgresser(A){
 }
 
 export let SCEN='Réaliste';
-export function renderProjections(A){renderProjections0(A);const th=document.querySelector('#projections .tabhead');if(th){th.insertAdjacentHTML('afterend',predExplain(A)+(A.assessment?`<div class="g12">${assessmentCard(A)}</div>`:''));bindExplain(A)}}
+export function renderProjections(A){renderProjections0(A);const th=document.querySelector('#projections .tabhead');if(th){th.insertAdjacentHTML('afterend','<div class="low">'+predExplain(A)+'</div>'+(A.assessment?`<div class="g12">${assessmentCard(A)}</div>`:''));bindExplain(A)}}
 export function renderProjections0(A){
   const P=A.proj;const sel=P.find(x=>x.name===SCEN);
   const desc={Prudent:'Même entraînement qu’aujourd’hui : la progression ralentit, et seule la moitié de l’écart avec ton record est comblée.',Réaliste:'Une vraie préparation : tu retrouves ton meilleur niveau récent, puis tu suis ta pente actuelle.',Ambitieux:'Toutes les priorités appliquées, aucune blessure : tu dépasses ton record.'};
@@ -169,9 +179,9 @@ export function renderProjections0(A){
    <div class="card s5"><h3>Tes records actuels</h3><div class="tw"><table><thead><tr><th>Distance</th><th class="n">Record</th><th class="n">Potentiel</th></tr></thead><tbody>
     ${[[5000,'5 km'],[10000,'10 km'],[21097.5,'Semi'],[42195,'Marathon']].map(([L,l])=>{const pb=A.pb[L];return`<tr><td>${l}</td><td class="n">${pb?fT(pb.t):'—'}</td><td class="n">${fT(A.eq[L])}</td></tr>`}).join('')}
    </tbody></table></div><p class="cap">Potentiel = équivalence de ton VDOT actuel. Un record plus lent que le potentiel indique une distance peu courue en course ou un jour défavorable.</p></div>
-   <div class="card s6"><h3>Semi-marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjSemi"></div></div>
-   <div class="card s6"><h3>Marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjMar"></div></div>
-   <div class="card s12"><h3>Comparatif des trois scénarios à 12 mois</h3><div class="tw"><table><thead><tr><th>Scénario</th><th class="n">Rythme</th><th class="n">VDOT</th><th class="n">5 km</th><th class="n">10 km</th><th class="n">Semi</th><th class="n">Marathon</th></tr></thead><tbody>
+   <div class="card s6 low"><h3>Semi-marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjSemi"></div></div>
+   <div class="card s6 low"><h3>Marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjMar"></div></div>
+   <div class="card s12 low"><h3>Comparatif des trois scénarios à 12 mois</h3><div class="tw"><table><thead><tr><th>Scénario</th><th class="n">Rythme</th><th class="n">VDOT</th><th class="n">5 km</th><th class="n">10 km</th><th class="n">Semi</th><th class="n">Marathon</th></tr></thead><tbody>
     ${P.map(x=>{const h=x.h[3];return`<tr><td><b>${x.name}</b></td><td class="n">${rate(x.rate)}</td><td class="n">${nf1.format(h.v)}</td><td class="n">${fT(h.t5)}</td><td class="n">${fT(h.t10)}</td><td class="n">${fT(h.semi)}</td><td class="n">${fT(h.mar)}</td></tr>`}).join('')}
    </tbody></table></div>
    <p class="note">Ces projections prolongent ta propre courbe : aucune étude ne fournit de modèle validé pour prédire la progression d’un individu. Le retour au record en 12 à 16 semaines est une règle de terrain, pas un résultat d’étude.  Elles supposent l’absence de blessure et des conditions de course neutres (vent, chaleur et dénivelé coûtent 1 à 3 %).</p></div>
@@ -179,7 +189,7 @@ export function renderProjections0(A){
   document.querySelectorAll('#projections .seg button').forEach(b=>b.addEventListener('click',()=>{SCEN=b.dataset.sc;renderProjections(A);insertClair('projections',A);CHARTS.projections(A)}));
 }
 
-export function renderStats(A){renderStats0(A);const sth=document.querySelector('#stats .tabhead');if(sth)sth.insertAdjacentHTML('afterend',`<div class="g12">${tanksBlock(A)}</div>`);$('#stats').insertAdjacentHTML('beforeend',`<div class="g12" style="margin-top:16px">${shoesCard(A)}</div>`)}
+export function renderStats(A){renderStats0(A);const sth=document.querySelector('#stats .tabhead');if(sth)sth.insertAdjacentHTML('afterend',`<div class="g12">${tanksBlock(A)}</div>`);$('#stats').insertAdjacentHTML('beforeend',`<div class="g12 low" style="margin-top:16px">${shoesCard(A)}</div>`)}
 export function renderStats0(A){
   const zl=['Z1','Z2','Z3','Z4','Z5'];
   $('#stats').innerHTML=`
@@ -189,12 +199,12 @@ export function renderStats0(A){
    <div class="card s8"><h3>Forme de fond, fatigue, fraîcheur</h3><p class="cap">Modèle impulsion-réponse de Banister sur le TRIMP quotidien, 42 j / 7 j ${cite('banister1991','coggan')}. Bande verte : fraîcheur de course (+5 à +15).</p><div class="legend"><span style="--c:${css('--cobalt')}">Forme de fond</span><span style="--c:${css('--tartan')}">Fatigue</span><span style="--c:${css('--grass')}">Fraîcheur</span></div><div class="chart" id="chPmc"></div></div>
    <div class="card s4"><h3>Intensités · 12 semaines</h3><p class="cap">Temps par zone FC ${cite('seiler2010')}.</p><div class="chart" id="chDonut" style="min-height:200px"></div><div class="legend">${zl.map((z,i)=>`<span style="--c:var(--z${i+1})">${z} ${pc(A.z12w?A.z12w[i]:null)}</span>`).join('')}</div></div>
    <div class="card s12"><h3>Kilomètres par semaine · 2 dernières années</h3><p class="cap">La ligne pointillée marque ta moyenne sur 12 mois.</p><div class="chart" id="chWeeks"></div></div>
-   <div class="card s12"><h3>Répartition des intensités, mois par mois</h3><p class="cap">Part du temps par zone (sorties avec FC). La ligne marque 80 % sous VT1.</p><div class="legend">${zl.map((z,i)=>`<span style="--c:var(--z${i+1})">${z}</span>`).join('')}</div><div class="chart" id="chZones"></div></div>
-   <div class="card s6"><h3>Kilomètres par mois</h3><div class="chart" id="chMonths"></div></div>
+   <div class="card s12 low"><h3>Répartition des intensités, mois par mois</h3><p class="cap">Part du temps par zone (sorties avec FC). La ligne marque 80 % sous VT1.</p><div class="legend">${zl.map((z,i)=>`<span style="--c:var(--z${i+1})">${z}</span>`).join('')}</div><div class="chart" id="chZones"></div></div>
+   <div class="card s6 low"><h3>Kilomètres par mois</h3><div class="chart" id="chMonths"></div></div>
    <div class="card s6"><h3>Efficacité aérobie</h3><p class="cap">Vitesse ÷ FC sur sorties faciles plates, médiane sur 3 mois. Plus haut = mieux ${cite('coggan')}.</p><div class="chart" id="chEf"></div></div>
-   <div class="card s12"><h3>Calendrier · 52 semaines</h3><p class="cap">Une case par jour, couleur selon les kilomètres.</p><div class="chart" id="chCal" style="min-height:140px"></div></div>
-   <div class="card s6"><h3>Allures moyennes · 12 mois</h3><p class="cap">Nombre de sorties par allure moyenne, colorées selon tes zones d’allure.</p><div class="chart" id="chHist"></div></div>
-   <div class="card s6"><h3>Meilleurs temps</h3><div class="tw" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Distance</th><th class="n">Année</th><th class="n">Temps</th><th class="n">Allure</th><th>Date</th></tr></thead><tbody>
+   <div class="card s12 low"><h3>Calendrier · 52 semaines</h3><p class="cap">Une case par jour, couleur selon les kilomètres.</p><div class="chart" id="chCal" style="min-height:140px"></div></div>
+   <div class="card s6 low"><h3>Allures moyennes · 12 mois</h3><p class="cap">Nombre de sorties par allure moyenne, colorées selon tes zones d’allure.</p><div class="chart" id="chHist"></div></div>
+   <div class="card s6 low"><h3>Meilleurs temps</h3><div class="tw" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Distance</th><th class="n">Année</th><th class="n">Temps</th><th class="n">Allure</th><th>Date</th></tr></thead><tbody>
     ${A.records.slice().sort((a,b)=>a.L-b.L||b.y-a.y).map(r=>`<tr><td>${r.ev}</td><td class="n">${r.y}</td><td class="n">${fT(r.t)}</td><td class="n">${fP(r.t/(r.L/1000))}</td><td>${dFmt(r.date)}</td></tr>`).join('')}
    </tbody></table></div></div>
   </div>`;
@@ -248,10 +258,13 @@ export function renderLabo(A){
    <div class="card s6"><h3>Tes coupures de 10 jours et plus (3 ans)</h3><p class="cap">Blessure, maladie ou repos : ton export ne le dit pas. La colonne de droite indique le plus gros pic de séance des 14 jours précédents.</p><div class="tw"><table><thead><tr><th>Début</th><th class="n">Jours</th><th class="n">Pic avant</th></tr></thead><tbody>${LB.breaks.slice().reverse().map(b=>`<tr><td>${dFmt(b.start)}</td><td class="n">${b.days}</td><td class="n" style="color:${b.spike>0.3?'var(--bad)':b.spike>0.1?'var(--amber)':'inherit'}">${b.spike>0?'+'+nf0.format(b.spike*100)+' %':'—'}</td></tr>`).join('')||'<tr><td colspan="3">Aucune</td></tr>'}</tbody></table></div></div>
   </div>
 
+<div class="low">
   <div class="tabhead"><span class="eyebrow">2 · Le 4e pilier</span><h2>Durabilité</h2>
   <p class="lede">Après VO2max, seuil et économie, la recherche considère la durabilité comme le 4e déterminant de la performance d’endurance : la capacité à ne pas se dégrader au fil d’un effort long ${cite('maunder2021','hunter2025')}. Mesure de terrain : le découplage, perte d’efficacité (vitesse ÷ FC) entre la 1re et la 2e moitié d’une sortie de 75 min et plus, hors 10 premières minutes. Repère de terrain : moins de 5 % ${cite('friel')} ; aucun seuil n’est encore validé scientifiquement ${cite('hunter2025')}.</p></div>
   <div class="card"><h3>Découplage de tes sorties longues · 18 mois</h3><p class="cap">Points pleins : sorties à allure régulière (seules interprétables). Points creux : sorties avec variations d’allure (blocs, fractions, côtes).</p><div class="chart" id="chDec"></div></div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">3 · Ton moteur</span><h2>Profil vitesse-endurance</h2>
   <p class="lede">Ta meilleure vitesse moyenne tenue sur chaque durée, de 1 minute à 2 heures, comparée à la même période l’an dernier. On voit où tu as progressé (vitesse, seuil ou endurance) et où tu as perdu ${cite('jones2017')}.</p></div>
   <div class="g12">
@@ -260,6 +273,8 @@ export function renderLabo(A){
    <p class="small">${LB.exp!=null?`Ton exposant de fatigue est de <b>${nf2.format(LB.exp)}</b> (${expTxt}). ${LB.exp>1.08?'Tu perds plus que la moyenne quand la distance augmente : l’endurance (volume, sortie longue, durabilité) est ton levier.':LB.exp<1.05?'Tu tiens remarquablement sur la distance : la vitesse (VMA, seuil) est ton levier pour progresser partout.':'Ton profil est équilibré entre vitesse et endurance.'}`:''}</p></div>
   </div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">4 · Jour de course</span><h2>Ton affûtage et ta gestion d’allure</h2>
   <p class="lede">La réponse à l’affûtage varie d’un athlète à l’autre ${cite('mujika2003')}. Le carnet repère tes performances de pointe (VDOT au niveau de tes 3 meilleures des ±90 jours, FC moyenne ≥ 84 % FC max) et regarde ta fraîcheur la veille. Résultat : ta zone de fraîcheur personnelle, que tu peux viser.</p></div>
   <div class="g12">
@@ -268,6 +283,8 @@ export function renderLabo(A){
    <div class="card s12"><h3>Gestion d’allure de tes dernières performances</h3><p class="cap">Écart entre 2e et 1re moitié (négatif = finish plus rapide) et régularité des kilomètres. Sur les efforts longs, une allure régulière ou légèrement négative est la plus efficace ${cite('abbiss2008')}.</p><div class="tw"><table><thead><tr><th>Date</th><th>Sortie</th><th class="n">km</th><th class="n">2e vs 1re moitié</th><th class="n">Variabilité</th><th class="n">km le + rapide</th><th class="n">km le + lent</th></tr></thead><tbody>${LB.pacing.map(x=>`<tr><td>${mFmtL(x.t)}</td><td>${nm(x.name)}</td><td class="n">${nf1.format(x.km)}</td><td class="n" style="color:${x.diff>0.02?'var(--bad)':x.diff<-0.005?'var(--grass)':'inherit'}">${sgn(x.diff*100)} %</td><td class="n">${nf1.format(x.cv*100)} %</td><td class="n">${fP(x.fast)}</td><td class="n">${fP(x.slow)}</td></tr>`).join('')||'<tr><td colspan="7">Pas de performance avec fichier détaillé</td></tr>'}</tbody></table></div></div>
   </div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">5 · Environnement</span><h2>Chaleur et saisons</h2>
   <p class="lede">Ton efficacité aérobie (vitesse ÷ FC sur sorties faciles) mois par mois, sur 3 ans. L’écart été/hiver chiffre ce que la chaleur te coûte, à prendre en compte pour fixer un objectif ${cite('ely2007')}.</p></div>
   <div class="g12">
@@ -275,6 +292,8 @@ export function renderLabo(A){
    <div class="card s4"><h3>À retenir</h3><p>${LB.heat!=null?`L’été, tu cours <b>${nf1.format(Math.abs(LB.heat*100))} % ${LB.heat<0?'moins':'plus'} vite</b> à FC égale qu’en hiver.`:'Pas assez de données.'}</p><p class="small">Pour une course chaude : 10 à 14 jours d’acclimatation avec des séances quotidiennes d’au moins 60 min à la chaleur. La plupart des adaptations arrivent en une semaine ${cite('racinais2015')}.</p></div>
   </div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">6 · Système nerveux</span><h2>Récupération cardiaque</h2>
   <p class="lede">Baisse de ta FC dans les 60 secondes qui suivent un effort au-dessus de 88 % de ta FC max, détectée automatiquement dans tes fractionnés. C’est un marqueur de l’état d’entraînement. Une hausse va généralement avec la progression, mais elle peut aussi accompagner une fatigue aiguë : à lire avec la fraîcheur et les sensations ${cite('buchheit2014')}.</p></div>
   <div class="g12">
@@ -282,6 +301,8 @@ export function renderLabo(A){
    ${kpi({plain:LB.hrrNow!=null?`Après un effort dur, ton cœur redescend de <b>${nf0.format(LB.hrrNow)} battements</b> en une minute.`:'',k:'90 derniers jours',v:LB.hrrNow!=null?nf0.format(LB.hrrNow):'—',unit:'bpm',d:LB.hrrPrev!=null?`Il y a un an : ${nf0.format(LB.hrrPrev)} bpm`:'',state:LB.hrrNow!=null&&LB.hrrPrev!=null?(LB.hrrNow>=LB.hrrPrev?'ok':'warn'):'info',stateTxt:LB.hrrNow!=null&&LB.hrrPrev!=null?(LB.hrrNow>=LB.hrrPrev?'Récupère au moins aussi vite':'Récupère moins vite'):'—',exp:`Médiane de toutes les récupérations détectées ${cite('buchheit2014')}.`,span:'s4'})}
   </div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">7 · Biomécanique</span><h2>Ta foulée</h2>
   <p class="lede">Cadence et longueur de pas mesurées à chaque vitesse sur 12 mois, comparées à l’année d’avant. Augmenter la cadence de 5 à 10 % à vitesse égale réduit les charges sur le genou et la hanche ${cite('heiderscheit2011')}.</p></div>
   <div class="g12">
@@ -290,6 +311,8 @@ export function renderLabo(A){
    <div class="card s12"><p>${LB.cadEasy?`Cadence en footing : <b>${nf0.format(LB.cadEasy)} pas/min</b>. `:''}${LB.cadFade!=null?`Sur tes sorties de 75 min et plus, ta cadence varie de <b>${sgn(LB.cadFade*100)} %</b> entre le premier et le dernier tiers${LB.cadFade<-0.02?' : la foulée s’allonge et se fatigue en fin de sortie. Renforcement des mollets et des fessiers, et quelques lignes droites en fin de sortie longue':''}.`:''} ${LB.cadShare!=null?`Quand tu passes de l’allure footing à l’allure 10 km, ${nf0.format(LB.cadShare*100)} % du gain vient de la cadence et ${nf0.format((1-LB.cadShare)*100)} % de la longueur de pas.`:''}</p></div>
   </div>
 
+</div>
+<div class="low">
   <div class="tabhead"><span class="eyebrow">8 · Hors capteur</span><h2>Ce que tes données ne voient pas</h2>
   <p class="lede">Une partie de la performance ne passe pas par la montre. Voici ce qu’on oublie souvent, chiffré pour toi.</p></div>
   <div class="g12">
@@ -302,7 +325,7 @@ export function renderLabo(A){
    <div class="card s4"><h3>Rotation des chaussures</h3><p>Alterner au moins deux paires est associé à environ 39 % de risque de blessure en moins ${cite('malisoux2015')}. Garde la plaque carbone pour la course et les séances clés ${cite('hoogkamer2018')}.</p></div>
    <div class="card s4"><h3>Musculation</h3><p>2 séances par semaine, charges lourdes et pliométrie : l’économie de course progresse sans un kilomètre de plus ${cite('blagrove2018')}.</p></div>
    <div class="card s4"><h3>Pour aller plus loin</h3><p>Un test d’effort avec lactate en laboratoire donnerait tes seuils réels (VT1, VT2) au lieu d’estimations, et un capteur de puissance de course mesurerait l’effort en côte et au vent.</p></div>
-  </div>`;
+  </div></div>`;
 }
 export function renderSources(){
   $('#sources').innerHTML=`<div class="tabhead"><span class="eyebrow">Couloir 10</span><h2>Sources</h2><p class="lede">Chaque méthode et chaque recommandation du rapport renvoie à l’une de ces références. Sous chaque référence : ce que le rapport en tire.</p></div>

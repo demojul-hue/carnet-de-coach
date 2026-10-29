@@ -11,7 +11,7 @@ const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="
 export const SECS: Sec[] = [
   { id: 'jour', label: 'Aujourd’hui', tabs: ['forme'], icon: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>') },
   { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
-  { id: 'progres', label: 'Progrès', tabs: ['details', 'evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
+  { id: 'progres', label: 'Progrès', tabs: ['details', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'reference'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
   { id: 'groupes', label: 'Groupes', tabs: ['equipe'], icon: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.4 5 4.4"/>') },
   { id: 'moi', label: 'Moi', tabs: ['moi', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
 ];

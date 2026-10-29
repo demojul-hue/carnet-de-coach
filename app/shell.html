@@ -509,6 +509,10 @@ body.app-ready .tabhead{padding-top:8px}
 .mt-fiche summary{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:700}
 .mt-n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--tint);color:var(--tartan-deep);font-size:13px;flex:none}
 .mt-princ{margin:0;padding-left:18px}.mt-princ li{margin:8px 0}
+/* classement : le principal d'abord, le reste (.low) s'ouvre d'un bouton par page */
+.tab:not([data-all]) .low{display:none}
+.more-bar{display:flex;justify-content:center;padding:16px 0 8px}
+.more-bar .btn{min-height:44px}
 .ac{display:flex;flex-direction:column;gap:12px}.ac-hello{margin:0;font-size:13px;color:var(--ink-2)}
 .ac-seance{background:var(--tint);border-color:var(--tartan)}.ac-seance>p:first-child{margin-top:0}
 .ac-corps{display:grid;grid-template-columns:minmax(84px,34%) 1fr;gap:14px;align-items:center}
@@ -644,7 +648,8 @@ body.app-ready .tabhead{padding-top:8px}
     <button role="tab" id="t-plan" aria-controls="plan" aria-selected="false"><span class="n">8</span>Plan</button>
     <button role="tab" id="t-renfo" aria-controls="renfo" aria-selected="false"><span class="n">9</span>Renfo</button>
     <button role="tab" id="t-moi" aria-controls="moi" aria-selected="false"><span class="n">11</span>Profil</button>
-    <button role="tab" id="t-details" aria-controls="details" aria-selected="false"><span class="n">13</span>Détails</button>
+    <button role="tab" id="t-details" aria-controls="details" aria-selected="false"><span class="n">13</span>Forme</button>
+    <button role="tab" id="t-reference" aria-controls="reference" aria-selected="false"><span class="n">14</span>Référence</button>
     <button role="tab" id="t-methode" aria-controls="methode" aria-selected="false"><span class="n">12</span>Comment ça marche</button>
     <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false"><span class="n">10</span>Sources</button>
   </nav>
@@ -661,6 +666,7 @@ body.app-ready .tabhead{padding-top:8px}
     <section class="tab" id="renfo" role="tabpanel" aria-labelledby="t-renfo" hidden></section>
     <section class="tab" id="moi" role="tabpanel" aria-labelledby="t-moi" hidden></section>
     <section class="tab" id="details" role="tabpanel" aria-labelledby="t-details" hidden></section>
+    <section class="tab" id="reference" role="tabpanel" aria-labelledby="t-reference" hidden></section>
     <section class="tab" id="methode" role="tabpanel" aria-labelledby="t-methode" hidden></section>
     <section class="tab srcs" id="sources" role="tabpanel" aria-labelledby="t-sources" hidden></section>
   </main>

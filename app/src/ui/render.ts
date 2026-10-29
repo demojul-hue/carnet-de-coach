@@ -1,6 +1,6 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
 import { $, css, dFmt, esc, fT, nf0, nf1, runHooks } from '../core/util';
-import { renderDetails, renderEvolution, renderLabo, renderProgresser, renderProjections, renderSources, renderStats } from './tabs';
+import { renderDetails, renderReference, renderEvolution, renderLabo, renderProgresser, renderProjections, renderSources, renderStats } from './tabs';
 import { buildPlan, renderObjectifs } from './objectifs';
 import { renderMethode } from './methode';
 import { countUp, heroLine, renderPlan } from './plan';
@@ -25,11 +25,11 @@ export function render0(A){
   $('#bibSemi').textContent=fT(A.eq[21097.5]);$('#bibCtl').textContent=nf0.format(A.ctl);$('#bibTsb').textContent=(A.tsb>=0?'+':'')+nf0.format(A.tsb);
   $('#bibDate').textContent=`Dernière sortie : ${dFmt(A.lastDate)}`;
   A.plan=null;try{A.plan=buildPlan(A)}catch(e){console.error(e)}
-  [['details',renderDetails],['evolution',renderEvolution],['progresser',renderProgresser],['projections',renderProjections],['stats',renderStats],['labo',renderLabo],['objectifs',renderObjectifs],['plan',renderPlan]].forEach(([id,f])=>{try{f(A)}catch(e){console.error(e);$('#'+id).innerHTML=`<div class="card"><p class="err">Cette section n’a pas pu être calculée avec tes données (${esc(e.message)}).</p></div>`}});
+  [['details',renderDetails],['reference',renderReference],['evolution',renderEvolution],['progresser',renderProgresser],['projections',renderProjections],['stats',renderStats],['labo',renderLabo],['objectifs',renderObjectifs],['plan',renderPlan]].forEach(([id,f])=>{try{f(A)}catch(e){console.error(e);$('#'+id).innerHTML=`<div class="card"><p class="err">Cette section n’a pas pu être calculée avec tes données (${esc(e.message)}).</p></div>`}});
   renderSources();renderMethode();
-  ['forme','evolution','progresser','projections','stats','labo','objectifs','plan','details','sources'].forEach(id=>insertClair(id,A));
+  ['forme','evolution','progresser','projections','stats','labo','objectifs','plan','details','reference','sources'].forEach(id=>insertClair(id,A));
   $('#heroPlain').innerHTML=heroLine(A);
-  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','renfo','details','methode','sources'].includes(h)?h:'forme');
+  const h=location.hash.slice(1);selectTab(['forme','evolution','progresser','projections','stats','labo','objectifs','plan','renfo','details','reference','methode','sources'].includes(h)?h:'forme');
 }
 $('#editBtn').addEventListener('click',()=>{const s=$('#setup');s.hidden=!s.hidden;$('#editBtn').textContent=s.hidden?'Modifier le profil ou changer de fichier':'Masquer le profil'});
 document.querySelectorAll('#lanes button').forEach(b=>b.addEventListener('click',()=>selectTab(b.getAttribute('aria-controls'))));
@@ -51,5 +51,5 @@ export const sgnf=v=>(v>=0?'+':'')+nf1.format(v);
 export const chip=(cls,txt)=>`<span class="chip ${cls}">${esc(txt)}</span>`;
 export function kpi({id,k,v,unit,d,state,stateTxt,exp,plain,span='s4'}){return`<div ${id?`id="${id}" `:''}class="card kpi ${span} st-${state||'none'}"><span class="k">${k}</span><span class="v">${v}${unit?`<small>${unit}</small>`:''}</span>${plain?`<p class="plain">${plain}</p>`:''}${state?chip(state,stateTxt):''}${d?`<span class="d">${d}</span>`:''}${exp?`<details class="how"><summary>Comment c’est calculé</summary><p class="exp">${exp}</p></details>`:''}</div>`}
 export const clair=lines=>`<div class="clair"><span class="tag">En clair</span><ul>${lines.filter(Boolean).map(l=>`<li>${l}</li>`).join('')}</ul></div>`;
-export function insertClair(id,A){const sec=$('#'+id);if(!sec)return;const th=sec.querySelector('.tabhead');if(!th)return;const ids=['forme','evolution','progresser','projections','stats','labo','objectifs','plan','sources','details'];th.setAttribute('data-n',ids.indexOf(id)+1);
+export function insertClair(id,A){const sec=$('#'+id);if(!sec)return;const th=sec.querySelector('.tabhead');if(!th)return;const ids=['forme','evolution','progresser','projections','stats','labo','objectifs','plan','sources','details','reference'];th.setAttribute('data-n',ids.indexOf(id)+1);
   sec.querySelectorAll(':scope > .clair').forEach(x=>x.remove());let L=null;try{L=CLAIR[id]&&CLAIR[id](A)}catch(e){console.error(e)}if(L&&L.length)th.insertAdjacentHTML('afterend',clair(L))}
