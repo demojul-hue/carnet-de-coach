@@ -24,6 +24,12 @@ Demande de Julien : un regard d'auditeur externe et de coach professionnel, sans
 | Moyenne | Pas de séances sur piste | `core/piste.ts` : VO2max, pyramide, vitesse, seuil, allures 5 et 10 km |
 | Basse | Onglet Référence en dernier | Placé en premier dans Progrès |
 
+## Audit visuel (360 px, profil « amateur 10 km »)
+
+Page Aujourd'hui, Plan et Référence relues : six cases lisibles, cibles ≥ 44 px, aucun débordement, semaine type cohérente
+(33 km, 4 sorties, piste le mardi, seuil le jeudi, sortie longue le dimanche). Rien de flagrant ; le questionnaire de bilan s'ouvre par-dessus
+à la première analyse (voulu, fermable). Les captures des autres onglets et du mode sombre restent à relire.
+
 ## Reste à faire
 
 - Vérifier une à une les sources scientifiques de `core/sources.ts` (en particulier les plus récentes).
