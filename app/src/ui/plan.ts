@@ -114,6 +114,8 @@ export function renderPlan0(A){
   $('#plan').innerHTML=`
   <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
   <p class="lede">${P.W.length} semaines, ${P.nRuns} sorties par semaine, de ${nf0.format(P.W[0].total)} à ${nf0.format(d3.max(P.W,w=>w.total))} km. Touche une séance pour savoir pourquoi, comment et à quel ressenti la faire.</p></div>
+  <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
+    <div id="wkView"></div></div>
   <div class="planhero">
     <div class="ph-goal"><span class="eyebrow">Objectif principal</span><div class="ph-race">${DIST_LBL[g.dist]}</div><div class="small">${nm(g.name||'')} · ${dFmt(g.t)}</div>
       <div class="ph-nums"><div><b>${daysLeft}</b><small>jours</small></div><div><b>${fT(g.goalT)}</b><small>temps visé</small></div><div><b>${fP(g.goalT/(g.dist/1000))}</b><small>/km</small></div></div>
@@ -127,8 +129,6 @@ export function renderPlan0(A){
   ${weatherLogHtml(P)}
   ${P.dynamic?adjLogHtml(P.log||[]):''}
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
-  <div class="card"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
-    <div id="wkView"></div></div>
   <div class="low">
   <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
   <div class="phx">${[...new Set(P.W.map(w=>w.phase))].map(ph=>`<div><span class="sw" style="background:var(${PH[ph].c})"></span><b>${ph[0].toUpperCase()+ph.slice(1)}</b><p class="small">${PHX[ph]}</p></div>`).join('')}</div>
@@ -239,8 +239,10 @@ export function timeline(el,A){
   let lastX=-1e9,row=0;
   P.G.forEach(g=>{const x=xs(g.t);row=x-lastX<90?(row+1)%2:0;lastX=x;const y=14+row*18;
     svg.append('line').attr('x1',x).attr('x2',x).attr('y1',y+4).attr('y2',h-m.b).attr('stroke',css(g.prio==='A'?'--tartan':'--ink-2')).attr('stroke-width',g.prio==='A'?2:1).attr('stroke-dasharray',g.prio==='A'?null:'3 3');
-    svg.append('path').attr('d',`M${x},${y-6}l9,4l-9,4z`).attr('fill',css(g.prio==='A'?'--tartan':'--ink-2'));
-    svg.append('text').attr('x',x+11).attr('y',y+3).style('font-family','var(--f-display)').style('font-weight',700).style('font-size','13px').style('fill','var(--ink)').text(`${DIST_LBL[g.dist]} · ${g.prio}`)});
+    // un objectif près du bord droit : le drapeau regarde à gauche et le nom s'écrit avant la ligne, pour ne pas être coupé
+    const lbl=`${DIST_LBL[g.dist]} · ${g.prio}`;const gauche=x+11+lbl.length*8.4>W-4;
+    svg.append('path').attr('d',gauche?`M${x},${y-6}l-9,4l9,4z`:`M${x},${y-6}l9,4l-9,4z`).attr('fill',css(g.prio==='A'?'--tartan':'--ink-2'));
+    svg.append('text').attr('x',gauche?x-11:x+11).attr('y',y+3).attr('text-anchor',gauche?'end':'start').style('font-family','var(--f-display)').style('font-weight',700).style('font-size','13px').style('fill','var(--ink)').text(lbl)});
 }
 export function countUp(el,v){const reduce=window.__quiet||(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);if(reduce){el.textContent=nf1.format(v);return}const t0=performance.now(),from=Math.max(0,v-12);const step=now=>{const k=Math.min(1,(now-t0)/1100);const e=1-Math.pow(1-k,3);el.textContent=nf1.format(from+(v-from)*e);if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 export function heroLine(A){const t=A.tsb;const g=A.plan&&A.plan.mains[0];return`Niveau du moment : <b>${fT(A.eq[21097.5])}</b> au semi. ${t>=5?'Tu es frais, prêt à courir vite.':t>=-10?'Forme et fatigue en équilibre.':'En pleine charge d’entraînement.'}${g?` Objectif : <b>${DIST_LBL[g.dist]}</b> dans ${Math.ceil((g.t-A.today)/(7*DAY))} semaines.`:''}`}

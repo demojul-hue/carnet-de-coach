@@ -310,6 +310,8 @@ const pkeys = new Set();
   const libres = await p.evaluate(() => [...document.querySelectorAll('#wkView .tile')].map((t, i) => (t.querySelector('.tl-grip') ? i : -1)).filter((i) => i >= 0));
   ok(t0.length === 7 && libres.length >= 3, `Agenda : 7 cartes, ${libres.length} avec poignée de déplacement`);
   ok((await p.locator('#wkView .detail').count()) === 0, 'Agenda : le détail n’est plus affiché sous les cartes');
+  const ordre = await p.evaluate(() => [...document.querySelector('#plan').children].map((e) => (e.id === 'wkCard' ? 'cartes' : e.classList.contains('clair') ? 'clair' : e.classList.contains('planhero') ? 'objectif' : e.classList.contains('tabhead') ? 'titre' : '')).filter(Boolean));
+  ok(ordre[0] === 'titre' && ordre[1] === 'cartes' && ordre.indexOf('clair') > 1 && ordre.indexOf('objectif') > 1, 'Plan : les cartes de la semaine viennent en premier, les explications après (' + ordre.join(' › ') + ')');
   const [a, b2] = libres;
   // 1. la carte se retourne : le dos porte le détail
   await p.locator(`#wkView .tile[data-slot="${a}"]`).click(); await p.waitForSelector('.cf-carte', { timeout: 3000 }); await p.waitForTimeout(1000);
@@ -324,6 +326,7 @@ const pkeys = new Set();
   // 3. glisser la poignée d'une carte sur une autre
   await go(p, 'forme'); await go(p, 'plan'); await p.waitForTimeout(500);
   const c = libres[libres.length - 1], d2 = libres[1];
+  await p.locator('#wkView .tiles').evaluate((el) => el.scrollIntoView({ block: 'center' })); await p.waitForTimeout(300);
   const gb = await p.locator(`#wkView .tile[data-slot="${c}"] .tl-grip`).boundingBox(); const tb = await p.locator(`#wkView .tile[data-slot="${d2}"]`).boundingBox();
   const avant = await titres();
   await p.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await p.mouse.down(); await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(900);
@@ -356,6 +359,11 @@ const pkeys = new Set();
   await go(p, 'objectifs'); await p.waitForTimeout(500);
   const o = await p.evaluate(() => { const t = document.querySelector('#objectifs #chTimeline'), f = document.querySelector('#objectifs #goalForm'); return { tl: !!t, hidden: !!f && f.hidden, before: !!t && !!f && !!(t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING), btn: !!document.querySelector('#objectifs #goalOpen') }; });
   ok(o.tl && o.hidden && o.before && o.btn, 'Objectifs : ligne du temps d’abord, bouton « Ajouter un objectif », formulaire caché');
+  for (const w of [360, 1280]) {
+    await p.setViewportSize({ width: w, height: 780 }); await p.waitForTimeout(500);
+    const cut = await p.evaluate(() => { const svg = document.querySelector('#chTimeline svg'); if (!svg) return -1; const R = svg.getBoundingClientRect(); return [...svg.querySelectorAll('text')].filter((t) => { const b = t.getBoundingClientRect(); return b.right > R.right + 1 || b.left < R.left - 1; }).length; });
+    ok(cut === 0, `Objectifs : aucun texte coupé sur la ligne du temps à ${w} px`);
+  }
   await p.click('#goalOpen'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : le bouton propose une course ou un objectif de progression');
   await p.click('#goalCourse'); await p.waitForTimeout(300);
