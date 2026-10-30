@@ -4,6 +4,7 @@ import { mount, unmount } from 'svelte';
 import Onboarding from './social/Onboarding.svelte';
 import { HOOKS } from '../core/util';
 import { api, type Me } from './social/api';
+import { setPhoto } from '../ui/profil';
 import { hasAccess } from './sync';
 import { pullHealth, pushHealth } from './health';
 import { bilanDone, getAnswers } from '../ui/bilan';
@@ -27,6 +28,7 @@ export async function onboard() {
   if (shown) return; shown = true;
   if (!hasAccess()) { if (!bilanDone()) askBilan(); return; }
   let me: Me; try { me = await api<Me>('/me'); } catch (e) { if ((e as { status?: number }).status === 409) { if (!bilanDone()) askBilan(); } return; }
+  setPhoto(me.profile?.photo);
   if (!me.account) { show('account'); return; }
   const r = await pullHealth();
   if (r === 'need-code') { show('unlock'); return; }

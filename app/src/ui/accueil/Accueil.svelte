@@ -13,6 +13,7 @@
   import { forecast } from '../weather';
   import { costOf } from '../../core/weather';
   import Coach from './Coach.svelte';
+  import { getPhoto } from '../profil';
   import CarteSeance from '../debutant/CarteSeance.svelte';
   import { getProg, getSorties, planCourant } from '../debutant/store';
   import { suivi } from '../../core/suivi';
@@ -27,7 +28,7 @@
   const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
   const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
   const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100,
-    cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id })), { bpm: A.hrRest }));
+    cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id })), { bpm: A.hrRest, photo: getPhoto(), nom: A.p?.name, humeur: D.verdict }));
   // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
   const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
   const joursSans = A.runs?.length ? Math.max(0, Math.floor((A.today - A.runs[A.runs.length - 1].date) / 86400000)) : null;
@@ -59,7 +60,7 @@
 
   <div class="card ac-corps">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="ac-fig" onclick={(e) => { const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
+    <div class="ac-fig" onclick={(e) => { const s = (e.currentTarget as Element).querySelector('svg'); s?.classList.add('saut'); setTimeout(() => s?.classList.remove('saut'), 750); const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
     <div class="ac-verdict" data-verdict={D.verdict}>
       <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
       <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>

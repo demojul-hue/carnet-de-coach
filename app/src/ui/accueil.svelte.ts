@@ -21,3 +21,5 @@ export function mountAccueil(A: unknown) {
 (HOOKS.plan as Array<(A: unknown) => void>).push(mountAccueil); // plan recalculé (objectif, bilan, météo) : la séance du jour suit
 // une sortie notée à la main (objectif de progression) : la séance du jour se met à jour
 window.addEventListener('debutant:change', () => { if (lastA && document.body.dataset.mode !== 'debutant') mountAccueil(lastA); });
+// la photo de profil change : le bonhomme prend le nouveau visage
+window.addEventListener('profil:change', () => { if (lastA) mountAccueil(lastA); });

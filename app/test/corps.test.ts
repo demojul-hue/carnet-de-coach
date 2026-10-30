@@ -34,3 +34,37 @@ test('Corps : chaque point porte la couleur de son état et son organe', () => {
   assert.match(svg, /data-case="charge"[^>]*var\(--bad\)/);
   assert.match(svg, /data-case="niveau"[^>]*var\(--line-2\)/);
 });
+
+test('Bonhomme : la photo de profil est sa tête', () => {
+  const svg = corpsSvg('t', 0.5, [], { photo: 'data:image/jpeg;base64,AAAA', nom: 'Léa' });
+  assert.match(svg, /<image[^>]* href="data:image\/jpeg;base64,AAAA"/);
+  assert.doesNotMatch(svg, /corps-ini/);
+});
+
+test('Bonhomme : sans photo, l’initiale du prénom', () => {
+  const svg = corpsSvg('t', 0.5, [], { nom: '  léa ' });
+  assert.match(svg, /class="corps-ini"[^>]*>L</);
+  assert.doesNotMatch(svg, /<image/);
+});
+
+test('Bonhomme : une adresse de photo piégée est refusée', () => {
+  for (const photo of ['javascript:alert(1)', 'data:text/html;base64,AAAA', 'x" onload="alert(1)', 'https://a.b/c d.png', '']) {
+    const svg = corpsSvg('t', 0.5, [], { photo, nom: 'Léa' });
+    assert.doesNotMatch(svg, /<image/, photo); assert.doesNotMatch(svg, /onload=/, photo);
+  }
+  assert.match(corpsSvg('t', 0.5, [], { photo: 'https://exemple.fr/moi.jpg' }), /<image[^>]* href="https:\/\/exemple\.fr\/moi\.jpg"/);
+});
+
+test('Bonhomme : un bras et une jambe par côté, articulés pour courir', () => {
+  const svg = corpsSvg('t', 0.5, []);
+  assert.equal([...svg.matchAll(/class="arm /g)].length, 2); assert.equal([...svg.matchAll(/class="leg /g)].length, 2);
+  assert.equal([...svg.matchAll(/class="fore"/g)].length, 2); assert.equal([...svg.matchAll(/class="shin"/g)].length, 2);
+});
+
+test('Bonhomme : l’allure suit le verdict (pret rapide, doucement plus lent, repos immobile)', () => {
+  const run = (humeur: 'pret' | 'doucement' | 'repos' | 'inconnu') => corpsSvg('t', 0.5, [], { humeur });
+  assert.match(run('pret'), /class="corps pret"[^>]*--run:0\.62s/);
+  assert.match(run('doucement'), /class="corps doucement"[^>]*--run:0\.9s/);
+  assert.match(run('repos'), /class="corps repos"/); assert.match(run('repos'), /class="zzz"/);
+  assert.match(run('doucement'), /class="sueur"/); assert.match(run('pret'), /class="vent"/);
+});

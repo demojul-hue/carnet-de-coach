@@ -342,6 +342,21 @@ const pkeys = new Set();
   ok(r.l >= 0 && r.r <= r.w + 1 && r.t >= 0 && r.b <= r.h + 1, 'Agenda : à 360 px la carte retournée tient dans l’écran');
   await p.keyboard.press('Escape'); await p.waitForTimeout(900); await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
+// Le bonhomme : un bonhomme en allumettes qui court, avec la photo de profil pour tête
+{
+  await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'forme'); await p.waitForTimeout(600);
+  await p.evaluate(() => { localStorage.setItem('coach-photo', JSON.stringify('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')); window.dispatchEvent(new CustomEvent('profil:change')); });
+  await p.waitForSelector('#forme svg.corps image', { timeout: 5000 });
+  ok(true, 'Bonhomme : la photo de profil devient sa tête');
+  const an = await p.evaluate(() => document.querySelector('#forme svg.corps').getAnimations({ subtree: true }).length);
+  ok(an >= 6, `Bonhomme : il court (${an} animations : bras, jambes, tête, rebond)`);
+  if (SHOTS) { await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_1.png' }); await p.waitForTimeout(220); await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_2.png' }); }
+  await p.locator('#forme svg.corps').click({ position: { x: 60, y: 60 } }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => document.querySelector('#forme svg.corps').classList.contains('saut')), 'Bonhomme : un appui le fait sauter');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  await p.evaluate(() => { localStorage.removeItem('coach-photo'); window.dispatchEvent(new CustomEvent('profil:change')); }); await p.waitForTimeout(400);
+  await p.setViewportSize({ width: 1280, height: 900 });
+}
 // Le coach parle, le corps vit, les colonnes 3D de l'Évolution
 {
   await go(p, 'forme'); await p.waitForTimeout(500);

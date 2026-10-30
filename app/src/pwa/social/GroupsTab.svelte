@@ -11,6 +11,7 @@
   import { store } from '../../core/util';
   import { bilanDone } from '../../ui/bilan';
   import { openBilan } from '../../ui/bilan-sheet.svelte';
+  import { setPhoto } from '../../ui/profil';
   import { corosConnect, refreshStatus, syncCfg, updateSyncUi } from '../sync';
 
   let { nonce }: { nonce: number } = $props();
@@ -38,7 +39,7 @@
     loading = true;
     try {
       owner = false;
-      const m = await api<Me>('/me'); me = m; msg = '';
+      const m = await api<Me>('/me'); me = m; msg = ''; setPhoto(m.profile.photo);
       if (!m.account) { F = null; B = null; if (!username) username = (m.profile.name || '').toLowerCase().replace(/[^a-z0-9._-]+/g, '').slice(0, 24); return; }
       const ids = m.teams.map((t) => t.id); if (!cur || !ids.includes(cur)) cur = ids[0] || null;
       const inv = store.get('coach-team-invite'); linkInvite = null;
