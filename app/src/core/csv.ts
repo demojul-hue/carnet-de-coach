@@ -40,5 +40,15 @@ export function mapActivities(rows){
     out.push({id:r[C.id],date,name:(r[C.name]||'').split('\n')[0].slice(0,80),km:dist/1000,mov:movS,elapsed:num(r[C.elapsed]),hrAvg:num(r[C.hrAvg]),hrMax:num(r[C.hrMax]),elev:num(r[C.elev])||0,gear:C.gear>=0?(r[C.gear]||'').trim().slice(0,60):'',file:(r[C.file]||'').trim()});
   }
   out.sort((a,b)=>a.date-b.date);
+  return dedoublonner(out);
+}
+/** La même sortie importée deux fois (Strava et montre, par exemple) : départs à moins de 10 min, distances à moins de 2 %. On garde celle qui a un fichier .fit. */
+export function dedoublonner(runs){
+  const out=[];
+  for(const r of runs){
+    const p=out[out.length-1];
+    if(p&&Math.abs(r.date-p.date)<=10*60000&&Math.abs(r.km-p.km)<=0.02*Math.max(r.km,p.km)){if(!p.file&&r.file)out[out.length-1]=r;continue}
+    out.push(r);
+  }
   return out;
 }

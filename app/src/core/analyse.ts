@@ -1,6 +1,7 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
 import { DAY, distIn, store, timeFor, vdotOf, velAtVO2 } from './util';
 import { labo } from './labo';
+import { choisirNiveau, penteMax } from './niveau';
 import { parseHMS } from './temps';
 
 /* =====================================================================
@@ -78,8 +79,11 @@ export function analyse(D,p){
   A.manual=MANUAL.map(m=>{const t=Date.parse(m.date+'T09:00:00Z');const secs=typeof m.time==='number'?m.time:parseHMS(m.time);const cond=0;const sa=secs&&secs/(1+COND[cond].p);return secs?{id:m.id,date:t,km:m.dist/1000,mov:secs,movAdj:sa,cond,vd:vdotOf(m.dist,sa),name:m.name||'Chrono officiel',manual:true,dist:m.dist,perf:{d:m.dist,t:sa,v:vdotOf(m.dist,sa),whole:true}}:null}).filter(x=>x&&x.vd>25&&x.vd<85);
   const lvPool=runs.filter(r=>r.vd).concat(A.manual);
   const recent=lvPool.filter(r=>r.date>=today-90*DAY);const recent180=lvPool.filter(r=>r.date>=today-180*DAY);
+  // niveau : meilleure performance des 12 derniers mois, avec une décote prudente quand elle n'est plus récente (core/niveau.ts)
+  const ctlAt=t=>{const i=Math.round((t-d0)/DAY);return pmc[Math.max(0,Math.min(pmc.length-1,i))].ctl};
+  const niv=choisirNiveau(lvPool,today,ctlAt,A.ctl);
+  A.vdotRun=niv?niv.perf:null;A.vdot=niv?niv.vdot:null;A.vdotWindow=niv?niv.fenetre:null;A.vdotDecote=niv?niv.decote:0;A.vdotMesure=niv?niv.perf.vd:null;
   const top=(recent.length?recent:recent180).slice().sort((a,b)=>b.vd-a.vd);
-  A.vdotRun=top[0]||null;A.vdot=top.length?top[0].vd:null;A.vdotWindow=recent.length?90:180;
   A.vdotTop3=top.slice(0,3);
   if(!A.vdot){const all=lvPool.slice().sort((a,b)=>b.date-a.date);A.vdot=all[0]?.vd||40;A.vdotWindow=null}
   // ---- vitesse critique
@@ -126,12 +130,8 @@ export function analyse(D,p){
   A.lv={pbs,vCur:null,vPb:vPbAll,pbBest:pbList.length?pbList.reduce((a,b)=>b.vd>a.vd?b:a):null,pbMar};
   // ---- composition corporelle
   const bmi=p.weight/((p.height/100)**2);A.bmi=bmi;
-  const male=p.sex==='M'?1:0;
-  A.bfEst=1.2*bmi+0.23*p.age-10.8*male-5.4;A.bf=p.bf||A.bfEst;A.bfSrc=p.bf?'saisie':'estimée';
-  A.ffm=p.weight*(1-A.bf/100);A.fm=p.weight-A.ffm;
-  A.bfTarget=male?[8,11]:[15,19];
-  A.wIdeal=[A.ffm/(1-A.bfTarget[0]/100),A.ffm/(1-A.bfTarget[1]/100)];
-  A.bfFloor=male?5:13;
+  // pas de poids « idéal » ni de fourchette de masse grasse : l'IMC et un éventuel taux de masse grasse saisi restent des repères, jamais des objectifs
+  A.bf=p.bf||null;
   // ---- allures et zones
   const v=A.vdot;
   A.paces={E:[0,0],M:timeFor(v,42195)/42.195,T:0,I:60000/velAtVO2(v),R:timeFor(v,1609.34)/1.60934};
@@ -145,9 +145,11 @@ export function analyse(D,p){
   let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.25):1000/(vv*0.65);eS=Math.max(eS,eF*1.08);
   A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
   A.zonePace=[[eS,eS*1.15],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
+  // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain du carnet, 35 km/sem et une sortie longue d'au moins 20 km
+  A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
   A.eq={5000:timeFor(v,5000),10000:timeFor(v,10000),21097.5:timeFor(v,21097.5),42195:timeFor(v-(A.marDef??0),42195)};
   // ---- projections
-  const sl=Math.max(-0.15,Math.min(0.3,A.slope||0));
+  const sl=Math.max(-0.15,Math.min(penteMax(A.vdot),A.slope||0));
   A.slopeUsed=sl;
   const sc=sl>0.02?{Prudent:sl*0.4,Réaliste:sl*0.8,Ambitieux:sl*1.25}:{Prudent:-0.03,Réaliste:0.05,Ambitieux:0.15};
   A.scen=sc;

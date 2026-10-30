@@ -15,10 +15,10 @@ export const drop=$('#drop'),zipIn=$('#zipInput');
 drop.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)setZip(f)});
 zipIn.addEventListener('change',()=>{if(zipIn.files[0])setZip(zipIn.files[0])});
 export function setZip(f){ZIPFILE=f;$('#dropTxt').textContent=`${f.name} · ${nf1.format(f.size/1048576)} Mo`;validate()}
-export const PF=['pName','pSex','pAge','pHeight','pWeight','pRest','pMax','pBf','pMonths'];
+export const PF=['pName','pSex','pAge','pHeight','pWeight','pRest','pMax','pMonths'];
 export const saved=store.get('coach-profile');if(saved)PF.forEach(k=>{if(saved[k]!=null&&$('#'+k))$('#'+k).value=saved[k]});
 PF.forEach(k=>$('#'+k).addEventListener('input',()=>{validate();store.set('coach-profile',Object.fromEntries(PF.map(x=>[x,$('#'+x).value])))}));
-export function profile(){return{name:$('#pName').value.trim()||'Coureur',sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pHeight').value),weight:num($('#pWeight').value),hrRest:num($('#pRest').value),hrMax:num($('#pMax').value),bf:num($('#pBf').value),months:+$('#pMonths').value}}
+export function profile(){return{name:$('#pName').value.trim()||'Coureur',sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pHeight').value),weight:num($('#pWeight').value),hrRest:num($('#pRest').value),hrMax:num($('#pMax').value),months:+$('#pMonths').value}}
 export function profileOk(p){return p.age>=14&&p.age<=90&&p.height>=130&&p.weight>=35&&p.hrRest>=30&&p.hrRest<=100}
 export function validate(){const p=profile();$('#runBtn').disabled=!(profileOk(p)&&(ZIPFILE||DATA));$('#runBtn').textContent=DATA&&!ZIPFILE?'Recalculer':'Lancer l’analyse'}
 validate();

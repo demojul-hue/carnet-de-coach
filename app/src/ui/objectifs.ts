@@ -9,6 +9,7 @@ import { doneSet, heroLine, renderPlan } from './plan';
 import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
+import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10 } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
@@ -21,7 +22,7 @@ import { CHARTS } from './explain';
    ===================================================================== */
 export const DIST_LBL={5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
 // affûtage (semaines, course incluse), bloc spécifique, semaines de récupération, facteur de volume au pic
-export const RP={5000:{taper:1,spec:5,rec:1,peak:1.0},10000:{taper:1,spec:6,rec:1,peak:1.05},21097.5:{taper:2,spec:6,rec:1,peak:1.1},42195:{taper:2,spec:8,rec:2,peak:1.2}};
+export const RP={5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
 export let RUNS_PREF=store.get('coach-runs')||'auto';
 export let PHILO=store.get('coach-philo')||'equilibre';
@@ -79,7 +80,10 @@ export function buildStaticPlan(A){
   const nRuns=Math.min(7,(RUNS_PREF==='auto'?Math.max(3,Math.min(7,Math.round(n12))):+RUNS_PREF)+(PHILO==='volume'&&RUNS_PREF==='auto'?1:0));const VOL=PHILO==='volume';
   const cap0=Math.max(12,A.km4w||0,(A.km12w||0)*0.9);const best=Math.max(cap0,A.wkAvgBest8||cap0);
   let vol=cap0;
-  W.forEach(w=>{const p=RP[w.goal.dist];const pk=VOL?Math.min(Math.max(cap0,best*0.95)*p.peak*1.15,best*1.3,cap0*1.8):Math.min(Math.max(cap0,best*0.9)*p.peak,best*1.15,cap0*1.6);
+  const semTravail=W.filter(x=>['développement','spécifique','entretien'].includes(x.phase)&&!x.deload).length;
+  // un coureur à faible volume a plus de marge pour progresser : la croissance visée double sous 25 km/sem, revient à la normale à 50 km/sem
+  const grow=(d)=>1+(RP[d].peak-1)*(1+Math.max(0,Math.min(1,(50-cap0)/25)));
+  W.forEach(w=>{const p=RP[w.goal.dist];const peakEff=grow(w.goal.dist);const pk=VOL?plafondVolume({cap0,best:best*1.05,peak:peakEff*1.1,semainesTravail:semTravail}):plafondVolume({cap0,best,peak:peakEff,semainesTravail:semTravail});
     if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0)vol=Math.min(Math.max(vol,Math.min(vol*(VOL?1.08:1.07),pk)),Math.max(pk,vol));if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
     else if(w.phase==='affûtage')w.km=vol*0.7;
     else if(w.phase==='course')w.km=Math.max(vol*(p.taper>1?0.5:0.55),w.goal.dist/1000+6);
@@ -92,21 +96,21 @@ export function buildStaticPlan(A){
   W.forEach(w=>{w.days=Array(7).fill(null);const months=Math.max(0,(w.t-A.today)/(30.44*DAY));const v=A.vdot+Math.max(0,rate)*months;w.vdot=v;
     const ef=velAtVO2(A.vdot)/velAtVO2(v);const pc={E:[A.paces.E[0]*ef,A.paces.E[1]*ef],T:3600/(distIn(v,3600)/1000),I:60000/velAtVO2(v),R:timeFor(v,1609.34)/1.60934,M:timeFor(v-(A.marDef??0),42195)/42.195,HM:timeFor(v,21097.5)/21.0975,K10:timeFor(v,10000)/10,K5:timeFor(v,5000)/5};
     const goalPace=w.goal.goalT/(w.goal.dist/1000);w.pc=pc;
-    const Wk=w.km;const wu=Math.max(2,Math.min(3,Wk*0.035))*2;const eMid=(pc.E[0]+pc.E[1])/2;
+    const Wk=w.km;const wu=echauffement(Wk);const prof=profilQualite({Wk,nRuns,vdot:A.vdot});const eMid=(pc.E[0]+pc.E[1])/2;
     const easyTxt=`allure ${fP(pc.E[0])}–${fP(pc.E[1])}/km, FC < ${A.zoneBpm[1]}`;
     const prog=w.specN?(w.specK+1)/w.specN:0.5;const red=w.deload?0.6:w.phase==='affûtage'?0.6:1;
     const S={
       cotes:()=>{const km=Math.max(5,Math.min(13,Wk*0.14));return{k:'Q',title:'Footing + côtes',det:`${nf1.format(km)} km facile, puis 8 × 20 s en côte raide à fond contrôlé, retour en marchant`,km,z:'Z1–Z2 + Z5'}},
       Tp:(m)=>pisteSeuil({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i},m),
       T:(m)=>{const rm=Math.round((m||6)+prog*4);const sp=1000/pc.T/60*60;const work=Math.max(3,Math.min(Wk*0.10,15))*red;const reps=Math.max(2,Math.round(work/(rm*60/pc.T)));const wk=reps*rm*60/pc.T;return{k:'Q',title:'Seuil',det:`${nf1.format(wu)} km d’échauffement et retour au calme, ${reps} × ${rm} min à ${fP(pc.T)}/km, récup. 1 min trot`,km:wu+wk+reps*0.2,z:'Z4'}},
-      I:()=>w.phase==='spécifique'&&prog>=0.34&&w.specK%3===2&&!w.deload?pistePyr({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}):pisteVo2({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      I:()=>prof==='debutant'?pisteVit({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}):w.phase==='spécifique'&&prog>=0.34&&w.specK%3===2&&!w.deload?pistePyr({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}):pisteVo2({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       R:()=>pisteVit({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       HM:()=>{const work=Math.min(Wk*0.18,(6+prog*8))*red;const b=work>9?3:2;const bk=work/b;return{k:'Q',title:'Allure semi',det:`${nf1.format(wu)} km d’éch./retour au calme, ${b} × ${nf1.format(bk)} km à ${fP(Math.min(goalPace,pc.T*1.03))}/km, récup. 2 min trot`,km:wu+work+b*0.4,z:'Z3–Z4'}},
       M:()=>{const work=Math.min(Wk*0.2,29,8+prog*12)*red;return{k:'Q',title:'Allure marathon',det:`${nf1.format(wu/2)} km facile, ${nf1.format(work)} km à ${fP(Math.max(goalPace,pc.T*1.04))}/km${work>12?' (en 2 blocs, 1 km facile entre)':''}, ${nf1.format(wu/2)} km facile`,km:wu+work,z:'Z3'}},
       K10:()=>pisteA10({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       K5:()=>pisteA5({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       MLR:()=>{const km=Math.max(12,Math.min(26,Wk*0.17))*(w.deload?0.8:1);return{k:'L',title:'Sortie moyenne-longue',det:`${nf1.format(km)} km en endurance active, ${fP(pc.E[0]*0.98)}–${fP(pc.E[0]*1.06)}/km (haut de la zone facile)`,km,z:'Z2'}},
-      opener:()=>({k:'Q',title:'Rappel d’allure',det:`25 min facile + 4 × 1 min à allure course (${fP(goalPace)}/km), récup. 1 min`,km:6,z:'Z2 + allure'})
+      opener:()=>({k:'Q',title:'Rappel d’allure',det:`25 min facile + 4 × 1 min à allure course (${fP(goalPace)}/km), récup. 1 min`,km:1500/eMid+240/goalPace,z:'Z2 + allure'})
     };
     const D=w.goal.dist;
     // séances de qualité selon la phase
@@ -132,9 +136,9 @@ export function buildStaticPlan(A){
       [rd+1,rd+2].forEach(d=>{if(d<7)w.days[d]=d===rd+1?{k:'X',title:'Repos',det:'',km:0,z:''}:{k:'E',title:'Footing de récupération',det:`${nf1.format(Math.min(8,w.km*0.12))} km très facile`,km:Math.min(8,w.km*0.12),z:'Z1'}})}
     else{
       // sortie longue (Daniels : ≤ 25–30 % du volume et ≤ 150 min ; Frandsen 2025 : ≤ +10 % vs plus longue des 30 j)
-      const share=w.phase==='spécifique'&&D===42195?0.32:w.phase==='affûtage'?0.24:0.27;
+      const share=partLongue(nRuns,w.phase,D);
       const tmax=(w.phase==='spécifique'&&D===42195?180:150)*60/eMid;
-      const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
+      const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.45));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
       if(w.deload)L*=0.8;
       let ltxt=`${nf1.format(L)} km en endurance, ${easyTxt}`;let ltitle='Sortie longue';let lz='Z2';
       if(w.phase==='spécifique'&&D===42195&&w.specK>=2&&w.specK%2===0&&!w.deload){const mk=Math.min(14,4+w.specK*1.5);ltitle='Sortie longue avec allure marathon';ltxt=`${nf1.format(L)} km dont les ${nf1.format(mk)} derniers à ${fP(Math.max(goalPace,pc.T*1.04))}/km`;lz='Z2 → Z3'}
@@ -146,7 +150,8 @@ export function buildStaticPlan(A){
       const dblK=VOL&&Wk>=100&&!w.deload?Math.min(10,Wk*0.06):0;
       const order=[5,2,0,4,3];const used=d3.sum(w.days.filter(Boolean),x=>x.km)+2*dblK;const need=Math.max(0,nRuns-w.days.filter(Boolean).length);
       const free=order.filter(d=>!w.days[d]).slice(0,need);let ek=(Wk-used)/Math.max(1,free.length);
-      if(free.length&&ek<4){const n2=Math.max(0,Math.floor((Wk-used)/4));free.splice(n2);ek=free.length?(Wk-used)/free.length:0}
+      // le nombre de sorties choisi est gardé : un footing ne descend pas sous 3 km mais n'est jamais supprimé
+      if(free.length)ek=kmFootingMin(ek);
       free.forEach(d=>w.days[d]={k:'E',title:'Footing',det:`${nf1.format(ek)} km, ${easyTxt}${d===2||d===4?' + 6 lignes droites de 20 s':''}`,km:ek,z:'Z1–Z2'});
       if(dblK){let n=0;[1,4,0,5].forEach(d=>{if(n<2&&w.days[d]&&['Q','E'].includes(w.days[d].k)){w.days[d].dbl=dblK;n++}})}
     }

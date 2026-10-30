@@ -92,7 +92,7 @@ export function predExplain(A){
     <div class="seg" role="group" aria-label="Horizon">${[[3,'3 mois'],[6,'6 mois'],[12,'12 mois']].map(([v,l])=>`<button type="button" data-exm="${v}" aria-pressed="${EXPL_M===v}">${l}</button>`).join('')}${goal?`<button type="button" data-exm="goal" aria-pressed="${EXPL_M==='goal'}">Jour J</button>`:''}</div></div>
    <div class="steps">
     <article class="stp"><span class="stp-n">1</span><h3>On part de ta meilleure perf récente</h3>
-     <p>Le carnet cherche ta performance la plus forte des ${A.vdotWindow||90} derniers jours : ${pfTxt}${A.vdotRun&&A.vdotRun.manual?' (chrono officiel)':''}.</p>
+     <p>Le carnet cherche ta performance la plus forte des ${A.vdotWindow||90} derniers jours : ${pfTxt}${A.vdotRun&&A.vdotRun.manual?' (chrono officiel)':''}.${A.vdotDecote>0.001?` <span>Elle date de plus de 8 semaines : par prudence, le niveau est réduit de ${nf1.format(A.vdotDecote*100)} % (estimation du carnet, pas une valeur publiée).</span>`:''}</p>
      <p>Elle est traduite en une <b>note de niveau, le VDOT : ${nf1.format(P.vc)}</b>. Le calcul de Daniels et Gilbert regarde deux choses : l’oxygène que coûte ta vitesse, et la part de ton moteur que tu peux tenir pendant cette durée ${cite('daniels')}.</p>
      <p class="small muted">Une sortie lente ne fait jamais baisser la note : seules tes meilleures performances comptent. Une course récente plus rapide la fait monter.</p></article>
     <article class="stp"><span class="stp-n">2</span><h3>Même note, autres distances</h3>
