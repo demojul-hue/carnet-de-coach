@@ -311,7 +311,7 @@ const pkeys = new Set();
   ok(t0.length === 7 && libres.length >= 3, `Agenda : 7 cartes, ${libres.length} avec poignée de déplacement`);
   ok((await p.locator('#wkView .detail').count()) === 0, 'Agenda : le détail n’est plus affiché sous les cartes');
   const ordre = await p.evaluate(() => [...document.querySelector('#plan').children].map((e) => (e.id === 'wkCard' ? 'cartes' : e.classList.contains('clair') ? 'clair' : e.classList.contains('planhero') ? 'objectif' : e.classList.contains('tabhead') ? 'titre' : '')).filter(Boolean));
-  ok(ordre[0] === 'titre' && ordre[1] === 'cartes' && ordre.indexOf('clair') > 1 && ordre.indexOf('objectif') > 1, 'Plan : les cartes de la semaine viennent en premier, les explications après (' + ordre.join(' › ') + ')');
+  ok(ordre[0] === 'titre' && ordre[1] === 'objectif' && ordre[2] === 'cartes' && ordre.indexOf('clair') > 2, 'Plan : l’objectif, puis les cartes de la semaine, puis les explications (' + ordre.join(' › ') + ')');
   const [a, b2] = libres;
   // 1. la carte se retourne : le dos porte le détail
   await p.locator(`#wkView .tile[data-slot="${a}"]`).click(); await p.waitForSelector('.cf-carte', { timeout: 3000 }); await p.waitForTimeout(1000);

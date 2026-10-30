@@ -114,8 +114,6 @@ export function renderPlan0(A){
   $('#plan').innerHTML=`
   <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
   <p class="lede">${P.W.length} semaines, ${P.nRuns} sorties par semaine, de ${nf0.format(P.W[0].total)} à ${nf0.format(d3.max(P.W,w=>w.total))} km. Touche une séance pour savoir pourquoi, comment et à quel ressenti la faire.</p></div>
-  <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
-    <div id="wkView"></div></div>
   <div class="planhero">
     <div class="ph-goal"><span class="eyebrow">Objectif principal</span><div class="ph-race">${DIST_LBL[g.dist]}</div><div class="small">${nm(g.name||'')} · ${dFmt(g.t)}</div>
       <div class="ph-nums"><div><b>${daysLeft}</b><small>jours</small></div><div><b>${fT(g.goalT)}</b><small>temps visé</small></div><div><b>${fP(g.goalT/(g.dist/1000))}</b><small>/km</small></div></div>
@@ -123,6 +121,8 @@ export function renderPlan0(A){
       ${e.pb?`<div class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</div>`:''}<button type="button" class="btn ghost on-dark" id="editMain">Modifier l’objectif</button></div>
     <div class="ph-track">${trackSvg(frac)}<div class="small"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</div></div>
   </div>
+  <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
+    <div id="wkView"></div></div>
   <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
     <p class="small muted">${P.dynamic?'Le plan s’ajuste chaque jour à tes séances, ta récupération et ta fatigue. Chaque changement est marqué ↻ et expliqué.':'Le plan reste tel qu’il a été construit. En mode dynamique, il s’ajusterait à tes séances, ta récupération et ta fatigue.'}</p></div>
   ${bilanCardHtml(P)}
