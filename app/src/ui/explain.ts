@@ -10,14 +10,16 @@ import { timeline } from './plan';
 
 export const CLAIR={
  forme:A=>{const t=A.tsb;const volR=A.km4w/(A.wkAvgBest8||1);return[
-  `Ton niveau du moment : <b>${fT(A.eq[10000])}</b> au 10 km, <b>${fT(A.eq[21097.5])}</b> au semi, <b>${fT(A.eq[42195])}</b> au marathon.`,
+  `Ton niveau du moment équivaut, par le calcul, à <b>${fT(A.eq[10000])}</b> au 10 km, <b>${fT(A.eq[21097.5])}</b> au semi et <b>${fT(A.eq[42195])}</b> au marathon : ce ne sont pas des chronos.`,
   t>=5?'Tu es frais : c’est le bon moment pour courir vite.':t>=-10?'Ta fatigue et ta forme sont en équilibre.':'Tu es en pleine charge : la fatigue est normale, la forme viendra avec la récupération.',
   `Tu cours <b>${nf0.format(A.km4w)} km par semaine</b>, ${volR>=0.85?'proche de':'en dessous de'} ton meilleur niveau de volume.`,
   `Footing vraiment facile : cœur sous <b>${A.zoneBpm[1]} bpm</b>, soit environ <b>${fP(A.paces.E[0])} à ${fP(A.paces.E[1])}/km</b>.`]},
- evolution:A=>{const y0=A.years[0].y;const v0=A.env[0]&&A.env[0].v;return[
-  v0?`Depuis ${y0}, ton niveau au semi est passé de <b>${fT(timeFor(v0,21097.5))}</b> à <b>${fT(A.eq[21097.5])}</b>.`:null,
+ evolution:A=>{const v0=A.env[0]&&A.env[0].v;const sm=(A.records||[]).filter(r=>r.L===21097.5).sort((a,b)=>a.y-b.y);const s0=sm[0],s1=sm[sm.length-1];return[
+  // d'abord ce qui est mesuré dans tes sorties ; les temps déduits de ton indice de niveau sont nommés comme tels
+  sm.length>1?`Ton meilleur semi mesuré est passé de <b>${fT(s0.t)}</b> (${s0.y}) à <b>${fT(s1.t)}</b> (${s1.y}).`:sm.length?`Ton meilleur semi mesuré : <b>${fT(s0.t)}</b> (${s0.y}).`:'Aucun semi n’apparaît dans tes données : les temps de semi affichés ailleurs sont calculés à partir de tes meilleures sorties, pas mesurés.',
+  v0?`Ton indice de niveau (VDOT) est passé de <b>${nf1.format(v0)}</b> à <b>${nf1.format(A.vdot)}</b> : il est calculé à partir de tes meilleures sorties, ce n’est pas un chrono.`:null,
   `Tu as couru <b>${nf0.format(d3.sum(A.years,y=>y.km))} km</b> au total, dont ${nf0.format(A.km12m)} km ces 12 derniers mois.`,
-  A.slope>0.02?`Tu progresses encore : environ <b>${fT(timeFor(A.vdot,21097.5)-timeFor(A.vdot+A.slope*12,21097.5))}</b> de mieux au semi par an au rythme actuel.`:'Ton niveau est stable depuis un an et demi : les leviers de l’onglet 3 servent à relancer la progression.',
+  A.slope>0.02?`Si la tendance des 18 derniers mois se poursuit, l’équivalent calculé au semi baisserait d’environ <b>${fT(timeFor(A.vdot,21097.5)-timeFor(A.vdot+A.slope*12,21097.5))}</b> par an : une projection, pas une promesse.`:'Ton niveau est stable depuis un an et demi : les leviers de l’onglet 3 servent à relancer la progression.',
   `Poids de course proposé : <b>${nf1.format(A.wIdeal[0])} à ${nf1.format(A.wIdeal[1])} kg</b>${A.bfSrc==='estimée'?' (estimation à confirmer avec une vraie mesure de masse grasse)':''}.`]},
  progresser:A=>(A._levers||[]).slice(0,3).map((l,i)=>`<b>${i+1}. ${l.t}.</b> ${l.a[0]}`),
  projections:A=>{const p=A.proj.find(x=>x.name===SCEN).h[3];return[`Dans 12 mois (scénario ${SCEN.toLowerCase()}) : <b>${fT(p.t10)}</b> au 10 km, <b>${fT(p.semi)}</b> au semi, <b>${fT(p.mar)}</b> au marathon.`,'Prudent : tu ne changes rien. Réaliste : tu appliques les priorités de l’onglet 3. Ambitieux : tu appliques tout, sans pépin.','Ces temps supposent un parcours plat, peu de vent et une température fraîche.']},

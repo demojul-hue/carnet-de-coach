@@ -2612,5 +2612,19 @@
 "Touche une séance pour la retourner. Glisse la poignée pour changer de jour.": "Tap a session to flip it. Drag the handle to change day.",
 "Changer de jour": "Change day",
 "Détail de la séance": "Session details",
-"Ton bonhomme, avec ta photo : il se remplit selon ta disponibilité du jour": "Your stick figure, with your photo: it fills up according to your readiness today"
+"Ton bonhomme, avec ta photo : il se remplit selon ta disponibilité du jour": "Your stick figure, with your photo: it fills up according to your readiness today",
+"Équivalent calculé de ton niveau :": "Calculated equivalent of your level:",
+"Ton meilleur semi mesuré :": "Your best measured half-marathon:",
+"Ton meilleur semi mesuré est passé de": "Your best measured half-marathon went from",
+"({0}) à": "({0}) to",
+"Aucun semi n’apparaît dans tes données : les temps de semi affichés ailleurs sont calculés à partir de tes meilleures sorties, pas mesurés.": "No half-marathon appears in your data: the half-marathon times shown elsewhere are calculated from your best runs, not measured.",
+"Ton indice de niveau (VDOT) est passé de": "Your level index (VDOT) went from",
+": il est calculé à partir de tes meilleures sorties, ce n’est pas un chrono.": ": it is calculated from your best runs, it is not a race time.",
+"Si la tendance des {0} derniers mois se poursuit, l’équivalent calculé au semi baisserait d’environ": "If the trend of the last {0} months continues, the calculated half-marathon equivalent would drop by about",
+"par an : une projection, pas une promesse.": "per year: a projection, not a promise.",
+"Ton niveau du moment équivaut, par le calcul, à": "Your current level is equivalent, by calculation, to",
+"au semi et": "in the half-marathon and",
+"au marathon : ce ne sont pas des chronos.": "in the marathon: these are not race times.",
+"Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculated from your best runs, your level is equivalent to",
+"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "in the half-marathon, on a flat course: theoretical times, not race times."
 }

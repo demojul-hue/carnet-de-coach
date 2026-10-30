@@ -527,8 +527,8 @@ body.app-ready .tabhead{padding-top:8px}
 .ac-link{min-height:44px;padding:0;border:0;background:none;color:var(--tartan-deep);font:600 13px/1 inherit;font-family:inherit;cursor:pointer}
 .ac-link:focus-visible{outline:2px solid var(--tartan);outline-offset:2px}
 .ac-fig{perspective:700px}
-.b3d{height:196px;overflow:hidden;display:flex;justify-content:center;perspective:900px}
-.b3d-sc{position:relative;flex:none;width:calc(var(--n)*24px);height:24px;margin-top:92px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-32deg)}
+.b3d{height:240px;overflow:hidden;display:flex;justify-content:center;perspective:900px}
+.b3d-sc{position:relative;flex:none;width:calc(var(--n)*24px);height:24px;margin-top:140px;transform-style:preserve-3d;transform:rotateX(58deg) rotateZ(-32deg)}
 .b3d-c{position:absolute;left:calc(var(--i)*24px);top:0;width:16px;height:16px;transform-style:preserve-3d;--c:var(--tartan)}
 .b3d-c.leg{--c:color-mix(in srgb,var(--tartan) 45%,var(--paper))}.b3d-c.now{--c:var(--grass)}
 .b3d-c i{position:absolute;display:block}
@@ -565,8 +565,8 @@ body.app-ready .tabhead{padding-top:8px}
   @keyframes acwave{to{transform:translateX(150px)}}
   .corps-pt[data-case="coeur"]{transform-box:fill-box;transform-origin:center;animation:acbeat var(--beat,1s) ease-in-out infinite}
   @keyframes acbeat{0%,100%{transform:scale(1)}12%{transform:scale(1.35)}24%{transform:scale(1)}}
-  .b3d-c{animation:b3rise .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*55ms)}
-  @keyframes b3rise{from{transform:translateZ(-80px);opacity:0}to{transform:none;opacity:1}}
+  .b3d-c{animation:b3rise .8s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*55ms)}
+  @keyframes b3rise{from{transform:translateZ(-80px)}to{transform:none}}
 }
 .obj-bar{display:flex;justify-content:flex-end;margin:4px 0 12px}.obj-bar .btn{min-height:44px}#goalForm[hidden]{display:none}
 .obj-empty{text-align:center;padding:28px 16px}

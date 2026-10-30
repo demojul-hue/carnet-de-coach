@@ -2612,5 +2612,19 @@
 "Touche une séance pour la retourner. Glisse la poignée pour changer de jour.": "Toca num treino para o virar. Arrasta a pega para mudar de dia.",
 "Changer de jour": "Mudar de dia",
 "Détail de la séance": "Detalhe do treino",
-"Ton bonhomme, avec ta photo : il se remplit selon ta disponibilité du jour": "O teu bonequinho, com a tua foto: enche-se conforme a tua disponibilidade hoje"
+"Ton bonhomme, avec ta photo : il se remplit selon ta disponibilité du jour": "O teu bonequinho, com a tua foto: enche-se conforme a tua disponibilidade hoje",
+"Équivalent calculé de ton niveau :": "Equivalente calculado do teu nível:",
+"Ton meilleur semi mesuré :": "O teu melhor meia-maratona medida:",
+"Ton meilleur semi mesuré est passé de": "A tua melhor meia-maratona medida passou de",
+"({0}) à": "({0}) para",
+"Aucun semi n’apparaît dans tes données : les temps de semi affichés ailleurs sont calculés à partir de tes meilleures sorties, pas mesurés.": "Nenhuma meia-maratona aparece nos teus dados: os tempos de meia-maratona mostrados noutros sítios são calculados a partir dos teus melhores treinos, não medidos.",
+"Ton indice de niveau (VDOT) est passé de": "O teu índice de nível (VDOT) passou de",
+": il est calculé à partir de tes meilleures sorties, ce n’est pas un chrono.": ": é calculado a partir dos teus melhores treinos, não é um tempo de corrida.",
+"Si la tendance des {0} derniers mois se poursuit, l’équivalent calculé au semi baisserait d’environ": "Se a tendência dos últimos {0} meses continuar, o equivalente calculado na meia-maratona desceria cerca de",
+"par an : une projection, pas une promesse.": "por ano: uma projeção, não uma promessa.",
+"Ton niveau du moment équivaut, par le calcul, à": "O teu nível atual equivale, por cálculo, a",
+"au semi et": "na meia-maratona e",
+"au marathon : ce ne sont pas des chronos.": "na maratona: não são tempos de corrida.",
+"Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculado a partir dos teus melhores treinos, o teu nível equivale a",
+"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "na meia-maratona, em percurso plano: tempos teóricos, não tempos de corrida."
 }
