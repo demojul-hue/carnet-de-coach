@@ -218,7 +218,7 @@ for (let i = 0; i < 30; i++) {
 }
 const first = pod.find(([c]) => c === 'p1') || [], second = pod.find(([c]) => c === 'p2') || [];
 ok(first[1] === 'julien' && second[1] === 'sarah', `Most Improved : 1er ${first[1]} ${first[2]}, 2e ${second[1]} ${second[2]}`);
-ok(await p.isVisible('.p1 img.pod-ava'), 'photo de Julien sur la première marche');
+ok(await p.isVisible('.p1 .pod-fig svg.corps') && (await p.locator('.p1 .pod-fig image').count()) === 1, 'bonhomme en allumettes à la photo de Julien sur la première marche');
 if (SHOTS) await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium.png', animations: 'disabled' });
 await p.click('.tch [data-ch="km"]'); await p.waitForTimeout(300);
 const km = await podiumOf(p); const kmTop = km.filter(([, n]) => n !== '—');

@@ -34,6 +34,7 @@ body::before{background:var(--night)}
 .pod b{font-size:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pod-ava{width:64px;height:64px;font-size:22px;box-shadow:0 0 0 3px var(--medal),0 8px 18px rgba(6,14,26,.25)}
 .p1 .pod-ava{width:84px;height:84px;font-size:28px}
+.pod-fig{width:80px}.p1 .pod-fig{width:104px}.pod-fig .corps{width:100%;height:auto;display:block;overflow:visible}
 .p1{--medal:#D4A63A;--h:150px}.p2{--medal:#A9B4C2;--h:108px}.p3{--medal:#B9753F;--h:80px}
 .pod-pct{font-family:var(--f-data);font-weight:700;font-size:15px;color:var(--grass)}
 .step{position:relative;width:100%;height:var(--h);margin-top:22px;border-radius:0 0 4px 4px;transform-style:preserve-3d;
@@ -45,7 +46,7 @@ body::before{background:var(--night)}
 .lvl{font-family:var(--f-data);white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){
   .step{animation:podRise .9s var(--ease) both}.p1 .step{animation-delay:.15s}.p3 .step{animation-delay:.3s}
-  .pod-ava{animation:podPop .6s var(--ease) both;animation-delay:.7s}
+  .pod-ava,.pod-fig{animation:podPop .6s var(--ease) both;animation-delay:.7s}
   @keyframes podRise{from{height:0}}
   @keyframes podPop{from{opacity:0;transform:translateY(12px) scale(.8)}}
 }
@@ -62,7 +63,7 @@ body::before{background:var(--night)}
 .trecovery{border-color:var(--medal);background:color-mix(in srgb,var(--medal) 10%,var(--panel))}
 .rcode{font-size:clamp(18px,5vw,26px);letter-spacing:.06em;font-weight:700;margin:6px 0;word-break:break-all}
 .linklike{background:none;border:0;padding:0;color:var(--tartan);text-decoration:underline;font:inherit;cursor:pointer}
-@media (max-width:520px){.tforms{grid-template-columns:1fr}.pod-ava{width:52px;height:52px}.p1 .pod-ava{width:68px;height:68px}}
+@media (max-width:520px){.tforms{grid-template-columns:1fr}.pod-ava{width:52px;height:52px}.p1 .pod-ava{width:68px;height:68px}.pod-fig{width:64px}.p1 .pod-fig{width:84px}}
 @media (max-width:520px){.tboard th:first-child,.tboard td:first-child{display:none}.tboard .who .chip{display:none}.tboard td,.tboard th{padding-left:6px;padding-right:6px;font-size:13.5px}.tboard .ava-s{width:24px;height:24px}}
 .acct-panel{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.acct-panel p{margin:0 0 6px}
 #connectActions[hidden]+#acctLogin{display:none}
