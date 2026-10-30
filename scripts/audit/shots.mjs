@@ -14,7 +14,7 @@ await page.addInitScript(([g]) => { localStorage.setItem('coach-goals', JSON.str
 await page.goto('file://' + process.cwd() + '/dist/carnet-de-coach.html');
 await page.fill('#pName', P.nom); await page.selectOption('#pSex', P.sex); await page.fill('#pAge', String(P.age)); await page.fill('#pHeight', String(P.height)); await page.fill('#pWeight', String(P.weight)); await page.fill('#pRest', String(P.hrRest));
 await page.selectOption('#pMonths', '24'); await page.setInputFiles('#zipInput', `${dir}/${id}.zip`); await page.waitForTimeout(500); await page.click('#runBtn');
-await page.waitForFunction(() => window.__A && window.__A.plan !== undefined, null, { timeout: 240000 }); await page.waitForTimeout(2500); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+await page.waitForFunction(() => window.__A && window.__A.plan !== undefined, null, { timeout: 240000 }); await page.waitForTimeout(2500); await page.click('.bsheet-x').catch(() => {}); await page.waitForTimeout(500);
 for (const tab of Object.keys(SEC)) {
   const ok = await page.evaluate((t) => { const b = document.querySelector(`#lanes button[aria-controls="${t}"]`); if (!b) return false; b.click(); return true; }, tab); if (!ok) { console.log(tab, 'absent'); continue; }
   console.log(tab); await page.waitForTimeout(900); await page.evaluate(() => window.scrollTo(0, 0));

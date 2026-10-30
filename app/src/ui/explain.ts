@@ -69,7 +69,7 @@ export const CHARTS={
   },
   stats(A){
     const pm=A.pmc.filter(x=>x.t>A.today-730*DAY).filter((x,i,a)=>i%3===0||i===a.length-1);
-    timeChart($('#chPmc'),{rows:pm,series:[{k:'ctl',n:'Forme de fond',c:css('--cobalt'),w:2.5,area:true},{k:'atl',n:'Fatigue',c:css('--tartan'),w:1.2},{k:'tsb',n:'Fraîcheur',c:css('--grass'),w:1.5}],yfmt:v=>nf0.format(v),tfmt:dFmt,h:300,ref:0,bands:[{from:5,to:15,c:css('--grass')}]});
+    timeChart($('#chPmc'),{rows:pm,series:[{k:'ctl',n:'Forme de fond',c:css('--cobalt'),w:2.5,area:true},{k:'atl',n:'Fatigue',c:css('--tartan'),w:1.2},{k:'tsb',n:'Fraîcheur',c:css('--grass'),w:1.5}],yfmt:v=>nf0.format(v),tfmt:dFmt,h:300,ref:0,bands:[{from:5,to:15,c:css('--grass')},{from:-10,to:-30,c:css('--amber')},{from:-30,to:-60,c:css('--bad')}]});
     if(A.z12w)donut($('#chDonut'),A.z12w);
     const wk=A.weeks.filter(w=>w.t>A.today-730*DAY);const avg=A.km12m/52.14;
     barChart($('#chWeeks'),{rows:wk,k:'km',yfmt:v=>`${nf0.format(v)} km`,tfmt:t=>'Semaine du '+dFmt(t),color:r=>r.km>=avg?css('--tartan'):css('--line-2'),ref:avg,refLabel:`${nf0.format(avg)} km`,h:240});

@@ -112,6 +112,10 @@ const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
 await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
+// la page Plan replie ses blocs secondaires (bilan, météo, plan statique ou dynamique) sous « Afficher plus de détails »
+ok(!(await p.isVisible('#plan [data-pmode]')) && (await p.isVisible('#plan .phead .ph-kv')) && (await p.locator('#wkView .wstrip .ws-d').count()) === 7, 'Plan : en-tête (semaines, km, estimé) et bandeau de 7 jours ; les détails sont repliés');
+ok(await p.evaluate(() => [...document.querySelectorAll('#wkView .tile:not(.t-X)')].every((t) => /\bf-(facile|longue|seuil|vo2|course)\b/.test(t.className) && getComputedStyle(t, '::before').width === '4px')), 'Plan : chaque carte porte la couleur de sa famille de séance');
+await p.click('#plan [data-more="plan"]'); await p.waitForTimeout(300);
 ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
 ok(await p.isVisible('#plan .wxlog') && /27 °C/.test(await p.textContent('#plan .wxlog')), 'plan : séances des jours chauds ralenties (carte « Adapté à la météo »)');
 const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));

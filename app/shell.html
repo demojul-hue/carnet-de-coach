@@ -4,7 +4,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
 <style>
-/* Design « chronométrage de piste » : fond glacier, encre bleu nuit, accent bleu piste, or pour les records.
+/* Design « Nuit de course » (sombre par défaut) : fond presque noir, une couleur vive par famille de séance, accent bleu piste.
+   En clair : fond glacier, encre bleu nuit. Or pour les records.
    Typo : Archivo élargie (titres, chiffres) + Instrument Sans (texte). Un seul moment fort : la piste 3D de l’en-tête. */
 @property --rz{syntax:'<angle>';inherits:true;initial-value:-22deg}
 @property --rx{syntax:'<angle>';inherits:true;initial-value:58deg}
@@ -14,23 +15,30 @@
   --cobalt:#3B6FB6; --grass:#13855A; --amber:#B7791F; --bad:#C8372D;
   --z1:#A7BDD6; --z2:#5A8BCB; --z3:#DDA93F; --z4:#DE6F35; --z5:#C2333B;
   --night:#0E1B2C; --night-2:#16263D; --night-ink:#EAF0F8; --night-dim:#9FB0C6; --trackc:#2F52E0;
+  /* une couleur par famille de séance (core/seances.ts), la même partout */
+  --s-facile:#0F8A5F; --s-longue:#7442D8; --s-seuil:#C2560C; --s-vo2:#C9302C; --s-course:#2F52E0; --s-renfo:#9A7410; --s-repos:#C3CBD7;
+  --ok-bg:#E2F4EC; --warn-bg:#FBEBDD; --bad-bg:#FADEDD; --hero-1:#DCE4FF;
   --f-display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-body:"Instrument Sans","Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-data:"Archivo",system-ui,sans-serif;
   --r:16px; --r-s:10px; --ease:cubic-bezier(.2,.8,.2,1); color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#0A1424; --panel:#0F1C30; --panel-2:#14243B; --ink:#E9EEF5; --ink-2:#93A3B8; --line:#1C2C44; --line-2:#2B3F5E;
-  --tartan:#7D95FF; --tartan-deep:#9DAFFF; --tartan-ink:#0A1424; --tint:#16264A; --lane:#14243B; --gold:#D8B05A;
-  --cobalt:#82A9E2; --grass:#3FC48C; --amber:#E7A93B; --bad:#F0695E;
+  --paper:#0B0F17; --panel:#151B26; --panel-2:#1B2230; --ink:#F2F4F8; --ink-2:#8B95A7; --line:#252D3B; --line-2:#323C4E;
+  --tartan:#6E8BFF; --tartan-deep:#9DAFFF; --tartan-ink:#0B0F17; --tint:#1A2547; --lane:#1B2230; --gold:#E5C056;
+  --cobalt:#82A9E2; --grass:#34D399; --amber:#FB923C; --bad:#F87171;
+  --s-facile:#34D399; --s-longue:#A78BFA; --s-seuil:#FB923C; --s-vo2:#F87171; --s-course:#6E8BFF; --s-renfo:#E5C056; --s-repos:#3A4352;
+  --ok-bg:rgba(52,211,153,.13); --warn-bg:rgba(251,146,60,.14); --bad-bg:rgba(248,113,113,.14); --hero-1:#1C2A55;
   --z1:#6F87A6; --z2:#4F86D6; --z3:#E3B24D; --z4:#EE8042; --z5:#E2525A;
-  --night:#060E1A; --night-2:#0F1C30; --trackc:#3A5CF0; color-scheme:dark}}
+  --night:#05080D; --night-2:#151B26; --trackc:#3A5CF0; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#0A1424; --panel:#0F1C30; --panel-2:#14243B; --ink:#E9EEF5; --ink-2:#93A3B8; --line:#1C2C44; --line-2:#2B3F5E;
-  --tartan:#7D95FF; --tartan-deep:#9DAFFF; --tartan-ink:#0A1424; --tint:#16264A; --lane:#14243B; --gold:#D8B05A;
-  --cobalt:#82A9E2; --grass:#3FC48C; --amber:#E7A93B; --bad:#F0695E;
+  --paper:#0B0F17; --panel:#151B26; --panel-2:#1B2230; --ink:#F2F4F8; --ink-2:#8B95A7; --line:#252D3B; --line-2:#323C4E;
+  --tartan:#6E8BFF; --tartan-deep:#9DAFFF; --tartan-ink:#0B0F17; --tint:#1A2547; --lane:#1B2230; --gold:#E5C056;
+  --cobalt:#82A9E2; --grass:#34D399; --amber:#FB923C; --bad:#F87171;
+  --s-facile:#34D399; --s-longue:#A78BFA; --s-seuil:#FB923C; --s-vo2:#F87171; --s-course:#6E8BFF; --s-renfo:#E5C056; --s-repos:#3A4352;
+  --ok-bg:rgba(52,211,153,.13); --warn-bg:rgba(251,146,60,.14); --bad-bg:rgba(248,113,113,.14); --hero-1:#1C2A55;
   --z1:#6F87A6; --z2:#4F86D6; --z3:#E3B24D; --z4:#EE8042; --z5:#E2525A;
-  --night:#060E1A; --night-2:#0F1C30; --trackc:#3A5CF0; color-scheme:dark}
+  --night:#05080D; --night-2:#151B26; --trackc:#3A5CF0; color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 /* appli fixe : pas de zoom (pincer, double-toucher), pas de défilement horizontal */
@@ -402,6 +410,30 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
 .fuel{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}.gel{display:flex;flex-direction:column;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;border:1.5px solid var(--gold);color:var(--ink)}.gel b{font-family:var(--f-display);font-stretch:112%;font-size:16px;line-height:1}.gel small{font-size:10px;color:var(--ink-2)}
 .tips{margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:7px}
 .check{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px}.ck{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:12px;border:1px solid var(--line);cursor:pointer;transition:background .15s}.ck input{width:18px;height:18px;flex:none;accent-color:var(--grass)}.ck:has(input:checked){background:color-mix(in srgb,var(--grass) 8%,transparent)}.ck:has(input:checked) span{text-decoration:line-through;opacity:.6}
+/* Nuit de course : en-tête de plan à la Runna, bandeau de la semaine, cartes à la couleur de leur famille et de leur conformité */
+.phead{display:flex;flex-direction:column;align-items:stretch;gap:12px;background:linear-gradient(135deg,var(--hero-1),var(--panel) 70%);color:var(--ink);border:1px solid var(--line);padding:18px 18px 16px}
+.phead .eyebrow,.phead .small{color:var(--ink-2)}.phead .chip{color:var(--ink)}.phead .chip.ok{color:var(--grass)}.phead .chip.warn{color:var(--amber)}.phead .chip.bad{color:var(--bad)}.phead .chip.info{color:var(--tartan)}
+.ph-row{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}.ph-id{min-width:0}
+.ph-name{font-family:var(--f-display);font-stretch:118%;font-weight:820;font-size:clamp(24px,5vw,34px);line-height:1.05;letter-spacing:-.02em;margin:2px 0 4px;overflow-wrap:anywhere}
+.phead .bib{flex:none;width:52px;height:58px;border-radius:10px 10px 22px 22px;background:var(--tartan);color:var(--tartan-ink);display:grid;place-items:center;font:800 15px var(--f-display);font-stretch:110%}
+.ph-segs{display:flex;gap:3px}.ph-segs i{flex:1;height:7px;border-radius:4px;background:var(--line-2)}.ph-segs i.d{background:var(--tartan)}.ph-segs i.c{background:var(--tartan);opacity:.5}.ph-segs i.dl{height:5px;margin-top:1px}
+.ph-kv{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:8px}
+.ph-kv small{display:block;font-size:12px;color:var(--ink-2)}.ph-kv b{font-family:var(--f-display);font-stretch:110%;font-weight:800;font-size:clamp(18px,4.6vw,24px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ph-kv div:last-child{text-align:right}
+.ph-foot{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.ph-foot .btn{margin-left:auto}
+.wstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px 4px;margin:0 0 12px}
+.ws-d{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;min-height:58px;padding:2px 0;border-radius:12px}
+.ws-d span{font-size:10.5px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}.ws-d b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:14px}
+.ws-d.now b{background:var(--ink);color:var(--paper)}.ws-d i{width:7px;height:7px;border-radius:50%;background:var(--fc,transparent)}.ws-d i.f-repos{background:transparent}
+.ws-d:focus-visible{outline:2px solid var(--tartan);outline-offset:2px}
+.f-facile{--fc:var(--s-facile)}.f-longue{--fc:var(--s-longue)}.f-seuil{--fc:var(--s-seuil)}.f-vo2{--fc:var(--s-vo2)}.f-course{--fc:var(--s-course)}.f-repos{--fc:var(--s-repos)}
+.tile[class*=" f-"]:not(.f-repos){overflow:hidden}.tile[class*=" f-"]:not(.f-repos)::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--fc);pointer-events:none}
+.tile.cf-conforme{background:var(--ok-bg)}.tile.cf-a-cote{background:var(--warn-bg)}.tile.cf-manquee{background:var(--bad-bg)}
+.tl-st{font-size:11px;font-weight:700}.cf-conforme .tl-st{color:var(--s-facile)}.cf-a-cote .tl-st{color:var(--s-seuil)}.cf-manquee .tl-st{color:var(--s-vo2)}
+.tile.flash{animation:tflash 1s var(--ease)}@keyframes tflash{30%{box-shadow:0 0 0 3px var(--tartan)}}
+#plan.tab:not([data-all]) > .clair{display:none}
+.ac-seance:has(.td-s.big.f-facile){--fc:var(--s-facile)}.ac-seance:has(.td-s.big.f-longue){--fc:var(--s-longue)}.ac-seance:has(.td-s.big.f-seuil){--fc:var(--s-seuil)}.ac-seance:has(.td-s.big.f-vo2){--fc:var(--s-vo2)}.ac-seance:has(.td-s.big.f-course){--fc:var(--s-course)}.ac-seance:has(.td-s.big[class*=" f-"]:not(.f-repos)){background:linear-gradient(135deg,color-mix(in srgb,var(--fc) 22%,var(--panel)),var(--panel) 72%);border-color:color-mix(in srgb,var(--fc) 40%,var(--line))}
+.ac-seance .td-s.big:not(.f-repos) .td-when{color:var(--fc);font-weight:700;letter-spacing:.06em}
 @media (max-width:860px){.planhero{grid-template-columns:1fr;padding:22px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile{min-height:0}.wk-top{align-items:flex-start}}
 @media (max-width:420px){.ph-nums b{font-size:28px}}
 

@@ -2,6 +2,8 @@
 import { DAY, esc, nf1 } from '../core/util';
 import { selectTab } from './render';
 import { joursRanges } from './agenda';
+import { sessType } from './plan';
+import { famille } from '../core/seances';
 
 type Day = { k: string; title: string; det: string; km: number; z: string; strength?: boolean; notes?: string[]; adj?: unknown[] };
 type A = { today: number; vdot: number; p: { name: string }; plan?: { W: { t: number; days: Day[] }[] } | null; pmc?: { ctl: number; tsb: number }[] };
@@ -13,7 +15,7 @@ function dayAt(A: A, t: number): { d: Day; k: number; w: number } | null {
 function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
   if (!x) return '';
   const d = x.d; const rest = d.k === 'X';
-  return `<div class="td-s ${big ? 'big' : ''} k-${d.k}"><span class="td-when">${when}</span>
+  return `<div class="td-s ${big ? 'big' : ''} k-${d.k} f-${famille(sessType(d))}"><span class="td-when">${when}</span>
     <b class="td-title">${esc(rest ? (d.title === 'Indisponible' ? 'Indisponible' : 'Repos') : d.title)}</b>
     ${!rest && d.km ? `<span class="td-km">${nf1.format(d.km)} km${d.z ? ` · ${esc(d.z)}` : ''}${d.strength ? ' · + renforcement' : ''}</span>` : ''}
     ${big && !rest && d.det ? `<p class="small td-det">${d.det}</p>` : ''}

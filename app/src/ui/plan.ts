@@ -12,6 +12,7 @@ import { IDENTITE, dursVoisins, echanger, estIdentite } from '../core/agenda';
 import { fixerOrdre, ordreDe } from './agenda';
 import { ouvrirCarte } from './carte';
 import { glisser } from './glisser';
+import { famille, conformite } from '../core/seances';
 
 /* =====================================================================
    PLAN V2 : séances expliquées, semaine en tuiles, jour de course, conseils
@@ -109,25 +110,28 @@ export function renderPlan0(A){
   if(PLAN_W>=P.W.length)PLAN_W=0;
   const g=P.mains[0];const daysLeft=Math.ceil((g.t-A.today)/DAY);const done=doneSet();
   const allS=P.W.flatMap((w,i)=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.k!=='X'&&x.d.km>0);const doneN=allS.filter(x=>done.has(x.key)).length;
-  const frac=allS.length?doneN/allS.length:0;const e=g;
+  const e=g;
+  const wNow=Math.max(0,P.W.findIndex(w=>A.today<w.t+7*DAY));const kmTot=d3.sum(P.W,w=>w.total);
+  const kmFait=d3.sum((A.runs||[]).filter(r=>r.date>=P.W[0].t&&r.date<=A.today+DAY),r=>r.km||0);
+  const tt=[g.tAmb,g.tPru].filter(Number.isFinite);const hm=t=>{const m=Math.round(t/60);return m>=60?`${Math.floor(m/60)}:${String(m%60).padStart(2,'0')}`:`${m} min`};const est=tt.length===2&&Math.round(Math.min(...tt)/60)!==Math.round(Math.max(...tt)/60)?`${hm(Math.min(...tt))}–${hm(Math.max(...tt))}`:hm(g.tReal||g.goalT);
   const typesUsed=[...new Set(P.W.flatMap(w=>w.days.map(sessType)))].filter(t=>t!=='X');
   $('#plan').innerHTML=`
   <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
   <p class="lede">${P.W.length} semaines, ${P.nRuns} sorties par semaine, de ${nf0.format(P.W[0].total)} à ${nf0.format(d3.max(P.W,w=>w.total))} km. Touche une séance pour savoir pourquoi, comment et à quel ressenti la faire.</p></div>
-  <div class="planhero">
-    <div class="ph-goal"><span class="eyebrow">Objectif principal</span><div class="ph-race">${DIST_LBL[g.dist]}</div><div class="small">${nm(g.name||'')} · ${dFmt(g.t)}</div>
-      <div class="ph-nums"><div><b>${daysLeft}</b><small>jours</small></div><div><b>${fT(g.goalT)}</b><small>temps visé</small></div><div><b>${fP(g.goalT/(g.dist/1000))}</b><small>/km</small></div></div>
-      ${e.target?chip(e.status==='hors de portée'?'bad':e.status==='ambitieux'?'warn':'ok',e.status==='hors de portée'?'temps visé hors de portée : plan sur '+fT(e.tReal):'temps visé '+e.status):chip('info','temps conseillé, réaliste')}
-      ${e.pb?`<div class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</div>`:''}<button type="button" class="btn ghost on-dark" id="editMain">Modifier l’objectif</button></div>
-    <div class="ph-track">${trackSvg(frac)}<div class="small"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</div></div>
+  <div class="planhero phead">
+    <div class="ph-row"><div class="ph-id"><span class="eyebrow">Objectif principal</span><div class="ph-name"><span translate="no">${nm(g.name||'')||DIST_LBL[g.dist]}</span></div>
+      <div class="small"><span>${dFmt(g.t)}</span> · <span>dans ${daysLeft} jours</span> · <span>objectif ${fT(g.goalT)}</span> · <span>${fP(g.goalT/(g.dist/1000))}/km</span></div></div>
+      <span class="bib" aria-hidden="true">${nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span></div>
+    <div class="ph-segs" role="img" aria-label="Semaines du plan">${P.W.map((w,k)=>`<i class="${k<wNow?'d':k===wNow?'c':''}${w.deload?' dl':''}"></i>`).join('')}</div>
+    <div class="ph-kv"><div><small>Semaines</small><b class="mono">${Math.min(wNow+1,P.W.length)} / ${P.W.length}</b></div><div><small>Km faits</small><b class="mono">${nf0.format(kmFait)} / ${nf0.format(kmTot)}</b></div><div><small>Estimé</small><b class="mono">${est}</b></div></div>
+    <div class="ph-foot">${e.target?chip(e.status==='hors de portée'?'bad':e.status==='ambitieux'?'warn':'ok',e.status==='hors de portée'?'temps visé hors de portée : plan sur '+fT(e.tReal):'temps visé '+e.status):chip('info','temps conseillé, réaliste')}
+      ${e.pb?`<span class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</span>`:''}<span class="small muted"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</span><button type="button" class="btn ghost sm" id="editMain">Modifier l’objectif</button></div>
   </div>
   <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
     <div id="wkView"></div></div>
-  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
+  <div class="pmode low"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
     <p class="small muted">${P.dynamic?'Le plan s’ajuste chaque jour à tes séances, ta récupération et ta fatigue. Chaque changement est marqué ↻ et expliqué.':'Le plan reste tel qu’il a été construit. En mode dynamique, il s’ajusterait à tes séances, ta récupération et ta fatigue.'}</p></div>
-  ${bilanCardHtml(P)}
-  ${weatherLogHtml(P)}
-  ${P.dynamic?adjLogHtml(P.log||[]):''}
+  <div class="low">${bilanCardHtml(P)}${weatherLogHtml(P)}${P.dynamic?adjLogHtml(P.log||[]):''}</div>
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
   <div class="low">
   <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
@@ -159,7 +163,7 @@ export function renderPlan0(A){
     <li>Affûtage : volume −30 % puis −50 %, intensité gardée ${cite('bosquet2007','mujika2003')}.</li>
     <li>Règles de terrain, sans étude dédiée : semaine allégée toutes les 4 semaines, hausse du volume ≤ 7 % par semaine, 1 à 2 semaines de récupération après un objectif.</li></ul></div>
   </div>
-  <p class="note">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
+  <p class="note low">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
   renderWeek(A);
   {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
   document.querySelectorAll('#plan [data-pmode]').forEach(b=>b.addEventListener('click',()=>{if(planMode()===b.dataset.pmode)return;store.set('coach-plan-mode',b.dataset.pmode);refreshPlan(A)}));
@@ -194,6 +198,11 @@ export function renderWeek(A){
   const sw=swaps();const ord=ordreDe(w);const sess=ord.map((src,k)=>{const d0=w.days[src];const key=dayKey(w,src);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;return{d,d0,k,src,t:sessType(d),key}});const real=sess.filter(s=>s.t!=='X'&&s.d.km>0);const dn=real.filter(s=>done.has(s.key)).length;
   const qkm=d3.sum(sess.filter(s=>!['E','rec','L','MLR','X'].includes(s.t)),s=>s.d.km),ekm=w.total-qkm;
   const durs=dursVoisins(sess.map(s=>s.d.k),IDENTITE);
+  const kmJ=new Map();for(const r of A.runs||[]){const k=new Date(r.date).toISOString().slice(0,10);kmJ.set(k,(kmJ.get(k)||0)+(r.km||0))}
+  const auj=new Date(A.today).toISOString().slice(0,10);
+  const jourDe=s=>dayKey(w,s.k);
+  for(const s of sess){s.f=famille(s.t);s.c=s.t==='X'?'a-venir':conformite({prevuKm:s.d.km||0,faitKm:kmJ.get(jourDe(s))??null,coche:done.has(s.key),passe:jourDe(s)<auj})}
+  const ST={conforme:'✓ Faite comme prévu','a-cote':'≈ À côté du plan',manquee:'✗ Manquée'};
   $('#wkView').innerHTML=`
    <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>
      <div class="wk-title"><span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${nf0.format(w.total)} km</b></div>
@@ -201,10 +210,11 @@ export function renderWeek(A){
      <div class="split"><i style="flex:${ekm.toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,qkm).toFixed(1)};background:var(--z4)"></i></div>
      <div class="small muted">${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité</div></div>
      <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
-   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
+   <div class="wstrip">${sess.map(s=>`<button type="button" class="ws-d${jourDe(s)===auj?' now':''}" data-ws="${s.k}"><span>${DOW[s.k]}</span><b class="mono">${new Date(w.t+s.k*DAY).getUTCDate()}</b><i class="f-${s.f}"></i></button>`).join('')}</div>
+   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t} f-${s.f} cf-${s.c}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
       ${s.d0.k!=='R'?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
       <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.strength?'<span class="tl-rf" title="Renforcement">▮▮</span>':''}${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
-      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}
+      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}${ST[s.c]?`<span class="tl-st"><span>${ST[s.c]}</span></span>`:''}
       <div class="tl-km">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
       <div class="tl-z">${s.d.z||''}</div>
@@ -215,8 +225,9 @@ export function renderWeek(A){
   const tuiles=document.querySelector('#wkView .tiles');
   glisser(tuiles,{cartes:'.tile',peut:(de,vers)=>de!==vers&&sess[de].d0.k!=='R'&&sess[vers].d0.k!=='R',onDepose:(de,vers)=>deplacer(A,w,de,vers)});
   document.querySelectorAll('#wkView .tile').forEach(t=>{const go=()=>{const x=sess[+t.dataset.slot];const c=ouvrirCarte({de:t,avant:faceAvant(x,w),dos:dosCarte(x,w,ord),classe:'t-'+x.t,onAction:el=>agir(A,w,x,el,c)})};t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.target!==t)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+  document.querySelectorAll('#wkView [data-ws]').forEach(b=>b.addEventListener('click',()=>{const t=document.querySelector(`#wkView .tile[data-slot="${b.dataset.ws}"]`);if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash')}));
   const rz=document.querySelector('#wkView [data-ordre-reset]');if(rz)rz.addEventListener('click',()=>{fixerOrdre(w,[...IDENTITE]);renderWeek(A);runHooks('plan',A)});
-  document.querySelectorAll('#wkView [data-done]').forEach(c=>c.addEventListener('change',()=>{const s=doneSet();c.checked?s.add(c.dataset.done):s.delete(c.dataset.done);store.set('coach-done',[...s]);renderWeek(A);const tr=document.querySelector('#plan .ph-track');if(tr){const all=A.plan.W.flatMap(w=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.k!=='X'&&x.d.km>0);const n=all.filter(x=>s.has(x.key)).length;tr.innerHTML=trackSvg(all.length?n/all.length:0)+`<div class="small"><b>${n}</b> séance${n>1?'s':''} faite${n>1?'s':''} sur ${all.length}</div>`}}));
+  document.querySelectorAll('#wkView [data-done]').forEach(c=>c.addEventListener('change',()=>{const s=doneSet();c.checked?s.add(c.dataset.done):s.delete(c.dataset.done);store.set('coach-done',[...s]);renderWeek(A);}));
 }
 
 
