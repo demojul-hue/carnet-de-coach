@@ -2626,5 +2626,6 @@
 "au semi et": "na meia-maratona e",
 "au marathon : ce ne sont pas des chronos.": "na maratona: não são tempos de corrida.",
 "Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculado a partir dos teus melhores treinos, o teu nível equivale a",
-"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "na meia-maratona, em percurso plano: tempos teóricos, não tempos de corrida."
+"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "na meia-maratona, em percurso plano: tempos teóricos, não tempos de corrida.",
+"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Tempo alvo impossível para esta distância: escreve por exemplo 32:00 para 10 km, ou 1:12:00 para uma meia-maratona."
 }

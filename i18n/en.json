@@ -2626,5 +2626,6 @@
 "au semi et": "in the half-marathon and",
 "au marathon : ce ne sont pas des chronos.": "in the marathon: these are not race times.",
 "Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculated from your best runs, your level is equivalent to",
-"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "in the half-marathon, on a flat course: theoretical times, not race times."
+"au semi, sur parcours plat : des temps théoriques, pas des chronos.": "in the half-marathon, on a flat course: theoretical times, not race times.",
+"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Target time impossible for this distance: write for example 32:00 for a 10 km, or 1:12:00 for a half-marathon."
 }

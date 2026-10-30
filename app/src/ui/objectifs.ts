@@ -8,6 +8,7 @@ import { chip, insertClair, render, selectTab } from './render';
 import { doneSet, heroLine, renderPlan } from './plan';
 import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
+import { parseHMS, fmtHMS, lireCible } from '../core/temps';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
 import { applyWeather } from '../core/weather';
@@ -25,12 +26,7 @@ export let RUNS_PREF=store.get('coach-runs')||'auto';
 export let PHILO=store.get('coach-philo')||'equilibre';
 // Temps saisi au clavier du téléphone : « 1:12:00 », « 1.12.00 », « 1,12,00 », « 1 12 00 », « 1h12 » ou les chiffres seuls (« 11200 », « 3830 »).
 // Le pavé numérique d'Android n'a pas de deux-points : tous ces séparateurs valent « : ».
-export const parseHMS=s=>{if(!s)return null;const hasH=/\d\s*h/i.test(String(s));let t=String(s).trim().toLowerCase().replace(/\s*(min|mn)\s*/g,':').replace(/[hm'’″"]/g,':').replace(/s$/,'').replace(/[.,;\s\-]+/g,':').replace(/:+/g,':').replace(/^:|:$/g,'');
-  if(/^\d{3,6}$/.test(t)){const d=t.padStart(t.length>4?6:4,'0');t=d.length===6?`${d.slice(0,2)}:${d.slice(2,4)}:${d.slice(4)}`:`${d.slice(0,2)}:${d.slice(2)}`}
-  const p=t.split(':').map(Number);if(!p.length||p.some(x=>isNaN(x)||x<0))return null;
-  if(p.length===3)return p[1]<60&&p[2]<60?p[0]*3600+p[1]*60+p[2]:null;if(p.length===2)return p[1]<60?(hasH?p[0]*3600+p[1]*60:p[0]*60+p[1]):null;return null};
-/** Écriture normale d'un temps : 1:12:00 ou 38:30. */
-export const fmtHMS=sec=>{const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),x=sec%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};
+export { parseHMS, fmtHMS } from '../core/temps';
 export const wkStartU=t=>{const d=new Date(t);const dow=(d.getUTCDay()+6)%7;return Math.floor(t/DAY)*DAY-dow*DAY};
 export const DOW=['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
 export const PH={
@@ -46,7 +42,7 @@ export function goalEval(A,g){
   const md=g.dist===42195?(A.marDef??0):0;const L=lvAt(A,months);
   const tPru=timeFor(L.Prudent-md,g.dist),tReal=timeFor(L['Réaliste']-md,g.dist),tAmb=timeFor(L.Ambitieux-md,g.dist);
   const pb=A.lv&&A.lv.pbs[g.dist];
-  const target=parseHMS(g.target);let status=null;
+  const target=lireCible(g.target,+g.dist);let status=null;
   if(target)status=target>=tPru?'sûr':target>=tReal?'réaliste':target>=tAmb?'ambitieux':'hors de portée';
   return{t,months,tPru,tReal,tAmb,target,status,pb,goalT:target&&target>=tAmb?target:tReal};
 }
@@ -200,14 +196,14 @@ export function renderObjectifs(A){
   ${levelBlock(A)}`;
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
-    const tg0=$('#gTarget').value.trim();const tgS=tg0?parseHMS(tg0):null;if(tg0&&!tgS){err.textContent='Temps visé illisible : écris par exemple 1:12:00, 1.12.00 ou 11200.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
+    const tg0=$('#gTarget').value.trim();const tgS=tg0?lireCible(tg0,+$('#gDist').value):null;if(tg0&&!tgS){err.textContent='Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     const G1={date:d,dist:+$('#gDist').value,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
   $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
   $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir'))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
-  $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=parseHMS(e.target.value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
+  $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+$('#gDist').value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});
   document.querySelectorAll('#objectifs [data-del]').forEach(b=>b.addEventListener('click',()=>{GOALS.splice(+b.dataset.del,1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A)}));
@@ -254,4 +250,4 @@ export function levelBlock(A){
       <div class="field" style="justify-content:flex-end"><button class="btn" type="button" id="rAdd" style="padding:10px 18px;font-size:16px">Ajouter</button></div>
     </form><p class="err" id="rErr" hidden></p></div></div>`;
 }
-export function refreshPlan(A,keep=true){const F=['gDate','gDist','gName','gTarget','gPrio'];const saved=keep?F.map(id=>$('#'+id)?.value):null;const y=window.scrollY;A.plan=buildPlan(A);try{$('#heroPlain').innerHTML=heroLine(A)}catch(e){}renderObjectifs(A);if(saved)F.forEach((id,i)=>{const el=$('#'+id);if(el&&saved[i]!=null)el.value=saved[i]});renderPlan(A);insertClair('objectifs',A);insertClair('plan',A);requestAnimationFrame(()=>window.scrollTo(0,y));const id=document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');if(CHARTS[id])CHARTS[id](A)}
+export function refreshPlan(A,keep=true){const F=['gDate','gDist','gName','gTarget','gPrio'];const saved=keep?F.map(id=>$('#'+id)?.value):null;const y=window.scrollY;const formOuvert=keep&&!!$('#goalForm')&&!$('#goalForm').hidden;A.plan=buildPlan(A);try{$('#heroPlain').innerHTML=heroLine(A)}catch(e){}renderObjectifs(A);if(formOuvert){const f=$('#goalForm');if(f)f.hidden=false}if(saved)F.forEach((id,i)=>{const el=$('#'+id);if(el&&saved[i]!=null)el.value=saved[i]});renderPlan(A);insertClair('objectifs',A);insertClair('plan',A);requestAnimationFrame(()=>window.scrollTo(0,y));const id=document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');if(CHARTS[id])CHARTS[id](A)}

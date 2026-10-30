@@ -383,6 +383,19 @@ const pkeys = new Set();
   ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : le bouton propose une course ou un objectif de progression');
   await p.click('#goalCourse'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalForm'), 'Objectifs : « Une course » ouvre le formulaire');
+  // un temps visé est compris d'après sa distance : « 32:00:00 » sur 10 km = 32 min, un temps impossible est refusé
+  await p.selectOption('#gDist', '10000'); await p.fill('#gTarget', '32:00:00'); await p.locator('#gTarget').blur(); await p.waitForTimeout(200);
+  ok((await p.inputValue('#gTarget')) === '32:00', 'Objectifs : « 32:00:00 » sur un 10 km est compris comme 32 minutes');
+  await p.fill('#gTarget', '2:00:00'); await p.selectOption('#gDist', '5000'); await p.fill('#gDate', goal); await p.click('#gAdd'); await p.waitForTimeout(300);
+  ok(await p.isVisible('#gErr') && /impossible/.test(await p.textContent('#gErr')), 'Objectifs : un temps visé impossible pour la distance est refusé avec un message');
+  await p.selectOption('#gDist', '21097.5'); await p.fill('#gTarget', '');
+  // changer la philosophie ou le nombre de sorties recalcule le plan sans fermer le formulaire ni quitter la page
+  for (const [sel, val, back] of [['#gPhilo', 'volume', 'equilibre'], ['#gRuns', '4', 'auto']]) {
+    await p.selectOption(sel, val); await p.waitForTimeout(1200);
+    const st = await p.evaluate(() => ({ ouvert: !document.querySelector('#goalForm')?.hidden, tab: document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls') }));
+    ok(st.ouvert && st.tab === 'objectifs', `Objectifs : changer ${sel === '#gPhilo' ? 'la philosophie' : 'les sorties par semaine'} garde le formulaire ouvert, sur la même page`);
+    await p.selectOption(sel, back); await p.waitForTimeout(900);
+  }
   await go(p, 'forme');
 }
 // Classement : le secondaire est replié derrière un bouton ; les zones vivent dans Référence, plus dans Forme

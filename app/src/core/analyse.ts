@@ -1,7 +1,7 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
 import { DAY, distIn, store, timeFor, vdotOf, velAtVO2 } from './util';
 import { labo } from './labo';
-import { parseHMS } from '../ui/objectifs';
+import { parseHMS } from './temps';
 
 /* =====================================================================
    ANALYSE
