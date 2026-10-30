@@ -2640,5 +2640,6 @@
 "{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} s de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} laps, {5} per lap), {6} s jog recovery",
 "{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tour, {5} au tour), récup. {6} m de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} lap, {5} per lap), {6} m jog recovery",
 "piste": "track",
-"Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.": "On the track, one lap is 400 m (lane 1). The lap time is your marker: aim for regularity rather than a first lap that is too fast."
+"Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.": "On the track, one lap is 400 m (lane 1). The lap time is your marker: aim for regularity rather than a first lap that is too fast.",
+"Les séances clés :": "Key sessions:"
 }
