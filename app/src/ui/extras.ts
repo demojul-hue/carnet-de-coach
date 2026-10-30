@@ -3,6 +3,7 @@ import { cite } from '../core/sources';
 import { $, DAY, css, dFmt, fP, fT, nf0, nf1, nf2, nm, pctMax, store, timeFor, velAtVO2 } from '../core/util';
 import { lvAt } from '../core/analyse';
 import { timeChart } from './charts';
+import { ordreDe } from './agenda';
 import { DIST_LBL } from './objectifs';
 import { dayKey } from './plan';
 
@@ -141,7 +142,7 @@ export const swaps=()=>store.get('coach-swap')||{};
 /* ---- Export agenda (.ics) (idée : Runna, TrainingPeaks) */
 export function planIcs(A){const P=A.plan;const sw=swaps();const strip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');const ds=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,'');
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet de coach//FR','CALSCALE:GREGORIAN'];
-  P.W.forEach(w=>w.days.forEach((d0,k)=>{const t=w.t+k*DAY;if(t<A.today-DAY)return;const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;if(d.k==='X'||!d.km)return;
+  P.W.forEach(w=>ordreDe(w).forEach((src,k)=>{const d0=w.days[src];const t=w.t+k*DAY;if(t<A.today-DAY)return;const key=dayKey(w,src);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;if(d.k==='X'||!d.km)return;
     L.push('BEGIN:VEVENT',`UID:${key}-${k}@carnet-coach`,`DTSTAMP:${ds(Date.now())}T000000Z`,`DTSTART;VALUE=DATE:${ds(t)}`,`DTEND;VALUE=DATE:${ds(t+DAY)}`,`SUMMARY:${strip(d.title)} · ${nf1.format(d.km+(d.dbl||0))} km`,`DESCRIPTION:${strip(d.det)}`,'END:VEVENT')}));
   L.push('END:VCALENDAR');return L.join('\r\n')}
 export function downloadText(name,txt,type){try{const b=new Blob([txt],{type});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},1500);return true}catch(e){return false}}

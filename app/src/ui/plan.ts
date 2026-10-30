@@ -1,6 +1,6 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
 import { cite } from '../core/sources';
-import { $, DAY, css, dFmt, esc, fP, fT, mFmt, nf0, nf1, nm, runHooks, store } from '../core/util';
+import { $, DAY, LANG, LOCS, css, dFmt, esc, fP, fT, mFmt, nf0, nf1, nm, runHooks, store } from '../core/util';
 import { axisStyle, frame, showTip } from './charts';
 import { chip, insertClair, selectTab } from './render';
 import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps } from './extras';
@@ -8,6 +8,10 @@ import { fuelSvg } from './illustrations';
 import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
 import { CHARTS } from './explain';
 import { strengthDayHtml } from './renfo';
+import { IDENTITE, dursVoisins, echanger, estIdentite } from '../core/agenda';
+import { fixerOrdre, ordreDe } from './agenda';
+import { ouvrirCarte } from './carte';
+import { glisser } from './glisser';
 
 /* =====================================================================
    PLAN V2 : séances expliquées, semaine en tuiles, jour de course, conseils
@@ -164,11 +168,32 @@ export function renderPlan0(A){
   document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
   const cks=new Set(store.get('coach-ck')||[]);document.querySelectorAll('#plan [data-ck]').forEach(c=>{c.checked=cks.has(c.dataset.ck);c.addEventListener('change',()=>{c.checked?cks.add(c.dataset.ck):cks.delete(c.dataset.ck);store.set('coach-ck',[...cks])})});
 }
+const jourNom=k=>new Date(Date.UTC(2024,0,1+k)).toLocaleDateString(LOCS[LANG],{weekday:'long',timeZone:'UTC'});
+/** Face visible de la carte avant qu'elle ne se retourne : le jour, la séance et son profil, en grand. */
+function faceAvant(s,w){return`<div class="cf-front"><div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div><div class="cf-ft">${s.t==='X'?'Repos':SESS[s.t].n}</div><div class="cf-fk">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>${profileSvg(sessProfile(s.d,s.t,w),64)}</div>`}
+/** Dos de la carte : le détail de la séance, et de quoi changer de jour. */
+function dosCarte(s,w,ord){const mobile=s.d0.k!=='R';return`<div class="libh">${ico(s.t)}<h3>${DOW[s.k]} · ${esc(s.d.title)}</h3></div>
+     ${s.d.adj?adjBoxHtml(s.d.adj):''}${s.d.det?`<p class="det">${s.d.det}</p>`:''}${(s.d.notes||[]).length?`<p class="det">${s.d.notes.map(n=>`<span>${esc(n)}</span>`).join(' ')}</p>`:''}${s.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(s.d.dbl)} km très facile.</p>`:''}${s.d.strength?strengthDayHtml(w,s.src):''}
+     ${profileSvg(sessProfile(s.d,s.t,w),56)}
+     <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[s.t].pq}</p></div><div><b>Comment</b><p>${SESS[s.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[s.t].rs}</p></div><div><b>Conseil</b><p>${SESS[s.t].cs}</p></div></div>
+     <span class="small muted">Sources ${cite(...SESS[s.t].src)}</span>
+     ${mobile?`<div class="mvbar"><span class="small"><b>Changer de jour</b></span><div class="mvdays">${DOW.map((n,k)=>`<button type="button" class="mv" data-mv="${k}" ${k===s.k||w.days[ord[k]].k==='R'?'disabled':''}>${n}</button>`).join('')}</div></div>`:''}
+     ${s.d0.k!=='R'&&s.d0.k!=='X'?`<div class="swapbar">${s.d.swap?`<span class="small"><b>Séance adaptée.</b></span><button type="button" class="btn ghost sm" data-swap="">Rétablir la séance prévue</button>`:`<span class="small"><b>Pas en forme aujourd’hui ?</b></span>${Object.entries(SWAP).map(([k,o])=>`<button type="button" class="btn ghost sm" data-swap="${k}">${o.l}</button>`).join('')}`}</div>`:''}`}
+/** Échange deux jours de la semaine ; les cartes glissent vers leur nouvelle place. */
+function deplacer(A,w,de,vers){const avant=new Map([...document.querySelectorAll('#wkView .tile')].map(t=>[t.dataset.src,t.getBoundingClientRect()]));
+  fixerOrdre(w,echanger(ordreDe(w),de,vers));renderWeek(A);
+  document.querySelectorAll('#wkView .tile').forEach(t=>{const a=avant.get(t.dataset.src);if(!a||!t.animate)return;const b=t.getBoundingClientRect();const dx=a.left-b.left,dy=a.top-b.top;if(dx||dy)t.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.2,.8,.2,1)'})});
+  runHooks('plan',A)}
+/** Un bouton du dos de la carte : changer de jour, adapter la séance, voir le renforcement. */
+async function agir(A,w,s,el,c){
+  if(el.hasAttribute('data-mv')){const vers=+el.dataset.mv;await c.fermer();deplacer(A,w,s.k,vers);return}
+  if(el.hasAttribute('data-swap')){const m=swaps();if(el.dataset.swap)m[s.key]=el.dataset.swap;else delete m[s.key];store.set('coach-swap',m);await c.fermer();renderWeek(A);runHooks('plan',A);return}
+  if(el.hasAttribute('data-gorenfo')){await c.fermer();selectTab('renfo');window.scrollTo({top:0,behavior:'smooth'})}}
 export function renderWeek(A){
   const P=A.plan,w=P.W[PLAN_W],i=PLAN_W;const done=doneSet();const ph=PH[w.phase];
-  const sw=swaps();const sess=w.days.map((d0,k)=>{const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;return{d,d0,k,t:sessType(d),key}});const real=sess.filter(s=>s.t!=='X'&&s.d.km>0);const dn=real.filter(s=>done.has(s.key)).length;
+  const sw=swaps();const ord=ordreDe(w);const sess=ord.map((src,k)=>{const d0=w.days[src];const key=dayKey(w,src);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;return{d,d0,k,src,t:sessType(d),key}});const real=sess.filter(s=>s.t!=='X'&&s.d.km>0);const dn=real.filter(s=>done.has(s.key)).length;
   const qkm=d3.sum(sess.filter(s=>!['E','rec','L','MLR','X'].includes(s.t)),s=>s.d.km),ekm=w.total-qkm;
-  const sel=PLAN_D!=null?sess[PLAN_D]:null;
+  const durs=dursVoisins(sess.map(s=>s.d.k),IDENTITE);
   $('#wkView').innerHTML=`
    <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>
      <div class="wk-title"><span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${nf0.format(w.total)} km</b></div>
@@ -176,22 +201,21 @@ export function renderWeek(A){
      <div class="split"><i style="flex:${ekm.toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,qkm).toFixed(1)};background:var(--z4)"></i></div>
      <div class="small muted">${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité</div></div>
      <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
-   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${PLAN_D===s.k?' sel':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-day="${s.k}" role="button" tabindex="0" style="--i:${s.k}">
+   <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
+      ${s.d0.k!=='R'?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
       <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.strength?'<span class="tl-rf" title="Renforcement">▮▮</span>':''}${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
       <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>
       <div class="tl-km">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
       <div class="tl-z">${s.d.z||''}</div>
       ${s.t!=='X'&&s.d.km?`<label class="tl-done" onclick="event.stopPropagation()"><input type="checkbox" data-done="${s.key}" ${done.has(s.key)?'checked':''}><span>Fait</span></label>`:''}</div>`).join('')}</div>
-   ${sel?`<div class="detail"><div class="libh">${ico(sel.t)}<h3>${DOW[sel.k]} · ${esc(sel.d.title)}</h3></div>
-     ${sel.d.adj?adjBoxHtml(sel.d.adj):''}${sel.d.det?`<p class="det">${sel.d.det}</p>`:''}${(sel.d.notes||[]).length?`<p class="det">${sel.d.notes.map(n=>`<span>${esc(n)}</span>`).join(' ')}</p>`:''}${sel.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(sel.d.dbl)} km très facile.</p>`:''}${sel.d.strength?strengthDayHtml(w,sel.k):''}
-     ${profileSvg(sessProfile(sel.d,sel.t,w),56)}
-     <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[sel.t].pq}</p></div><div><b>Comment</b><p>${SESS[sel.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[sel.t].rs}</p></div><div><b>Conseil</b><p>${SESS[sel.t].cs}</p></div></div>
-     <span class="small muted">Sources ${cite(...SESS[sel.t].src)}</span>
-     ${sel.d0.k!=='R'&&sel.d0.k!=='X'?`<div class="swapbar">${sel.d.swap?`<span class="small"><b>Séance adaptée.</b></span><button type="button" class="btn ghost sm" data-swap="">Rétablir la séance prévue</button>`:`<span class="small"><b>Pas en forme aujourd’hui ?</b></span>${Object.entries(SWAP).map(([k,o])=>`<button type="button" class="btn ghost sm" data-swap="${k}">${o.l}</button>`).join('')}`}</div>`:''}</div>`:'<p class="small muted">Touche une séance pour voir le détail.</p>'}`;
-  document.querySelectorAll('#wkView [data-gorenfo]').forEach(b=>b.addEventListener('click',()=>{selectTab('renfo');window.scrollTo({top:0,behavior:'smooth'})}));
-  document.querySelectorAll('#wkView [data-swap]').forEach(b=>b.addEventListener('click',()=>{const m=swaps();const key=sess[PLAN_D].key;if(b.dataset.swap)m[key]=b.dataset.swap;else delete m[key];store.set('coach-swap',m);renderWeek(A)}));
-  document.querySelectorAll('#wkView .tile').forEach(t=>{const go=()=>{PLAN_D=PLAN_D===+t.dataset.day?null:+t.dataset.day;renderWeek(A)};t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+   ${durs.length?`<p class="small wk-warn"><span>Deux séances dures se suivent :</span> <b translate="no">${durs.map(([x,y])=>jourNom(x)+' · '+jourNom(y)).join(', ')}</b>. <span>Un jour facile entre les deux aide à récupérer.</span></p>`:''}
+   ${!estIdentite(ord)?`<div class="ordre-bar"><button type="button" class="btn ghost sm" data-ordre-reset>Remettre l’ordre prévu</button></div>`:''}
+   <p class="small muted wk-hint"><span>Touche une séance pour la retourner. Glisse la poignée pour changer de jour.</span></p>`;
+  const tuiles=document.querySelector('#wkView .tiles');
+  glisser(tuiles,{cartes:'.tile',peut:(de,vers)=>de!==vers&&sess[de].d0.k!=='R'&&sess[vers].d0.k!=='R',onDepose:(de,vers)=>deplacer(A,w,de,vers)});
+  document.querySelectorAll('#wkView .tile').forEach(t=>{const go=()=>{const x=sess[+t.dataset.slot];const c=ouvrirCarte({de:t,avant:faceAvant(x,w),dos:dosCarte(x,w,ord),classe:'t-'+x.t,onAction:el=>agir(A,w,x,el,c)})};t.addEventListener('click',go);t.addEventListener('keydown',e=>{if(e.target!==t)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});
+  const rz=document.querySelector('#wkView [data-ordre-reset]');if(rz)rz.addEventListener('click',()=>{fixerOrdre(w,[...IDENTITE]);renderWeek(A);runHooks('plan',A)});
   document.querySelectorAll('#wkView [data-done]').forEach(c=>c.addEventListener('change',()=>{const s=doneSet();c.checked?s.add(c.dataset.done):s.delete(c.dataset.done);store.set('coach-done',[...s]);renderWeek(A);const tr=document.querySelector('#plan .ph-track');if(tr){const all=A.plan.W.flatMap(w=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.k!=='X'&&x.d.km>0);const n=all.filter(x=>s.has(x.key)).length;tr.innerHTML=trackSvg(all.length?n/all.length:0)+`<div class="small"><b>${n}</b> séance${n>1?'s':''} faite${n>1?'s':''} sur ${all.length}</div>`}}));
 }
 

@@ -1,13 +1,14 @@
 // Page d'accueil « Aujourd'hui » : la séance du jour (et celle de demain), tes repères du moment.
 import { DAY, esc, nf1 } from '../core/util';
 import { selectTab } from './render';
+import { joursRanges } from './agenda';
 
 type Day = { k: string; title: string; det: string; km: number; z: string; strength?: boolean; notes?: string[]; adj?: unknown[] };
 type A = { today: number; vdot: number; p: { name: string }; plan?: { W: { t: number; days: Day[] }[] } | null; pmc?: { ctl: number; tsb: number }[] };
 const DOW = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 function dayAt(A: A, t: number): { d: Day; k: number; w: number } | null {
   const P = A.plan; if (!P) return null; const wi = P.W.findIndex((w) => t >= w.t && t < w.t + 7 * DAY); if (wi < 0) return null;
-  const k = Math.round((t - P.W[wi].t) / DAY); const d = P.W[wi].days[k]; return d ? { d, k, w: wi } : null;
+  const k = Math.round((t - P.W[wi].t) / DAY); const d = joursRanges(P.W[wi])[k]; return d ? { d, k, w: wi } : null;
 }
 function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
   if (!x) return '';

@@ -130,7 +130,7 @@ ok(await p.isVisible('#plan [data-pmode="static"][aria-pressed="true"]'), 'plan 
 await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog:not(.bilanlog)', { timeout: 10000 });
 const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog:not(.bilanlog) li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog:not(.bilanlog)').innerText.slice(0, 200) }));
 ok(true, `plan dynamique : ${adj.items} ajustement(s) expliqué(s), ${adj.tiles} séance(s) marquée(s) ↻ cette semaine`);
-if (adj.tiles) { await p.click('#plan .tile.adj'); ok(await p.isVisible('#plan .adjbox'), 'séance ajustée : raison et séance prévue au départ affichées'); }
+if (adj.tiles) { await p.click('#plan .tile.adj'); await p.waitForSelector('.cf-dos', { timeout: 3000 }); await p.waitForTimeout(800); ok(await p.isVisible('.cf-dos .adjbox'), 'séance ajustée : raison et séance prévue au dos de la carte'); await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
 if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png', animations: 'disabled' });
 await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
 ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.evaluate(() => window.__A.plan.W.flatMap((w) => w.days).flatMap((d) => d.adj || []).filter((x) => !['bilan', 'météo'].includes(x.rule)).length)) === 0, 'retour au plan statique : aucun ajustement du plan dynamique (bilan et météo restent)');
@@ -149,7 +149,7 @@ ok((await p.locator('#renfo .rf-card').count()) === 4, 'filtre pliométrie : 4 e
 await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Tout")');
 if (SHOTS) await p.locator('#renfo').screenshot({ path: SHOTS + '/e2e_renfo.png', animations: 'disabled' });
 await go(p, 'plan'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
-if (await rfTile.count()) { await rfTile.click(); ok(await p.isVisible('#plan .renfo-day'), 'plan : séance de renforcement détaillée le jour prévu'); }
+if (await rfTile.count()) { await rfTile.click(); await p.waitForSelector('.cf-dos', { timeout: 3000 }); await p.waitForTimeout(800); ok(await p.isVisible('.cf-dos .renfo-day'), 'plan : séance de renforcement détaillée au dos de la carte'); await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
 
 await go(p, 'moi'); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
@@ -301,6 +301,44 @@ if (SHOTS) {
   ok(await p.evaluate(() => { const r = document.getElementById('d-fraicheur')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), 'Accueil : « Voir le détail » amène à la carte Fraîcheur');
   await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
+// Agenda de la semaine : la carte se retourne, les jours s'échangent (glisser ou « Changer de jour »)
+const pkeys = new Set();
+{
+  await go(p, 'plan'); await p.waitForTimeout(600);
+  const titres = () => p.evaluate(() => [...document.querySelectorAll('#wkView .tile')].map((t) => (t.querySelector('.tl-t')?.textContent || '').trim() + '|' + (t.querySelector('.tl-km')?.textContent || '').trim()));
+  const t0 = await titres();
+  const libres = await p.evaluate(() => [...document.querySelectorAll('#wkView .tile')].map((t, i) => (t.querySelector('.tl-grip') ? i : -1)).filter((i) => i >= 0));
+  ok(t0.length === 7 && libres.length >= 3, `Agenda : 7 cartes, ${libres.length} avec poignée de déplacement`);
+  ok((await p.locator('#wkView .detail').count()) === 0, 'Agenda : le détail n’est plus affiché sous les cartes');
+  const [a, b2] = libres;
+  // 1. la carte se retourne : le dos porte le détail
+  await p.locator(`#wkView .tile[data-slot="${a}"]`).click(); await p.waitForSelector('.cf-carte', { timeout: 3000 }); await p.waitForTimeout(1000);
+  const f = await p.evaluate(() => ({ m: getComputedStyle(document.querySelector('.cf-inner')).transform, dos: !!document.querySelector('.cf-dos .dgrid'), txt: document.querySelector('.cf-dos')?.textContent || '' }));
+  ok(f.m.startsWith('matrix3d(-1') && f.dos && /Pourquoi|Why/.test(f.txt), 'Agenda : la carte s’est retournée, le détail est au dos');
+  for (const k of await p.evaluate(() => window.__i18nScan())) pkeys.add(k);
+  // 2. « Changer de jour » : échange avec un autre jour
+  await p.locator(`.cf-dos .mv[data-mv="${b2}"]`).click(); await p.waitForTimeout(1300);
+  const t1 = await titres();
+  ok(t1[a] === t0[b2] && t1[b2] === t0[a] && (await p.locator('.cf-carte').count()) === 0, 'Agenda : « Changer de jour » échange les deux séances et referme la carte');
+  ok(await p.isVisible('#wkView [data-ordre-reset]') && (await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('coach-ordre') || '{}')).length)) === 1, 'Agenda : l’ordre choisi est gardé, « Remettre l’ordre prévu » apparaît');
+  // 3. glisser la poignée d'une carte sur une autre
+  await go(p, 'forme'); await go(p, 'plan'); await p.waitForTimeout(500);
+  const c = libres[libres.length - 1], d2 = libres[1];
+  const gb = await p.locator(`#wkView .tile[data-slot="${c}"] .tl-grip`).boundingBox(); const tb = await p.locator(`#wkView .tile[data-slot="${d2}"]`).boundingBox();
+  const avant = await titres();
+  await p.mouse.move(gb.x + gb.width / 2, gb.y + gb.height / 2); await p.mouse.down(); await p.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2, { steps: 12 }); await p.mouse.up(); await p.waitForTimeout(900);
+  const t2 = await titres();
+  ok(t2[c] === avant[d2] && t2[d2] === avant[c], 'Agenda : on glisse une carte sur un autre jour, les deux séances échangent leur place');
+  // 4. remettre l'ordre prévu
+  await p.click('#wkView [data-ordre-reset]'); await p.waitForTimeout(600);
+  const t3 = await titres(); ok(JSON.stringify(t3) === JSON.stringify(t0), 'Agenda : « Remettre l’ordre prévu » rétablit la semaine');
+  // 5. à 360 px la carte tient dans l'écran
+  await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300);
+  await p.locator('#wkView .tile').first().click(); await p.waitForSelector('.cf-carte'); await p.waitForTimeout(1000);
+  const r = await p.evaluate(() => { const b = document.querySelector('.cf-carte').getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom, w: innerWidth, h: innerHeight }; });
+  ok(r.l >= 0 && r.r <= r.w + 1 && r.t >= 0 && r.b <= r.h + 1, 'Agenda : à 360 px la carte retournée tient dans l’écran');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(900); await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
+}
 // Le coach parle, le corps vit, les colonnes 3D de l'Évolution
 {
   await go(p, 'forme'); await p.waitForTimeout(500);
@@ -396,6 +434,7 @@ const dkeys = new Set();
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();
 for (const k of dkeys) keys.add(k);
+for (const k of pkeys) keys.add(k);
 for (const tab of await p.$$eval('#lanes button[aria-controls]', (bs) => bs.map((x) => x.getAttribute('aria-controls')))) {
   await go(p, tab); await p.waitForTimeout(250);
   for (const k of await p.evaluate(() => window.__i18nScan())) keys.add(k);

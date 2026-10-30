@@ -2604,5 +2604,12 @@
 "Pourquoi ?": "Porquê?",
 "Disponibilité du jour": "Disponibilidade do dia",
 "Calculée à partir de ta fraîcheur, de ta charge et, avec une montre, de ta variabilité cardiaque.": "Calculada a partir da tua frescura, da tua carga e, com um relógio, da tua variabilidade cardíaca.",
-"Continuer": "Continuar"
+"Continuer": "Continuar",
+"Déplacer cette séance": "Mover este treino",
+"Deux séances dures se suivent :": "Dois treinos duros seguidos:",
+"Un jour facile entre les deux aide à récupérer.": "Um dia fácil entre os dois ajuda a recuperar.",
+"Remettre l’ordre prévu": "Repor a ordem prevista",
+"Touche une séance pour la retourner. Glisse la poignée pour changer de jour.": "Toca num treino para o virar. Arrasta a pega para mudar de dia.",
+"Changer de jour": "Mudar de dia",
+"Détail de la séance": "Detalhe do treino"
 }
