@@ -51,7 +51,8 @@ export function barChart(el,{rows,x='t',k,stack,colors,labels,yfmt=d=>d,tfmt=mFm
    .on('pointerleave',()=>{tip.style('display','none');hl.style('display','none')});
 }
 export function calendar(el,A){
-  const weeks=53,gap=3,cell=Math.max(7,Math.min(22,Math.floor(((el.clientWidth||700)-24)/weeks)-gap));const h=7*(cell+gap)+22;
+  // les 53 semaines doivent tenir dans la carte, même sur un petit écran : cases et espaces rétrécissent avec la largeur
+  const weeks=53,avail=(el.clientWidth||700)-20,gap=avail/weeks>=11?3:avail/weeks>=7?2:1,cell=Math.max(3,Math.min(22,Math.floor(avail/weeks)-gap));const h=7*(cell+gap)+22;
   const {svg,tip,W}=frame(el,h);
   const end=A.today;const start=end-(weeks*7-1)*DAY;const dow=t=>(new Date(t).getUTCDay()+6)%7;
   const s0=start-dow(start)*DAY;const {d0,kmD}=A.daily;

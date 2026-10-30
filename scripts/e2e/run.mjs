@@ -395,6 +395,12 @@ const pkeys = new Set();
   ok((await hid()).every((x) => !x), 'Classement : le bouton ouvre le détail');
   await p.click('#stats [data-more]'); await p.waitForTimeout(200);
   ok((await hid()).every(Boolean), 'Classement : le bouton le referme');
+  // à 360 px, les graphiques ouverts (calendrier de 52 semaines compris) tiennent dans leur carte
+  await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'stats'); await p.waitForTimeout(400);
+  await p.click('#stats [data-more]'); await p.waitForTimeout(700);
+  const deb = await p.evaluate(() => [...document.querySelectorAll('#stats .chart svg')].filter((svg) => { const c = svg.closest('.card'); if (!c || !svg.getBoundingClientRect().width) return false; const R = c.getBoundingClientRect(); return [...svg.querySelectorAll('rect,text,path')].some((e) => { const b = e.getBoundingClientRect(); return b.width && b.right > R.right + 1; }); }).length);
+  ok(deb === 0, `Classement : à 360 px, aucun graphique de Statistiques ne déborde de sa carte (${deb} fautif(s))`);
+  await p.click('#stats [data-more]'); await p.setViewportSize({ width: 1280, height: 900 });
   await go(p, 'reference'); await p.waitForTimeout(300);
   const z = await p.evaluate(() => ({ ref: !!document.querySelector('#reference .zt'), det: !!document.querySelector('#details .zt'), stairs: !!document.querySelector('#reference .stairs-card') }));
   ok(z.ref && z.stairs && !z.det, 'Classement : les zones sont dans Référence, plus dans Forme');
