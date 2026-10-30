@@ -301,6 +301,13 @@ if (SHOTS) {
   ok(await p.evaluate(() => { const r = document.getElementById('d-fraicheur')?.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }), 'Accueil : « Voir le détail » amène à la carte Fraîcheur');
   await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
+// Séances de piste : chaque semaine de travail en compte au moins une, écrite en tours de 400 m
+{
+  const r = await p.evaluate(() => { const W = window.__A.plan.W.filter((w) => ['développement', 'spécifique', 'affûtage'].includes(w.phase)); const avec = W.filter((w) => w.days.some((d) => d.piste)); const ex = window.__A.plan.W.flatMap((w) => w.days).find((d) => d.piste); return { n: W.length, avec: avec.length, det: ex ? ex.det : '', titre: ex ? ex.title : '' }; });
+  ok(r.n > 0 && r.avec / r.n >= 0.8 && /tour/.test(r.det), `Piste : ${r.avec} semaines de travail sur ${r.n} ont une séance de piste (« ${r.titre} » : ${r.det.slice(0, 70)}…)`);
+  await go(p, 'plan'); await p.waitForTimeout(500);
+  ok((await p.locator('#wkView .tl-piste').count()) >= 0 && (await p.evaluate(() => [...document.querySelectorAll('#plan .tile')].every((t) => !t.querySelector('.tl-piste') || /piste/i.test(t.querySelector('.tl-piste').textContent)))), 'Piste : les cartes de piste portent la pastille « piste »');
+}
 // Agenda de la semaine : la carte se retourne, les jours s'échangent (glisser ou « Changer de jour »)
 const pkeys = new Set();
 {

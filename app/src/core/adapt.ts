@@ -20,7 +20,7 @@ export type Kind = 'Q' | 'E' | 'L' | 'R' | 'X';
 export type Part = string | { b: string };
 export interface Adjust { rule: Rule; reason: string; parts: Part[]; src: string[]; from?: { title: string; km: number; det: string } }
 /** notes : consignes ajoutées par le bilan ou la météo, affichées (et traduites) à part du détail de la séance. */
-export interface PlanDay { k: Kind; title: string; det: string; km: number; z: string; strength?: boolean; dbl?: number; adj?: Adjust[]; notes?: string[] }
+export interface PlanDay { k: Kind; title: string; det: string; km: number; z: string; strength?: boolean; /** séance sur piste (répétitions en tours de 400 m) */ piste?: boolean; dbl?: number; adj?: Adjust[]; notes?: string[] }
 export interface Paces { E: [number, number]; T: number; I: number; R: number; M?: number; HM?: number; K10?: number; K5?: number }
 export interface PlanWeek { t: number; phase: string; days: PlanDay[]; pc: Paces; total?: number; [k: string]: unknown }
 export interface Plan { W: PlanWeek[]; [k: string]: unknown }
@@ -40,7 +40,9 @@ const kmTxt = (x: number) => String(r1(x)).replace('.', ',');
 
 /** Toutes les allures « m:ss/km » d'un texte multipliées par f (f < 1 : plus vite). */
 export function scalePaces(det: string, f: number) {
-  return det.replace(/(\d{1,2}):(\d{2})\/km/g, (_, m, s) => fP((+m * 60 + +s) * f) + '/km');
+  // les allures « m:ss/km », et les temps de piste « m:ss au tour » ou « m:ss la répétition » qui en découlent
+  return det.replace(/(\d{1,2}):(\d{2})\/km/g, (_, m, s) => fP((+m * 60 + +s) * f) + '/km')
+    .replace(/(\d{1,2}):(\d{2}) (au tour|la répétition)/g, (_, m, s, w) => `${fP((+m * 60 + +s) * f)} ${w}`);
 }
 /** Une répétition de moins sur le premier « n × … » du texte (2 au minimum). */
 export function dropRep(det: string) { return det.replace(/(\d+) ×/, (_, n) => `${Math.max(2, +n - 1)} ×`); }

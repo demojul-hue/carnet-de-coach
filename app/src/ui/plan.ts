@@ -173,7 +173,7 @@ const jourNom=k=>new Date(Date.UTC(2024,0,1+k)).toLocaleDateString(LOCS[LANG],{w
 function faceAvant(s,w){return`<div class="cf-front"><div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div><div class="cf-ft">${s.t==='X'?'Repos':SESS[s.t].n}</div><div class="cf-fk">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>${profileSvg(sessProfile(s.d,s.t,w),64)}</div>`}
 /** Dos de la carte : le détail de la séance, et de quoi changer de jour. */
 function dosCarte(s,w,ord){const mobile=s.d0.k!=='R';return`<div class="libh">${ico(s.t)}<h3>${DOW[s.k]} · ${esc(s.d.title)}</h3></div>
-     ${s.d.adj?adjBoxHtml(s.d.adj):''}${s.d.det?`<p class="det">${s.d.det}</p>`:''}${(s.d.notes||[]).length?`<p class="det">${s.d.notes.map(n=>`<span>${esc(n)}</span>`).join(' ')}</p>`:''}${s.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(s.d.dbl)} km très facile.</p>`:''}${s.d.strength?strengthDayHtml(w,s.src):''}
+     ${s.d.adj?adjBoxHtml(s.d.adj):''}${s.d.det?`<p class="det">${s.d.det}</p>`:''}${s.d.piste?'<p class="small muted"><span>Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.</span></p>':''}${(s.d.notes||[]).length?`<p class="det">${s.d.notes.map(n=>`<span>${esc(n)}</span>`).join(' ')}</p>`:''}${s.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(s.d.dbl)} km très facile.</p>`:''}${s.d.strength?strengthDayHtml(w,s.src):''}
      ${profileSvg(sessProfile(s.d,s.t,w),56)}
      <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[s.t].pq}</p></div><div><b>Comment</b><p>${SESS[s.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[s.t].rs}</p></div><div><b>Conseil</b><p>${SESS[s.t].cs}</p></div></div>
      <span class="small muted">Sources ${cite(...SESS[s.t].src)}</span>
@@ -204,7 +204,7 @@ export function renderWeek(A){
    <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
       ${s.d0.k!=='R'?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
       <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.strength?'<span class="tl-rf" title="Renforcement">▮▮</span>':''}${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
-      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>
+      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}
       <div class="tl-km">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
       <div class="tl-z">${s.d.z||''}</div>

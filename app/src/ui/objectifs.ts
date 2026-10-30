@@ -9,6 +9,7 @@ import { doneSet, heroLine, renderPlan } from './plan';
 import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
+import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10 } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
 import { applyWeather } from '../core/weather';
@@ -96,28 +97,29 @@ export function buildStaticPlan(A){
     const prog=w.specN?(w.specK+1)/w.specN:0.5;const red=w.deload?0.6:w.phase==='affûtage'?0.6:1;
     const S={
       cotes:()=>{const km=Math.max(5,Math.min(13,Wk*0.14));return{k:'Q',title:'Footing + côtes',det:`${nf1.format(km)} km facile, puis 8 × 20 s en côte raide à fond contrôlé, retour en marchant`,km,z:'Z1–Z2 + Z5'}},
+      Tp:(m)=>pisteSeuil({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i},m),
       T:(m)=>{const rm=Math.round((m||6)+prog*4);const sp=1000/pc.T/60*60;const work=Math.max(3,Math.min(Wk*0.10,15))*red;const reps=Math.max(2,Math.round(work/(rm*60/pc.T)));const wk=reps*rm*60/pc.T;return{k:'Q',title:'Seuil',det:`${nf1.format(wu)} km d’échauffement et retour au calme, ${reps} × ${rm} min à ${fP(pc.T)}/km, récup. 1 min trot`,km:wu+wk+reps*0.2,z:'Z4'}},
-      I:()=>{const rd=prog>0.6?1200:1000;const work=Math.max(3,Math.min(Wk*0.08,8))*red;const reps=Math.max(3,Math.round(work*1000/rd));return{k:'Q',title:'VO2max',det:`${nf1.format(wu)} km d’éch./retour au calme, ${reps} × ${rd} m à ${fP(pc.I)}/km (${fT(pc.I*rd/1000)}), récup. 2–3 min trot`,km:wu+reps*rd/1000*1.6,z:'Z5'}},
-      R:()=>{const work=Math.max(1.6,Math.min(Wk*0.05,5))*red;const reps=Math.max(6,Math.round(work/0.4));return{k:'Q',title:'Vitesse',det:`${nf1.format(wu)} km d’éch./retour au calme, ${reps} × 400 m à ${fP(pc.R)}/km (${fT(pc.R*0.4)}), récup. 400 m trot`,km:wu+reps*0.8,z:'Z5+'}},
+      I:()=>w.phase==='spécifique'&&prog>=0.34&&w.specK%3===2&&!w.deload?pistePyr({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}):pisteVo2({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      R:()=>pisteVit({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       HM:()=>{const work=Math.min(Wk*0.18,(6+prog*8))*red;const b=work>9?3:2;const bk=work/b;return{k:'Q',title:'Allure semi',det:`${nf1.format(wu)} km d’éch./retour au calme, ${b} × ${nf1.format(bk)} km à ${fP(Math.min(goalPace,pc.T*1.03))}/km, récup. 2 min trot`,km:wu+work+b*0.4,z:'Z3–Z4'}},
       M:()=>{const work=Math.min(Wk*0.2,29,8+prog*12)*red;return{k:'Q',title:'Allure marathon',det:`${nf1.format(wu/2)} km facile, ${nf1.format(work)} km à ${fP(Math.max(goalPace,pc.T*1.04))}/km${work>12?' (en 2 blocs, 1 km facile entre)':''}, ${nf1.format(wu/2)} km facile`,km:wu+work,z:'Z3'}},
-      K10:()=>{const work=Math.min(Wk*0.1,6)*red;const reps=Math.max(3,Math.round(work/2));return{k:'Q',title:'Allure 10 km',det:`${nf1.format(wu)} km d’éch./retour au calme, ${reps} × 2 km à ${fP(Math.max(goalPace,pc.I*1.02))}/km, récup. 90 s`,km:wu+reps*2.3,z:'Z4–Z5'}},
-      K5:()=>{const work=Math.min(Wk*0.08,5)*red;const reps=Math.max(3,Math.round(work));return{k:'Q',title:'Allure 5 km',det:`${nf1.format(wu)} km d’éch./retour au calme, ${reps} × 1 km à ${fP(Math.max(goalPace,pc.I*0.99))}/km, récup. 2 min`,km:wu+reps*1.4,z:'Z5'}},
+      K10:()=>pisteA10({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      K5:()=>pisteA5({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       MLR:()=>{const km=Math.max(12,Math.min(26,Wk*0.17))*(w.deload?0.8:1);return{k:'L',title:'Sortie moyenne-longue',det:`${nf1.format(km)} km en endurance active, ${fP(pc.E[0]*0.98)}–${fP(pc.E[0]*1.06)}/km (haut de la zone facile)`,km,z:'Z2'}},
       opener:()=>({k:'Q',title:'Rappel d’allure',det:`25 min facile + 4 × 1 min à allure course (${fP(goalPace)}/km), récup. 1 min`,km:6,z:'Z2 + allure'})
     };
     const D=w.goal.dist;
     // séances de qualité selon la phase
     let q1=null,q2=null;
-    if(w.phase==='développement'||w.phase==='entretien'){q1=w.i%2?S.cotes():(D<=10000?S.R():S.cotes());q2=w.deload?null:S.T(5)}
+    if(w.phase==='développement'||w.phase==='entretien'){const cotesW=w.i%2&&!w.deload;q1=cotesW?S.cotes():S.R();q2=w.deload?null:(cotesW?S.Tp(5):S.T(5))}
     else if(w.phase==='spécifique'){
       if(D===5000){q1=S.I();q2=w.deload?null:(w.specK%2?S.K5():S.T(5))}
       else if(D===10000){q1=S.I();q2=w.deload?null:(w.specK>=w.specN-3?S.K10():S.T(6))}
-      else if(D===21097.5){q1=S.T(8);q2=w.deload?null:S.HM()}
-      else{q1=S.T(6);q2=w.deload?null:S.M()}}
+      else if(D===21097.5){q1=w.specK%2?S.Tp(8):S.I();q2=w.deload?null:S.HM()}
+      else{q1=w.specK%2?S.Tp(6):S.I();q2=w.deload?null:S.M()}}
     if(VOL&&(w.phase==='développement'||w.phase==='entretien'))q2=S.MLR();
     if(VOL&&w.phase==='spécifique'){if(D>=21097.5)q2=w.specK%2?S.MLR():(D===42195?S.M():S.HM());else if(w.specK<w.specN-3)q2=S.MLR()}
-    else if(w.phase==='affûtage'){q1=D<=10000?S.I():S.T(6);q2=D===42195?S.M():D===21097.5?S.HM():D===10000?S.K10():S.K5()}
+    else if(w.phase==='affûtage'){q1=D<=10000?S.I():S.Tp(6);q2=D===42195?S.M():D===21097.5?S.HM():D===10000?S.K10():S.K5()}
     // jours
     const isRaceWeek=w.phase==='course';const minor=w.minor;
     if(w.phase==='récup'){const n=Math.max(2,nRuns-2);const km=w.km/n;[1,3,5,6].slice(0,n).forEach(d=>w.days[d]={k:'E',title:'Footing de récupération',det:`${nf1.format(km)} km très facile, ${easyTxt}`,km,z:'Z1'})}

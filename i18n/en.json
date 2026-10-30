@@ -2627,5 +2627,18 @@
 "au marathon : ce ne sont pas des chronos.": "in the marathon: these are not race times.",
 "Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculated from your best runs, your level is equivalent to",
 "au semi, sur parcours plat : des temps théoriques, pas des chronos.": "in the half-marathon, on a flat course: theoretical times, not race times.",
-"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Target time impossible for this distance: write for example 32:00 for a 10 km, or 1:12:00 for a half-marathon."
+"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Target time impossible for this distance: write for example 32:00 for a 10 km, or 1:12:00 for a half-marathon.",
+"VO{0}max sur piste": "VO{0}max on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} m de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} laps, {5} per lap), {6} m jog recovery",
+"Pyramide VO{0}max sur piste": "VO{0}max pyramid on the track",
+"{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m à {6}/km ({7} au tour), récup. {8} m de trot entre les fractions": "{0} km warm-up/cool-down, pyramid {1}-{2}-{3}-{4}-{5} m at {6}/km ({7} per lap), {8} m jog recovery between reps",
+"Vitesse sur piste": "Speed on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} la répétition), récup. {5} m de marche": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} per rep), {5} m walk recovery",
+"Seuil sur piste": "Threshold on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} min de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} laps, {5} per lap), {6} min jog recovery",
+"Allure {0} km sur piste": "{0} km pace on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} s de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} laps, {5} per lap), {6} s jog recovery",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tour, {5} au tour), récup. {6} m de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} lap, {5} per lap), {6} m jog recovery",
+"piste": "track",
+"Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.": "On the track, one lap is 400 m (lane 1). The lap time is your marker: aim for regularity rather than a first lap that is too fast."
 }

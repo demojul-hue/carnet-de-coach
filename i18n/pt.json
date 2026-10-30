@@ -2627,5 +2627,18 @@
 "au marathon : ce ne sont pas des chronos.": "na maratona: não são tempos de corrida.",
 "Calculé à partir de tes meilleures sorties, ton niveau équivaut à": "Calculado a partir dos teus melhores treinos, o teu nível equivale a",
 "au semi, sur parcours plat : des temps théoriques, pas des chronos.": "na meia-maratona, em percurso plano: tempos teóricos, não tempos de corrida.",
-"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Tempo alvo impossível para esta distância: escreve por exemplo 32:00 para 10 km, ou 1:12:00 para uma meia-maratona."
+"Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.": "Tempo alvo impossível para esta distância: escreve por exemplo 32:00 para 10 km, ou 1:12:00 para uma meia-maratona.",
+"VO{0}max sur piste": "VO{0}max na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} m de trot": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} voltas, {5} por volta), recup. {6} m a trotar",
+"Pyramide VO{0}max sur piste": "Pirâmide VO{0}max na pista",
+"{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m à {6}/km ({7} au tour), récup. {8} m de trot entre les fractions": "{0} km de aquec./retorno à calma, pirâmide {1}-{2}-{3}-{4}-{5} m a {6}/km ({7} por volta), recup. {8} m a trotar entre as repetições",
+"Vitesse sur piste": "Velocidade na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} la répétition), récup. {5} m de marche": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} por repetição), recup. {5} m a caminhar",
+"Seuil sur piste": "Limiar na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} min de trot": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} voltas, {5} por volta), recup. {6} min a trotar",
+"Allure {0} km sur piste": "Ritmo de {0} km na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tours, {5} au tour), récup. {6} s de trot": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} voltas, {5} por volta), recup. {6} s a trotar",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tour, {5} au tour), récup. {6} m de trot": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} volta, {5} por volta), recup. {6} m a trotar",
+"piste": "pista",
+"Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.": "Na pista, uma volta tem 400 m (pista 1). O tempo por volta serve de referência: procura a regularidade em vez de uma primeira volta demasiado rápida."
 }
