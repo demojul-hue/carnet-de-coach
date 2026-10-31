@@ -23,7 +23,7 @@ function schema(): string {
 function fiche(i: number): string {
   const b = BLOCS[i];
   return `<details class="mt-fiche" id="mt-${b.id}"><summary><span class="mt-n">${i + 1}</span><span>${x(b.titre)}</span></summary>
-    <p><b>Ce que fait le carnet.</b> <span>${x(b.quoi)}</span></p>
+    <p><b>Ce que fait Tempo.</b> <span>${x(b.quoi)}</span></p>
     <p><b>Pourquoi.</b> <span>${x(b.pourquoi)}</span></p>
     ${b.limite ? `<p class="small muted"><b>Limite.</b> <span>${x(b.limite)}</span></p>` : ''}
     ${b.src.length ? `<p class="small muted">Sources ${cite(...b.src)}</p>` : ''}</details>`;

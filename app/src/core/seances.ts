@@ -1,5 +1,5 @@
 // Familles de séances (une couleur chacune, partout dans l'appli) et conformité d'une séance faite au plan.
-// La fourchette 70–130 % du prévu est une règle du carnet, pas une valeur publiée.
+// La fourchette 70–130 % du prévu est une règle de Tempo, pas une valeur publiée.
 
 export type Famille = 'facile' | 'longue' | 'seuil' | 'vo2' | 'course' | 'repos';
 export type Conformite = 'conforme' | 'a-cote' | 'manquee' | 'a-venir';

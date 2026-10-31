@@ -3,15 +3,17 @@
 //  · dans une rubrique, ses pages en onglets défilants en haut (la barre #lanes, filtrée) ;
 //  · barre du haut compacte (titre de la rubrique, synchronisation) à la place du grand en-tête une fois l'analyse prête.
 // Les pages restent celles de toujours (#forme, #plan…) et selectTab(id) reste le seul moyen d'en changer.
+import { cachees, onProfil, profil, setProfil } from './sport';
+import { PROFILS } from '../core/profil.ts';
 import { $, HOOKS, store } from '../core/util';
-import { selectTab } from './render';
+import { render, selectTab } from './render';
 
 interface Sec { id: string; label: string; tabs: string[]; icon: string }
 const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECS: Sec[] = [
   { id: 'jour', label: 'Accueil', tabs: ['forme'], icon: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>') },
-  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
-  { id: 'progres', label: 'Progrès', tabs: ['reference', 'details', 'evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo', 'parcours'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
+  { id: 'progres', label: 'Progrès', tabs: ['sport', 'reference', 'details', 'evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
   { id: 'nutrition', label: 'Nutrition', tabs: ['nutrition'], icon: I('<path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>') },
   { id: 'groupes', label: 'Groupes', tabs: ['equipe'], icon: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.4 5 4.4"/>') },
   { id: 'moi', label: 'Moi', tabs: ['moi', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
@@ -22,7 +24,8 @@ const last: Record<string, string> = store.get('coach-nav-last') || {};
 /** Onglets réellement présents (l'onglet Groupes n'existe que dans l'appli installée). */
 // sans montre (mode débutant), les pages qui demandent des données de montre ne sont pas proposées
 const DATA_TABS = new Set(['details', 'progresser', 'projections', 'stats', 'labo', 'reference', 'renfo']);
-const present = (s: Sec) => s.tabs.filter((t) => document.getElementById(t) && !(document.body.dataset.mode === 'debutant' && DATA_TABS.has(t)));
+// profil principal : les pages propres à la course (VDOT, VMA, projections…) sont cachées aux rouleurs et aux nageurs
+const present = (s: Sec) => { const no = cachees(); return s.tabs.filter((t) => document.getElementById(t) && !no.has(t) && !(document.body.dataset.mode === 'debutant' && (DATA_TABS.has(t) || t === 'sport'))); };
 
 function buildTabbar() {
   const bar = $('#tabbar') as HTMLElement | null; if (!bar || bar.childElementCount) return;
@@ -41,7 +44,7 @@ function buildTabbar() {
 export function syncNav(tab: string) {
   const s = secOf(tab); document.body.dataset.sec = s.id; last[s.id] = tab; store.set('coach-nav-last', last);
   document.querySelectorAll('#tabbar [data-sec]').forEach((b) => b.setAttribute('aria-current', String((b as HTMLElement).dataset.sec === s.id)));
-  document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const i = s.tabs.indexOf(b.getAttribute('aria-controls') || ''); (b as HTMLElement).hidden = i < 0; (b as HTMLElement).style.order = String(i); });
+  const vis = present(s); document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const id = b.getAttribute('aria-controls') || ''; const i = s.tabs.indexOf(id); (b as HTMLElement).hidden = i < 0 || !vis.includes(id); (b as HTMLElement).style.order = String(i); });
   const lanes = $('#lanes') as HTMLElement | null; if (lanes) lanes.classList.toggle('single', present(s).length < 2);
   const t = $('#appTitle'); if (t) t.textContent = s.label;
 }
@@ -66,6 +69,7 @@ function buildMoi() {
     const install = $('#installBtn') as HTMLElement | null;
     moi.innerHTML = `<div class="tabhead"><span class="eyebrow">Moi</span><h2>Profil et réglages</h2></div>
       <ul class="moi-list">
+        <li class="moi-profil"><div><b>Mon sport principal</b><span class="small muted">Adapte les statistiques : VDOT et allures pour la course, FTP pour le vélo, CSS pour la natation</span></div><div class="moi-seg" role="group" aria-label="Mon sport principal">${PROFILS.map(([p, l]) => `<button type="button" data-profil="${p}" aria-pressed="${profil() === p}">${l}</button>`).join('')}</div></li>
         <li><button type="button" data-gobilan><b>Mon bilan d’athlète</b><span class="small muted">Santé, blessures, emploi du temps, sommeil : ce qui adapte ton plan</span></button></li>
         <li class="moi-acct" hidden><button type="button" data-gotab="equipe"><b>Mon compte</b><span class="small muted">Photo, nom d’utilisateur, passkeys, amis</span></button></li>
         <li><button type="button" data-gotab="methode"><b>Comment ça marche</b><span class="small muted">Du carnet de sorties à ton plan, étape par étape</span></button></li>
@@ -80,6 +84,8 @@ function buildMoi() {
     moi.addEventListener('click', (e) => {
       const g = (e.target as HTMLElement).closest('[data-gotab]') as HTMLElement | null; if (g) { selectTab(g.dataset.gotab!); window.scrollTo({ top: 0 }); }
       if ((e.target as HTMLElement).closest('[data-install]') && install) install.click();
+      const pb = (e.target as HTMLElement).closest('[data-profil]') as HTMLElement | null;
+      if (pb) { setProfil(pb.dataset.profil as never); moi.querySelectorAll('[data-profil]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.profil === pb.dataset.profil))); }
     });
     if (install) new MutationObserver(() => { const li = moi.querySelector('.moi-install') as HTMLElement | null; if (li) li.hidden = install.hidden; }).observe(install, { attributes: true });
   }
@@ -115,3 +121,10 @@ document.addEventListener('click', (e) => {
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 let lastTouch = 0;
 document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 300 && !(e.target as HTMLElement).closest('input,textarea,select')) e.preventDefault(); lastTouch = t; }, { passive: false });
+
+// changement de profil : onglets de Progrès recalculés
+onProfil(() => {
+  const cur = document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls') || 'forme';
+  const A = (window as unknown as { __A?: unknown }).__A; const y = window.scrollY;
+  if (A) { const w = window as unknown as { __quiet?: boolean }; w.__quiet = true; try { render(A); selectTab(cur); } finally { w.__quiet = false; } requestAnimationFrame(() => window.scrollTo(0, y)); } else syncNav(cur);
+});

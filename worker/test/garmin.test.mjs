@@ -58,6 +58,7 @@ test('Garmin : vélo et natation sur demande, sans fichier .fit', async () => {
     { activityId: 2, activityName: 'Vélo', startTimeGMT: '2026-10-21 06:00:00', activityType: { typeKey: 'road_biking' }, distance: 60000, duration: 7200, averageHR: 130 },
     { activityId: 3, activityName: 'Piscine', startTimeGMT: '2026-10-22 06:00:00', activityType: { typeKey: 'lap_swimming' }, distance: 2000, duration: 2400 },
     { activityId: 4, activityName: 'Marche', startTimeGMT: '2026-10-22 08:00:00', activityType: { typeKey: 'walking' }, distance: 4000, duration: 2400 },
+    { activityId: 5, activityName: 'Rando', startTimeGMT: '2026-10-23 08:00:00', activityType: { typeKey: 'hiking' }, distance: 15000, duration: 18000, averageHR: 112 },
   ];
   const f = mockFetch([
     ['POST', TOKEN_URL, () => new Response(jwt(Math.floor(Date.now() / 1000) + 86400))],
@@ -66,7 +67,7 @@ test('Garmin : vélo et natation sur demande, sans fichier .fit', async () => {
   try {
     assert.equal((await garminActivities(env, '2026-10-01', '2026-10-31')).length, 1, 'par défaut : course seulement');
     const l = await garminActivities(env, '2026-10-01', '2026-10-31', { other: true });
-    assert.deepEqual(l.map((a) => a.type), ['Run', 'Ride', 'Swim']);
+    assert.deepEqual(l.map((a) => a.type), ['Run', 'Ride', 'Swim', 'Hike'], 'randonnée gardée, marche écartée');
     assert.equal(l[1].sport, 'bike'); assert.equal(l[1].fit, false); assert.equal(l[2].distance, 2000);
   } finally { f.restore(); }
 });

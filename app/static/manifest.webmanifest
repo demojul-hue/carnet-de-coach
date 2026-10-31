@@ -1,7 +1,7 @@
 {
-  "name": "Carnet de coach",
-  "short_name": "Carnet",
-  "description": "Analyse de course à pied, zones, projections et plan d’entraînement, synchronisés avec ta montre Garmin ou COROS.",
+  "name": "Tempo",
+  "short_name": "Tempo",
+  "description": "Coach de course à pied, vélo, natation et triathlon : plan d’entraînement, forme, nutrition, synchronisé avec ta montre Garmin ou COROS.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",

@@ -57,7 +57,7 @@ writeFileSync(join(DIST, 'artifact.html'), withApp(shell, coreJs));
 
 // 3. appli installable
 let pwa = shell;
-pwa = replaceOnce(pwa, '<title>Carnet de coach</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', '', 'en-tête d’aperçu');
+pwa = replaceOnce(pwa, '<title>Tempo</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', '', 'en-tête d’aperçu');
 pwa = rd('app/pwa/head.html') + pwa;
 pwa = replaceOnce(pwa, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="carnet-version" content="${version}-${stamp}">`, 'version');
 pwa = replaceOnce(pwa, '</style>', rd('app/pwa/extra.css') + '</style>\n</head>\n<body>', 'fin des styles');
@@ -69,10 +69,10 @@ pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>
 pwa = replaceOnce(pwa, '<summary>Options avancées</summary>', `<summary>Options avancées</summary>\n        <p class="small muted"><span>Version de l’appli :</span> <span class="mono" translate="no">${version}-${stamp}</span></p>`, 'version affichée');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
-// onglet « Groupes » (compte, amis, défis) : seulement dans l'appli installable, qui a un serveur
+// onglets « Groupes » (compte, amis, défis) et « Parcours » (OpenStreetMap, GPX) : seulement dans l'appli installable, qui a un serveur
 pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
-  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
-pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
+  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-parcours" aria-controls="parcours" aria-selected="false"><span class="n">16</span>Parcours</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
+pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab" id="parcours" role="tabpanel" aria-labelledby="t-parcours" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
 pwa = withApp(pwa, pwaJs);
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
 writeFileSync(join(DIST, 'app', 'index.html'), pwa);

@@ -1,4 +1,4 @@
-// Règles de construction d'un plan, séparées du générateur pour pouvoir être testées. Les seuils sont des règles de terrain du carnet,
+// Règles de construction d'un plan, séparées du générateur pour pouvoir être testées. Les seuils sont des règles de terrain de Tempo,
 // sauf mention contraire : la part de la sortie longue (Daniels : 25–30 % du volume pour un coureur qui court 5 fois ou plus par
 // semaine ; à 3 sorties, elle pèse naturellement près de 40 %) et la prudence sur la progression du volume (Nielsen 2014 : les hausses
 // brutales sont associées aux blessures ; ici, au plus +30 % sur la meilleure moyenne de 8 semaines, par paliers).

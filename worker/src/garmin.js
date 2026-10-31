@@ -43,10 +43,10 @@ export async function garminActivities(env, oldest, newest, { other = false } = 
     const list = Array.isArray(page) ? page : (page.activityList || page.activities || []);
     for (const a of list) {
       const type = (a.activityType && (a.activityType.typeKey || a.activityType.parentTypeKey)) || (a.activityTypeDTO && a.activityTypeDTO.typeKey) || '';
-      const os = RUN_TYPE.test(type) ? null : otherSport(type);
+      const os = RUN_TYPE.test(type) ? null : otherSport(type); // randonnée, vélo, natation (la marche reste écartée)
       if (os) {
         if (other && a.distance > 0 && (a.movingDuration || a.duration) > 0) out.push({
-          id: 'garmin:' + a.activityId, source: 'garmin', type: os === 'bike' ? 'Ride' : 'Swim', sport: os, name: a.activityName || '',
+          id: 'garmin:' + a.activityId, source: 'garmin', type: ({ bike: 'Ride', swim: 'Swim', hike: 'Hike' })[os], sport: os, name: a.activityName || '',
           start_date: gmtToIso(a.startTimeGMT) || null, start_date_local: a.startTimeLocal || null,
           distance: a.distance, moving_time: a.movingDuration || a.duration, elapsed_time: a.elapsedDuration || a.duration,
           average_heartrate: a.averageHR ?? null, max_heartrate: a.maxHR ?? null, total_elevation_gain: a.elevationGain ?? 0, fit: false,

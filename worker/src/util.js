@@ -76,6 +76,7 @@ const PLAUSIBLE = {
   run: { v: [1.5, 7], ref: 3.3, d: [400, 120000], t: [120, 36000] },
   bike: { v: [2, 20], ref: 8, d: [1000, 400000], t: [300, 72000] },
   swim: { v: [0.3, 2.5], ref: 0.9, d: [100, 25000], t: [120, 36000] },
+  hike: { v: [0.15, 2.5], ref: 1.1, d: [500, 80000], t: [600, 86400] },
 };
 /** Choisit les unités qui donnent une vitesse plausible pour le sport (course : 1,5 à 7 m/s). */
 export function plausible(dist, dur, sport = 'run') {
@@ -89,11 +90,14 @@ export function plausible(dist, dur, sport = 'run') {
   }
   return best && { d: best.d, t: best.t };
 }
-/** Vélo ou natation d'après un code ou un nom d'activité (Garmin, COROS, intervals.icu) ; null sinon. */
+/** Vélo, natation ou randonnée d'après un code ou un nom d'activité (Garmin, COROS, intervals.icu) ; null sinon.
+ *  La marche simple reste écartée. */
 export function otherSport(name, code = null) {
+  if (code === 104 || code === 105) return 'hike'; // COROS : randonnée, alpinisme
   if (code != null && code >= 200 && code < 300) return 'bike';
   if (code != null && code >= 300 && code < 400) return 'swim';
   const s = String(name || '');
+  if (/hik|randonn|mountaineer|alpinis|caminhada|wandel/i.test(s)) return 'hike';
   if (/swim|natation|nage|piscine|pool|open.?water|eau libre|natação|zwem/i.test(s)) return 'swim';
   if (/cycl|bik|ride|v[ée]lo|gravel|mtb|vtt|spinning|fiets|ciclismo|bicicleta/i.test(s)) return 'bike';
   return null;

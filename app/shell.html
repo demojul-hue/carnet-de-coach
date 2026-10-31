@@ -1,4 +1,4 @@
-<title>Carnet de coach</title>
+<title>Tempo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -754,12 +754,13 @@ body.app-ready .tabhead{padding-top:8px}
 .td-stats b{font-family:var(--f-data);font-size:22px}
 .ms-parts{list-style:none;padding:0;margin:.3rem 0 0;display:grid;gap:.35rem}.ms-parts li{line-height:1.4;overflow-wrap:anywhere}
 .autres-l{list-style:none;padding:0;margin:.6rem 0;display:grid;gap:.25rem}.autres .ph-kv b{display:block}
+.moi-profil{display:flex;flex-direction:column;gap:8px;padding:12px 0}.moi-profil>div:first-child{display:flex;flex-direction:column;gap:2px}.moi-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.moi-seg button{min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);font:600 14px var(--f-body);cursor:pointer}.moi-seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 </style>
 
 <header class="hero" id="hero">
   <svg class="track" id="trackSvg" aria-hidden="true"></svg>
   <div class="hero-in">
-    <div class="hero-top"><span class="brand"><i></i>Carnet de coach</span><span id="bibDate">Analyse dans ton navigateur · rien n’est envoyé</span><div class="prefs"><div class="langs" role="group" aria-label="Langue" translate="no"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div><button type="button" class="themebtn" id="themeBtn" aria-label="Mode sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><span id="themeTxt">Sombre</span></button></div></div>
+    <div class="hero-top"><span class="brand"><i></i>Tempo</span><span id="bibDate">Analyse dans ton navigateur · rien n’est envoyé</span><div class="prefs"><div class="langs" role="group" aria-label="Langue" translate="no"><button type="button" data-lang="fr">FR</button><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt">PT</button></div><button type="button" class="themebtn" id="themeBtn" aria-label="Mode sombre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="moon" d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z"/><g class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></svg><span id="themeTxt">Sombre</span></button></div></div>
     <div class="hero-main">
       <div class="hero-side">
         <p class="hero-plain" id="heroPlain">Ton carnet d’entraînement, calculé à partir de toutes tes sorties et des études les plus solides sur la course à pied.</p>
@@ -852,6 +853,7 @@ body.app-ready .tabhead{padding-top:8px}
     <button role="tab" id="t-renfo" aria-controls="renfo" aria-selected="false"><span class="n">9</span>Renfo</button>
     <button role="tab" id="t-nutrition" aria-controls="nutrition" aria-selected="false"><span class="n">12</span>Nutrition</button>
     <button role="tab" id="t-moi" aria-controls="moi" aria-selected="false"><span class="n">11</span>Profil</button>
+    <button role="tab" id="t-sport" aria-controls="sport" aria-selected="false"><span class="n">15</span>Mon sport</button>
     <button role="tab" id="t-details" aria-controls="details" aria-selected="false"><span class="n">13</span>Forme</button>
     <button role="tab" id="t-reference" aria-controls="reference" aria-selected="false"><span class="n">14</span>Référence</button>
     <button role="tab" id="t-methode" aria-controls="methode" aria-selected="false"><span class="n">12</span>Comment ça marche</button>
@@ -869,6 +871,7 @@ body.app-ready .tabhead{padding-top:8px}
     <section class="tab" id="plan" role="tabpanel" aria-labelledby="t-plan" hidden></section>
     <section class="tab" id="renfo" role="tabpanel" aria-labelledby="t-renfo" hidden></section>
     <section class="tab" id="nutrition" role="tabpanel" aria-labelledby="t-nutrition" hidden></section>
+    <section class="tab" id="sport" role="tabpanel" aria-labelledby="t-sport" hidden></section>
     <section class="tab" id="moi" role="tabpanel" aria-labelledby="t-moi" hidden></section>
     <section class="tab" id="details" role="tabpanel" aria-labelledby="t-details" hidden></section>
     <section class="tab" id="reference" role="tabpanel" aria-labelledby="t-reference" hidden></section>

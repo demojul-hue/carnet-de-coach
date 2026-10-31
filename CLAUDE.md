@@ -1,4 +1,4 @@
-# Carnet de coach — guide pour Claude Code
+# Tempo (ex « Carnet de coach ») — guide pour Claude Code
 
 Appli de coaching de course à pied fondée sur la science (VDOT de Daniels, charge et fraîcheur, plan statique ou dynamique,
 renforcement, bilan de l'athlète, météo, amis, groupes et défis). Interface en français, traduite en anglais et en portugais.
@@ -22,10 +22,11 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 
 - `worker/` — serveur Cloudflare (sert aussi l'appli) : `index.js` (routes), `session.js` (sessions sans mot de passe,
   préfixe KV par utilisateur `u:<uid>:`), `accounts.js` (passkeys @simplewebauthn/server, code de secours, amis, bilan chiffré),
-  `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`.
+  `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`,
+  `routes.js` (parcours OpenStreetMap par Overpass, lieux par Nominatim, export GPX ; `OVERPASS_URL`/`NOMINATIM_URL` pour l'e2e).
 - `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons de couleur en variables CSS, mode sombre).
 - `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
-  le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach), `beginner.ts` (plan de course-marche), `suivi.ts` (suivi du plan débutant), `seances.ts` (familles de séance = couleurs, conformité faite / à côté / manquée), `multisport.ts` (triathlon, vélo, natation), `autres.ts` (sorties vélo/natation de la montre : charge, conformité), `nutrition.ts` + `foods.ts` + `recettes.ts` (recettes ajoutées, produites par `scripts/recettes/gen.py` depuis une source FR/EN/PT), `poids.ts` (poids de forme, garde-fous), `mix.ts` (sports mélangés),
+  le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach), `beginner.ts` (plan de course-marche), `suivi.ts` (suivi du plan débutant), `seances.ts` (familles de séance = couleurs, conformité faite / à côté / manquée), `multisport.ts` (triathlon, vélo, natation), `autres.ts` (sorties vélo/natation de la montre : charge, conformité), `nutrition.ts` + `foods.ts` + `recettes.ts` (recettes ajoutées, produites par `scripts/recettes/gen.py` depuis une source FR/EN/PT), `poids.ts` (poids de forme, garde-fous), `mix.ts` (sports mélangés), `profil.ts` (sport principal : pages et repères affichés),
   `barres.ts`, `methode.ts`.
   Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
 - `app/src/ui/` — interface : `render.ts` (`render(A)`, `selectTab(id)`), `objectifs.ts` (`buildPlan` = statique → bilan →

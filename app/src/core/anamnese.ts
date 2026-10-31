@@ -117,6 +117,7 @@ export const SECTIONS: Section[] = [
     ] },
   { id: 'goal', title: 'Objectif et contexte', intro: 'Ce qui compte pour toi oriente l’intensité du plan.', src: [],
     qs: [
+      { id: 'goal.sport', type: 'one', label: 'Ton sport principal', opts: [['coureur', 'Course à pied'], ['triathlete', 'Triathlon'], ['cycliste', 'Vélo'], ['nageur', 'Natation']] },
       { id: 'goal.focus', type: 'one', label: 'Ce qui compte le plus', opts: [['chrono', 'Un chrono'], ['plaisir', 'Le plaisir'], ['sante', 'La santé'], ['poids', 'Perdre du poids'], ['defis', 'Les défis entre amis']] },
       { id: 'goal.motivation', type: 'scale', min: 1, max: 5, label: 'Motivation en ce moment', help: '1 = au plus bas, 5 = à fond.' },
       { id: 'goal.notes', type: 'text', label: 'Autre chose que ton coach devrait savoir ?' },

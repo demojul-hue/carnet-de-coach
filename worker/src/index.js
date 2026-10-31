@@ -1,5 +1,5 @@
 /**
- * Carnet de coach — serveur de synchronisation (Cloudflare Worker), version 3.
+ * Tempo (ex « Carnet de coach ») — serveur de synchronisation (Cloudflare Worker), version 3.
  * Il sert aussi l'appli installable (fichiers de dist/app, voir [assets] dans wrangler.toml).
  *
  * Connecteurs directs et officiels :
@@ -24,13 +24,14 @@ import { garminActivities, garminFit, garminWellness, garminProfile, garminToken
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
+import { routesNear, routeGeometry, geocode, toGpx, thin } from './routes.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
 import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
 const VERSION = '3.0.0';
 
 function page(msg, ok = true, back) {
-  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Carnet de coach</title>
+  return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tempo</title>
 <body style="font-family:system-ui,sans-serif;background:#0E1B2C;color:#EAF0F8;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">
 <div><div style="font-size:52px;line-height:1">${ok ? '✓' : '✕'}</div><h1 style="font-size:22px;font-weight:600">${msg}</h1><p style="color:#9FB0C6">Reviens dans l’appli : elle se met à jour toute seule.</p>${back ? `<p><a href="${back}" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#3B6CF6;color:#fff;text-decoration:none;font-weight:600">Retour à l’appli</a></p>` : ''}</div>`,
     { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
@@ -123,6 +124,18 @@ export default {
       }
 
       // --- routes protégées
+      // parcours OpenStreetMap (course, vélo, randonnée) : ouverts aussi sans montre (mode débutant)
+      if (P === '/routes') {
+        const q = url.searchParams; const sport = ['run', 'bike', 'hike'].includes(q.get('sport')) ? q.get('sport') : 'run';
+        return json({ routes: await routesNear(env, +q.get('lat'), +q.get('lon'), Math.max(1, Math.min(50, +q.get('km') || 10)), sport), attribution: '© OpenStreetMap' });
+      }
+      if (P === '/geocode') return json(await geocode(env, url.searchParams.get('q') || ''));
+      let rm = P.match(/^\/routes\/(\d{1,12})(\.gpx)?$/);
+      if (rm) {
+        const g = await routeGeometry(env, rm[1]);
+        if (rm[2]) { const name = (url.searchParams.get('name') || `Parcours ${g.id}`).slice(0, 80); return reply(toGpx(name, g.segs, g.id), 200, { 'Content-Type': 'application/gpx+xml; charset=utf-8', 'Content-Disposition': `attachment; filename="${name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours'}.gpx"` }); }
+        return json({ id: g.id, km: g.km, segs: thin(g.segs) });
+      }
       if (!who) return reply('Connecte ta montre depuis l’appli (ou vérifie ton code d’accès).', 401);
       const E = who.env; const hasKV = !!env.KV;
       const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY;

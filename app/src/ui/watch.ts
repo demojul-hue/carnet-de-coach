@@ -44,7 +44,7 @@ export function watchCard(A){const H=hrvAnalysis(A);if(!H||(!H.hrv&&!H.rhr))retu
    <p class="cap">Points : VFC de chaque nuit. Ligne : moyenne sur 7 jours. Bande verte : ta zone normale, calculée sur tes semaines précédentes. Placer les séances dures quand la VFC est dans la zone donne des progrès au moins équivalents à un plan fixe ${cite('vesterinen2016','plews2013')}. Un chiffre isolé compte peu : regarde la tendance ${cite('buchheit2014')}.</p></div>`}
 export function assessmentCard(A){const a=A.assessment;if(!a||!a.text)return'';
   const lines=String(a.text).split(/\n/).map(s=>s.trim()).filter(Boolean).slice(0,14);
-  return`<div class="card s12"><h3>Ce que dit ta montre COROS</h3><p class="cap">Évaluation calculée par COROS (VO2max, seuil, prédictions), à comparer avec la méthode du carnet ci-dessus. Les deux partent de données différentes : écarts normaux.</p>
+  return`<div class="card s12"><h3>Ce que dit ta montre COROS</h3><p class="cap">Évaluation calculée par COROS (VO2max, seuil, prédictions), à comparer avec la méthode de Tempo ci-dessus. Les deux partent de données différentes : écarts normaux.</p>
    <ul class="tips" translate="no">${lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul><p class="small muted">Mis à jour le ${dFmt(a.at||A.today)}.</p></div>`}
 
 export function profAxes(A){

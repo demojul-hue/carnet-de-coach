@@ -1,4 +1,4 @@
-// Carnet de coach : fonctionnement hors connexion
+// Tempo : fonctionnement hors connexion
 // Change ce numéro à chaque mise à jour de l’appli pour forcer le rafraîchissement.
 const VERSION = 'carnet-dev';
 const SHELL = [

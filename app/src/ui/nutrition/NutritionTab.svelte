@@ -9,6 +9,7 @@
   import { getAnswers } from '../bilan';
   import { forecast } from '../weather';
   import Poids from './Poids.svelte';
+  import { platSvg } from './plats';
 
   let { A }: { A: any } = $props();
   type View = 'jour' | 'semaine' | 'recettes' | 'eau' | 'course' | 'reglages' | 'poids';
@@ -78,6 +79,7 @@
     {#each day.meals as m (m.slot)}
       <li class="card nu-meal">
         <button type="button" class="nu-mhead" aria-expanded={open === m.slot} onclick={() => (open = open === m.slot ? null : m.slot)}>
+          <span class="nu-pic">{@html platSvg(m.dish.name)}</span>
           <span class="nu-slot">{SLOT_LBL[m.slot]}</span>
           <b class="nu-dish">{m.dish.name}</b>
           <span class="small muted"><span>{m.dish.min} min</span> · <span>{m.factor === 1 ? '1 portion' : `× ${nf1.format(m.factor)} portion`}</span> · <span>{m.C} g glucides, {m.P} g protéines</span></span>
@@ -121,6 +123,7 @@
     {#each lib as d (d.id)}
       <li class="card nu-meal">
         <button type="button" class="nu-mhead" aria-expanded={open === d.id} onclick={() => (open = open === d.id ? null : d.id)}>
+          <span class="nu-pic">{@html platSvg(d.name)}</span>
           <b class="nu-dish">{d.name}</b>
           <span class="small muted"><span>{d.min} min</span> · <span>{d.C} g glucides, {d.P} g protéines par portion</span>{#if d.swapped} · <span>↻ adaptée</span>{/if}</span>
         </button>
@@ -212,7 +215,10 @@
   .nu-dish { font-size: 17px; }
   .nu-propose { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; } .nu-propose p { margin: 0; }
   .nu-meal { position: relative; }
-  .nu-mhead { padding-right: 112px; }
+  .nu-meals .nu-mhead { padding-right: 112px; }
+  .nu-mhead { position: relative; padding-left: 88px !important; min-height: 76px !important; justify-content: center; }
+  .nu-pic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 64px; height: 46px; display: block; }
+  .nu-pic :global(svg) { width: 100%; height: 100%; display: block; }
   .nu-autre { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 600 13px var(--f-body); cursor: pointer; }
   .nu-recipe { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
   .nu-ing, .nu-shop { list-style: none; margin: 0; padding: 0; }

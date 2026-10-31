@@ -3,7 +3,7 @@
 // niveau chutait de 15 % d'un coup. Maintenant, toute performance des 12 derniers mois entre en compte, avec une décote prudente :
 // aucune tant que la charge d'entraînement est restée stable (la forme se maintient, voire progresse : on ne la pénalise pas faute de
 // course récente), puis 0,6 % par semaine après la 8e semaine si la charge a nettement baissé (moins de 85 % de la charge d'alors),
-// 15 % au maximum. Ce taux est une estimation du carnet, pas une valeur publiée. Module pur, testé.
+// 15 % au maximum. Ce taux est une estimation de Tempo, pas une valeur publiée. Module pur, testé.
 
 export interface Perf { date: number; vd: number }
 export interface Niveau<T extends Perf = Perf> {
@@ -33,7 +33,7 @@ export function choisirNiveau<T extends Perf>(perfs: T[], today: number, ctlAt: 
   return best;
 }
 
-/** Plafond de la progression mensuelle d'un projet de VDOT : 0,3 point par mois jusqu'à VDOT 40, 0,1 à partir de 60 (les gains se tassent avec le niveau). Estimation du carnet. */
+/** Plafond de la progression mensuelle d'un projet de VDOT : 0,3 point par mois jusqu'à VDOT 40, 0,1 à partir de 60 (les gains se tassent avec le niveau). Estimation de Tempo. */
 export function penteMax(vdot: number): number {
   if (!ok(vdot) || vdot <= 40) return 0.3;
   if (vdot >= 60) return 0.1;

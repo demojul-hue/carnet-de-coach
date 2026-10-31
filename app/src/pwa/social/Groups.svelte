@@ -32,8 +32,8 @@
   async function shareLink() {
     if (!curT) return;
     const link = new URL('./?team=' + encodeURIComponent(curT.id), location.href).href;
-    const text = `« ${curT.name} » · ` + trStr('Rejoins mon groupe sur le Carnet de coach et lançons-nous des défis.');
-    try { if (navigator.share) { await navigator.share({ title: 'Carnet de coach', text, url: link }); return; } } catch (err) { if ((err as Error).name === 'AbortError') return; }
+    const text = `« ${curT.name} » · ` + trStr('Rejoins mon groupe sur Tempo et lançons-nous des défis.');
+    try { if (navigator.share) { await navigator.share({ title: 'Tempo', text, url: link }); return; } } catch (err) { if ((err as Error).name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(text + ' ' + link); copied = true; setTimeout(() => (copied = false), 3000); } catch { prompt('Lien d’invitation', link); }
   }
 </script>

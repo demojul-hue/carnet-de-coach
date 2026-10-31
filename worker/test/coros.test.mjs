@@ -116,6 +116,8 @@ test('COROS : vélo et natation gardés à part sur demande (charge, triathlon),
   assert.equal(C.normalizeRecord({ labelId: '9', sportType: 300, startTime: 1791011700, distance: 1500, totalTime: 1800 }), null, 'sans l’option : course seulement');
   const [t] = C.parseRecordsText('1. Road Bike — 2026-10-25\n   Time Window: startTimestamp=1792914053 | endTimestamp=1792918530\n   Duration: 1:30:00 | Distance: 45.2 km\n   LabelId: 481284580435853420 | SportType: 200').map((r) => C.normalizeRecord(r, true));
   assert.equal(t.sport, 'bike'); assert.equal(Math.round(t.distance), 45200); assert.equal(t.moving_time, 5400);
+  const h = C.normalizeRecord({ labelId: '7', sportType: 104, name: 'Randonnée', startTime: 1791011700, distance: 14200, totalTime: 16200 }, true);
+  assert.equal(h.type, 'Hike'); assert.equal(h.sport, 'hike'); assert.equal(h.distance, 14200); assert.equal(h.moving_time, 16200);
 });
 
 test('COROS : lecture du format texte documenté', async () => {

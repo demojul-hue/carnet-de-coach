@@ -8,7 +8,7 @@ import { DIST_LBL } from './objectifs';
 import { dayKey } from './plan';
 
 /* =====================================================================
-   V3 : ce que le carnet emprunte aux applis du marché
+   V3 : ce que Tempo emprunte aux applis du marché
    ===================================================================== */
 /* ---- Statut d'entraînement (idée : Garmin / Firstbeat, Polar) – règles simples et affichées */
 export function trainStatus(A){
@@ -46,7 +46,7 @@ export function vmaCard(A){const vma=velAtVO2(A.vdot)*60/1000;const pcts=[60,65,
 /* ---- Chaussures (Strava, Garmin) */
 export function shoesCard(A){const m=new Map();A.runs.forEach(r=>{const g=(r.gear||'').trim();if(!g)return;const o=m.get(g)||{n:0,km:0,last:0,first:r.date};o.n++;o.km+=r.km;o.last=Math.max(o.last,r.date);m.set(g,o)});
   const list=[...m.entries()].sort((a,b)=>b[1].last-a[1].last);
-  if(!list.length)return`<div class="card s12"><h3>Tes chaussures</h3><p class="small">Aucune chaussure renseignée dans ton export. Dans Strava ou sur ta montre, associe une paire à chaque sortie : le carnet comptera les kilomètres de chacune.</p></div>`;
+  if(!list.length)return`<div class="card s12"><h3>Tes chaussures</h3><p class="small">Aucune chaussure renseignée dans ton export. Dans Strava ou sur ta montre, associe une paire à chaque sortie : Tempo comptera les kilomètres de chacune.</p></div>`;
   const active=list.filter(([,o])=>o.last>A.today-90*DAY).length;
   return`<div class="card s12"><h3>Tes chaussures</h3><p class="cap">Kilomètres par paire, d’après le matériel associé à chaque sortie. Les fabricants conseillent souvent de changer entre 500 et 800 km : c’est un repère d’usage, aucune étude ne fixe de seuil. Alterner plusieurs paires est associé à moins de blessures ${cite('malisoux2015')}.${active<2?' <b>Tu n’as qu’une paire active sur 3 mois.</b>':''}</p>
    <div class="shoes">${list.slice(0,10).map(([g,o])=>{const w=Math.min(100,o.km/800*100);const st=o.km>800?'bad':o.km>500?'warn':'ok';return`<div class="shoe"><div class="sh-n"><b>${nm(g)}</b><span class="small muted">${o.n} sorties · dernière le ${dFmt(o.last)}</span></div>
@@ -92,7 +92,7 @@ export function predExplain(A){
     <div class="seg" role="group" aria-label="Horizon">${[[3,'3 mois'],[6,'6 mois'],[12,'12 mois']].map(([v,l])=>`<button type="button" data-exm="${v}" aria-pressed="${EXPL_M===v}">${l}</button>`).join('')}${goal?`<button type="button" data-exm="goal" aria-pressed="${EXPL_M==='goal'}">Jour J</button>`:''}</div></div>
    <div class="steps">
     <article class="stp"><span class="stp-n">1</span><h3>On part de ta meilleure perf récente</h3>
-     <p>Le carnet cherche ta performance la plus forte des ${A.vdotWindow||90} derniers jours : ${pfTxt}${A.vdotRun&&A.vdotRun.manual?' (chrono officiel)':''}.${A.vdotDecote>0.001?` <span>Elle date de plus de 8 semaines : par prudence, le niveau est réduit de ${nf1.format(A.vdotDecote*100)} % (estimation du carnet, pas une valeur publiée).</span>`:''}</p>
+     <p>Tempo cherche ta performance la plus forte des ${A.vdotWindow||90} derniers jours : ${pfTxt}${A.vdotRun&&A.vdotRun.manual?' (chrono officiel)':''}.${A.vdotDecote>0.001?` <span>Elle date de plus de 8 semaines : par prudence, le niveau est réduit de ${nf1.format(A.vdotDecote*100)} % (estimation de Tempo, pas une valeur publiée).</span>`:''}</p>
      <p>Elle est traduite en une <b>note de niveau, le VDOT : ${nf1.format(P.vc)}</b>. Le calcul de Daniels et Gilbert regarde deux choses : l’oxygène que coûte ta vitesse, et la part de ton moteur que tu peux tenir pendant cette durée ${cite('daniels')}.</p>
      <p class="small muted">Une sortie lente ne fait jamais baisser la note : seules tes meilleures performances comptent. Une course récente plus rapide la fait monter.</p></article>
     <article class="stp"><span class="stp-n">2</span><h3>Même note, autres distances</h3>
@@ -108,10 +108,10 @@ export function predExplain(A){
    </div>
    <div class="g12"><div class="card s7"><h3>${lbl} ${horizon} : le calcul en cascade</h3><p class="cap">Première barre : le temps qui correspond à ta note d’aujourd’hui (étapes 1 et 2). Ensuite chaque étape ajoute (rouge) ou retire (vert) du temps. Dernière barre : la prédiction réaliste.</p>${waterfallSvg(steps)}
      <div class="sc3"><div><small>Prudent</small><b>${fT(P.tPru)}</b></div><div class="on"><small>Réaliste</small><b>${fT(P.t3)}</b></div><div><small>Ambitieux</small><b>${fT(P.tAmb)}</b></div></div></div>
-    <div class="card s5"><h3>Ta prédiction au fil du temps</h3><p class="cap">Ce que le carnet aurait prédit chaque mois, d’après ta meilleure performance des 3 mois précédents. ${D===42195?'Marathon avec ta correction actuelle. ':''}La ligne pointillée est ton record.</p><div class="chart" id="chPredHist"></div></div>
+    <div class="card s5"><h3>Ta prédiction au fil du temps</h3><p class="cap">Ce que Tempo aurait prédit chaque mois, d’après ta meilleure performance des 3 mois précédents. ${D===42195?'Marathon avec ta correction actuelle. ':''}La ligne pointillée est ton record.</p><div class="chart" id="chPredHist"></div></div>
     <div class="card s12"><h3>Pourquoi ce n’est pas le même chiffre que ta montre ?</h3><div class="why3">
      <div><b>Ta montre</b><p>Elle estime ta VO2max à partir du cœur et de l’allure de chaque sortie, avec environ 5 % d’erreur, puis convertit en temps ${cite('tool-garmin')}. Une sortie par forte chaleur ou un capteur imprécis la font bouger.</p></div>
-     <div><b>Le carnet</b><p>Il part de ce que tu as réellement couru, vite, sur au moins 5 km. Tant que tu ne cours pas plus vite, la prédiction ne monte pas : c’est voulu.</p></div>
+     <div><b>Tempo</b><p>Il part de ce que tu as réellement couru, vite, sur au moins 5 km. Tant que tu ne cours pas plus vite, la prédiction ne monte pas : c’est voulu.</p></div>
      <div><b>Ce qui la fait bouger</b><p>Une course ou un bloc rapide de 5 km et plus ; le temps qui passe (après 90 jours, une perf sort de la fenêtre) ; un chrono officiel ajouté dans l’onglet Objectifs.</p></div></div></div></div></section>`}
 export function bindExplain(A){
   document.querySelectorAll('#projections [data-exd]').forEach(b=>b.addEventListener('click',()=>{EXPL_D=+b.dataset.exd;rerenderExplain(A)}));
@@ -141,7 +141,7 @@ export const swaps=()=>store.get('coach-swap')||{};
 
 /* ---- Export agenda (.ics) (idée : Runna, TrainingPeaks) */
 export function planIcs(A){const P=A.plan;const sw=swaps();const strip=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/[\\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n');const ds=t=>new Date(t).toISOString().slice(0,10).replace(/-/g,'');
-  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Carnet de coach//FR','CALSCALE:GREGORIAN'];
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Tempo//FR','CALSCALE:GREGORIAN'];
   P.W.forEach(w=>ordreDe(w).forEach((src,k)=>{const d0=w.days[src];const t=w.t+k*DAY;if(t<A.today-DAY)return;const key=dayKey(w,src);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;if(d.k==='X'||!d.km)return;
     L.push('BEGIN:VEVENT',`UID:${key}-${k}@carnet-coach`,`DTSTAMP:${ds(Date.now())}T000000Z`,`DTSTART;VALUE=DATE:${ds(t)}`,`DTEND;VALUE=DATE:${ds(t+DAY)}`,`SUMMARY:${strip(d.title)} · ${nf1.format(d.km+(d.dbl||0))} km`,`DESCRIPTION:${strip(d.det)}`,'END:VEVENT')}));
   L.push('END:VCALENDAR');return L.join('\r\n')}

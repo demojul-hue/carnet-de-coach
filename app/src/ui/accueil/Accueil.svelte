@@ -6,8 +6,11 @@
   import { cite } from '../../core/sources';
   import { readinessFrom } from '../../core/adapt';
   import { hrvAnalysis } from '../watch';
-  import { nf0, nf1 } from '../../core/util';
+  import { fP, nf0, nf1 } from '../../core/util';
   import { corpsSvg, teteSvg } from './corps';
+  import { profil } from '../sport';
+  import { msPrefs } from '../multiplan';
+  import { wkg } from '../../core/profil.ts';
   import { seanceHtml, seanceDuJour } from '../today';
   import { paroles, nouveautes, type Parole } from '../../core/coach';
   import { forecast } from '../weather';
@@ -25,7 +28,26 @@
   // fraîcheur de la veille (comme la page Détails) ; sans 42 jours de charge, ni verdict ni cases de charge
   const E = $derived(entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R));
   const D = $derived(dispo(E.dispo));
-  const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
+  // rouleur ou nageur : la case Niveau montre la FTP ou la CSS, la case Jambes (dérive en course) le volume du sport
+  const casesBase: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
+  const cases: Case[] = $derived.by(() => {
+    const pr = profil(); if (pr === 'coureur' || pr === 'triathlete') return casesBase;
+    const ms = msPrefs(); const sp = pr === 'cycliste' ? 'bike' : 'swim';
+    const h = ((A.other || []) as { sport: string; date: number; mov: number }[]).filter((o) => o.sport === sp && o.date > A.today - 28 * 86400000).reduce((s, o) => s + o.mov, 0) / 3600;
+    const w = ms.ftp && A.p?.weight ? wkg(ms.ftp, A.p.weight) : null;
+    return casesBase.map((c) => {
+      if (c.id === 'niveau') {
+        const v = pr === 'cycliste' ? (w ? `${nf1.format(w)} W/kg` : ms.ftp ? `${ms.ftp} W` : '—') : ms.css ? `${fP(ms.css)}/100 m` : '—';
+        const ok = v !== '—';
+        return { ...c, valeur: v, etat: ok ? 'ok' : 'none', detail: 'sport-top', src: pr === 'cycliste' ? ['coggan'] : ['wakayoshi1992'], estime: false,
+          dit: pr === 'cycliste' ? (ok ? 'Ta puissance seuil (FTP), rapportée à ton poids.' : 'Renseigne ta FTP dans Progrès › Mon sport.') : (ok ? 'Ta vitesse seuil en natation (CSS).' : 'Renseigne ta CSS dans Progrès › Mon sport.'),
+          conseil: pr === 'cycliste' ? 'Refais un test de 20 minutes toutes les 6 à 8 semaines.' : 'Refais le test 400 m / 200 m toutes les 6 à 8 semaines.' } as Case;
+      }
+      if (c.id === 'jambes') return { ...c, titre: 'Volume', valeur: `${nf1.format(h)} h`, etat: h > 0 ? 'ok' : 'none', detail: 'sport-top', src: ['seiler2010'], estime: false,
+        dit: pr === 'cycliste' ? 'Heures de vélo des 4 dernières semaines.' : 'Heures de natation des 4 dernières semaines.', conseil: 'Augmente le volume progressivement, une semaine allégée toutes les quatre.' } as Case;
+      return c;
+    });
+  });
   const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
   // le petit coureur : sans les points des cases (elles sont juste en dessous), habillé selon la météo du jour
   const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
@@ -72,7 +94,7 @@
       <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
       <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>
       {#if D.score != null}
-        <p class="small muted"><span>Estimation du carnet.</span> <button type="button" class="ac-link" onclick={() => { selId = 'verdict'; onsel('verdict'); }}>Pourquoi ?</button></p>
+        <p class="small muted"><span>Estimation de Tempo.</span> <button type="button" class="ac-link" onclick={() => { selId = 'verdict'; onsel('verdict'); }}>Pourquoi ?</button></p>
         {#if D.missing.length === 2}
           <p class="small muted"><span>Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span></p>
         {/if}

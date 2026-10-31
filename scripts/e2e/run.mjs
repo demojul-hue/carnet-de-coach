@@ -33,7 +33,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { parcours: 'plan', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -548,11 +548,11 @@ const dkeys = new Set();
 }
 // vélo et natation lus sur les montres : à part des courses, sans doublon COROS/Garmin, dans la charge et dans Progrès › Forme
 {
-  const o = await p.evaluate(() => { const A = window.__A; const O = A.other || []; return { bike: O.filter((x) => x.sport === 'bike').length, swim: O.filter((x) => x.sport === 'swim').length, trimp: O.every((x) => x.trimp > 0), runsOk: !A.runs.some((r) => /Vélo|Piscine/.test(r.name) || r.km > 41.5 && r.mov < 6000) }; });
-  ok(o.bike >= 7 && o.bike <= 9 && o.swim >= 7 && o.swim <= 9 && o.trimp && o.runsOk, `vélo et natation : ${o.bike} sorties vélo (sans doublon), ${o.swim} séances de natation, charge calculée, courses intactes`);
+  const o = await p.evaluate(() => { const A = window.__A; const O = A.other || []; return { bike: O.filter((x) => x.sport === 'bike').length, swim: O.filter((x) => x.sport === 'swim').length, hike: O.filter((x) => x.sport === 'hike').length, trimp: O.every((x) => x.trimp > 0), runsOk: !A.runs.some((r) => /Vélo|Piscine/.test(r.name) || r.km > 41.5 && r.mov < 6000) }; });
+  ok(o.bike >= 7 && o.bike <= 9 && o.swim >= 7 && o.swim <= 9 && o.hike >= 2 && o.trimp && o.runsOk, `autres sports : ${o.bike} sorties vélo (sans doublon), ${o.swim} séances de natation, ${o.hike} randonnées, charge calculée, courses intactes`);
   await go(p, 'details'); await p.waitForTimeout(400);
   const card = await p.evaluate(() => { const c = document.querySelector('#details .autres'); return c ? c.textContent : ''; });
-  ok(/Vélo et natation/.test(card) && /Part de ta charge/.test(card), 'Progrès › Forme : carte « Vélo et natation » avec la part de la charge');
+  ok(/Autres sports/.test(card) && /Randonnée/.test(card) && /Part de ta charge/.test(card), 'Progrès › Forme : carte « Autres sports » (vélo, natation, randonnée) avec la part de la charge');
 }
 // triathlon : un objectif M donne un plan en heures avec natation, vélo et enchaînements
 {
@@ -585,10 +585,48 @@ const dkeys = new Set();
   await go(p, 'plan'); await p.waitForTimeout(500);
   await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-ms'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
+// profil principal : un rouleur ne voit ni VDOT ni projections de course, mais sa page Vélo (FTP, zones, W/kg)
+{
+  await go(p, 'moi'); await p.click('#moi [data-profil="cycliste"]'); await p.waitForTimeout(800);
+  const lanes = await p.evaluate(() => { document.querySelector('#tabbar [data-sec="progres"]').click(); return null; });
+  await p.waitForTimeout(400);
+  const vis = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => !b.hidden).map((b) => b.getAttribute('aria-controls')));
+  ok(vis.includes('sport') && vis.includes('details') && !vis.includes('projections') && !vis.includes('reference') && !vis.includes('labo'), `rouleur : Progrès = ${vis.join(', ')} (pas de VDOT ni de projections)`);
+  await go(p, 'sport'); await p.waitForSelector('#sport #spFtp'); await p.fill('#sport #spFtp', '250'); await p.click('#sport #spSave'); await p.waitForTimeout(300);
+  const sp = await p.evaluate(() => ({ h: document.querySelector('#sport h2')?.textContent, z: document.querySelectorAll('#sport .sp-z tr').length, est: document.querySelectorAll('#sport .sp-est li').length, txt: document.querySelector('#sport')?.textContent || '' }));
+  ok(sp.h === 'Vélo' && sp.z === 7 && sp.est === 3 && /km\/h/.test(sp.txt) && !/NaN|undefined/.test(sp.txt), `page Vélo : 7 zones de puissance, ${sp.est} temps estimés, vitesse moyenne`);
+  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.locator('#sport').screenshot({ path: SHOTS + '/e2e_sport_velo.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `page Vélo : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
+  await go(p, 'forme'); await p.waitForTimeout(500);
+  const nv = await p.evaluate(() => document.querySelector('#forme .ac-case[data-case="niveau"]')?.textContent || '');
+  ok(/W\/kg|W/.test(nv) && !/VDOT/.test(nv), `accueil du rouleur : case Niveau = « ${nv.trim().replace(/\s+/g, ' ')} »`);
+  await go(p, 'moi'); await p.click('#moi [data-profil="nageur"]'); await p.waitForTimeout(600); await go(p, 'sport'); await p.waitForSelector('#sport #spCss');
+  ok((await p.textContent('#sport h2')) === 'Natation', 'nageur : page Natation (CSS, allures au 100 m)');
+  await go(p, 'moi'); await p.click('#moi [data-profil="coureur"]'); await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('#tabbar [data-sec="progres"]').click()); await p.waitForTimeout(300);
+  const vis2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => !b.hidden).map((b) => b.getAttribute('aria-controls')));
+  ok(!vis2.includes('sport') && vis2.includes('projections'), 'coureur : retour des pages de course, pas de page Mon sport');
+  await p.evaluate(() => { localStorage.removeItem('coach-ms'); });
+  void lanes;
+}
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();
 for (const k of dkeys) keys.add(k);
 for (const k of pkeys) keys.add(k);
+// parcours OpenStreetMap : recherche d'un lieu, liste triée, tracé remis bout à bout, export GPX
+{
+  await go(p, 'parcours'); await p.waitForSelector('#paLieu');
+  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-route]', { timeout: 10000 });
+  const lst = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route] b')].map((b) => b.textContent));
+  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .pa-svg path', { timeout: 10000 });
+  const km = await p.textContent('#parcours li.on p b');
+  const gpx = await p.evaluate(async () => { const r = await fetch(location.origin + '/routes/7001.gpx?name=Promenade', { headers: { Authorization: 'Bearer ' + (JSON.parse(localStorage.getItem('coach-sync') || '{}').token || '') } }); return { ct: r.headers.get('content-type'), t: await r.text() }; });
+  ok(lst[0] === 'Promenade du Bois de Kinkempois' && lst[1] === 'GR 5' && /km/.test(km) && /application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), `parcours : ${lst.length} trouvés près de Liège, tracé de ${km.trim()}, GPX de 4 points`);
+  await p.click('#parcours [data-psport="bike"]'); await p.waitForFunction(() => /Fagnes/.test(document.querySelector('#parcours')?.textContent || ''), null, { timeout: 10000 });
+  ok(true, 'parcours : vélo, boucle cyclable proposée');
+  if (SHOTS) await p.locator('#parcours').screenshot({ path: SHOTS + '/e2e_parcours.png' });
+}
+// profil triathlète : toutes les pages sont présentes (course et « Mon sport »)
+await go(p, 'moi'); await p.click('#moi [data-profil="triathlete"]'); await p.waitForTimeout(600);
 for (const tab of await p.$$eval('#lanes button[aria-controls]', (bs) => bs.map((x) => x.getAttribute('aria-controls')))) {
   await go(p, tab); await p.waitForTimeout(250);
   for (const k of await p.evaluate(() => window.__i18nScan())) keys.add(k);

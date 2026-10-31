@@ -19,7 +19,7 @@
 
   function detail() {
     const id = c.detail;
-    close(); selectTab('details');
+    close(); selectTab(id === 'sport-top' ? 'sport' : 'details');
     requestAnimationFrame(() => {
       const el = document.getElementById(id); if (!el) { window.scrollTo({ top: 0 }); return; }
       el.scrollIntoView({ block: 'center' }); el.classList.add('ac-flash'); setTimeout(() => el.classList.remove('ac-flash'), 1800);
@@ -39,6 +39,6 @@
     <p class="ac-fd"><span>{c.dit}</span></p>
     <p class="ac-fc"><span>{c.conseil}</span></p>
     <button type="button" class="btn" onclick={detail}>Voir le détail</button>
-    <p class="small muted ac-src">{#if c.estime}<span>Seuil estimé par le carnet, pas une valeur publiée.</span> {/if}<span>Sources</span> {@html cite(...c.src)}</p>
+    <p class="small muted ac-src">{#if c.estime}<span>Seuil estimé par Tempo, pas une valeur publiée.</span> {/if}<span>Sources</span> {@html cite(...c.src)}</p>
   </div>
 </div>

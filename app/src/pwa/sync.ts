@@ -55,7 +55,7 @@ export async function syncWatch(onReady){
   let connected=[];try{const st=await fetch(`${base}/status`,{headers:H,cache:'no-store'});if(st.ok){const j=await st.json();connected=Object.entries(j).filter(([k,v])=>v&&(v.connected||(k!=='coros'&&v.configured))).map(([k])=>k)}}catch(e){}
   const newSource=connected.some(k=>!(cfg.seen||[]).includes(k));
   const full=Date.now()-Math.min(p.months>=999?3650:(p.months||24)*30.44,730)*DAY;
-  let since=DATA&&DATA.runs.length&&!newSource?DATA.lastDate-3*DAY:full;
+  let since=DATA&&(DATA.runs.length||(DATA.other||[]).length)&&!newSource?DATA.lastDate-3*DAY:full;
   // vélo et natation : lus depuis cette version ; une seule fois, on reprend la dernière année pour les récupérer
   if(!cfg.autres)since=Math.min(since,Math.max(full,Date.now()-365*DAY));
   const iso=t=>new Date(t).toISOString().slice(0,10);
@@ -86,8 +86,9 @@ export async function syncWatch(onReady){
   }
   if(!DATA)__set_DATA({runs:[],lastDate:0,streamed:0,cutoff:since});
   const nAutres=(DATA.other||[]).length;DATA.other=mergeAutres(DATA.other||[],autres);const freshAutres=DATA.other.length-nAutres;
-  DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;
-  if(!DATA.runs.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
+  DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=Math.max(DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0,...DATA.other.map(o=>o.date),0);
+  // rouleur ou nageur : des sorties de vélo ou de natation suffisent
+  if(!DATA.runs.length&&!DATA.other.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
   // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
   await syncExtras(base,H,connected);await saveData();
   if(onReady)await onReady();
@@ -97,7 +98,7 @@ export async function syncWatch(onReady){
     if(await getFit(r,r.srcId)==='quota')quotaHit.add(r.source);if(k%10===0)await saveData()}
   DATA.streamed=(DATA.streamed||0)+streamed;pending=DATA.runs.filter(x=>x.fitPending).length;
   cfg.last=Date.now();cfg.autres=1;if(connected.length)cfg.seen=connected;store.set('coach-sync',cfg);await saveData();
-  showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':freshAutres?'':'Déjà à jour.',freshAutres>1?`${freshAutres} séances de vélo ou de natation ajoutées.`:freshAutres?'1 séance de vélo ou de natation ajoutée.':'',
+  showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':freshAutres?'':'Déjà à jour.',freshAutres>1?`${freshAutres} séances d’autres sports ajoutées (vélo, natation, randonnée).`:freshAutres?'1 séance d’un autre sport ajoutée (vélo, natation ou randonnée).':'',
     pending>1?`${pending} fichiers détaillés en attente (quota de la montre), récupérés aux prochaines synchros.`:pending?'1 fichier détaillé en attente (quota de la montre), récupéré à la prochaine synchro.':'',
     srcErr.length?'Attention :':'',...srcErr.map(e=>e.message),lastSyncLbl()],srcErr.length?'err':'ok');
   refreshStatus();
@@ -129,7 +130,7 @@ export async function runSync(silent){
   // nouveau rendu en gardant l'onglet et la position de lecture
   const show=()=>{const p=profile();if(!profileOk(p))return false;const had=!!window.__A;const id=had&&document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');const y=window.scrollY;
     window.__quiet=had;try{render(analyse(DATA,p));if(id)selectTab(id)}finally{window.__quiet=false}if(had)requestAnimationFrame(()=>window.scrollTo(0,y));return true};
-  try{let shown=false;const n=await syncWatch(async()=>{if(!window.__A||DATA.runs.length)shown=show()});const p=profile();
+  try{let shown=false;const n=await syncWatch(async()=>{if(!window.__A||DATA.runs.length||(DATA.other||[]).length)shown=show()});const p=profile();
     if(profileOk(p)){if(n||!shown||DATA.streamed)show()}
     else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
@@ -204,7 +205,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;reloaded=true;const go=()=>{if(SYNCING)return setTimeout(go,2000);location.reload()};go()});
   navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,3600e3)}).catch(e=>console.warn('Service worker',e))}
 // au lancement : reprendre les données enregistrées
-(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&d.runs.length){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}}}}catch(e){console.warn(e)}updateSyncUi()})();
+(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&(d.runs.length||(d.other||[]).length)){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}}}}catch(e){console.warn(e)}updateSyncUi()})();
 
 /* ---- diagnostic de la connexion */
 (function(){const box=$('#syncDiag');const btn=$('#diagBtn');if(!btn)return;
@@ -256,7 +257,7 @@ export async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="p
     out.innerHTML=`<div class="tw"><table><thead><tr><th>Date</th><th>Séance</th><th>État</th></tr></thead><tbody>${j.results.map((x,i)=>`<tr><td>${dFmt(Date.parse(x.date+'T00:00:00Z'))}</td><td>${esc((sessions[i]||{}).name||'')}</td><td>${x.ok?(x.dryRun?'<span class="chip info">prête</span>':'<span class="chip ok">envoyée</span>'):`<span class="chip bad">refusée</span> <span class="small">${esc(x.error||(x.issues||[]).slice(0,2).join(' · '))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
       +(dry&&okN&&!bad.length?`<button type="button" class="btn" data-push-go>Envoyer ${okN} séance${okN>1?'s':''} sur ma montre</button>`:'')
       +(!dry&&okN?`<p class="small">Séances ajoutées à ton calendrier COROS. Elles arrivent sur la montre à la prochaine synchronisation de l’appli COROS.</p>`:'')
-      +(j.schema?`<p class="small">COROS demande un format de séance que le carnet ne sait pas encore remplir. Copie le diagnostic et envoie-le pour qu’on adapte le carnet.</p><button type="button" class="btn ghost sm" data-push-copy>Copier le diagnostic</button>`:'');
+      +(j.schema?`<p class="small">COROS demande un format de séance que Tempo ne sait pas encore remplir. Copie le diagnostic et envoie-le pour qu’on adapte Tempo.</p><button type="button" class="btn ghost sm" data-push-copy>Copier le diagnostic</button>`:'');
     const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false));
     const cp=out.querySelector('[data-push-copy]');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({schema:j.schema,sample:j.results[0]},null,1));cp.textContent='Diagnostic copié'}catch(e){cp.textContent='Copie impossible'}})}
   catch(e){out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}

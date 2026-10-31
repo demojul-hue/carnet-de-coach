@@ -66,7 +66,7 @@ export async function registerOptions(env, request, who, body) {
   }
   const existing = (await kvGet(env, 'creds:' + uid)) || [];
   const options = await generateRegistrationOptions({
-    rpName: 'Carnet de coach', rpID, userName: username, userID: enc.encode(uid), attestationType: 'none',
+    rpName: 'Tempo', rpID, userName: username, userID: enc.encode(uid), attestationType: 'none',
     excludeCredentials: existing.map((id) => ({ id })),
     authenticatorSelection: { residentKey: 'required', userVerification: 'preferred' },
   });

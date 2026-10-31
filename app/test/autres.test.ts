@@ -33,3 +33,10 @@ test('Autres sports : minutes par jour et par sport pour juger une séance du pl
   assert.equal(minutesPour('brick', j), 170, 'enchaînement : tous les sports du jour');
   assert.equal(minutesPour('bike', m.get('2026-10-21')), null);
 });
+
+test('Randonnée : reconnue, longue durée acceptée, charge avec la FC ou estimée à 50 %', () => {
+  const h = toAutre({ id: 9, source: 'coros', type: 'Hike', start_date: '2026-10-20T06:00:00Z', distance: 18000, moving_time: 8 * 3600, average_heartrate: null })!;
+  assert.equal(h.sport, 'hike'); assert.equal(h.mov, 8 * 3600);
+  const c = chargeAutre(h, (b) => b / 100, 1.5); assert.ok(c.est); assert.ok(Math.abs(c.trimp - 480 * 1.5 * 0.5) < 1e-9);
+  assert.equal(chargeAutre({ ...h, hrAvg: 110 }, (b) => b / 100, 1.5).est, false);
+});

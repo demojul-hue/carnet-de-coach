@@ -1,4 +1,5 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
+import { coureur } from './sport';
 import { cite } from '../core/sources';
 import { fP, nf0, nf1, velAtVO2 } from '../core/util';
 
@@ -7,7 +8,9 @@ import { fP, nf0, nf1, velAtVO2 } from '../core/util';
    ===================================================================== */
 export function miniGauge(frac,col,band){const f=Math.max(0,Math.min(1,frac??0));const P=t=>{const a=Math.PI*(1-t);return[50+Math.cos(a)*38,48-Math.sin(a)*38]};const arc=(a,b,c,w)=>{const[x1,y1]=P(a),[x2,y2]=P(b);return`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} A38,38 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round"/>`};
   const[nx,ny]=P(f);return`<svg class="mg" viewBox="0 0 100 56" aria-hidden="true">${arc(0,1,'var(--line)',7)}${band?arc(band[0],band[1],'color-mix(in srgb,var(--grass) 35%,transparent)',7):''}${f>0.005?`<path class="mg-v" pathLength="1" d="M12,48 A38,38 0 0 1 ${nx.toFixed(1)},${ny.toFixed(1)}" stroke="${col}" stroke-width="7" fill="none" stroke-linecap="round"/>`:''}<circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="5.5" fill="var(--panel)" stroke="${col}" stroke-width="3"/></svg>`}
-export function bodyData(A){const LB=A.lab||{};const cl=(v,a,b)=>v==null||!isFinite(v)?null:Math.max(0,Math.min(1,(v-a)/(b-a)));
+// rouleurs et nageurs : pas de VDOT ni d'endurance des jambes en course
+export function bodyData(A){return bodyData0(A).filter(d=>coureur()||!['lungs','legs'].includes(d.id))}
+function bodyData0(A){const LB=A.lab||{};const cl=(v,a,b)=>v==null||!isFinite(v)?null:Math.max(0,Math.min(1,(v-a)/(b-a)));
   const vma=velAtVO2(A.vdot)*60/1000;const vp=A.lv&&A.lv.vPb||A.vdot;
   return[
    {id:'heart',side:'l',t:'Cœur',v:A.hrRest,u:'bpm au repos',g:1-cl(A.hrRest,38,80),col:'var(--bad)',plain:`Il bat ${A.hrRest} fois par minute au repos et monte jusqu’à ${A.hrMax}. L’écart entre les deux (${A.hrMax-A.hrRest} battements) est ta réserve : plus elle est grande, plus tu as de marge.`,src:['buchheit2014']},

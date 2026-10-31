@@ -8,7 +8,7 @@ export interface Bloc {
   titre: string;
   /** Deuxième ligne du schéma. */
   sous: string;
-  /** Ce que fait le carnet, en une phrase simple. */
+  /** Ce que fait Tempo, en une phrase simple. */
   quoi: string;
   /** Pourquoi on le fait. */
   pourquoi: string;
@@ -22,7 +22,7 @@ export interface Principe { id: string; titre: string; texte: string; src: strin
 export const BLOCS: Bloc[] = [
   {
     id: 'sorties', titre: 'Tes sorties', sous: 'montre · Strava · saisie',
-    quoi: 'Le carnet lit tes séances : distance, durée, allure, cœur quand il existe.',
+    quoi: 'Tempo lit tes séances : distance, durée, allure, cœur quand il existe.',
     pourquoi: 'Tout part de ce que tu as vraiment couru, pas d’un profil théorique.',
     src: [],
   },
@@ -42,7 +42,7 @@ export const BLOCS: Bloc[] = [
   },
   {
     id: 'objectif', titre: 'Ton objectif', sous: 'distance · date · temps',
-    quoi: 'Tu indiques une course, sa date et, si tu veux, un temps visé. Le carnet dit si l’objectif est prudent, réaliste ou ambitieux.',
+    quoi: 'Tu indiques une course, sa date et, si tu veux, un temps visé. Tempo dit si l’objectif est prudent, réaliste ou ambitieux.',
     pourquoi: 'La date fixe la durée de la préparation, et l’écart entre ton niveau et le temps visé dit si le pari est raisonnable.',
     src: ['daniels'],
   },
@@ -57,7 +57,7 @@ export const BLOCS: Bloc[] = [
     id: 'bilan', titre: 'Bilan de l’athlète', sous: 'santé · jours · sommeil',
     quoi: 'Tes réponses sur la santé, les blessures, tes jours disponibles et ton sommeil retirent, déplacent ou allègent des séances.',
     pourquoi: 'Le même plan ne convient pas à une personne qui dort six heures et à une personne qui revient de blessure.',
-    limite: 'Le carnet n’est pas un avis médical : un signal de santé rend le plan plus prudent, il ne pose pas de diagnostic.',
+    limite: 'Tempo n’est pas un avis médical : un signal de santé rend le plan plus prudent, il ne pose pas de diagnostic.',
     src: ['parq', 'ostrc2020', 'fullagar2015'],
   },
   {
@@ -71,7 +71,7 @@ export const BLOCS: Bloc[] = [
     id: 'dynamique', titre: 'Plan dynamique', sous: 'ce qui s’est passé',
     quoi: 'Si tu l’actives, les 14 prochains jours s’ajustent : séance manquée, séance trop facile ou trop dure, récupération, fatigue, régularité.',
     pourquoi: 'Un plan écrit à l’avance ne sait pas que tu as raté une séance ou que ta variabilité cardiaque a chuté. Chaque ajustement garde sa raison, visible dans le plan.',
-    limite: 'Les seuils de fatigue sont discutés dans la littérature : le carnet les utilise comme un signal, jamais comme une certitude.',
+    limite: 'Les seuils de fatigue sont discutés dans la littérature : Tempo les utilise comme un signal, jamais comme une certitude.',
     src: ['plews2013', 'vesterinen2016', 'gabbett2016', 'impellizzeri2020'],
   },
   {
@@ -88,5 +88,5 @@ export const PRINCIPES: Principe[] = [
   { id: 'qualite', titre: 'Deux séances de qualité', texte: 'Au plus deux séances intenses par semaine, séparées par de la récupération, et une seule sortie longue plafonnée.', src: ['daniels', 'bosquet2007'] },
   { id: 'recup', titre: 'Récupération', texte: 'Les progrès se font au repos. Le sommeil et les jours faciles font partie du plan.', src: ['fullagar2015'] },
   { id: 'individu', titre: 'Individualisation', texte: 'Deux personnes ne réagissent pas pareil : le plan part de ton niveau, tes jours libres et tes réponses au bilan.', src: ['mujika2003'] },
-  { id: 'prudence', titre: 'Prudence', texte: 'Quand un signal de santé apparaît (douleur, fatigue anormale), le carnet allège d’abord et te laisse décider ensuite.', src: ['ostrc2020', 'parq'] },
+  { id: 'prudence', titre: 'Prudence', texte: 'Quand un signal de santé apparaît (douleur, fatigue anormale), Tempo allège d’abord et te laisse décider ensuite.', src: ['ostrc2020', 'parq'] },
 ];

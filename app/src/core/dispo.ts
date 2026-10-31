@@ -1,7 +1,7 @@
 // Disponibilité du jour : « es-tu prêt à courir aujourd'hui ? », de 0 à 100.
 // Base : la fraîcheur (TSB de Banister). On retire des points quand la charge monte vite, que la variabilité
 // cardiaque est basse ou que le cœur au repos est nettement plus haut que d'habitude.
-// Les seuils (−30 → 15, +10 → 100, retraits de 10 / 25 / 20 / 10, verdicts à 70 et 40) sont des estimations du carnet,
+// Les seuils (−30 → 15, +10 → 100, retraits de 10 / 25 / 20 / 10, verdicts à 70 et 40) sont des estimations de Tempo,
 // pas des valeurs publiées : ils servent de signal, jamais de certitude.
 
 export interface DispoIn { tsb?: number | null; acwr?: number | null; hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null }

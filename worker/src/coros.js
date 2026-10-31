@@ -32,7 +32,7 @@ async function corosClientId(env, redirect) {
   const c = await kvGet(env, 'coros_client'); if (c && c.redirect === redirect && c.id) return c;
   const meta = await corosMeta(env);
   const r = await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
-    client_name: 'Carnet de coach', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: COROS_SCOPE, token_endpoint_auth_method: 'none' }) });
+    client_name: 'Tempo', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: COROS_SCOPE, token_endpoint_auth_method: 'none' }) });
   if (r.status !== 200 && r.status !== 201) throw new HttpError(502, `COROS refuse l’enregistrement de l’appli (${r.status}).`);
   const j = await r.json(); if (!j.client_id) throw new HttpError(502, 'COROS n’a pas renvoyé d’identifiant d’appli.');
   const out = { id: j.client_id, redirect }; await kvPut(env, 'coros_client', out); return out;
@@ -111,7 +111,7 @@ export function normalizeRecord(rec, other = false) {
   if (!start || !pd) return null;
   const hr = pick(rec, /^(avgHr|avgHeartRate|averageHeartRate|avg_hr|heartRateAvg)$/i), hm = pick(rec, /^(maxHr|maxHeartRate|max_hr|heartRateMax)$/i);
   if (os) return {
-    id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: os === 'bike' ? 'Ride' : 'Swim', sport: os, name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
+    id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: ({ bike: 'Ride', swim: 'Swim', hike: 'Hike' })[os], sport: os, name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
     start_date: new Date(start).toISOString(), distance: pd.d, moving_time: pd.t, elapsed_time: pd.t,
     average_heartrate: hr != null ? +hr : null, max_heartrate: hm != null ? +hm : null, total_elevation_gain: +(pick(rec, /^(ascent|elevationGain|totalAscent|elevGain)$/i) ?? 0),
     _labelId: null, _sport: code,

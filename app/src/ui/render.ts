@@ -23,7 +23,7 @@ export function render0(A){
   // des données de montre arrivent : on quitte le mode débutant (l'objectif et les sorties notées restent gardés)
   if(document.body.dataset.mode==='debutant'){delete document.body.dataset.mode;store.set('coach-mode','montre');const lab=$('#t-evolution');if(lab&&lab.lastChild)lab.lastChild.textContent='Évolution'}
   countUp($('#bibNum'),A.vdot);$('#bibNum').style.opacity='1';$('#setup').hidden=true;$('#editBtn').hidden=false;$('#bibName').textContent=A.p.name;
-  $('#bibSub').textContent=`${A.p.sex==='F'?'Femme':'Homme'} · ${A.p.age} ans · ${A.p.height} cm · ${nf1.format(A.p.weight)} kg · ${A.runs.length} sorties depuis ${new Date(A.runs[0].date).getUTCFullYear()}`;
+  $('#bibSub').textContent=`${A.p.sex==='F'?'Femme':'Homme'} · ${A.p.age} ans · ${A.p.height} cm · ${nf1.format(A.p.weight)} kg · ${A.runs.length?`${A.runs.length} sorties depuis ${new Date(A.runs[0].date).getUTCFullYear()}`:`${(A.other||[]).length} séances`}`;
   $('#bibSemi').textContent=fT(A.eq[21097.5]);$('#bibCtl').textContent=nf0.format(A.ctl);$('#bibTsb').textContent=(A.tsb>=0?'+':'')+nf0.format(A.tsb);
   $('#bibDate').textContent=`Dernière sortie : ${dFmt(A.lastDate)}`;
   A.plan=null;try{A.plan=buildPlan(A)}catch(e){console.error(e)}

@@ -51,10 +51,10 @@ export function analyse(D,p){
   A.trimpPerMinMed=tpm.length?tpm[Math.floor(tpm.length/2)]:1.2;
   runs.forEach(r=>{r.trimpEst=r.trimp==null;if(r.trimp==null)r.trimp=r.mov/60*A.trimpPerMinMed});
   // ---- vélo et natation (montre) : comptent dans la charge, pas dans les chiffres de course
-  A.other=(D.other||[]).filter(o=>o.date>=runs[0].date-DAY&&o.date<=today+DAY);
+  A.other=(D.other||[]).filter(o=>o.date>=(runs.length?runs[0].date-DAY:0)&&o.date<=today+DAY);
   A.other.forEach(o=>{const c=chargeAutre(o,trimpW,A.trimpPerMinMed);o.trimp=c.trimp;o.trimpEst=c.est});
   // ---- charge quotidienne
-  const d0=Math.floor(runs[0].date/DAY)*DAY;const nd=Math.round((today-d0)/DAY)+1;
+  const first=Math.min(runs.length?runs[0].date:Infinity,...(D.other||[]).map(o=>o.date),today);const d0=Math.floor(first/DAY)*DAY;const nd=Math.round((today-d0)/DAY)+1;
   const load=new Float64Array(nd),kmD=new Float64Array(nd);
   runs.forEach(r=>{const i=Math.round((Math.floor(r.date/DAY)*DAY-d0)/DAY);if(i>=0&&i<nd){load[i]+=r.trimp;kmD[i]+=r.km}});
   A.other.forEach(o=>{const i=Math.round((Math.floor(o.date/DAY)*DAY-d0)/DAY);if(i>=0&&i<nd)load[i]+=o.trimp});
@@ -74,9 +74,9 @@ export function analyse(D,p){
   // semaines
   const wkStart=t=>{const d=new Date(t);const dow=(d.getUTCDay()+6)%7;return Math.floor(t/DAY)*DAY-dow*DAY};
   const weeks=new Map();runs.forEach(r=>{const w=wkStart(r.date);const o=weeks.get(w)||{t:w,km:0,h:0,n:0,trimp:0};o.km+=r.km;o.h+=r.mov/3600;o.n++;o.trimp+=r.trimp;weeks.set(w,o)});
-  const wlist=[];for(let w=wkStart(runs[0].date);w<=wkStart(today);w+=7*DAY)wlist.push(weeks.get(w)||{t:w,km:0,h:0,n:0,trimp:0});
+  const wlist=[];for(let w=wkStart(first);w<=wkStart(today);w+=7*DAY)wlist.push(weeks.get(w)||{t:w,km:0,h:0,n:0,trimp:0});
   // heures de vélo et de natation de la semaine (hx) : point de départ des plans multisport
-  {const wm=new Map(wlist.map(w=>[w.t,w]));A.other.forEach(o=>{const w=wm.get(wkStart(o.date));if(w)w.hx=(w.hx||0)+o.mov/3600})}
+  {const wm=new Map(wlist.map(w=>[w.t,w]));A.other.forEach(o=>{if(o.sport==='hike')return;const w=wm.get(wkStart(o.date));if(w)w.hx=(w.hx||0)+o.mov/3600})}
   A.weeks=wlist;A.wkMax12m=d3.max(wlist.filter(w=>w.t>today-365*DAY),w=>w.km)||0;
   A.wkAvgBest8=(()=>{const xs=wlist.filter(w=>w.t>today-730*DAY).map(w=>w.km);let b=0;for(let i=0;i+8<=xs.length;i++)b=Math.max(b,d3.mean(xs.slice(i,i+8)));return b})();
   // ---- intensité
@@ -152,7 +152,7 @@ export function analyse(D,p){
   let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.25):1000/(vv*0.65);eS=Math.max(eS,eF*1.08);
   A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
   A.zonePace=[[eS,eS*1.15],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
-  // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain du carnet, 35 km/sem et une sortie longue d'au moins 20 km
+  // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
   A.eq={5000:timeFor(v,5000),10000:timeFor(v,10000),21097.5:timeFor(v,21097.5),42195:timeFor(v-(A.marDef??0),42195)};
   // ---- projections

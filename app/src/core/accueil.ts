@@ -1,6 +1,6 @@
 // Les six cases de la page d'accueil. Mots simples (Fraîcheur, Forme de fond, Hausse de charge, Cœur au repos, Jambes, Niveau) ;
 // les seuils de couleur de la fraîcheur et de la charge sont ceux de la page « Détails ». Les autres (forme de fond, jambes, niveau)
-// sont des estimations du carnet. Une donnée absente donne une case grise avec « — », jamais un chiffre inventé.
+// sont des estimations de Tempo. Une donnée absente donne une case grise avec « — », jamais un chiffre inventé.
 
 export type Etat = 'ok' | 'warn' | 'bad' | 'none';
 export interface Case {
@@ -8,7 +8,7 @@ export interface Case {
   titre: string; valeur: string; etat: Etat; dit: string; conseil: string;
   /** id de la carte correspondante dans la page Détails. */
   detail: string; src: string[];
-  /** vrai quand le seuil de couleur est une estimation du carnet, pas une valeur publiée. */
+  /** vrai quand le seuil de couleur est une estimation de Tempo, pas une valeur publiée. */
   estime: boolean;
   /** position du point coloré sur la silhouette (viewBox 300 × 610). */
   point: [number, number];
@@ -60,7 +60,7 @@ export const TEXTES: Record<string, Partial<Record<Etat, [string, string]>>> = {
   },
 };
 
-// seuils de couleur propres au carnet (la fraîcheur et la charge reprennent ceux de la page Détails)
+// seuils de couleur propres à Tempo (la fraîcheur et la charge reprennent ceux de la page Détails)
 const ESTIME = new Set<Case['id']>(['forme', 'coeur', 'jambes', 'niveau']);
 
 export function casesAccueil(A: AccueilIn, f: Fmt): Case[] {
