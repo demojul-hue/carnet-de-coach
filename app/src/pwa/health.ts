@@ -47,8 +47,9 @@ async function unwrap(code: string, w: Wrap): Promise<Uint8Array> {
 export interface Blob { v: 1; iv: string; ct: string; wrap: Wrap; at?: number }
 
 /** Contenu synchronisé : le bilan et le profil du coureur. */
-function payload() { return { anam: getAnswers(), profile: store.get('coach-profile') || null, checks: store.get('coach-checks') || [] }; }
-function restore(p: { anam?: Record<string, unknown>; profile?: Record<string, string> | null; checks?: unknown[] }) {
+function payload() { return { anam: getAnswers(), profile: store.get('coach-profile') || null, checks: store.get('coach-checks') || [], nutri: store.get('coach-nutri') || null }; }
+function restore(p: { anam?: Record<string, unknown>; profile?: Record<string, string> | null; checks?: unknown[]; nutri?: unknown }) {
+  if (p.nutri) store.set('coach-nutri', p.nutri);
   if (p.profile) { store.set('coach-profile', p.profile); for (const [k, v] of Object.entries(p.profile)) { const el = document.getElementById(k) as HTMLInputElement | null; if (el && v != null && !el.value) el.value = String(v); } }
   if (p.checks) store.set('coach-checks', p.checks);
   if (p.anam) saveAnswers(p.anam, { silent: false });

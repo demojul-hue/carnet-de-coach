@@ -83,6 +83,16 @@ Ce que ça change :
 - **Plan** : les séances dures et les sorties longues des 7 prochains jours sont ralenties selon les prévisions, à ton heure habituelle (bilan), avec un horaire plus frais proposé. Par stress thermique dangereux (WBGT ≥ 28 °C), la séance dure devient un footing court.
 - **Acclimatation** : la carte Météo, en bas de la page Aujourd’hui, compte tes sorties par temps chaud des 14 derniers jours.
 
+**Nutrition (rubrique de la barre du bas) :**
+- **Jour** : glucides, protéines et eau du jour selon la séance prévue (repos, léger, modéré, grosse journée, veille de course). Puis les repas : petit-déjeuner, avant et après la séance, déjeuner, collation, dîner, avec les portions ajustées. Touche un repas pour voir la recette. Pour les séances de plus de 70 min, le ravitaillement pendant l’effort.
+- **Semaine** : les menus des 7 prochains jours et la liste de courses (pour 1 à 4 personnes).
+- **Recettes** : une quarantaine de recettes, filtrables par moment (petit-déjeuner, récupération, veille de course…).
+- **Hydratation** : test de transpiration par la pesée ; les conseils de boisson en tiennent compte, ainsi que la météo.
+- **Course** : recharge en glucides, petit-déjeuner du jour J, ravitaillement et caféine, calculés pour ton objectif.
+- **Régime** : omnivore, flexitarien, pescétarien, végétarien, végétalien ou halal, plus les intolérances et les allergies (gluten, lactose, lait, œuf, arachide, fruits à coque, soja, poisson). Les recettes s’adaptent toutes seules : un ingrédient exclu est remplacé, et c’est signalé par ↻.
+
+Repères : position commune ACSM et nutritionnistes du sport (Thomas 2016), protéines (Jäger 2017), recharge (Burke 2011), ravitaillement (Jeukendrup 2014), hydratation (Sawka 2007), caféine (Guest 2021). Volontairement, il n’y a ni compteur de calories ni objectif de perte de poids.
+
 **Compte, amis et défis (onglet ★ Groupes) :**
 1. Connecte d’abord ta montre, puis crée ton compte : un nom d’utilisateur et une **passkey** (Face ID, empreinte ou code du téléphone). Il n’y a ni mot de passe ni adresse e-mail.
 2. Note le **code de secours** affiché une seule fois. Si tu perds ton téléphone, il te rend ton compte : sur le nouveau téléphone, touche **Déjà un compte ? › J’ai perdu mon téléphone**.

@@ -33,7 +33,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -254,16 +254,31 @@ const back = await r3.evaluate(() => { const a = JSON.parse(localStorage.getItem
 ok(back.done && back.inj === 'achille' && back.days.length > 0 && !(await r3.isVisible('.bsheet')), 'nouveau téléphone : bilan déchiffré avec le code de secours, rien à refaire');
 await r3.context().close();
 
+// nutrition : repas du jour selon la séance, recettes adaptées au régime, liste de courses, test de transpiration
+await go(p, 'nutrition'); await p.waitForSelector('#nutrition .nu-meal', { timeout: 10000 });
+const nu = await p.evaluate(() => ({ meals: document.querySelectorAll('#nutrition .nu-meals .nu-meal').length, kpi: document.querySelector('#nutrition .nu-kpis b')?.textContent }));
+ok(nu.meals >= 4 && /g$/.test(nu.kpi || ''), `nutrition : ${nu.meals} repas aujourd’hui, glucides ${nu.kpi}`);
+await p.click('#nutrition .nu-meals .nu-mhead'); ok(await p.isVisible('#nutrition .nu-ing'), 'nutrition : recette avec ingrédients et portions');
+await p.click('#nutrition [data-nview="reglages"]'); await p.click('#nutrition [data-diet="vegan"]');
+await p.click('#nutrition [data-nview="recettes"]'); await p.fill('#nutrition .nu-filter input', 'porridge'); await p.click('#nutrition .nu-lib .nu-mhead');
+const vg = await p.textContent('#nutrition .nu-lib .nu-ing');
+ok(/Boisson soja/.test(vg) && !/Lait demi/.test(vg) && /Sirop d’érable/.test(vg), 'nutrition : régime végétalien, recette adaptée (boisson soja, sirop d’érable)');
+await p.click('#nutrition [data-nview="semaine"]'); ok((await p.locator('#nutrition .nu-shop li').count()) > 10, 'nutrition : liste de courses de la semaine');
+await p.click('#nutrition [data-nview="eau"]'); const inp = p.locator('#nutrition .nu-form input');
+await inp.nth(0).fill('70'); await inp.nth(1).fill('69,2'); await inp.nth(2).fill('300'); await inp.nth(3).fill('60'); await p.click('#nuSweat');
+ok(/1,1 L\/h/.test(await p.textContent('#nutrition')), 'nutrition : taux de transpiration mesuré (1,1 L/h) et enregistré');
+await p.click('#nutrition [data-nview="reglages"]'); await p.click('#nutrition [data-diet="omnivore"]'); await p.click('#nutrition [data-nview="jour"]');
+if (SHOTS) await p.locator('#nutrition').screenshot({ path: SHOTS + '/e2e_nutrition.png' });
 // captures sur téléphone : les écrans principaux avec la nouvelle navigation
 if (SHOTS) {
   await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(400);
-  for (const id of ['forme', 'plan', 'stats', 'equipe', 'moi']) { await go(p, id); await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/m_${id}.png` }); }
+  for (const id of ['forme', 'plan', 'stats', 'nutrition', 'equipe', 'moi']) { await go(p, id); await p.waitForTimeout(500); await p.screenshot({ path: `${SHOTS}/m_${id}.png` }); }
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 // mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
 {
   await p.setViewportSize({ width: 360, height: 780 }); const over = [];
-  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'equipe', 'moi', 'methode', 'sources']) {
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'equipe', 'nutrition', 'moi', 'methode', 'sources']) {
     await go(p, id); await p.waitForTimeout(400);
     over.push(...(await p.evaluate((id) => {
       const W = document.documentElement.clientWidth; const out = [];
@@ -440,7 +455,7 @@ const pkeys = new Set();
   ok(await p.evaluate(() => document.getElementById('mt-meteo').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
-ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 5 rubriques, grand en-tête remplacé par la barre du haut');
+ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 6 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 6 rubriques, grand en-tête remplacé par la barre du haut');
 // Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
 const dkeys = new Set();
 {
