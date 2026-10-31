@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { vo2, pyramide, vitesse, seuil, allure5, allure10, tours, type PisteCtx } from '../src/core/piste.ts';
+import { vo2, pyramide, vitesse, seuil, allure5, allure10, allure800, allure1500, allure3000, sprint, tours, type PisteCtx } from '../src/core/piste.ts';
 import { repSpec, scalePaces } from '../src/core/adapt.ts';
 
 const pc = { T: 255, I: 230, R: 210 }; // s/km : seuil 4:15, VO2max 3:50, vitesse 3:30
@@ -70,7 +70,19 @@ test('Piste : toutes les phrases ont une traduction EN et PT', () => {
   const dict = (l: string) => JSON.parse(readFileSync(new URL(`../../i18n/${l}.json`, import.meta.url), 'utf8')) as Record<string, string>;
   const all = new Set<string>();
   for (const prog of [0.1, 0.5, 0.9]) for (const k of [0, 1, 2]) for (const m of [5, 8]) {
-    for (const s of [vo2(ctx({ prog, k })), pyramide(ctx({ prog, k })), vitesse(ctx({ prog, k })), seuil(ctx({ prog, k }), m), allure5(ctx({ prog, k })), allure10(ctx({ prog, k }))]) { all.add(s.title); all.add(s.det); }
+    for (const red of [1, 0.6]) for (const s of [vo2(ctx({ prog, k, red })), pyramide(ctx({ prog, k, red })), vitesse(ctx({ prog, k, red })), seuil(ctx({ prog, k, red }), m), allure5(ctx({ prog, k, red })), allure10(ctx({ prog, k, red })), allure800(ctx({ prog, k, red, goalPace: 160 })), allure1500(ctx({ prog, k, red, goalPace: 200 })), allure3000(ctx({ prog, k, red, goalPace: 215 })), sprint(ctx({ prog, k, red }))]) { all.add(s.title); all.add(s.det); }
   }
   for (const l of ['en', 'pt']) { const d = dict(l); for (const t of all) { const key = mask(t); assert.ok(key in d, `${l} : « ${key} » sans traduction`); } }
+});
+
+test('Demi-fond : séances à l’allure de 800, 1500 et 3000 m, plus vite que la VO2max', () => {
+  const a8 = allure800(ctx({ prog: 0.2, goalPace: 160 })); assert.match(a8.det, /2 séries de 3 × 200 m à 2:5\d\/km/);
+  const l8 = allure800(ctx({ prog: 0.8, goalPace: 160 })); assert.equal(l8.title, 'Tolérance lactique sur piste'); assert.match(l8.det, /3 × 300 m/);
+  const a15 = allure1500(ctx({ prog: 0.2, goalPace: 200 })); assert.match(a15.det, /5 × 400 m à 3:20\/km/);
+  assert.match(allure1500(ctx({ prog: 0.9, goalPace: 200 })).det, /600-400-300 m/);
+  const a3 = allure3000(ctx({ prog: 0.7, goalPace: 215 })); assert.match(a3.det, /4 × 1000 m à 3:35\/km/);
+  // le temps visé trop ambitieux est ramené à ce que le niveau permet
+  assert.match(allure3000(ctx({ prog: 0.7, goalPace: 150 })).det, /à 3:24\/km/);
+  for (const s of [a8, a15, a3]) { const r = repSpec({ k: 'Q', title: s.title, det: s.det, km: s.km, z: s.z }); assert.ok(r && r.pace > 0, s.det); }
+  assert.match(sprint(ctx()).det, /8 × 150 m/);
 });

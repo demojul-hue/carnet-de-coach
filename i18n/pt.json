@@ -3008,5 +3008,15 @@
 "objectif {0}": "objetivo {0}",
 "✓ Faite comme prévu": "✓ Feita como previsto",
 "✗ Manquée": "✗ Falhada",
-"≈ À côté du plan": "≈ Fora do plano"
+"≈ À côté du plan": "≈ Fora do plano",
+"Allure {0} m sur piste": "Ritmo de {0} m na pista",
+"{0} km d’éch./retour au calme, {1} séries de {2} × {3} m à {4}/km ({5} la répétition), récup. {6} m de marche, {7} min entre les séries": "{0} km de aquec./retorno à calma, {1} séries de {2} × {3} m a {4}/km ({5} por repetição), recup. {6} m a andar, {7} min entre séries",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tour), récup. {5} m de trot ({6} à {7} min)": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} volta), recup. {5} m a trotar ({6} a {7} min)",
+"Vitesse pure sur piste": "Velocidade pura na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km de aquec./retorno à calma, {1} × {2} m muito rápido mas descontraído (cerca de {3}), recup. completa a andar ({4} a {5} min)",
+"Tolérance lactique sur piste": "Tolerância láctica na pista",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} la répétition), récup. {5} à {6} min de marche et trot": "{0} km de aquec./retorno à calma, {1} × {2} m a {3}/km ({4} por repetição), recup. {5} a {6} min a andar e trotar",
+"{0} km d’éch./retour au calme, {1}-{2}-{3} m à {4}/km puis plus vite ({5}, {6}, {7}), récup. {8} min de marche et trot": "{0} km de aquec./retorno à calma, {1}-{2}-{3} m a {4}/km e depois mais rápido ({5}, {6}, {7}), recup. {8} min a andar e trotar",
+"{0} m (piste)": "{0} m (pista)",
+"Sans montre, utilise l’export Strava (étape {0}).": "Sem relógio, usa a exportação do Strava (passo {0})."
 }

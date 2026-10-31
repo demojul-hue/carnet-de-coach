@@ -69,3 +69,49 @@ export function allure10(c: PisteCtx): SeancePiste {
   return { k: 'Q', title: 'Allure 10 km sur piste', piste: true, z: 'Z4–Z5', km: c.wu + reps * 2.3,
     det: `${debut(c)}${reps} × 2000 m à ${fP(pace)}/km (5 tours, ${tour(pace)} au tour), récup. 90 s de trot` };
 }
+
+/* ------------------------------------------------------------------ demi-fond : 800 m, 1500 m, 3000 m
+   Ces courses se jouent au-dessus de la VO2max : une part importante de l'énergie vient de la filière anaérobie, et la
+   vitesse maximale compte (réserve de vitesse anaérobie, Sandford 2019). Les séances spécifiques se font à l'allure de
+   course ou un peu plus vite, en répétitions courtes avec beaucoup de récupération, et le volume reste modéré
+   (Billat 2001 ; pratique des entraîneurs de demi-fond). Les allures viennent du temps visé, bornées par le niveau. */
+const clampPace = (p: number, fast: number, slow: number) => Math.min(slow, Math.max(fast, p));
+const series = (n: number, d: number, pace: number, rec: string) => `${n} × ${d} m à ${fP(pace)}/km (${d === 400 ? '1 tour' : d < 400 ? fP(pace * d / 1000) + ' la répétition' : tours(d) + ', ' + tour(pace) + ' au tour'}), récup. ${rec}`;
+
+/** 800 m : allure de course en séries courtes, puis tolérance lactique (300 m) en fin de préparation. */
+export function allure800(c: PisteCtx): SeancePiste {
+  const pace = clampPace(c.goalPace, c.pc.R * 0.82, c.pc.R * 0.97);
+  if (c.prog < 0.5) {
+    const n = c.red < 1 ? 2 : 3;
+    return { k: 'Q', title: 'Allure 800 m sur piste', piste: true, z: 'Z5+', km: c.wu + 2 * n * 0.4,
+      det: `${debut(c)}2 séries de ${series(n, 200, pace, '200 m de marche, 6 min entre les séries')}` };
+  }
+  const n = c.red < 1 ? 2 : 3;
+  return { k: 'Q', title: 'Tolérance lactique sur piste', piste: true, z: 'Z5+', km: c.wu + n * 0.6,
+    det: `${debut(c)}${series(n, 300, pace, '6 à 8 min de marche et trot')}` };
+}
+/** 1500 m : 400 m à l'allure de course, puis 600-400-300 plus vite en fin de préparation. */
+export function allure1500(c: PisteCtx): SeancePiste {
+  const pace = clampPace(c.goalPace, c.pc.R * 0.92, c.pc.I * 0.98);
+  if (c.prog < 0.6) {
+    const n = Math.round((c.prog < 0.3 ? 5 : 6) * (c.red < 1 ? 0.7 : 1));
+    return { k: 'Q', title: 'Allure 1500 m sur piste', piste: true, z: 'Z5+', km: c.wu + n * 0.8,
+      det: `${debut(c)}${series(n, 400, pace, '400 m de trot (2 à 3 min)')}` };
+  }
+  return { k: 'Q', title: 'Allure 1500 m sur piste', piste: true, z: 'Z5+', km: c.wu + 2.6,
+    det: `${debut(c)}600-400-300 m à ${fP(pace)}/km puis plus vite (${fP(pace * 0.6)}, ${fP(pace * 0.4 * 0.98)}, ${fP(pace * 0.3 * 0.96)}), récup. 4 min de marche et trot` };
+}
+/** 3000 m : 800 m puis 1000 m à l'allure de course. */
+export function allure3000(c: PisteCtx): SeancePiste {
+  const pace = clampPace(c.goalPace, c.pc.R * 0.97, c.pc.I);
+  const d = c.prog < 0.5 ? 800 : 1000;
+  const n = Math.max(3, Math.round(((d === 800 ? 5 : 4) * (c.red < 1 ? 0.7 : 1))));
+  return { k: 'Q', title: 'Allure 3000 m sur piste', piste: true, z: 'Z5', km: c.wu + n * (d / 1000 + 0.4),
+    det: `${debut(c)}${series(n, d, pace, '400 m de trot')}` };
+}
+/** Vitesse pure : 150 m très vite, récupération complète (vitesse maximale, réserve anaérobie). */
+export function sprint(c: PisteCtx): SeancePiste {
+  const n = c.red < 1 ? 5 : 8;
+  return { k: 'Q', title: 'Vitesse pure sur piste', piste: true, z: 'Z5+', km: c.wu + n * 0.3,
+    det: `${debut(c)}${n} × 150 m très vite mais relâché (environ ${fP(c.pc.R * 0.85 * 0.15)}), récup. complète en marchant (2 à 3 min)` };
+}

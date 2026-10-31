@@ -3008,5 +3008,15 @@
 "objectif {0}": "target {0}",
 "✓ Faite comme prévu": "✓ Done as planned",
 "✗ Manquée": "✗ Missed",
-"≈ À côté du plan": "≈ Off plan"
+"≈ À côté du plan": "≈ Off plan",
+"Allure {0} m sur piste": "{0} m pace on the track",
+"{0} km d’éch./retour au calme, {1} séries de {2} × {3} m à {4}/km ({5} la répétition), récup. {6} m de marche, {7} min entre les séries": "{0} km warm-up/cool-down, {1} sets of {2} × {3} m at {4}/km ({5} per rep), {6} m walk recovery, {7} min between sets",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} tour), récup. {5} m de trot ({6} à {7} min)": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} lap), {5} m jog recovery ({6} to {7} min)",
+"Vitesse pure sur piste": "Pure speed on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km warm-up/cool-down, {1} × {2} m very fast but relaxed (about {3}), full walking recovery ({4} to {5} min)",
+"Tolérance lactique sur piste": "Lactate tolerance on the track",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km ({4} la répétition), récup. {5} à {6} min de marche et trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km ({4} per rep), {5} to {6} min walk and jog recovery",
+"{0} km d’éch./retour au calme, {1}-{2}-{3} m à {4}/km puis plus vite ({5}, {6}, {7}), récup. {8} min de marche et trot": "{0} km warm-up/cool-down, {1}-{2}-{3} m at {4}/km then faster ({5}, {6}, {7}), {8} min walk and jog recovery",
+"{0} m (piste)": "{0} m (track)",
+"Sans montre, utilise l’export Strava (étape {0}).": "Without a watch, use the Strava export (step {0})."
 }

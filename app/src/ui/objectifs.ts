@@ -10,7 +10,7 @@ import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
 import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
-import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10 } from '../core/piste';
+import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
 import { applyWeather } from '../core/weather';
@@ -20,9 +20,10 @@ import { CHARTS } from './explain';
 /* =====================================================================
    OBJECTIFS & PLAN
    ===================================================================== */
-export const DIST_LBL={5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
+export const DIST_LBL={800:'800 m',1500:'1500 m',3000:'3000 m',5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
 // affûtage (semaines, course incluse), bloc spécifique, semaines de récupération, facteur de volume au pic
-export const RP={5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
+// demi-fond sur piste : bloc spécifique de 6 semaines, volume au pic proche du volume actuel (l'intensité prime)
+export const RP={800:{taper:1,spec:6,rec:1,peak:1.0},1500:{taper:1,spec:6,rec:1,peak:1.05},3000:{taper:1,spec:6,rec:1,peak:1.05},5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
 export let RUNS_PREF=store.get('coach-runs')||'auto';
 export let PHILO=store.get('coach-philo')||'equilibre';
@@ -109,6 +110,10 @@ export function buildStaticPlan(A){
       M:()=>{const work=Math.min(Wk*0.2,29,8+prog*12)*red;return{k:'Q',title:'Allure marathon',det:`${nf1.format(wu/2)} km facile, ${nf1.format(work)} km à ${fP(Math.max(goalPace,pc.T*1.04))}/km${work>12?' (en 2 blocs, 1 km facile entre)':''}, ${nf1.format(wu/2)} km facile`,km:wu+work,z:'Z3'}},
       K10:()=>pisteA10({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       K5:()=>pisteA5({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      A800:()=>pisteA800({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      A1500:()=>pisteA1500({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      A3000:()=>pisteA3000({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
+      SP:()=>pisteSprint({wu,pc:{T:pc.T,I:pc.I,R:pc.R},Wk,prog,red,goalPace,k:w.i}),
       MLR:()=>{const km=Math.max(12,Math.min(26,Wk*0.17))*(w.deload?0.8:1);return{k:'L',title:'Sortie moyenne-longue',det:`${nf1.format(km)} km en endurance active, ${fP(pc.E[0]*0.98)}–${fP(pc.E[0]*1.06)}/km (haut de la zone facile)`,km,z:'Z2'}},
       opener:()=>({k:'Q',title:'Rappel d’allure',det:`25 min facile + 4 × 1 min à allure course (${fP(goalPace)}/km), récup. 1 min`,km:1500/eMid+240/goalPace,z:'Z2 + allure'})
     };
@@ -117,18 +122,22 @@ export function buildStaticPlan(A){
     let q1=null,q2=null;
     if(w.phase==='développement'||w.phase==='entretien'){const cotesW=w.i%2&&!w.deload;q1=cotesW?S.cotes():S.R();q2=w.deload?null:(cotesW?S.Tp(5):S.T(5))}
     else if(w.phase==='spécifique'){
-      if(D===5000){q1=S.I();q2=w.deload?null:(w.specK%2?S.K5():S.T(5))}
+      // demi-fond : l'allure de course (au-dessus de la VO2max) + de la vitesse pure ou de la VO2max, peu de seuil
+      if(D===800){q1=S.A800();q2=w.deload?null:(w.specK%2?S.SP():S.R())}
+      else if(D===1500){q1=S.A1500();q2=w.deload?null:(w.specK%2?S.I():S.SP())}
+      else if(D===3000){q1=S.A3000();q2=w.deload?null:(w.specK%2?S.Tp(4):S.I())}
+      else if(D===5000){q1=S.I();q2=w.deload?null:(w.specK%2?S.K5():S.T(5))}
       else if(D===10000){q1=S.I();q2=w.deload?null:(w.specK>=w.specN-3?S.K10():S.T(6))}
       else if(D===21097.5){q1=w.specK%2?S.Tp(8):S.I();q2=w.deload?null:S.HM()}
       else{q1=w.specK%2?S.Tp(6):S.I();q2=w.deload?null:S.M()}}
     if(VOL&&(w.phase==='développement'||w.phase==='entretien'))q2=S.MLR();
     if(VOL&&w.phase==='spécifique'){if(D>=21097.5)q2=w.specK%2?S.MLR():(D===42195?S.M():S.HM());else if(w.specK<w.specN-3)q2=S.MLR()}
-    else if(w.phase==='affûtage'){q1=D<=10000?S.I():S.Tp(6);q2=D===42195?S.M():D===21097.5?S.HM():D===10000?S.K10():S.K5()}
+    else if(w.phase==='affûtage'){q1=D<=3000?S.SP():D<=10000?S.I():S.Tp(6);q2=D===42195?S.M():D===21097.5?S.HM():D===10000?S.K10():D===800?S.A800():D===1500?S.A1500():D===3000?S.A3000():S.K5()}
     // jours
     const isRaceWeek=w.phase==='course';const minor=w.minor;
     if(w.phase==='récup'){const n=Math.max(2,nRuns-2);const km=w.km/n;[1,3,5,6].slice(0,n).forEach(d=>w.days[d]={k:'E',title:'Footing de récupération',det:`${nf1.format(km)} km très facile, ${easyTxt}`,km,z:'Z1'})}
     else if(isRaceWeek){const rd=(new Date(w.goal.t).getUTCDay()+6)%7;
-      w.days[rd]={k:'R',title:`Course · ${DIST_LBL[D]}`,det:`${nm(w.goal.name||DIST_LBL[D])} · objectif ${fT(w.goal.goalT)} (${fP(goalPace)}/km)${D<=10000?' · 3 km d’échauffement avec 3 accélérations':''}`,km:D/1000+(D<=10000?3:1),z:'Course'};
+      w.days[rd]={k:'R',title:`Course · ${DIST_LBL[D]}`,det:`${nm(w.goal.name||DIST_LBL[D])} · objectif ${fT(w.goal.goalT)} (${fP(goalPace)}/km)${D<=3000?' · 3 km d’échauffement, gammes et 4 accélérations, sur piste':D<=10000?' · 3 km d’échauffement avec 3 accélérations':''}`,km:D/1000+(D<=10000?3:1),z:'Course'};
       if(rd>=3)w.days[rd-3]=S.opener();
       if(rd>=1)w.days[rd-1]={k:'E',title:'Repos ou 20 min très facile',det:'Avec 3–4 lignes droites',km:3,z:'Z1'};
       const used=d3.sum(w.days.filter(Boolean),x=>x.km);const free=[0,1,2,3,4,5,6].filter(d=>!w.days[d]&&d<rd-1&&d!==rd-2);const n=Math.min(free.length,Math.max(0,nRuns-3));const ek=Math.max(4,(w.km-used)/Math.max(1,n));
@@ -139,6 +148,8 @@ export function buildStaticPlan(A){
       const share=partLongue(nRuns,w.phase,D);
       const tmax=(w.phase==='spécifique'&&D===42195?180:150)*60/eMid;
       const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.45));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
+      // demi-fond : la sortie longue reste une sortie d'endurance d'une heure à 1 h 15, pas plus
+      if(D<=3000)L=Math.min(L,75*60/eMid);
       if(w.deload)L*=0.8;
       let ltxt=`${nf1.format(L)} km en endurance, ${easyTxt}`;let ltitle='Sortie longue';let lz='Z2';
       if(w.phase==='spécifique'&&D===42195&&w.specK>=2&&w.specK%2===0&&!w.deload){const mk=Math.min(14,4+w.specK*1.5);ltitle='Sortie longue avec allure marathon';ltxt=`${nf1.format(L)} km dont les ${nf1.format(mk)} derniers à ${fP(Math.max(goalPace,pc.T*1.04))}/km`;lz='Z2 → Z3'}
@@ -187,7 +198,7 @@ export function renderObjectifs(A){
   <form class="panel${EDIT_G!=null?' editing':''}" id="goalForm" novalidate${EDIT_G!=null?'':' hidden'}>
     <div class="fields">
       <div class="field"><label for="gDate">Date</label><input id="gDate" type="date" min="${today}" required></div>
-      <div class="field"><label for="gDist">Distance</label><select id="gDist"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></select></div>
+      <div class="field"><label for="gDist">Distance</label><select id="gDist"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></select></div>
       <div class="field"><label for="gName">Nom (option)</label><input id="gName" type="text" placeholder="Semi de Lille"></div>
       <div class="field"><label for="gTarget">Temps visé (option)</label><input id="gTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="1:12:00"><span class="hint">ex. 1:12:00, 1.12.00 ou 11200</span></div>
       <div class="field"><label for="gPrio">Priorité</label><select id="gPrio"><option value="A">A · objectif principal</option><option value="B">B · préparation</option><option value="C">C · course-séance</option></select></div>

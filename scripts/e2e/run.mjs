@@ -109,7 +109,7 @@ if (SHOTS) await p.locator('#ac-meteo .wxcard').screenshot({ path: SHOTS + '/e2e
 
 await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
-await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', { index: 2 }); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
+await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', '21097.5'); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 // la page Plan replie ses blocs secondaires (bilan, météo, plan statique ou dynamique) sous « Afficher plus de détails »
@@ -499,6 +499,17 @@ const dkeys = new Set();
   ok(true, 'Débutant : au rechargement, le plan est toujours là (rien n’a quitté le téléphone)');
   await go(d, 'moi'); await d.evaluate(() => { document.querySelector('[data-go-montre]').click(); }); await d.waitForSelector('#debutGo', { state: 'attached', timeout: 15000 });
   ok(await d.evaluate(() => !document.body.dataset.mode), 'Débutant : « Passer en mode montre » rend la main au parcours montre');
+}
+// demi-fond sur piste : un objectif 1500 m donne des séances à l'allure du 1500 m et de la vitesse pure
+{
+  const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));
+  const date = new Date(Date.now() + 60 * 86400e3).toISOString().slice(0, 10);
+  await p.evaluate((date) => localStorage.setItem('coach-goals', JSON.stringify([{ date, dist: 1500, name: 'Meeting', target: '4:40', prio: 'A' }])), date);
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+  const tr = await p.evaluate(() => { const P = window.__A.plan; const all = P.W.flatMap((w) => w.days.map((d) => d.title)); return { a: all.filter((t) => /Allure 1500 m/.test(t)).length, sp: all.filter((t) => /Vitesse pure/.test(t)).length, longMax: Math.max(...P.W.flatMap((w) => w.days.filter((d) => d.k === 'L').map((d) => d.km))), race: P.W.some((w) => w.days.some((d) => d.k === 'R' && /1500 m/.test(d.title))) }; });
+  ok(tr.a >= 4 && tr.sp >= 1 && tr.race && tr.longMax <= 17, `objectif 1500 m : ${tr.a} séances à l’allure 1500 m, ${tr.sp} de vitesse pure, sortie longue ≤ ${Math.round(tr.longMax)} km`);
+  await go(p, 'plan'); await p.waitForTimeout(400);
+  await p.evaluate((g) => localStorage.setItem('coach-goals', g), saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();

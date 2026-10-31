@@ -83,6 +83,14 @@ Ce que ça change :
 - **Plan** : les séances dures et les sorties longues des 7 prochains jours sont ralenties selon les prévisions, à ton heure habituelle (bilan), avec un horaire plus frais proposé. Par stress thermique dangereux (WBGT ≥ 28 °C), la séance dure devient un footing court.
 - **Acclimatation** : la carte Météo, en bas de la page Aujourd’hui, compte tes sorties par temps chaud des 14 derniers jours.
 
+**Demi-fond sur piste (800 m, 1500 m, 3000 m) :**
+Choisis la distance « (piste) » dans les objectifs. Le bloc spécifique dure 6 semaines. Il comprend des séances à l’allure de course, plus rapides que la VO2max, en répétitions courtes avec beaucoup de récupération :
+- 800 m : séries de 200 m, puis 300 m de tolérance lactique ;
+- 1500 m : 400 m, puis 600-400-300 m ;
+- 3000 m : 800 m puis 1000 m.
+
+S’y ajoutent de la vitesse pure (150 m) et de la VO2max. La sortie longue reste à 1 h 15 maximum. L’allure visée est bornée par ton niveau actuel : un temps trop ambitieux ne mène pas à des séances impossibles.
+
 **Nutrition (rubrique de la barre du bas) :**
 - **Jour** : glucides, protéines et eau du jour selon la séance prévue (repos, léger, modéré, grosse journée, veille de course). Puis les repas : petit-déjeuner, avant et après la séance, déjeuner, collation, dîner, avec les portions ajustées. Touche un repas pour voir la recette. Pour les séances de plus de 70 min, le ravitaillement pendant l’effort.
 - **Semaine** : les menus des 7 prochains jours et la liste de courses (pour 1 à 4 personnes).

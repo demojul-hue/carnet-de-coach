@@ -49,6 +49,8 @@ export function dropRep(det: string) { return det.replace(/(\d+) ×/, (_, n) => 
 /** Type de séance de qualité, pour retrouver « la prochaine du même type ». */
 export function qualityType(d: PlanDay) {
   const t = d.title.toLowerCase();
+  if (/allure (800|1500|3000) m|lactique/.test(t)) return t.includes('lactique') ? 'A800' : 'A' + (t.match(/allure (\d+)/) || ['', ''])[1];
+  if (/vitesse pure/.test(t)) return 'SP';
   return /seuil/.test(t) ? 'T' : /vo2/.test(t) ? 'I' : /vitesse/.test(t) ? 'R' : /semi/.test(t) ? 'HM' : /marathon/.test(t) ? 'M' : /10 km/.test(t) ? 'K10' : /5 km/.test(t) ? 'K5' : /côte/.test(t) ? 'cotes' : 'Q';
 }
 /** Durée d'une répétition (s) et allure cible (s/km) lues dans le texte de la séance. */

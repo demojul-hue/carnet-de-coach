@@ -33,7 +33,8 @@ export const fmtHMS = (sec: number): string => {
 export function lireCible(texte: unknown, distM: number): number | null {
   const t = parseHMS(texte); if (t == null) return null;
   if (!Number.isFinite(distM) || distM <= 0) return t;
-  const ok = (s: number) => { const a = s / (distM / 1000); return a >= 150 && a <= 620; };
+  // allure plausible (s/km) : de 1:40/km (800 m d'élite) à 10:20/km
+  const ok = (s: number) => { const a = s / (distM / 1000); return a >= (distM <= 3000 ? 100 : 150) && a <= 620; };
   if (ok(t)) return t;
   const m = morceaux(texte); if (!m) return null;
   const { p, hasH } = m;
