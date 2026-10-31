@@ -9,10 +9,11 @@ jobs:
       - name: Waymarked Trails
         run: |
           t() { r=$(curl -s -m 40 -o /tmp/x -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo (appli de coaching sportif)" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 700 /tmp/x | tr -d '\n\r')"; }
-          t a1 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=5.43,50.54,5.71,50.72"
-          t a2 "https://hiking.waymarkedtrails.org/api/v1/list/search?query=GR%205&limit=5"
-          t a3 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=600000,6500000,650000,6550000"
-          t a4 "https://hiking.waymarkedtrails.org/api/openapi.json"
-          t a5 "https://hiking.waymarkedtrails.org/api/v1/openapi.json"
-          t a6 "https://hiking.waymarkedtrails.org/api/docs"
-          t a7 "https://hiking.waymarkedtrails.org/api/v1/list/by_ids?relations=13658"
+          t b1 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
+          t b2 "https://cycling.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
+          t b3 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=9486647,3201148,9508911,3223782&limit=100"
+          t b4 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765"
+          t b5 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/geometry/gpx"
+          t b6 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/elevation"
+          t b7 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/geometry/geojson"
+          t b8 "https://mtb.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
