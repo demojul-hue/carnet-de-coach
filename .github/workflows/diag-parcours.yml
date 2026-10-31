@@ -21,3 +21,15 @@ jobs:
           t routes-katmandou "$B/routes?lat=27.71&lon=85.32&km=10&sport=hike"
           t routes-liege "$B/routes?lat=50.63&lon=5.57&km=10&sport=run"
           t elevation "https://api.open-meteo.com/v1/elevation?latitude=27.71,27.72&longitude=85.32,85.33"
+      - name: Waymarked Trails
+        run: |
+          t() { r=$(curl -s -m 40 -o /tmp/x -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo (appli de coaching sportif)" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 700 /tmp/x | tr -d '\n\r')"; }
+          t wmt-list-hiking "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=5.43,50.54,5.71,50.72&limit=20"
+          t wmt-list-cycling "https://cycling.waymarkedtrails.org/api/v1/list/by_area?bbox=5.43,50.54,5.71,50.72&limit=20"
+          t wmt-list-ktm "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=85.22,27.62,85.42,27.80&limit=20"
+          id=$(python3 -c "import json;d=json.load(open('/tmp/x'));print((d.get('results') or [{}])[0].get('id',''))" 2>/dev/null || true)
+          t wmt-details "https://hiking.waymarkedtrails.org/api/v1/details/relation/${id:-1}"
+          t wmt-gpx "https://hiking.waymarkedtrails.org/api/v1/details/relation/${id:-1}/geometry/gpx"
+          t wmt-geojson "https://hiking.waymarkedtrails.org/api/v1/details/relation/${id:-1}/geometry/geojson"
+          t wmt-elevation "https://hiking.waymarkedtrails.org/api/v1/details/relation/${id:-1}/elevation"
+          t wmt-docs "https://hiking.waymarkedtrails.org/api/v1/openapi.json"
