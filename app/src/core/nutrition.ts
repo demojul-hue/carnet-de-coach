@@ -11,6 +11,7 @@
 // Pas de compteur de calories ni d'objectif de perte de poids : le risque de déficit énergétique (REDs) est réel chez
 // les coureurs, et ces repères suffisent à bien manger pour s'entraîner.
 import { FOODS, RECIPES, type Flag, type Recipe, type Role } from './foods.ts';
+import { REDUC_MAX } from './poids.ts';
 
 export type Diet = 'omnivore' | 'flexitarien' | 'pescetarien' | 'vegetarien' | 'vegan' | 'halal';
 export const DIETS: [Diet, string][] = [['omnivore', 'Omnivore'], ['flexitarien', 'Flexitarien'], ['pescetarien', 'Pescétarien'], ['vegetarien', 'Végétarien'], ['vegan', 'Végétalien'], ['halal', 'Halal (sans porc)']];
@@ -52,8 +53,9 @@ export function loadOf(d: DayIn | null): Load {
 const CARB: Record<Load, number> = { repos: 3.5, léger: 4.5, modéré: 6, élevé: 8, recharge: 10, course: 7 };
 const PROT: Record<Load, number> = { repos: 1.5, léger: 1.5, modéré: 1.6, élevé: 1.8, recharge: 1.4, course: 1.5 };
 export interface Needs { load: Load; carbs: number; prot: number; cPerKg: number; pPerKg: number; fluid: number }
-export function needs(load: Load, kg: number, opts: { strength?: boolean; sessionMin?: number; sweat?: number | null } = {}): Needs {
-  const cPerKg = CARB[load], pPerKg = PROT[load] + (opts.strength ? 0.2 : 0);
+export function needs(load: Load, kg: number, opts: { strength?: boolean; sessionMin?: number; sweat?: number | null; perte?: boolean } = {}): Needs {
+  // perte de poids : protéines relevées pour garder le muscle (Jäger 2017)
+  const cPerKg = CARB[load], pPerKg = Math.min(2.2, PROT[load] + (opts.strength ? 0.2 : 0) + (opts.perte ? 0.3 : 0));
   // eau : ≈ 35 ml/kg par jour hors effort, plus ce que la séance fait perdre (taux de transpiration, sinon 0,6 L/h)
   const fluid = Math.round((kg * 35 + ((opts.sessionMin || 0) / 60) * (opts.sweat || 0.6) * 1000 * 0.8) / 100) * 100;
   return { load, carbs: Math.round(cPerKg * kg), prot: Math.round(pPerKg * kg), cPerKg, pPerKg, fluid };
@@ -64,7 +66,7 @@ export type Slot = 'pdj' | 'avant' | 'recup' | 'dej' | 'coll' | 'din';
 export const SLOT_LBL: Record<Slot, string> = { pdj: 'Petit-déjeuner', avant: 'Avant la séance', recup: 'Après la séance', dej: 'Déjeuner', coll: 'Collation', din: 'Dîner' };
 const SLOT_ROLE: Record<Slot, Role> = { pdj: 'pdj', avant: 'avant', recup: 'recup', dej: 'repas', coll: 'collation', din: 'repas' };
 export interface Meal { slot: Slot; dish: Dish; factor: number; C: number; P: number }
-export interface DayPlan { date: string; needs: Needs; meals: Meal[]; during: During | null; notes: string[] }
+export interface DayPlan { date: string; needs: Needs; meals: Meal[]; during: During | null; notes: string[]; kcal?: number; kcalCut?: number }
 export interface During { min: number; gPerH: number; total: number; fluidPerH: number; gels: number }
 /** Ravitaillement pendant une séance longue ou une course. */
 export function during(min: number, race: boolean, sweat?: number | null): During | null {
@@ -78,14 +80,26 @@ let hashSeed = 0;
 const hash = (s: string) => { let h = 2166136261 ^ hashSeed; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 const r25 = (x: number) => Math.round(x * 4) / 4;
 
-export function dayPlan(date: string, d: DayIn | null, kg: number, p: Prefs, opts: { when?: string; tomorrow?: DayIn | null; seed?: number; avoid?: Set<string> } = {}): DayPlan {
+/** Semaine du plan de repas : plats déjà servis (aucun ne revient dans la semaine), jour de la semaine (0 = lundi). */
+export interface Semaine { key: string; day: number; used: Set<string> }
+/** Mélange stable (le même pour toute la semaine) des recettes d'un rôle. */
+function melange<T>(xs: T[], seed: string): T[] {
+  const a = xs.slice(); let h = hash(seed) || 1;
+  for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = (h ^ (h >>> 13)) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+/** `semaine` : pas deux fois le même plat dans la semaine ; `swap[slot]` = nombre de fois où « Autre idée » a été touché. */
+/** Charge du jour, avec la recharge en glucides la veille d'une course longue. */
+export function loadDuJour(d: DayIn | null, tomorrow?: DayIn | null): Load {
+  const load = loadOf(d);
+  return load !== 'course' && tomorrow && tomorrow.k === 'R' && tomorrow.min >= 75 ? 'recharge' : load;
+}
+/** `deficit` : kcal à retirer ce jour-là (mode poids de forme), sur les repas hors « avant » et « après » la séance. */
+export function dayPlan(date: string, d: DayIn | null, kg: number, p: Prefs, opts: { when?: string; tomorrow?: DayIn | null; seed?: number; avoid?: Set<string>; semaine?: Semaine; swap?: Partial<Record<Slot, number>>; deficit?: number; perte?: boolean } = {}): DayPlan {
   hashSeed = opts.seed || 0;
-  let load = loadOf(d);
-  // recharge en glucides : la veille d'une course longue (et l'avant-veille d'un marathon)
-  const tmr = opts.tomorrow;
-  if (load !== 'course' && tmr && tmr.k === 'R' && tmr.min >= 75) load = 'recharge';
+  const load = loadDuJour(d, opts.tomorrow);
   const hasSession = !!d && d.k !== 'X' && d.km > 0;
-  const N = needs(load, kg, { strength: d?.strength, sessionMin: hasSession ? d!.min : 0, sweat: p.sweat });
+  const N = needs(load, kg, { strength: d?.strength, sessionMin: hasSession ? d!.min : 0, sweat: p.sweat, perte: opts.perte });
   const slots: Slot[] = ['pdj', 'dej', 'coll', 'din'];
   const hard = load === 'élevé' || load === 'course' || d?.k === 'Q';
   if (hasSession && (hard || d!.min >= 60)) {
@@ -105,12 +119,24 @@ export function dayPlan(date: string, d: DayIn | null, kg: number, p: Prefs, opt
   const meals: Meal[] = [];
   for (const slot of slots) {
     const role: Role = load === 'recharge' && slot === 'din' ? 'veille' : SLOT_ROLE[slot];
-    let cand = all.filter((x) => x.roles.includes(role) && !used.has(x.id));
-    if (!cand.length) cand = all.filter((x) => x.roles.includes(role));
-    if (!cand.length) continue;
-    // les plats riches en glucides passent devant les jours chargés
-    cand.sort((a, b) => a.id.localeCompare(b.id));
-    const pick = cand[hash(date + slot) % cand.length];
+    const wk = opts.semaine; const k = Math.max(0, opts.swap?.[slot] || 0);
+    let pick: Dish | undefined;
+    if (wk) {
+      // ordre de la semaine : chaque jour part d'un endroit différent du mélange, puis saute les plats déjà servis
+      const perm = melange(all.filter((x) => x.roles.includes(role)).sort((a, b) => a.id.localeCompare(b.id)), wk.key + role);
+      if (!perm.length) continue;
+      const base = slot === 'din' ? wk.day * 2 + 1 : slot === 'dej' ? wk.day * 2 : wk.day;
+      const free = (x: Dish) => !used.has(x.id) && !wk.used.has(x.id);
+      const libres = [...perm.slice(base % perm.length), ...perm.slice(0, base % perm.length)].filter(free);
+      pick = libres.length ? libres[k % libres.length] : perm[(base + k) % perm.length];
+      wk.used.add(pick.id);
+    } else {
+      let cand = all.filter((x) => x.roles.includes(role) && !used.has(x.id));
+      if (!cand.length) cand = all.filter((x) => x.roles.includes(role));
+      if (!cand.length) continue;
+      cand.sort((a, b) => a.id.localeCompare(b.id));
+      pick = cand[(hash(date + slot) + k) % cand.length];
+    }
     used.add(pick.id);
     const tC = (N.carbs * W[slot]) / sw, tP = (N.prot * PW[slot]) / pw;
     let f0 = pick.C >= 10 ? tC / pick.C : tP / Math.max(1, pick.P);
@@ -119,13 +145,22 @@ export function dayPlan(date: string, d: DayIn | null, kg: number, p: Prefs, opt
     const f = Math.min(2.5, Math.max(0.5, r25(f0)));
     meals.push({ slot, dish: pick, factor: f, C: Math.round(pick.C * f), P: Math.round(pick.P * f) });
   }
+  // mode poids de forme : portions réduites sur les repas hors séance, au plus 30 %, jamais sous une demi-portion
+  const kc = (m: Meal) => (4 * m.dish.C + 4 * m.dish.P + 9 * m.dish.F) * m.factor;
+  const kcal0 = meals.reduce((s, m) => s + kc(m), 0); let cut = 0;
+  if (opts.deficit && opts.deficit > 0) {
+    const red = meals.filter((m) => m.slot !== 'avant' && m.slot !== 'recup'); const kr = red.reduce((s, m) => s + kc(m), 0);
+    const frac = kr > 0 ? Math.min(REDUC_MAX, opts.deficit / kr) : 0;
+    for (const m of red) { const before = kc(m); m.factor = Math.max(0.5, Math.round(m.factor * (1 - frac) * 20) / 20); m.C = Math.round(m.dish.C * m.factor); m.P = Math.round(m.dish.P * m.factor); cut += before - kc(m); }
+  }
   const notes: string[] = [];
+  if (cut > 0) notes.push('Poids de forme : portions un peu plus petites aujourd’hui, protéines maintenues. Rien n’est réduit les jours de séance dure.');
   if (load === 'recharge') notes.push('Veille de course : beaucoup de glucides, peu de fibres et de graisses, plats déjà connus.');
   if (load === 'course') notes.push('Jour de course : petit-déjeuner riche en glucides 3 h avant le départ, déjà testé à l’entraînement.');
   if (hard && load !== 'course') notes.push('Séance exigeante : mange dans l’heure qui suit, surtout si tu t’entraînes à nouveau dans les 24 h.');
   if (p.caffeine && (load === 'course' || d?.k === 'Q')) notes.push(`Caféine : environ ${Math.round(kg * 3)} mg (3 mg/kg) 60 min avant, seulement si tu y es habitué.`);
   const dur = hasSession ? during(d!.min, d!.k === 'R', p.sweat) : null;
-  return { date, needs: N, meals, during: dur, notes };
+  return { date, needs: N, meals, during: dur, notes, kcal: Math.round(kcal0 - cut), kcalCut: Math.round(cut) };
 }
 
 /* ------------------------------------------------------------------ semaine, courses */

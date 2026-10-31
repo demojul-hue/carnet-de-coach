@@ -259,11 +259,39 @@ await go(p, 'nutrition'); await p.waitForSelector('#nutrition .nu-meal', { timeo
 const nu = await p.evaluate(() => ({ meals: document.querySelectorAll('#nutrition .nu-meals .nu-meal').length, kpi: document.querySelector('#nutrition .nu-kpis b')?.textContent }));
 ok(nu.meals >= 4 && /g$/.test(nu.kpi || ''), `nutrition : ${nu.meals} repas aujourd’hui, glucides ${nu.kpi}`);
 await p.click('#nutrition .nu-meals .nu-mhead'); ok(await p.isVisible('#nutrition .nu-ing'), 'nutrition : recette avec ingrédients et portions');
+{
+  const avant = await p.evaluate(() => [...document.querySelectorAll('#nutrition .nu-meals .nu-dish')].map((x) => x.textContent));
+  await p.click('#nutrition .nu-meals [data-autre]'); await p.waitForTimeout(300);
+  const apres = await p.evaluate(() => [...document.querySelectorAll('#nutrition .nu-meals .nu-dish')].map((x) => x.textContent));
+  ok(apres[0] !== avant[0] && apres.slice(1).join() === avant.slice(1).join() && new Set(apres).size === apres.length, `nutrition : « Autre idée » remplace « ${avant[0]} » par « ${apres[0]} », le reste ne bouge pas`);
+}
 await p.click('#nutrition [data-nview="reglages"]'); await p.click('#nutrition [data-diet="vegan"]');
 await p.click('#nutrition [data-nview="recettes"]'); await p.fill('#nutrition .nu-filter input', 'porridge'); await p.click('#nutrition .nu-lib .nu-mhead');
 const vg = await p.textContent('#nutrition .nu-lib .nu-ing');
 ok(/Boisson soja/.test(vg) && !/Lait demi/.test(vg) && /Sirop d’érable/.test(vg), 'nutrition : régime végétalien, recette adaptée (boisson soja, sirop d’érable)');
 await p.click('#nutrition [data-nview="semaine"]'); ok((await p.locator('#nutrition .nu-shop li').count()) > 10, 'nutrition : liste de courses de la semaine');
+// poids de forme : cible refusée si trop basse, projection et date, pesée, « Objectif atteint » remet le plan normal
+{
+  await p.click('#nutrition [data-nview="poids"]'); await p.waitForSelector('#nutrition .nu-poids');
+  await p.fill('#nutrition .nu-poids input', '45'); await p.waitForTimeout(150);
+  const bas = await p.evaluate(() => ({ err: !!document.querySelector('#nutrition .nu-poids .err'), dis: document.querySelector('#poidsGo').disabled }));
+  await p.fill('#nutrition .nu-poids input', '61,5'); await p.waitForTimeout(150); await p.click('#poidsGo'); await p.waitForSelector('#nutrition .nu-chart');
+  const pr = await p.evaluate(() => ({ date: document.querySelector('#nutrition .nu-date')?.textContent || '', pts: document.querySelectorAll('#nutrition .nu-chart .recale').length }));
+  await p.fill('#nutrition .nu-poids input', '63,4'); await p.click('#poidsPese'); await p.waitForTimeout(200);
+  const pes = await p.locator('#nutrition .nu-chart .pt').count();
+  await p.click('#nutrition [data-nview="jour"]'); await p.waitForTimeout(200);
+  const days = await p.evaluate(() => document.querySelector('#nutrition')?.textContent || '');
+  ok(bas.err && bas.dis && /\d{4}/.test(pr.date) && pr.pts === 1 && pes === 1, `poids de forme : 45 kg refusé (IMC), 61,5 kg accepté, date estimée ${pr.date.trim()}, pesée affichée`);
+  await p.setViewportSize({ width: 360, height: 780 }); await p.click('#nutrition [data-nview="poids"]'); await p.waitForTimeout(300);
+  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  if (SHOTS) await p.locator('#nutrition .nu-poids').screenshot({ path: SHOTS + '/e2e_poids.png' });
+  ok(over <= 0, `poids de forme : rien ne dépasse à 360 px (${over} px)`);
+  await p.setViewportSize({ width: 1280, height: 900 });
+  await p.click('#poidsAtteint'); await p.waitForTimeout(200);
+  const fin = await p.evaluate(() => ({ bravo: /objectif atteint/i.test(document.querySelector('#nutrition .nu-poids h3')?.textContent || ''), obj: JSON.parse(localStorage.getItem('coach-poids') || '{}').obj }));
+  ok(fin.bravo && fin.obj == null, '« Objectif atteint » : plan alimentaire normal remis');
+  void days;
+}
 await p.click('#nutrition [data-nview="eau"]'); const inp = p.locator('#nutrition .nu-form input');
 await inp.nth(0).fill('70'); await inp.nth(1).fill('69,2'); await inp.nth(2).fill('300'); await inp.nth(3).fill('60'); await p.click('#nuSweat');
 ok(/1,1 L\/h/.test(await p.textContent('#nutrition')), 'nutrition : taux de transpiration mesuré (1,1 L/h) et enregistré');

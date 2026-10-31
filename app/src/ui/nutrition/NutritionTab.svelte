@@ -5,11 +5,12 @@
   import type { Role } from '../../core/foods.ts';
   import { cite } from '../../core/sources';
   import { DAY, LANG, LOCS, nf0, nf1, fT } from '../../core/util';
-  import { nutriPrefs, planDays, setNutriPrefs } from '../nutrition';
+  import { autreIdee, getSwaps, nutriPrefs, onNutri, planDays, setNutriPrefs } from '../nutrition';
   import { forecast } from '../weather';
+  import Poids from './Poids.svelte';
 
   let { A }: { A: any } = $props();
-  type View = 'jour' | 'semaine' | 'recettes' | 'eau' | 'course' | 'reglages';
+  type View = 'jour' | 'semaine' | 'recettes' | 'eau' | 'course' | 'reglages' | 'poids';
   let view: View = $state('jour');
   let prefs: Prefs = $state(nutriPrefs());
   let dayI = $state(0);
@@ -20,7 +21,10 @@
   let kb = $state(''), ka = $state(''), drank = $state(''), dur = $state('');
 
   const kg = $derived((A && A.p && A.p.weight) || 70);
-  const days = $derived(planDays(A, 7, prefs));
+  // « Autre idée » : les changements demandés relancent le calcul
+  let swaps = $state(getSwaps());
+  $effect(() => onNutri(() => { swaps = getSwaps(); }));
+  const days = $derived(planDays(A, 7, prefs, swaps));
   const day = $derived(days[Math.min(dayI, days.length - 1)]);
   const shop = $derived(shoppingList(days, prefs.persons || 1));
   const lib = $derived(dishes(prefs).filter((d) => (role === 'tous' || d.roles.includes(role)) && (!q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase()))));
@@ -46,7 +50,7 @@
   <p class="lede">Tes repas suivent ton plan : plus de glucides les jours chargés, des protéines bien réparties, de quoi récupérer après les séances dures. Les recettes s’adaptent à ton régime. Pas de calories à compter.</p></div>
 
 <div class="nu-views seg" role="group" aria-label="Nutrition">
-  {#each [['jour', 'Jour'], ['semaine', 'Semaine'], ['recettes', 'Recettes'], ['eau', 'Hydratation'], ['course', 'Course'], ['reglages', 'Régime']] as [v, l] (v)}
+  {#each [['jour', 'Jour'], ['semaine', 'Semaine'], ['recettes', 'Recettes'], ['eau', 'Hydratation'], ['course', 'Course'], ['poids', 'Poids'], ['reglages', 'Régime']] as [v, l] (v)}
     <button type="button" data-nview={v} aria-pressed={view === v} onclick={() => (view = v as View)}>{l}</button>
   {/each}
 </div>
@@ -75,6 +79,7 @@
           <span class="small muted"><span>{m.dish.min} min</span> · <span>{m.factor === 1 ? '1 portion' : `× ${nf1.format(m.factor)} portion`}</span> · <span>{m.C} g glucides, {m.P} g protéines</span></span>
         </button>
         {#if open === m.slot}{@render recipe(m.dish, m.factor)}{/if}
+        <button type="button" class="nu-autre" data-autre={m.slot} onclick={() => { open = null; autreIdee(day.date, m.slot); }}><span aria-hidden="true">↻</span> <span>Autre idée</span></button>
       </li>
     {/each}
   </ol>
@@ -158,6 +163,8 @@
   {:else}<div class="card"><p>Ajoute une course dans tes objectifs : la semaine de course et le ravitaillement se calculent à partir de sa distance et de ton temps visé.</p></div>{/if}
 {/if}
 
+{#if view === 'poids'}<Poids {A} />{/if}
+
 {#if view === 'reglages'}
   <div class="card"><h3>Ton régime</h3>
     <div class="bchips">{#each DIETS as [d, l] (d)}<button type="button" class="bchip" data-diet={d} aria-pressed={prefs.diet === d} onclick={() => save({ diet: d })}>{l}</button>{/each}</div>
@@ -199,6 +206,9 @@
   .nu-mhead { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
   .nu-slot { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--tartan); }
   .nu-dish { font-size: 17px; }
+  .nu-meal { position: relative; }
+  .nu-mhead { padding-right: 112px; }
+  .nu-autre { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 600 13px var(--f-body); cursor: pointer; }
   .nu-recipe { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
   .nu-ing, .nu-shop { list-style: none; margin: 0; padding: 0; }
   .nu-ing li, .nu-shop li { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--line); }

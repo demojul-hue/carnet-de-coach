@@ -6,10 +6,12 @@
 // Chaque aliment porte ses « marqueurs » (viande, lait, gluten…) et ses remplaçants : une recette s'adapte toute seule
 // au régime choisi en remplaçant l'aliment par le premier remplaçant permis.
 
+import { MORE_FOODS, MORE_RECIPES } from './recettes.ts';
+
 export type Flag = 'viande' | 'porc' | 'poisson' | 'oeuf' | 'lait' | 'lactose' | 'gluten' | 'soja' | 'arachide' | 'noix' | 'miel';
 export interface Food { name: string; C: number; P: number; F: number; flags?: Flag[]; sub?: string[]; piece?: [number, string]; ml?: boolean }
 
-export const FOODS: Record<string, Food> = {
+const BASE_FOODS: Record<string, Food> = {
   avoine: { name: 'Flocons d’avoine', C: 58, P: 13, F: 7, flags: ['gluten'], sub: ['avoine-sg'] },
   'avoine-sg': { name: 'Flocons d’avoine sans gluten', C: 58, P: 13, F: 7 },
   lait: { name: 'Lait demi-écrémé', C: 4.8, P: 3.3, F: 1.6, flags: ['lait', 'lactose'], sub: ['lait-sl', 'soja-boisson', 'avoine-boisson'], ml: true },
@@ -103,7 +105,7 @@ export const FOODS: Record<string, Food> = {
 export type Role = 'pdj' | 'repas' | 'collation' | 'avant' | 'recup' | 'veille' | 'pendant';
 export interface Recipe { id: string; name: string; roles: Role[]; min: number; items: [string, number][]; steps: string[]; tip?: string }
 
-export const RECIPES: Recipe[] = [
+const BASE_RECIPES: Recipe[] = [
   // petits-déjeuners
   { id: 'porridge-banane', name: 'Porridge à la banane', roles: ['pdj', 'avant'], min: 8, items: [['avoine', 70], ['lait', 250], ['banane', 120], ['miel', 15]],
     steps: ['Fais chauffer les flocons et le lait 4 à 5 minutes en remuant.', 'Ajoute la banane en rondelles et le miel.', 'Une pincée de cannelle si tu aimes.'] },
@@ -188,3 +190,6 @@ export const RECIPES: Recipe[] = [
   { id: 'boisson-maison', name: 'Boisson d’effort maison', roles: ['pendant'], min: 2, items: [['eau', 500], ['jus-orange', 200], ['miel', 30], ['sel', 1]],
     steps: ['Mélange l’eau, le jus, le miel et une pincée de sel (environ 1 g) dans un bidon.'], tip: 'Environ 45 g de glucides par bidon de 700 ml, avec le sodium perdu dans la sueur.' },
 ];
+
+export const FOODS: Record<string, Food> = { ...BASE_FOODS, ...MORE_FOODS };
+export const RECIPES: Recipe[] = [...BASE_RECIPES, ...MORE_RECIPES];
