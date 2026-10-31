@@ -1,31 +1,58 @@
 <script lang="ts">
-  // Parcours balisés d'OpenStreetMap autour de toi ou d'un lieu (course, vélo, randonnée), aperçu et export GPX
-  // à importer dans l'appli COROS ou Garmin Connect, qui l'envoie à la montre.
-  import { nf1 } from '../../core/util';
+  // Parcours balisés d'OpenStreetMap autour de toi ou d'un lieu (course, vélo, randonnée). La liste s'affiche tout de
+  // suite ; longueur, dénivelé et difficulté arrivent ensuite par petits paquets, et les filtres s'appliquent au fur et
+  // à mesure. Export GPX à importer dans l'appli COROS ou Garmin Connect, qui l'envoie à la montre.
+  import { nf0, nf1 } from '../../core/util';
   import { srvBase, authH } from '../sync';
   import { profil } from '../../ui/sport';
 
   type Sport = 'run' | 'bike' | 'hike';
-  type Route = { id: number; name: string; route: string; network: string | null; ref: string | null; km: number | null; from: number | null; roundtrip: boolean };
+  type Route = { id: number; name: string; route: string; network: string | null; km: number | null; from: number | null; span: number | null; roundtrip: boolean };
+  type Det = { id: number; km: number; dplus: number | null; dminus: number | null; alt: number[]; segs: [number, number][][]; diff: { effort: number; niveau: number } | null };
   let sport: Sport = $state(profil() === 'cycliste' ? 'bike' : 'run');
   let rayon = $state(10);
   let lieu = $state('');
   let centre: { lat: number; lon: number; nom: string } | null = $state(null);
   let routes: Route[] = $state([]);
+  let det: Record<number, Det> = $state({});
+  let attente = $state(0);
   let charge = $state(false); let err = $state('');
-  let ouvert: { id: number; km: number; segs: [number, number][][] } | null = $state(null);
-  let choisi: Route | null = $state(null);
+  let choisi: number | null = $state(null);
+  // filtres
+  let fDist = $state('tous'); let fDen = $state('tous'); let fDiff = $state(-1); let fBoucle = $state(false); let tri = $state('proche');
+  let gen = 0;
 
   const base = () => srvBase();
-  async function get(path: string) {
-    const r = await fetch(base() + path, { headers: authH(), cache: 'no-store' });
-    if (!r.ok) throw new Error((await r.text().catch(() => '')) || `Erreur ${r.status}`);
-    return r.json();
+  async function get(path: string, ms = 30000) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(base() + path, { headers: authH(), cache: 'no-store', signal: ctl.signal });
+      if (!r.ok) throw new Error((await r.text().catch(() => '')) || `Erreur ${r.status}`);
+      return await r.json();
+    } catch (e) { if ((e as Error).name === 'AbortError') throw new Error('Le service des parcours ne répond pas : réessaie dans un instant.'); throw e; }
+    finally { clearTimeout(t); }
+  }
+  // grands itinéraires (GR, EuroVelo) : trop longs pour un calcul de dénivelé, gardés en fin de liste
+  const long = (r: Route) => (r.span != null && r.span > 60) || (r.km != null && r.km > 120);
+  async function details(list: Route[], g: number) {
+    const ids = list.filter((r) => !long(r) && !det[r.id]).map((r) => r.id).slice(0, 40);
+    attente = ids.length;
+    for (let i = 0; i < ids.length; i += 8) {
+      if (g !== gen) return;
+      try { const j = await get(`/routes/details?sport=${sport}&ids=${ids.slice(i, i + 8).join(',')}`, 45000); if (g !== gen) return; for (const d of j.routes || []) det[d.id] = d; }
+      catch { /* on garde la liste, sans détails pour ce paquet */ }
+      attente = Math.max(0, ids.length - i - 8);
+    }
+    attente = 0;
   }
   async function chercher() {
-    if (!centre) return; charge = true; err = ''; ouvert = null; choisi = null;
-    try { const j = await get(`/routes?lat=${centre.lat}&lon=${centre.lon}&km=${rayon}&sport=${sport}`); routes = j.routes || []; if (!routes.length) err = 'Aucun parcours balisé dans cette zone : agrandis le rayon ou change de sport.'; }
-    catch (e) { err = (e as Error).message; routes = []; } finally { charge = false; }
+    if (!centre) return; const g = ++gen; charge = true; err = ''; choisi = null; routes = []; det = {};
+    try {
+      const j = await get(`/routes?lat=${centre.lat}&lon=${centre.lon}&km=${rayon}&sport=${sport}`);
+      if (g !== gen) return; routes = j.routes || [];
+      if (!routes.length) err = 'Aucun parcours balisé dans cette zone : agrandis le rayon ou change de sport.';
+      charge = false; details(routes, g);
+    } catch (e) { if (g === gen) { err = (e as Error).message; routes = []; charge = false; } }
   }
   function autourDeMoi() {
     err = ''; if (!navigator.geolocation) { err = 'Ton téléphone ne donne pas sa position : cherche un lieu.'; return; }
@@ -35,37 +62,57 @@
   }
   async function trouverLieu() {
     if (!lieu.trim()) return; charge = true; err = '';
-    try { const g = await get(`/geocode?q=${encodeURIComponent(lieu.trim())}`); centre = { lat: g.lat, lon: g.lon, nom: String(g.name).split(',').slice(0, 2).join(',') }; await chercher(); }
+    try { const g = await get(`/geocode?q=${encodeURIComponent(lieu.trim())}`, 15000); centre = { lat: g.lat, lon: g.lon, nom: String(g.name).split(',').slice(0, 2).join(',') }; await chercher(); }
     catch (e) { err = (e as Error).message; charge = false; }
   }
-  async function ouvrir(r: Route) {
-    choisi = r; ouvert = null; err = '';
-    try { ouvert = await get(`/routes/${r.id}`); } catch (e) { err = (e as Error).message; }
-  }
-  async function gpx() {
-    if (!choisi) return;
-    const url = `${base()}/routes/${choisi.id}.gpx?name=${encodeURIComponent(choisi.name)}`;
+  async function gpx(r: Route) {
+    const url = `${base()}/routes/${r.id}.gpx?name=${encodeURIComponent(r.name)}`;
     try {
-      const r = await fetch(url, { headers: authH() }); const b = await r.blob();
-      const nom = (choisi.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours') + '.gpx';
+      const res = await fetch(url, { headers: authH() }); if (!res.ok) throw new Error(await res.text()); const b = await res.blob();
+      const nom = (r.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours') + '.gpx';
       const f = new File([b], nom, { type: 'application/gpx+xml' });
       const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      if (nav.canShare && nav.canShare({ files: [f] })) { await navigator.share({ files: [f], title: choisi.name }); return; }
+      if (nav.canShare && nav.canShare({ files: [f] })) { await navigator.share({ files: [f], title: r.name }); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     } catch (e) { if ((e as Error).name !== 'AbortError') err = (e as Error).message; }
   }
-  // aperçu : projection simple (équirectangulaire), assez juste à l'échelle d'un parcours
-  const apercu = $derived.by(() => {
-    if (!ouvert || !ouvert.segs.length) return null;
-    const pts = ouvert.segs.flat(); const lat0 = pts.reduce((s, p) => s + p[0], 0) / pts.length; const k = Math.cos((lat0 * Math.PI) / 180);
+
+  const kmDe = (r: Route) => det[r.id]?.km ?? r.km;
+  const DIST: Record<string, [number, number]> = { tous: [0, 1e9], '5': [0, 5], '10': [5, 10], '20': [10, 20], '40': [20, 40], plus: [40, 1e9] };
+  const DEN: Record<string, [number, number]> = { tous: [0, 1e9], plat: [0, 150], moyen: [150, 500], fort: [500, 1e9] };
+  const filtre = (r: Route) => {
+    if (fBoucle && !r.roundtrip) return false;
+    const d = det[r.id]; const km = kmDe(r);
+    if (fDist !== 'tous') { if (km == null) return false; const [a, b] = DIST[fDist]; if (km < a || km >= b) return false; }
+    if (fDen !== 'tous') { if (!d || d.dplus == null) return false; const [a, b] = DEN[fDen]; if (d.dplus < a || d.dplus >= b) return false; }
+    if (fDiff >= 0 && (!d || !d.diff || d.diff.niveau !== fDiff)) return false;
+    return true;
+  };
+  const vus = $derived.by(() => {
+    void det;
+    const l = routes.filter(filtre);
+    const k = (r: Route) => (tri === 'distance' ? kmDe(r) ?? 1e9 : tri === 'denivele' ? det[r.id]?.dplus ?? 1e9 : (r.from ?? 1e9) + (long(r) ? 1e6 : 0));
+    return l.slice().sort((a, b) => k(a) - k(b));
+  });
+  const filtresActifs = $derived(fDist !== 'tous' || fDen !== 'tous' || fDiff >= 0 || fBoucle);
+  // aperçu du tracé et profil d'altitude
+  function apercu(d: Det) {
+    const pts = d.segs.flat(); if (!pts.length) return null;
+    const lat0 = pts.reduce((s, p) => s + p[0], 0) / pts.length; const k = Math.cos((lat0 * Math.PI) / 180);
     const xs = pts.map((p) => p[1] * k), ys = pts.map((p) => -p[0]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); const s = 300 / Math.max(x1 - x0, y1 - y0, 1e-6);
-    const W = (x1 - x0) * s + 20, H = (y1 - y0) * s + 20;
-    const d = ouvert.segs.map((seg) => 'M' + seg.map((p) => `${((p[1] * k - x0) * s + 10).toFixed(1)},${((-p[0] - y0) * s + 10).toFixed(1)}`).join('L')).join('');
-    const st = ouvert.segs[0][0]; return { W, H, d, sx: (st[1] * k - x0) * s + 10, sy: (-st[0] - y0) * s + 10 };
-  });
+    const path = d.segs.map((seg) => 'M' + seg.map((p) => `${((p[1] * k - x0) * s + 10).toFixed(1)},${((-p[0] - y0) * s + 10).toFixed(1)}`).join('L')).join('');
+    const st = d.segs[0][0];
+    return { W: (x1 - x0) * s + 20, H: (y1 - y0) * s + 20, path, sx: (st[1] * k - x0) * s + 10, sy: (-st[0] - y0) * s + 10 };
+  }
+  function profilAlt(alt: number[]) {
+    if (alt.length < 2) return null; const lo = Math.min(...alt), hi = Math.max(...alt), h = Math.max(10, hi - lo);
+    const pts = alt.map((a, i) => `${((i / (alt.length - 1)) * 300).toFixed(1)},${(56 - ((a - lo) / h) * 50).toFixed(1)}`).join(' ');
+    return { pts, lo, hi };
+  }
   const TYPE: Record<string, string> = { hiking: 'Randonnée', foot: 'Sentier', running: 'Course', fitness_trail: 'Parcours santé', bicycle: 'Vélo', mtb: 'VTT' };
-  const RESEAU: Record<string, string> = { lwn: 'local', rwn: 'régional', nwn: 'national', iwn: 'international', lcn: 'local', rcn: 'régional', ncn: 'national', icn: 'international' };
+  const NIV = ['Facile', 'Moyen', 'Difficile', 'Très difficile'];
+  const NIVC = ['var(--grass)', 'var(--tartan)', 'var(--amber)', 'var(--bad)'];
 </script>
 
 <div class="tabhead"><span class="eyebrow">Parcours</span><h2>Trouver un parcours</h2>
@@ -81,52 +128,83 @@
   <p class="small muted"><span>Ta position est arrondie à 1 km avant d’être envoyée.</span></p>
 </div>
 
+{#if routes.length}
+  <div class="card pa-filtres">
+    <div class="pa-f"><span class="small muted">Distance</span><div class="pa-chips">{#each [['tous', 'Toutes'], ['5', '< 5 km'], ['10', '5–10 km'], ['20', '10–20 km'], ['40', '20–40 km'], ['plus', '> 40 km']] as [v, l] (v)}<button type="button" class="bchip" data-fdist={v} aria-pressed={fDist === v} onclick={() => (fDist = v)}>{l}</button>{/each}</div></div>
+    <div class="pa-f"><span class="small muted">Dénivelé positif</span><div class="pa-chips">{#each [['tous', 'Tous'], ['plat', '< 150 m'], ['moyen', '150–500 m'], ['fort', '> 500 m']] as [v, l] (v)}<button type="button" class="bchip" data-fden={v} aria-pressed={fDen === v} onclick={() => (fDen = v)}>{l}</button>{/each}</div></div>
+    <div class="pa-f"><span class="small muted">Difficulté</span><div class="pa-chips"><button type="button" class="bchip" aria-pressed={fDiff < 0} onclick={() => (fDiff = -1)}>Toutes</button>{#each NIV as l, i (l)}<button type="button" class="bchip" data-fdiff={i} aria-pressed={fDiff === i} onclick={() => (fDiff = i)}>{l}</button>{/each}</div></div>
+    <div class="pa-f pa-row"><label class="pa-check"><input type="checkbox" bind:checked={fBoucle} /> <span>Boucles seulement</span></label>
+      <label class="pa-tri"><span class="small muted">Trier par</span><select bind:value={tri}><option value="proche">Proximité</option><option value="distance">Distance</option><option value="denivele">Dénivelé</option></select></label></div>
+    <p class="small muted"><span>Difficulté estimée en « kilomètres-effort » : distance + dénivelé positif ÷ 100 à pied, ÷ 45 à vélo (règle de terrain).</span></p>
+  </div>
+{/if}
+
 {#if err}<p class="err"><span>{err}</span></p>{/if}
-{#if charge}<p class="small muted"><span>Recherche des parcours…</span></p>{/if}
+{#if charge}<p class="small muted pa-wait"><span class="pa-spin" aria-hidden="true"></span> <span>Recherche des parcours…</span></p>{/if}
 
 {#if centre && routes.length}
-  <p class="small muted pa-centre"><span translate="no">{centre.nom}</span> · <span>{`${routes.length} parcours`}</span></p>
+  <p class="small muted pa-centre"><span translate="no">{centre.nom}</span> · <span>{`${vus.length} parcours`}</span>{#if attente} · <span class="pa-spin" aria-hidden="true"></span> <span>Calcul des distances et dénivelés…</span>{/if}</p>
+  {#if !vus.length}<p class="small"><span>{filtresActifs ? (attente ? 'Aucun parcours ne correspond pour l’instant : les détails arrivent encore.' : 'Aucun parcours ne correspond à ces filtres.') : ''}</span></p>{/if}
   <ul class="pa-list">
-    {#each routes as r (r.id)}
-      <li class="card" class:on={choisi?.id === r.id}>
-        <button type="button" class="pa-item" data-route={r.id} onclick={() => ouvrir(r)}>
+    {#each vus as r (r.id)}
+      {@const d = det[r.id]}
+      <li class="card" class:on={choisi === r.id}>
+        <button type="button" class="pa-item" data-route={r.id} onclick={() => (choisi = choisi === r.id ? null : r.id)}>
           <b translate="no">{r.name}</b>
-          <span class="small muted"><span>{TYPE[r.route] || r.route}</span>{#if r.network && RESEAU[r.network]} · <span>{`réseau ${RESEAU[r.network]}`}</span>{/if}{#if r.km} · <span>{`${nf1.format(r.km)} km`}</span>{/if}{#if r.from != null} · <span>{`à ${nf1.format(r.from)} km`}</span>{/if}{#if r.roundtrip} · <span>Boucle</span>{/if}</span>
+          <span class="small muted"><span>{TYPE[r.route] || r.route}</span>{#if kmDe(r) != null} · <span>{`${nf1.format(kmDe(r)!)} km`}</span>{/if}{#if d && d.dplus != null} · <span>{`D+ ${nf0.format(d.dplus)} m`}</span>{/if}{#if r.from != null} · <span>{`à ${nf1.format(r.from)} km`}</span>{/if}{#if r.roundtrip} · <span>Boucle</span>{/if}</span>
+          {#if d && d.diff}<span class="pa-niv" style="--c:{NIVC[d.diff.niveau]}"><span>{NIV[d.diff.niveau]}</span></span>{:else if long(r)}<span class="small muted"><span>Grand itinéraire</span></span>{:else}<span class="pa-niv pa-sk" aria-hidden="true"></span>{/if}
         </button>
-        {#if choisi?.id === r.id}
-          {#if apercu && ouvert}
-            <svg class="pa-svg" viewBox="0 0 {apercu.W} {apercu.H}" role="img" aria-label="Tracé du parcours"><path d={apercu.d} /><circle cx={apercu.sx} cy={apercu.sy} r="6" /></svg>
-            <p class="small"><b>{`${nf1.format(ouvert.km)} km`}</b> <span class="muted">{ouvert.segs.length > 1 ? 'Tracé en plusieurs morceaux dans OpenStreetMap : vérifie-le avant de partir.' : ''}</span></p>
-            <div class="pa-act"><button type="button" class="btn" id="paGpx" onclick={gpx}>Exporter en GPX</button><a class="btn ghost" href={`https://www.openstreetmap.org/relation/${r.id}`} target="_blank" rel="noopener">Voir sur la carte</a></div>
-            <details class="small"><summary>Envoyer sur ma montre</summary>
-              <p><b>COROS</b> : <span>dans l’appli COROS, importe le fichier GPX dans tes parcours, puis synchronise la montre.</span></p>
-              <p><b>Garmin</b> : <span>sur Garmin Connect (site web), importe le fichier GPX dans les parcours, puis envoie-le à ta montre.</span></p>
-            </details>
-          {:else}<p class="small muted"><span>Chargement du tracé…</span></p>{/if}
+        {#if choisi === r.id}
+          {#if d}
+            {@const a = apercu(d)}{@const pr = profilAlt(d.alt)}
+            {#if a}<svg class="pa-svg" viewBox="0 0 {a.W} {a.H}" role="img" aria-label="Tracé du parcours"><path d={a.path} /><circle cx={a.sx} cy={a.sy} r="6" /></svg>{/if}
+            {#if pr}<svg class="pa-alt" viewBox="0 0 300 60" role="img" aria-label="Profil d’altitude"><polyline points={`0,60 ${pr.pts} 300,60`} /><text x="2" y="10">{`${nf0.format(pr.hi)} m`}</text><text x="2" y="58">{`${nf0.format(pr.lo)} m`}</text></svg>{/if}
+            <p class="small"><b>{`${nf1.format(d.km)} km`}</b>{#if d.dplus != null} · <span>{`D+ ${nf0.format(d.dplus)} m, D− ${nf0.format(d.dminus ?? 0)} m`}</span>{/if}{#if d.diff} · <span>{`${nf1.format(d.diff.effort)} km-effort`}</span>{/if}</p>
+            {#if d.segs.length > 1}<p class="small muted"><span>Tracé en plusieurs morceaux dans OpenStreetMap : vérifie-le avant de partir.</span></p>{/if}
+          {:else if long(r)}<p class="small muted"><span>Grand itinéraire de plusieurs jours : exporte-le et découpe-le dans l’appli de ta montre.</span></p>
+          {:else}<p class="small muted"><span class="pa-spin" aria-hidden="true"></span> <span>Calcul du tracé…</span></p>{/if}
+          <div class="pa-act"><button type="button" class="btn" id="paGpx" onclick={() => gpx(r)}>Exporter en GPX</button><a class="btn ghost" href={`https://www.openstreetmap.org/relation/${r.id}`} target="_blank" rel="noopener">Voir sur la carte</a></div>
+          <details class="small"><summary>Envoyer sur ma montre</summary>
+            <p><b>COROS</b> : <span>dans l’appli COROS, importe le fichier GPX dans tes parcours, puis synchronise la montre.</span></p>
+            <p><b>Garmin</b> : <span>sur Garmin Connect (site web), importe le fichier GPX dans les parcours, puis envoie-le à ta montre.</span></p>
+          </details>
         {/if}
       </li>
     {/each}
   </ul>
 {/if}
-<p class="small muted pa-osm"><span>Données</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© les contributeurs d’OpenStreetMap</a></p>
+<p class="small muted pa-osm"><span>Données</span> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© les contributeurs d’OpenStreetMap</a> · <span>altitudes Open-Meteo (Copernicus)</span></p>
 
 <style>
-  .pa-form { display: flex; flex-direction: column; gap: 10px; }
+  .pa-form, .pa-filtres { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
   .pa-seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .pa-seg button { min-height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 600 14px var(--f-body); cursor: pointer; }
   .pa-seg button[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .pa-lieu { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
-  .pa-lieu input, .pa-rayon select { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
-  .pa-rayon { display: flex; flex-direction: column; gap: 4px; }
+  .pa-lieu input, .pa-rayon select, .pa-tri select { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; min-width: 0; }
+  .pa-rayon, .pa-f, .pa-tri { display: flex; flex-direction: column; gap: 4px; }
+  .pa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pa-row { flex-direction: row; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
+  .pa-check { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+  .pa-check input { width: 22px; height: 22px; }
   .pa-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .pa-list li { padding: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
   .pa-list li.on { padding-bottom: 14px; }
   .pa-list li > :not(.pa-item) { margin: 0 16px; }
-  .pa-item { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; width: 100%; }
-  .pa-svg { width: calc(100% - 32px); max-height: 280px; background: var(--panel-2); border-radius: 12px; }
+  .pa-item { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px 16px; min-height: 56px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; width: 100%; }
+  .pa-niv { font-size: 12px; font-weight: 650; padding: 2px 10px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .pa-sk { width: 64px; height: 18px; background: var(--line); animation: pa-pulse 1.2s ease-in-out infinite; }
+  .pa-svg { width: calc(100% - 32px); max-height: 260px; background: var(--panel-2); border-radius: 12px; }
   .pa-svg path { fill: none; stroke: var(--tartan); stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
   .pa-svg circle { fill: var(--grass); stroke: var(--panel); stroke-width: 2; }
+  .pa-alt { width: calc(100% - 32px); height: 70px; }
+  .pa-alt polyline { fill: color-mix(in srgb, var(--tartan) 18%, transparent); stroke: var(--tartan); stroke-width: 1.5; }
+  .pa-alt text { font: 9px var(--f-data); fill: var(--ink-2); }
   .pa-act { display: flex; flex-wrap: wrap; gap: 8px; }
-  .pa-centre, .pa-osm { margin: 10px 0; }
+  .pa-centre, .pa-osm, .pa-wait { margin: 10px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+  .pa-spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--tartan); animation: pa-rot .8s linear infinite; vertical-align: middle; }
+  @keyframes pa-rot { to { transform: rotate(360deg); } }
+  @keyframes pa-pulse { 50% { opacity: .4; } }
+  @media (prefers-reduced-motion: reduce) { .pa-spin, .pa-sk { animation: none; } }
   p { margin: 0; }
 </style>

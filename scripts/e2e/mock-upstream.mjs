@@ -120,8 +120,12 @@ http.createServer(async (req, res) => {
       }
       // tracé : trois chemins dans le désordre, dont un à l'envers
       const way = (pts) => ({ type: 'way', geometry: pts.map(([lat, lon]) => ({ lat, lon })) });
+      const ways3 = [way([[50.61, 5.57], [50.615, 5.575]]), way([[50.62, 5.58], [50.615, 5.575]]), way([[50.605, 5.565], [50.61, 5.57]])];
+      const many = q.match(/relation\(id:([\d,]+)\)/);
+      if (many) return send(res, 200, { elements: many[1].split(',').map((id) => ({ type: 'relation', id: +id, members: ways3.map((w) => ({ type: 'way', ...w })) })) });
       return send(res, 200, { elements: [way([[50.61, 5.57], [50.615, 5.575]]), way([[50.62, 5.58], [50.615, 5.575]]), way([[50.605, 5.565], [50.61, 5.57]])] });
     }
+    if (p === '/elevation') { const n = (u.searchParams.get('latitude') || '').split(',').length; return send(res, 200, { elevation: Array.from({ length: n }, (_, i) => 200 + Math.round(60 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))) }); }
     if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
     if (p === '/_created') return send(res, 200, created);
     send(res, 404, 'mock: ' + p, 'text/plain');

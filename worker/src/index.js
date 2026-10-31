@@ -24,7 +24,7 @@ import { garminActivities, garminFit, garminWellness, garminProfile, garminToken
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
-import { routesNear, routeGeometry, geocode, toGpx, thin } from './routes.js';
+import { routesNear, routeGeometry, routeDetails, geocode, toGpx, thin } from './routes.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
 import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
@@ -130,6 +130,7 @@ export default {
         return json({ routes: await routesNear(env, +q.get('lat'), +q.get('lon'), Math.max(1, Math.min(50, +q.get('km') || 10)), sport), attribution: '© OpenStreetMap' });
       }
       if (P === '/geocode') return json(await geocode(env, url.searchParams.get('q') || ''));
+      if (P === '/routes/details') { const sp = ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run'; return json({ routes: await routeDetails(env, String(url.searchParams.get('ids') || '').split(',').slice(0, 8), sp) }); }
       let rm = P.match(/^\/routes\/(\d{1,12})(\.gpx)?$/);
       if (rm) {
         const g = await routeGeometry(env, rm[1]);

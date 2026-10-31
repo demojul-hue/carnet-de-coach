@@ -615,18 +615,26 @@ const dkeys = new Set();
 const keys = new Set();
 for (const k of dkeys) keys.add(k);
 for (const k of pkeys) keys.add(k);
-// parcours OpenStreetMap : recherche d'un lieu, liste triée, tracé remis bout à bout, export GPX
+// parcours OpenStreetMap : recherche d'un lieu, liste tout de suite, détails (distance, dénivelé, difficulté) ensuite, filtres, GPX
 {
   await go(p, 'parcours'); await p.waitForSelector('#paLieu');
   await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-route]', { timeout: 10000 });
   const lst = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route] b')].map((b) => b.textContent));
-  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .pa-svg path', { timeout: 10000 });
-  const km = await p.textContent('#parcours li.on p b');
+  await p.waitForFunction(() => /D\+ \d+ m/.test(document.querySelector('#parcours [data-route="7001"]')?.textContent || ''), null, { timeout: 15000 });
+  const it = await p.textContent('#parcours [data-route="7001"]');
+  await p.click('#parcours [data-fdist="5"]'); await p.waitForTimeout(200);
+  const f1 = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route]')].map((b) => b.dataset.route));
+  await p.click('#parcours [data-fdist="tous"]'); await p.click('#parcours [data-fdiff="3"]'); await p.waitForTimeout(200);
+  const f2 = await p.locator('#parcours [data-route]').count();
+  await p.evaluate(() => { const b = [...document.querySelectorAll('#parcours .pa-filtres .bchip')].find((x) => x.textContent === 'Toutes' && !x.dataset.fdist && !x.dataset.fden); b && b.click(); });
+  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .pa-alt polyline', { timeout: 10000 });
   const gpx = await p.evaluate(async () => { const r = await fetch(location.origin + '/routes/7001.gpx?name=Promenade', { headers: { Authorization: 'Bearer ' + (JSON.parse(localStorage.getItem('coach-sync') || '{}').token || '') } }); return { ct: r.headers.get('content-type'), t: await r.text() }; });
-  ok(lst[0] === 'Promenade du Bois de Kinkempois' && lst[1] === 'GR 5' && /km/.test(km) && /application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), `parcours : ${lst.length} trouvés près de Liège, tracé de ${km.trim()}, GPX de 4 points`);
+  ok(lst[0] === 'Promenade du Bois de Kinkempois' && lst[1] === 'GR 5' && /2,0 km/.test(it) && /Facile/.test(it), `parcours : ${lst.length} trouvés, détails « ${it.replace(/\s+/g, ' ').trim()} »`);
+  ok(f1.join() === '7001' && f2 === 0, 'parcours : filtre « < 5 km » garde la promenade et écarte le GR, « Très difficile » ne garde rien');
+  ok(/application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), 'parcours : profil d’altitude affiché, GPX de 4 points');
   await p.click('#parcours [data-psport="bike"]'); await p.waitForFunction(() => /Fagnes/.test(document.querySelector('#parcours')?.textContent || ''), null, { timeout: 10000 });
   ok(true, 'parcours : vélo, boucle cyclable proposée');
-  if (SHOTS) await p.locator('#parcours').screenshot({ path: SHOTS + '/e2e_parcours.png' });
+  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.locator('#parcours').screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
 }
 // profil triathlète : toutes les pages sont présentes (course et « Mon sport »)
 await go(p, 'moi'); await p.click('#moi [data-profil="triathlete"]'); await p.waitForTimeout(600);
