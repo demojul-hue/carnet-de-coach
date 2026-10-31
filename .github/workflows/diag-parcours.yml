@@ -16,4 +16,5 @@ jobs:
           t c5 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry"
           curl -s -m 30 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706" -o /tmp/d.json
           printf '%s\n' "import json" "d = json.load(open('/tmp/d.json'))" "def sk(o, dep=0, pre=''):" "    out = []" "    if isinstance(o, dict):" "        for k, v in o.items():" "            out.append(pre + k + ':' + type(v).__name__ + ('' if isinstance(v, (dict, list)) else str(v)[:50]))" "            if dep < 5 and k != 'tags': out += sk(v, dep + 1, pre + k + '.')" "    elif isinstance(o, list) and o: out += sk(o[0], dep + 1, pre + '[0].')" "    return out" "print(' | '.join(sk(d))[:2000])" > /tmp/k.py
-          echo "::notice title=keys::$(python3 /tmp/k.py)"
+          echo "::notice title=geom::$(python3 -c "import json;d=json.load(open('/tmp/d.json'));w=d['route']['main'][0]['ways'];print(len(d['route']['main']),len(w),[x.get('direction') for x in w][:10],json.dumps(w[0]['geometry'])[:400],d['bbox'],[a.get('route_type') for a in d['route'].get('appendices',[])][:5])")"
+          t list-wmt-cycl-ktm "https://cycling.waymarkedtrails.org/api/v1/list/by_area?bbox=9486647,3201148,9508911,3223782&limit=100"
