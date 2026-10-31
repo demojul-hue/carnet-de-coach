@@ -9,11 +9,21 @@ jobs:
       - name: Waymarked Trails
         run: |
           t() { r=$(curl -s -m 40 -o /tmp/x -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo (appli de coaching sportif)" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 700 /tmp/x | tr -d '\n\r')"; }
-          t b1 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
-          t b2 "https://cycling.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
-          t b3 "https://hiking.waymarkedtrails.org/api/v1/list/by_area?bbox=9486647,3201148,9508911,3223782&limit=100"
-          t b4 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765"
-          t b5 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/geometry/gpx"
-          t b6 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/elevation"
-          t b7 "https://hiking.waymarkedtrails.org/api/v1/details/relation/151765/geometry/geojson"
-          t b8 "https://mtb.waymarkedtrails.org/api/v1/list/by_area?bbox=604465,6540325,635634,6571914&limit=100"
+          t c1 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry/gpx"
+          t c2 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/gpx"
+          t c3 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry/kml"
+          t c4 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/elevation"
+          t c5 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry"
+          curl -s -m 30 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706" -o /tmp/d.json
+          echo "::notice title=keys::$(python3 -c "
+import json;d=json.load(open('/tmp/d.json'))
+def sk(o,dep=0,pre=''):
+  out=[]
+  if isinstance(o,dict):
+    for k,v in o.items():
+      out.append(pre+k+':'+type(v).__name__+(str(v)[:60] if not isinstance(v,(dict,list)) else ''))
+      if dep<3 and k!='tags': out+=sk(v,dep+1,pre+k+'.')
+  elif isinstance(o,list) and o: out+=sk(o[0],dep+1,pre+'[0].')
+  return out
+print(' | '.join(sk(d))[:1500])
+")"
