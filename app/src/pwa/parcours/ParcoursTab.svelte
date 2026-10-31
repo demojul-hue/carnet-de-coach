@@ -81,6 +81,8 @@
   const DIST: Record<string, [number, number]> = { tous: [0, 1e9], '5': [0, 5], '10': [5, 10], '20': [10, 20], '40': [20, 40], plus: [40, 1e9] };
   const DEN: Record<string, [number, number]> = { tous: [0, 1e9], plat: [0, 150], moyen: [150, 500], fort: [500, 1e9] };
   const filtre = (r: Route) => {
+    // simples tronçons de moins de 500 m (passages, liaisons) : pas des parcours
+    if (det[r.id] && det[r.id].km < 0.5) return false;
     if (fBoucle && !(r.roundtrip || det[r.id]?.boucle)) return false;
     const d = det[r.id]; const km = kmDe(r);
     if (fDist !== 'tous') { if (km == null) return false; const [a, b] = DIST[fDist]; if (km < a || km >= b) return false; }

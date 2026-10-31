@@ -155,7 +155,7 @@ export async function routeDetails(env, ids, sport, centre = null) {
     if (!d) {
       const g = await routeGeometry(env, id, sport);
       const alts = await altitudes(env, echantillon(g.segs, 100)); const dn = denivele(alts);
-      const pts = g.segs.flat(); const boucle = pts.length > 2 && haversine(pts[0], pts[pts.length - 1]) < 0.3 && g.segs.length === 1;
+      const pts = g.segs.flat(); const boucle = g.km >= 1 && pts.length > 2 && g.segs.length === 1 && haversine(pts[0], pts[pts.length - 1]) < Math.min(0.3, g.km * 0.05);
       d = { id, km: g.km, dplus: dn.up, dminus: dn.down, alt: alts.filter((_, i) => i % 2 === 0).map((a) => Math.round(a)), segs: thin(g.segs), bbox: g.bbox, boucle };
       if (env.KV) await kvPut(env, `routed3:${id}`, d, 30 * 86400);
     }
