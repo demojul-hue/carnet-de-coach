@@ -10,13 +10,14 @@ jobs:
         run: |
           Q='[out:json][timeout:20];relation["type"="route"]["route"~"^(hiking|foot)$"](27.62,85.22,27.80,85.42);out tags bb 120;'
           for u in https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter https://maps.mail.ru/osm/tools/overpass/api/interpreter https://overpass.kumi.systems/api/interpreter; do
-            curl -s -m 40 -o /tmp/o.json -w "$u -> %{http_code} en %{time_total}s, %{size_download} octets\n" -A "Tempo (appli de coaching sportif)" --data-urlencode "data=$Q" "$u" || echo "$u -> echec"
-            head -c 200 /tmp/o.json; echo
+            r=$(curl -s -m 40 -o /tmp/o.json -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo (appli de coaching sportif)" --data-urlencode "data=$Q" "$u" || echo "echec")
+            echo "::notice title=$u::$r $(head -c 150 /tmp/o.json | tr -d '\n\r')"
           done
       - name: Serveur de l'appli (routes, geocode)
         run: |
           B=https://carnet-sync.demojul.workers.dev
-          curl -s -m 60 -o /tmp/g.json -w "geocode -> %{http_code} en %{time_total}s\n" "$B/geocode?q=Kathmandu"; head -c 300 /tmp/g.json; echo
-          curl -s -m 60 -o /tmp/r.json -w "routes -> %{http_code} en %{time_total}s\n" "$B/routes?lat=27.71&lon=85.32&km=10&sport=hike"; head -c 600 /tmp/r.json; echo
-          curl -s -m 60 -o /tmp/r2.json -w "routes Liege -> %{http_code} en %{time_total}s\n" "$B/routes?lat=50.63&lon=5.57&km=10&sport=run"; head -c 400 /tmp/r2.json; echo
-          curl -s -m 30 -o /tmp/e.json -w "open-meteo elevation -> %{http_code} en %{time_total}s\n" "https://api.open-meteo.com/v1/elevation?latitude=27.71,27.72&longitude=85.32,85.33"; head -c 200 /tmp/e.json; echo
+          t() { r=$(curl -s -m 70 -o /tmp/x -w "%{http_code} en %{time_total}s" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 300 /tmp/x | tr -d '\n\r')"; }
+          t geocode "$B/geocode?q=Kathmandu"
+          t routes-katmandou "$B/routes?lat=27.71&lon=85.32&km=10&sport=hike"
+          t routes-liege "$B/routes?lat=50.63&lon=5.57&km=10&sport=run"
+          t elevation "https://api.open-meteo.com/v1/elevation?latitude=27.71,27.72&longitude=85.32,85.33"
