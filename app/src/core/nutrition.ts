@@ -41,7 +41,7 @@ export type Load = 'repos' | 'léger' | 'modéré' | 'élevé' | 'recharge' | 'c
 export interface DayIn { k: string; km: number; min: number; title?: string; strength?: boolean; dbl?: number }
 /** Charge du jour à partir de la séance prévue (durée estimée en minutes). */
 export function loadOf(d: DayIn | null): Load {
-  if (!d || d.k === 'X' || !d.km) return 'repos';
+  if (!d || d.k === 'X' || (!d.km && !d.min)) return 'repos';
   if (d.k === 'R') return 'course';
   const m = d.min + (d.dbl ? d.dbl * 6 : 0);
   if (d.k === 'L' && m >= 90) return 'élevé';

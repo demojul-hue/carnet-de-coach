@@ -91,6 +91,15 @@ Choisis la distance « (piste) » dans les objectifs. Le bloc spécifique dure 6
 
 S’y ajoutent de la vitesse pure (150 m) et de la VO2max. La sortie longue reste à 1 h 15 maximum. L’allure visée est bornée par ton niveau actuel : un temps trop ambitieux ne mène pas à des séances impossibles.
 
+**Triathlon, vélo et natation :**
+Dans les objectifs, la liste des distances propose aussi le triathlon (S, M, 70.3, Ironman), le vélo (cyclosportive 100 ou 160 km, contre-la-montre 20 km) et la natation (1500 m, 5 km en eau libre). Renseigne si tu les connais ta **FTP** (puissance seuil à vélo, en watts) et ta **CSS** (allure seuil en natation, par 100 m) : les séances sont alors données en watts et en temps au 100 m ; sinon, en sensations et en zones.
+- Le plan se compte en **heures par semaine** et non plus en kilomètres, avec environ 80 % du temps en endurance facile et une semaine allégée toutes les quatre.
+- Pour le triathlon, le temps se répartit à peu près en 20 % natation, 50 % vélo et 30 % course. Le bloc spécifique ajoute des **enchaînements** vélo + course et, pour les longues distances, de la natation en eau libre.
+- Le temps de course est estimé à partir de ton VDOT, de ta FTP et de ta CSS. C’est une estimation à ± 5 %.
+- Les jours de vélo et de natation comptent dans la rubrique Nutrition selon leur durée.
+
+Repères : intensité polarisée (Seiler 2010), zones de puissance (Allen et Coggan), vitesse critique en natation (Wakayoshi 1992), course après le vélo (Millet 2009).
+
 **Nutrition (rubrique de la barre du bas) :**
 - **Jour** : glucides, protéines et eau du jour selon la séance prévue (repos, léger, modéré, grosse journée, veille de course). Puis les repas : petit-déjeuner, avant et après la séance, déjeuner, collation, dîner, avec les portions ajustées. Touche un repas pour voir la recette. Pour les séances de plus de 70 min, le ravitaillement pendant l’effort.
 - **Semaine** : les menus des 7 prochains jours et la liste de courses (pour 1 à 4 personnes).

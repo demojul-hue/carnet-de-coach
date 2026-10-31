@@ -11,6 +11,8 @@ const FAMILLES: Record<string, Famille> = {
   I: 'vo2', R: 'vo2', cotes: 'vo2',
   M: 'course', HM: 'course', K10: 'course', K5: 'course', race: 'course',
   X: 'repos',
+  // multisport : la famille suit l'intensité
+  swimE: 'facile', bikeE: 'facile', runE: 'facile', multiE: 'facile', swimL: 'longue', bikeL: 'longue', multiL: 'longue', swimQ: 'seuil', bikeQ: 'seuil', multiQ: 'seuil', brick: 'course',
 };
 
 /** `type` = valeur de `sessType` (ui/plan.ts). Un type inconnu compte comme facile. */

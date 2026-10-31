@@ -230,6 +230,8 @@ const paceOf = (d: PlanDay, w: PlanWeek) => { const e = (w.pc.E[0] + w.pc.E[1]) 
 export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: Plan; log: LogEntry[] } {
   const plan: Plan = structuredClone(plan0); const log: LogEntry[] = [];
   const t0 = Math.floor(today / DAY) * DAY; const tk = key(t0);
+  // plan multisport (natation, vélo) : les règles qui recalculent des kilomètres de course ne s'appliquent pas
+  const multi = !!(plan as { multi?: boolean }).multi;
   const text = (p: Part[]) => p.map((x) => (typeof x === 'string' ? x : x.b)).join(' ');
   const note = (d: PlanDay | null, date: string, parts: Part[], src: string[], from?: PlanDay) => {
     if (d) (d.adj ||= []).push({ rule: 'bilan', reason: text(parts), parts, src, from: from && { title: from.title, km: from.km, det: from.det } });
@@ -240,7 +242,7 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   // 1. périodes sans course
   if (E.off.length) {
     let nOff = 0;
-    for (const w of W) w.days.forEach((d, i) => { const k = key(w.t + i * DAY); if (d.k !== 'X' && E.off.some((r) => k >= r.from && k <= r.to)) { w.days[i] = { k: 'X', title: 'Indisponible', det: 'Période sans course que tu as indiquée.', km: 0, z: '' }; nOff++; } });
+    for (const w of W) w.days.forEach((d, i) => { const k = key(w.t + i * DAY); if (d.k !== 'X' && E.off.some((r) => k >= r.from && k <= r.to)) { w.days[i] = { k: 'X', title: 'Indisponible', det: 'Période sans course que tu as indiquée.', km: 0, z: '', min: 0 } as PlanDay; nOff++; } });
     if (nOff) note(null, tk, [`${nOff} séance${nOff > 1 ? 's' : ''} retirée${nOff > 1 ? 's' : ''} pendant tes périodes sans course.`], []);
   }
 
@@ -266,13 +268,13 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
         if (slot >= 0) days[slot] = d; else dropped++;
       }
       days.forEach((d, i) => { if (d && w.days[i] !== d) moved++; });
-      w.days = days.map((d) => d || { k: 'X', title: 'Repos', det: '', km: 0, z: '' });
+      w.days = days.map((d) => d || { k: 'X', title: 'Repos', det: '', km: 0, z: '', min: 0 } as PlanDay);
     }
     if (moved || dropped) note(null, tk, ['Séances placées sur tes jours disponibles' + (E.longDay != null ? ', sortie longue le jour choisi' : '') + '.', ...(dropped ? [`${dropped} footing${dropped > 1 ? 's' : ''} en trop retiré${dropped > 1 ? 's' : ''} : pas assez de jours libres.`] : [])], []);
   }
 
   // 3. durée maximale par jour
-  if (E.maxWeek || E.maxWeekend) {
+  if (!multi && (E.maxWeek || E.maxWeekend)) {
     let cut = 0;
     for (const w of W) w.days.forEach((d, i) => {
       if (d.k !== 'E' && d.k !== 'L') return; const max = i >= 5 ? E.maxWeekend : E.maxWeek; if (!max) return;
@@ -282,7 +284,7 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   }
 
   // 4. progression du volume plafonnée
-  if (E.ramp != null) {
+  if (!multi && E.ramp != null) {
     let ref = 0, n = 0;
     for (const w of W) {
       const tot = w.days.reduce((s, d) => s + d.km + (d.dbl || 0), 0);
@@ -298,7 +300,7 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   }
 
   // 5. une seule séance dure par semaine (plaisir, santé)
-  if (E.oneQuality) {
+  if (!multi && E.oneQuality) {
     let n = 0;
     for (const w of W) { const q = w.days.map((d, i) => ({ d, i })).filter((x) => x.d.k === 'Q'); for (const x of q.slice(1)) { w.days[x.i] = { ...easy(Math.max(5, x.d.km * 0.9), 'facile + 6 lignes droites de 20 s'), strength: x.d.strength }; n++; } }
     if (n) note(null, tk, ['Une seule séance dure par semaine : tu cours d’abord pour le plaisir ou la santé.', 'La deuxième devient un footing avec lignes droites.'], ['seiler2010']);
@@ -321,6 +323,7 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   if (E.painActive) {
     for (const w of W) w.days.forEach((d, i) => {
       const t = w.t + i * DAY; if (t < t0 || t >= t0 + 7 * DAY) return;
+      if (multi) { if (d.k === 'Q' || d.k === 'L') note(d, key(t), ['Douleur signalée : fais cette séance en endurance facile, sans les blocs intenses.', 'Si la douleur dure plus de 2 semaines, consulte.'], ['ostrc2020']); return; }
       if (d.k === 'Q') { const from = { ...d }; w.days[i] = easy(Math.min(d.km * 0.7, 8), 'très facile, seulement si ça ne fait pas mal (sinon vélo ou natation)'); note(w.days[i], key(t), ['Douleur signalée : séance dure remplacée par un footing très facile.', 'Si la douleur dure plus de 2 semaines, consulte.'], ['ostrc2020'], from); }
       else if (d.k === 'L') { const from = { ...d }; setKm(d, d.km * 0.7); note(d, key(t), ['Douleur signalée : sortie longue réduite de 30 %.'], ['ostrc2020'], from); }
     });
@@ -329,7 +332,7 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
   // 9. jours du cycle signalés difficiles
   if (E.cycleHard.length) {
     for (const w of W) w.days.forEach((d, i) => {
-      const t = w.t + i * DAY; if (t < t0 || d.k !== 'Q' || !E.cycleHard.includes(key(t))) return;
+      const t = w.t + i * DAY; if (multi || t < t0 || d.k !== 'Q' || !E.cycleHard.includes(key(t))) return;
       // échange avec un footing des 2 jours suivants, sinon footing
       const j = [i + 1, i + 2].find((x) => x < 7 && w.days[x].k === 'E' && !E.cycleHard.includes(key(w.t + x * DAY)));
       const from = { ...d };

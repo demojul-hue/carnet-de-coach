@@ -2,7 +2,7 @@
 import { DAY, esc, nf1 } from '../core/util';
 import { selectTab } from './render';
 import { joursRanges } from './agenda';
-import { sessType } from './plan';
+import { sessType, detHtml } from './plan';
 import { famille } from '../core/seances';
 
 type Day = { k: string; title: string; det: string; km: number; z: string; strength?: boolean; notes?: string[]; adj?: unknown[] };
@@ -18,7 +18,7 @@ function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
   return `<div class="td-s ${big ? 'big' : ''} k-${d.k} f-${famille(sessType(d))}"><span class="td-when">${when}</span>
     <b class="td-title">${esc(rest ? (d.title === 'Indisponible' ? 'Indisponible' : 'Repos') : d.title)}</b>
     ${!rest && d.km ? `<span class="td-km">${nf1.format(d.km)} km${d.z ? ` · ${esc(d.z)}` : ''}${d.strength ? ' · + renforcement' : ''}</span>` : ''}
-    ${big && !rest && d.det ? `<p class="small td-det">${d.det}</p>` : ''}
+    ${big && !rest && d.det ? ((d as { parts?: unknown[] }).parts?.length || 0) > 1 ? detHtml(d).replace('class="det ms-parts"', 'class="small td-det ms-parts"') : `<p class="small td-det">${d.det}</p>` : ''}
     ${big && rest ? '<p class="small muted">Récupérer fait partie de l’entraînement : c’est pendant le repos que le corps s’adapte.</p>' : ''}</div>`;
 }
 /** La séance du jour au plan (titre, repos ou non, km), ou null sans plan ou hors plan. */

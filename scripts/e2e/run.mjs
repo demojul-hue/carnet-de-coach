@@ -511,6 +511,21 @@ const dkeys = new Set();
   await go(p, 'plan'); await p.waitForTimeout(400);
   await p.evaluate((g) => localStorage.setItem('coach-goals', g), saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
+// triathlon : un objectif M donne un plan en heures avec natation, vélo et enchaînements
+{
+  const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));
+  const date = new Date(Date.now() + 120 * 86400e3).toISOString().slice(0, 10);
+  await p.evaluate((date) => { localStorage.setItem('coach-goals', JSON.stringify([{ date, dist: 'tri-M', name: 'Tri test', target: '2:45:00', prio: 'A' }])); localStorage.setItem('coach-ms', JSON.stringify({ ftp: 230, css: 105 })); }, date);
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+  const tr = await p.evaluate(() => { const P = window.__A.plan; const D = P.W.flatMap((w) => w.days); return { multi: !!P.multi, swim: D.filter((d) => /Natation/.test(d.title) || (d.parts || []).some((x) => x.sport === 'swim')).length, bike: D.filter((d) => /Vélo/.test(d.title) || (d.parts || []).some((x) => x.sport === 'bike')).length, brick: D.filter((d) => d.sport === 'brick').length, bad: D.some((d) => (d.k !== 'X' && !Number.isFinite(d.min)) || /NaN|undefined/.test(d.det || '')), h: Math.max(...P.W.map((w) => w.hours)) }; });
+  ok(tr.multi && tr.swim >= 20 && tr.bike >= 20 && tr.brick >= 3 && !tr.bad && tr.h < 15, `objectif triathlon M : ${tr.swim} séances de natation, ${tr.bike} de vélo, ${tr.brick} enchaînements, ${tr.h.toFixed(1)} h max par semaine`);
+  await go(p, 'plan'); await p.waitForTimeout(600);
+  const pl = await p.evaluate(() => ({ lede: document.querySelector('#plan .lede')?.textContent || '', min: [...document.querySelectorAll('#plan .tl-km small')].some((x) => /min/.test(x.textContent)) }));
+  ok(/h d’entraînement par semaine/.test(pl.lede) && pl.min, 'plan triathlon : volume en heures, séances de vélo et natation en minutes');
+  if (SHOTS) await p.screenshot({ path: `${SHOTS}/triathlon-plan.png`, fullPage: true });
+  await go(p, 'nutrition'); await p.waitForTimeout(400);
+  await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-ms'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+}
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.
 const keys = new Set();
 for (const k of dkeys) keys.add(k);

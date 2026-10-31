@@ -15,14 +15,14 @@ export function nutriPrefs(): Prefs {
 export function setNutriPrefs(p: Prefs) { store.set(NKEY, p); for (const f of listeners) f(); }
 const listeners: Array<() => void> = []; export const onNutri = (f: () => void) => listeners.push(f);
 
-type PlanDay = { k: string; km: number; strength?: boolean; dbl?: number; title?: string };
+type PlanDay = { k: string; km: number; min?: number; sport?: string; strength?: boolean; dbl?: number; title?: string };
 type A = { today: number; p: { weight: number }; plan?: { W: { t: number; days: PlanDay[]; pc: { E: [number, number]; T: number } }[]; mains?: { t: number; goalT: number; dist: number; name?: string }[] } | null };
 /** Séance prévue un jour donné, avec sa durée estimée. */
 export function sessionOn(Aa: A, t: number): DayIn | null {
   const P = Aa.plan; if (!P) return null; const w = P.W.find((x) => t >= x.t && t < x.t + 7 * DAY); if (!w) return null;
   const d = w.days[Math.round((t - w.t) / DAY)]; if (!d) return null;
   const e = (w.pc.E[0] + w.pc.E[1]) / 2; const pace = d.k === 'Q' ? (e + w.pc.T) / 2 : d.k === 'R' ? w.pc.T : e;
-  return { k: d.k, km: d.km, min: Math.round((d.km * pace) / 60), title: d.title, strength: d.strength, dbl: d.dbl };
+  return { k: d.k, km: d.km, min: d.sport && d.sport !== 'run' && d.min ? d.min : Math.round((d.km * pace) / 60), title: d.title, strength: d.strength, dbl: d.dbl };
 }
 export function planDays(Aa: A, n = 7, p = nutriPrefs()): DayPlan[] {
   const when = String(getAnswers()['life.when'] || 'soir'); const kg = Aa.p.weight || 70; const t0 = Math.floor(Aa.today / DAY) * DAY;

@@ -21,3 +21,9 @@ sorties notées, saisie de la distance, adaptation du plan aux jours choisis par
 - Pas de carte d'erreur si le montage de l'accueil échoue (les autres onglets en ont une).
 - Case « Niveau » : pas de contrôle de finitude du VDOT ; texte « ou renseigne ton profil » de la case Cœur à revoir.
 - Plan et Objectifs : repli `.low` posé sur les gabarits, à revoir avec de vraies données si une page paraît encore chargée.
+
+## 3. Multisport (premier jet, à éprouver)
+
+Objectifs triathlon, vélo et natation (`core/multisport.ts`, `ui/multiplan.ts`). À faire : lire les sorties vélo et natation
+de la montre (COROS/Garmin) pour la charge et l'adaptation dynamique (aujourd'hui, le plan multisport reste statique), tests
+FTP et CSS guidés dans l'appli, choix des jours de natation (créneaux de piscine).
