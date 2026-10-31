@@ -270,6 +270,9 @@ await p.click('#nutrition [data-nview="recettes"]'); await p.fill('#nutrition .n
 const vg = await p.textContent('#nutrition .nu-lib .nu-ing');
 ok(/Boisson soja/.test(vg) && !/Lait demi/.test(vg) && /Sirop d’érable/.test(vg), 'nutrition : régime végétalien, recette adaptée (boisson soja, sirop d’érable)');
 await p.click('#nutrition [data-nview="semaine"]'); ok((await p.locator('#nutrition .nu-shop li').count()) > 10, 'nutrition : liste de courses de la semaine');
+await p.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'http://localhost:8787' }).catch(() => {});
+await p.click('#nuCopy'); await p.waitForSelector('#nutrition .nu-copied');
+{ const clip = await p.evaluate(() => navigator.clipboard.readText().catch(() => '')); ok(/Liste copiée/.test(await p.textContent('#nutrition .nu-copied')) && /^Liste de courses\n\n- .+ : \d/.test(clip), 'nutrition : « Copier la liste » met la liste de courses dans le presse-papiers'); }
 // poids de forme : cible refusée si trop basse, projection et date, pesée, « Objectif atteint » remet le plan normal
 {
   const anam0 = await p.evaluate(() => { const v = localStorage.getItem('coach-anam'); const a = JSON.parse(v || '{}'); a['goal.focus'] = 'poids'; localStorage.setItem('coach-anam', JSON.stringify(a)); return v; });

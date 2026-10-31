@@ -3803,5 +3803,9 @@
 "Lieu introuvable : essaie avec le nom d’une ville.": "Place not found: try the name of a town.",
 "Le service des parcours (OpenStreetMap) est très demandé : réessaie dans une minute.": "The route service (OpenStreetMap) is very busy: try again in a minute.",
 "Parcours introuvable.": "Route not found.",
-"{0} séances · {1} {2} m": "{0} sessions · {1},{2} m"
+"{0} séances · {1} {2} m": "{0} sessions · {1},{2} m",
+"Copier la liste": "Copy the list",
+"Partager": "Share",
+"Liste copiée : colle-la où tu veux.": "List copied: paste it wherever you like.",
+"Copie impossible ici : utilise « Partager ».": "Copying isn’t possible here: use “Share”."
 }

@@ -10,6 +10,7 @@
   import { forecast } from '../weather';
   import Poids from './Poids.svelte';
   import { platSvg } from './plats';
+  import { trStr } from '../i18n';
 
   let { A }: { A: any } = $props();
   type View = 'jour' | 'semaine' | 'recettes' | 'eau' | 'course' | 'reglages' | 'poids';
@@ -41,6 +42,17 @@
     const pc = piece && piece[0] >= 8 ? Math.max(1, Math.round(v / piece[0])) : 0;
     return `${nf0.format(r)} ${ml ? 'ml' : 'g'}` + (pc ? ` (${pc})` : '');
   };
+  // liste de courses en texte : à copier ou à partager (Notes, WhatsApp, messages), dans la langue de l'appli
+  let copie = $state('');
+  const texteListe = () => [trStr('Liste de courses'), '', ...shop.map((x) => `- ${trStr(x.name)} : ${qty(x.g, 1, x.ml)}`)].join('\n');
+  async function copier() {
+    try { await navigator.clipboard.writeText(texteListe()); copie = 'Liste copiée : colle-la où tu veux.'; }
+    catch { copie = 'Copie impossible ici : utilise « Partager ».'; }
+  }
+  async function partager() {
+    if (navigator.share) { try { await navigator.share({ title: trStr('Liste de courses'), text: texteListe() }); return; } catch (e) { if ((e as Error).name === 'AbortError') return; } }
+    await copier();
+  }
   function save(p: Partial<Prefs>) { prefs = { ...prefs, ...p }; setNutriPrefs($state.snapshot(prefs) as Prefs); }
   function toggleExcl(f: any) { const e = prefs.excl.includes(f) ? prefs.excl.filter((x) => x !== f) : [...prefs.excl, f]; save({ excl: e }); }
   const rate = $derived(sweatRate(+kb.replace(',', '.'), +ka.replace(',', '.'), +drank || 0, +dur || 0));
@@ -110,6 +122,8 @@
     <div class="nu-persons"><span>Pour</span>{#each [1, 2, 3, 4] as n (n)}<button type="button" class="bchip" aria-pressed={(prefs.persons || 1) === n} onclick={() => save({ persons: n })}>{n}</button>{/each}<span>{(prefs.persons || 1) > 1 ? 'personnes' : 'personne'}</span></div>
     <ul class="nu-shop">{#each shop as s (s.id)}<li><span>{s.name}</span><b class="mono">{qty(s.g, 1, s.ml)}</b></li>{/each}</ul>
     <p class="small muted">Sel, épices, herbes et bouillon non comptés.</p>
+    <div class="nu-copy"><button type="button" class="btn" id="nuCopy" onclick={copier}>Copier la liste</button><button type="button" class="btn ghost" id="nuShare" onclick={partager}>Partager</button></div>
+    {#if copie}<p class="small nu-copied" role="status"><span>{copie}</span></p>{/if}
   </div>
 {/if}
 
@@ -213,6 +227,7 @@
   .nu-mhead { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
   .nu-slot { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--tartan); }
   .nu-dish { font-size: 17px; }
+  .nu-copy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .nu-copied { margin: 8px 0 0; }
   .nu-propose { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; } .nu-propose p { margin: 0; }
   .nu-meal { position: relative; }
   .nu-meals .nu-mhead { padding-right: 112px; }

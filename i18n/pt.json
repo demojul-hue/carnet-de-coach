@@ -3803,5 +3803,9 @@
 "Lieu introuvable : essaie avec le nom d’une ville.": "Lugar não encontrado: experimenta o nome de uma cidade.",
 "Le service des parcours (OpenStreetMap) est très demandé : réessaie dans une minute.": "O serviço de percursos (OpenStreetMap) está muito solicitado: tenta de novo daqui a um minuto.",
 "Parcours introuvable.": "Percurso não encontrado.",
-"{0} séances · {1} {2} m": "{0} sessões · {1} {2} m"
+"{0} séances · {1} {2} m": "{0} sessões · {1} {2} m",
+"Copier la liste": "Copiar a lista",
+"Partager": "Partilhar",
+"Liste copiée : colle-la où tu veux.": "Lista copiada: cola-a onde quiseres.",
+"Copie impossible ici : utilise « Partager ».": "Não é possível copiar aqui: usa «Partilhar»."
 }
