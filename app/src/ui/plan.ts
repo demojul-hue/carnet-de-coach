@@ -13,6 +13,7 @@ import { fixerOrdre, ordreDe } from './agenda';
 import { ouvrirCarte } from './carte';
 import { glisser } from './glisser';
 import { famille, conformite } from '../core/seances';
+import { minutesParJour, minutesPour } from '../core/autres';
 
 /* =====================================================================
    PLAN V2 : séances expliquées, semaine en tuiles, jour de course, conseils
@@ -225,7 +226,9 @@ export function renderWeek(A){
   const kmJ=new Map();for(const r of A.runs||[]){const k=new Date(r.date).toISOString().slice(0,10);kmJ.set(k,(kmJ.get(k)||0)+(r.km||0))}
   const auj=new Date(A.today).toISOString().slice(0,10);
   const jourDe=s=>dayKey(w,s.k);
-  for(const s of sess){s.f=famille(s.t);s.c=s.t==='X'?'a-venir':s.d.sport&&s.d.sport!=='run'?(done.has(s.key)?'conforme':'a-venir'):conformite({prevuKm:s.d.km||0,faitKm:kmJ.get(jourDe(s))??null,coche:done.has(s.key),passe:jourDe(s)<auj})}
+  // plan multisport : minutes faites par sport ce jour-là (vélo et natation lus sur la montre)
+  const minJ=P.multi?minutesParJour(A.other||[],A.runs||[]):new Map();
+  for(const s of sess){s.f=famille(s.t);s.c=s.t==='X'?'a-venir':s.d.sport&&s.d.sport!=='run'?conformite({prevuKm:s.d.min||0,faitKm:minutesPour(s.d.sport,minJ.get(jourDe(s))),coche:done.has(s.key),passe:jourDe(s)<auj}):conformite({prevuKm:s.d.km||0,faitKm:kmJ.get(jourDe(s))??null,coche:done.has(s.key),passe:jourDe(s)<auj})}
   const ST={conforme:'✓ Faite comme prévu','a-cote':'≈ À côté du plan',manquee:'✗ Manquée'};
   $('#wkView').innerHTML=`
    <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>

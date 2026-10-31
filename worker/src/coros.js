@@ -1,7 +1,7 @@
 // Connecteur COROS : serveur MCP officiel (https://github.com/coroslab/COROS-MCP), OAuth 2.0 + PKCE.
 // Le flux d'autorisation reprend celui du client officiel « coros-mcp » : découverte de l'émetteur,
 // enregistrement dynamique (/connect/register), /oauth2/authorize avec resource = adresse MCP, /oauth2/token.
-import { HttpError, kvGet, kvPut, kvDel, rand, sha256b64url, chunks, compact, pick, findArray, toMs, plausible, hmsToSec, mergeDay, unzipFirstFit, DAY, iso } from './util.js';
+import { HttpError, kvGet, kvPut, kvDel, rand, sha256b64url, chunks, compact, pick, findArray, toMs, plausible, hmsToSec, otherSport, mergeDay, unzipFirstFit, DAY, iso } from './util.js';
 import { mcpClient, payload, payloadText } from './mcp.js';
 
 export const COROS_SCOPE = 'openid offline_access mcp.tools';
@@ -96,18 +96,26 @@ async function toolSchema(env, name) {
 async function findTool(env, re) { const t = await client.tools(env); return Object.keys(t).find((n) => re.test(n)) || null; }
 
 /* ------------------------------------------------------------------ sorties */
-export function normalizeRecord(rec) {
+/** Une sortie COROS au format commun. `other` : garder aussi le vélo et la natation (type Ride / Swim). */
+export function normalizeRecord(rec, other = false) {
   const id = pick(rec, /^(labelId|label_id|activityId|activity_id|recordId|id)$/i);
   const sport = pick(rec, /^(sportType|sport_type|sportCode|sport)$/i);
   const sportName = String(pick(rec, /sport.*name|type.*name|^mode$|^sportTitle$/i) || '');
   const code = typeof sport === 'number' || /^\d+$/.test(String(sport ?? '')) ? +sport : null;
-  if (code != null && !RUN_CODES.has(code) && !RUN_NAME.test(sportName)) return null;
-  if (code == null && !RUN_NAME.test(String(sport || '') + ' ' + sportName)) return null;
+  const isRun = code != null ? RUN_CODES.has(code) || RUN_NAME.test(sportName) : RUN_NAME.test(String(sport || '') + ' ' + sportName);
+  const os = isRun ? null : otherSport(String(sport || '') + ' ' + sportName, code);
+  if (!isRun && !(other && os)) return null;
   const start = toMs(pick(rec, /^(startTime|start_time|startTimestamp|beginTime|startDate|date|time|happenDay)$/i) ?? pick(rec, /start/i));
   const durRaw = pick(rec, /^(totalTime|duration|workoutTime|movingTime|elapsedTime|time_s|totalDuration)$/i);
-  const pd = plausible(+(pick(rec, /^(distance|totalDistance|dist)$/i) ?? 0), typeof durRaw === 'string' && /:/.test(durRaw) ? hmsToSec(durRaw) : +(durRaw ?? 0));
+  const pd = plausible(+(pick(rec, /^(distance|totalDistance|dist)$/i) ?? 0), typeof durRaw === 'string' && /:/.test(durRaw) ? hmsToSec(durRaw) : +(durRaw ?? 0), os || 'run');
   if (!start || !pd) return null;
   const hr = pick(rec, /^(avgHr|avgHeartRate|averageHeartRate|avg_hr|heartRateAvg)$/i), hm = pick(rec, /^(maxHr|maxHeartRate|max_hr|heartRateMax)$/i);
+  if (os) return {
+    id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: os === 'bike' ? 'Ride' : 'Swim', sport: os, name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
+    start_date: new Date(start).toISOString(), distance: pd.d, moving_time: pd.t, elapsed_time: pd.t,
+    average_heartrate: hr != null ? +hr : null, max_heartrate: hm != null ? +hm : null, total_elevation_gain: +(pick(rec, /^(ascent|elevationGain|totalAscent|elevGain)$/i) ?? 0),
+    _labelId: null, _sport: code,
+  };
   return {
     id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: 'Run', sport: ({ 100: 'running', 101: 'treadmill', 102: 'trail_running', 103: 'track_running' })[code] || (/trail/i.test(sportName) ? 'trail_running' : /treadmill|indoor|tapis/i.test(sportName) ? 'treadmill' : 'running'), name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
     start_date: new Date(start).toISOString(), distance: pd.d, moving_time: pd.t, elapsed_time: pd.t,
@@ -137,7 +145,7 @@ export function parseRecordsText(text) {
   }
   return out;
 }
-export async function corosActivities(env, oldest, newest) {
+export async function corosActivities(env, oldest, newest, { other = false } = {}) {
   const schema = await toolSchema(env, 'querySportRecords');
   if (!schema) throw new HttpError(502, 'L’outil COROS querySportRecords est introuvable.');
   const maxLimit = (schema.properties && schema.properties.limit && schema.properties.limit.maximum) || 100;
@@ -148,7 +156,7 @@ export async function corosActivities(env, oldest, newest) {
     const data = payload(res); let arr = findArray(data);
     if (!arr || !arr.length) arr = parseRecordsText(data._text || payloadText(res));
     for (const rec of arr || []) {
-      const n = normalizeRecord(rec); if (!n || seen.has(n.id)) continue;
+      const n = normalizeRecord(rec, other); if (!n || seen.has(n.id)) continue;
       seen.add(n.id); if (n._labelId && n._sport != null) sports[n._labelId] = n._sport;
       n.fit = !!n._labelId; delete n._labelId; delete n._sport; out.push(n);
     }

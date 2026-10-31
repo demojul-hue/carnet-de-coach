@@ -1,4 +1,5 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
+import { autresCard } from './autres';
 import { SOURCES, cite } from '../core/sources';
 import { $, DAY, LANG, MON, MONL, css, dFmt, esc, fP, fT, nf0, nf1, nf2, nm, pc, timeFor, velAtVO2 } from '../core/util';
 import { MMS_T } from '../core/fit';
@@ -40,7 +41,7 @@ export function renderReference(A){
   const zh=[...document.querySelectorAll('#reference .tabhead')].find(t=>/Tes 5 zones/.test(t.textContent));if(zh)zh.insertAdjacentHTML('afterend',`<div class="g12">${zoneStairs(A)}</div>`);
 }
 
-export function renderDetails(A){renderForme0(A);const th=document.querySelector('#details .tabhead');if(th)th.insertAdjacentHTML('afterend',statusCard(A)+(A.wellness?`<div class="g12">${watchCard(A)}</div>`:'')+bodyBlock(A)+glance(A)+`<div class="g12">${vmaCard(A)}</div>`);bindBody()}
+export function renderDetails(A){renderForme0(A);const th=document.querySelector('#details .tabhead');if(th)th.insertAdjacentHTML('afterend',statusCard(A)+(A.wellness?`<div class="g12">${watchCard(A)}</div>`:'')+autresCard(A)+bodyBlock(A)+glance(A)+`<div class="g12">${vmaCard(A)}</div>`);bindBody()}
 export function renderForme0(A){
   const t=A.tsb,acwr=A.acwr,mono=A.monotony;
   const tsbState=t>15?['info','Très frais, désentraînement possible']:t>=5?['ok','Frais, prêt à courir vite']:t>=-10?['ok','Équilibré']:t>=-30?['warn','Fatigue productive']:['bad','Fatigue élevée'];

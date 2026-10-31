@@ -3159,5 +3159,21 @@
 "{0} min intenses": "{0} min hard",
 "On construit la base : beaucoup d’endurance, de la technique en natation, du seuil et de la force à vélo. C’est la fondation de tout le reste.": "We build the base: lots of endurance, swim technique, threshold and strength on the bike. It's the foundation for everything else.",
 "On prépare précisément l’épreuve : séances à l’allure de course et, en triathlon, enchaînements vélo + course.": "We prepare precisely for the event: race-pace sessions and, in triathlon, bike-to-run bricks.",
-"Après l’effort, on laisse le corps réparer : séances très faciles uniquement.": "After the effort, we let the body repair: very easy sessions only."
+"Après l’effort, on laisse le corps réparer : séances très faciles uniquement.": "After the effort, we let the body repair: very easy sessions only.",
+"Vélo et natation": "Cycling and swimming",
+"Les {0} dernières semaines, lues sur ta montre.": "The last {0} weeks, read from your watch.",
+"Elles comptent dans ta charge d’entraînement (forme, fatigue, fraîcheur), pas dans tes chiffres de course à pied.": "They count in your training load (fitness, fatigue, freshness), not in your running figures.",
+"Part de ta charge": "Share of your load",
+"Charge du vélo calculée avec ta fréquence cardiaque moyenne. Pour la natation (fréquence cardiaque peu fiable au poignet dans l’eau) et le vélo sans cardio, elle est estimée par la durée : règle de terrain, {0} % (vélo) et {1} % (natation) de la charge d’une minute de course.": "Cycling load is calculated from your average heart rate. For swimming (wrist heart rate is unreliable in the water) and cycling without HR, it is estimated from duration: a field rule, {0} % (cycling) and {1} % (swimming) of the load of one minute of running.",
+"Tes journées se ressemblent un peu trop.": "Your days are a bit too similar.",
+"Peu variée": "Not very varied",
+"{0} séances de vélo ou de natation ajoutées.": "{0} cycling or swimming sessions added.",
+"1 séance de vélo ou de natation ajoutée.": "1 cycling or swimming session added.",
+"{0} séance": "{0} session",
+"Les {{0}} dernières semaines, lues sur ta montre.": "The last {0} weeks, read from your watch.",
+"Charge du vélo calculée avec ta fréquence cardiaque moyenne. Pour la natation (fréquence cardiaque peu fiable au poignet dans l’eau) et le vélo sans cardio, elle est estimée par la durée : règle de terrain, {{0}} % (vélo) et {{1}} % (natation) de la charge d’une minute de course.": "Cycling load is calculated from your average heart rate. For swimming (wrist heart rate is unreliable in the water) and cycling without HR, it is estimated from duration: a field rule, {0} % (cycling) and {1} % (swimming) of the load of one minute of running.",
+"{{0}} séances de vélo ou de natation ajoutées.": "{0} cycling or swimming sessions added.",
+"{0} séance de vélo ou de natation ajoutée.": "{0} cycling or swimming session added.",
+"{{0}} séances": "{0} sessions",
+"{{0}} séance": "{0} session"
 }

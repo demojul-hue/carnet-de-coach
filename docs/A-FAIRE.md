@@ -24,6 +24,7 @@ sorties notées, saisie de la distance, adaptation du plan aux jours choisis par
 
 ## 3. Multisport (premier jet, à éprouver)
 
-Objectifs triathlon, vélo et natation (`core/multisport.ts`, `ui/multiplan.ts`). À faire : lire les sorties vélo et natation
-de la montre (COROS/Garmin) pour la charge et l'adaptation dynamique (aujourd'hui, le plan multisport reste statique), tests
-FTP et CSS guidés dans l'appli, choix des jours de natation (créneaux de piscine).
+Objectifs triathlon, vélo et natation (`core/multisport.ts`, `ui/multiplan.ts`). Les sorties vélo et natation de la montre
+sont lues (`core/autres.ts`) : charge, conformité des séances, heures de départ du plan. À faire : adaptation dynamique du plan
+multisport (il reste statique), puissance et allure au 100 m des sorties (fichiers .fit vélo/natation, quota COROS de 50/jour),
+tests FTP et CSS guidés dans l'appli, choix des jours de natation (créneaux de piscine).

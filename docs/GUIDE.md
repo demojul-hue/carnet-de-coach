@@ -97,6 +97,7 @@ Dans les objectifs, la liste des distances propose aussi le triathlon (S, M, 70.
 - Pour le triathlon, le temps se répartit à peu près en 20 % natation, 50 % vélo et 30 % course. Le bloc spécifique ajoute des **enchaînements** vélo + course et, pour les longues distances, de la natation en eau libre.
 - Le temps de course est estimé à partir de ton VDOT, de ta FTP et de ta CSS. C’est une estimation à ± 5 %.
 - Les jours de vélo et de natation comptent dans la rubrique Nutrition selon leur durée.
+- Tes sorties de **vélo et de natation** enregistrées sur ta montre (COROS, Garmin ou intervals.icu) sont lues à chaque synchro. Elles comptent dans ta charge d’entraînement (forme, fatigue, fraîcheur) mais jamais dans tes chiffres de course à pied (VDOT, kilomètres, records). La carte **Progrès › Forme › Vélo et natation** montre les 4 dernières semaines et la part de ta charge qui en vient. Dans un plan multisport, une séance de vélo ou de natation est jugée faite, à côté ou manquée d’après ses minutes réelles.
 
 Repères : intensité polarisée (Seiler 2010), zones de puissance (Allen et Coggan), vitesse critique en natation (Wakayoshi 1992), course après le vélo (Millet 2009).
 

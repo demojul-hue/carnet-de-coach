@@ -8,7 +8,7 @@ export interface MsPrefs { ftp?: number | null; css?: number | null }
 export const msPrefs = (): MsPrefs => (store.get(MS_KEY) as MsPrefs) || {};
 const wkStart = (t: number) => { const d = new Date(t); const dow = (d.getUTCDay() + 6) % 7; return Math.floor(t / DAY) * DAY - dow * DAY; };
 
-type A = { today: number; vdot: number; paces: { E: [number, number] }; weeks?: { h: number }[] };
+type A = { today: number; vdot: number; paces: { E: [number, number] }; weeks?: { h: number; hx?: number }[] };
 export function athlete(A: A, v = A.vdot): Ath {
   const ef = velAtVO2(A.vdot) / velAtVO2(v); const p = msPrefs();
   return {
@@ -30,9 +30,11 @@ export function buildMultiPlan(A: A, G: Goal[], main: Goal) {
   for (let k = 1; k < ev.taper; k++) if (W[ri - k]) W[ri - k].phase = 'affûtage';
   for (let k = ev.taper; k < ev.taper + ev.spec; k++) { const w = W[ri - k]; if (w && !w.phase) { w.phase = 'spécifique'; w.specK = ev.taper + ev.spec - 1 - k; w.specN = ev.spec; } }
   let run = 0; for (const w of W) { if (!w.phase) w.phase = 'développement'; if (['développement', 'spécifique'].includes(w.phase)) { run++; if (run % 4 === 0) w.deload = true; } else run = 0; }
-  // temps de départ : les heures de course à pied des dernières semaines, un peu plus pour les autres sports
-  const recent = (A.weeks || []).slice(-8); const h0 = recent.length ? recent.reduce((s, x) => s + x.h, 0) / recent.length : null;
-  const mins = hoursPlan(key, nW, h0 != null ? h0 * (ev.kind === 'tri' ? 1.6 : 1.2) : null);
+  // temps de départ : les heures des dernières semaines (course, plus vélo et natation lus sur la montre) ;
+  // sans vélo ni natation enregistrés, les heures de course un peu majorées pour les autres sports
+  const recent = (A.weeks || []).slice(-8); const hRun = recent.reduce((s, x) => s + x.h, 0), other = recent.reduce((s, x) => s + (x.hx || 0), 0);
+  const h0 = recent.length ? (other > 0 ? (hRun + other) / recent.length : (hRun / recent.length) * (ev.kind === 'tri' ? 1.6 : 1.2)) : null;
+  const mins = hoursPlan(key, nW, h0);
   const est = msEstimate(A, key); const raceDay = (new Date(main.t).getUTCDay() + 6) % 7;
   let devK = 0;
   for (const w of W) {

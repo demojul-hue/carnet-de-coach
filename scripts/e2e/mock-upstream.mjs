@@ -23,6 +23,12 @@ const RUNS = []; for (let k = 400; k >= 1; k -= 1) {
   const km = dow === 0 ? 18 + (k % 3) * 2 : dow === 3 ? 12 : 8 + (k % 4); const pace = dow === 3 ? 270 : dow === 0 ? 315 : 320 - (k % 5) * 3;
   RUNS.push({ id: 7000000 + k, k, t, km, pace, dow, coros: k > 90 || k % 2 === 0 });
 }
+// vélo (mardi, Garmin et COROS : même séance vue deux fois) et natation (vendredi, COROS) sur les 60 derniers jours
+const OTHERS = []; for (let k = 60; k >= 1; k -= 1) {
+  const t = today - k * DAY + 17 * 3600e3; const dow = new Date(t).getUTCDay();
+  if (dow === 2) OTHERS.push({ id: 8000000 + k, t, sport: 'bike', km: 42, sec: 5400, hr: 128 });
+  if (dow === 5) OTHERS.push({ id: 8000000 + k, t, sport: 'swim', km: 2, sec: 2700, hr: null });
+}
 const LABEL = (r) => '48128458043' + String(r.id).padStart(7, '0'); // 18 chiffres, comme les vrais identifiants COROS
 const runOf = (id) => RUNS.find((r) => String(r.id) === String(id) || 'C' + r.id === String(id) || LABEL(r) === String(id));
 const fitZip = (r) => zip(`${r.id}_ACTIVITY.fit`, encodeFit(syntheticRun(r.t, r.km, r.pace, r.id)));
@@ -50,10 +56,10 @@ function corosTool(name, args, who = 1) {
   if (name === 'querySportRecords') {
     const a = Date.parse(ymd(args.startDate) + 'T00:00:00Z'), b = Date.parse(ymd(args.endDate) + 'T23:59:59Z');
     // format réel constaté sur un compte COROS (28/10/2026) : texte ré-encodé en chaîne JSON, LabelId à 18 chiffres
-    const list = RUNS.filter((r) => r.coros && r.t >= a && r.t <= b).sort((x, y) => y.t - x.t).slice(0, args.limit || 20);
+    const list = [...RUNS.filter((r) => r.coros && r.t >= a && r.t <= b), ...OTHERS.filter((o) => o.t >= a && o.t <= b)].sort((x, y) => y.t - x.t).slice(0, args.limit || 20);
     const hms = (sec) => { const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s2 = Math.round(sec % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s2).padStart(2, '0'); };
     const pc = (r) => paceFor(r, who);
-    const text = `Sport Records — ${iso(a)} to ${iso(b)} (${list.length} records)\n========================\n\n` + list.map((r, i) => `${i + 1}. Outdoor Run — ${iso(r.t)}\n   Location: Bruxelles Course\n   Start Coordinates: 50.847000, 4.422000\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.km * pc(r))}\n   Duration: ${hms(r.km * pc(r))} | Distance: ${r.km.toFixed(2)} km\n   Average Pace: ${hms(pc(r))} /km | Avg HR: 148 bpm | Calories: 600 kcal\n   LabelId: ${LABEL(r)} | SportType: 100`).join('\n\n');
+    const text = `Sport Records — ${iso(a)} to ${iso(b)} (${list.length} records)\n========================\n\n` + list.map((r, i) => r.sport ? `${i + 1}. ${r.sport === 'bike' ? 'Road Bike' : 'Pool Swim'} — ${iso(r.t)}\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.sec)}\n   Duration: ${hms(r.sec)} | Distance: ${r.sport === 'bike' ? r.km.toFixed(2) + ' km' : r.km * 1000 + ' m'}${r.hr ? `\n   Avg HR: ${r.hr} bpm` : ''}\n   LabelId: ${'58128458043' + String(r.id).padStart(7, '0')} | SportType: ${r.sport === 'bike' ? 200 : 300}` : `${i + 1}. Outdoor Run — ${iso(r.t)}\n   Location: Bruxelles Course\n   Start Coordinates: 50.847000, 4.422000\n   Time Window: startTimestamp=${Math.round(r.t / 1000)} | endTimestamp=${Math.round(r.t / 1000 + r.km * pc(r))}\n   Duration: ${hms(r.km * pc(r))} | Distance: ${r.km.toFixed(2)} km\n   Average Pace: ${hms(pc(r))} /km | Avg HR: 148 bpm | Calories: 600 kcal\n   LabelId: ${LABEL(r)} | SportType: 100`).join('\n\n');
     return { content: [{ type: 'text', text: JSON.stringify(text) }] };
   }
   if (name === 'queryActivityFitFileDownloadUrls') return { content: [{ type: 'text', text: `File: ${BASE}/coros/fit/${args.labelId}.zip` }] };
@@ -73,8 +79,11 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/garmin/') && !/^Bearer /.test(req.headers.authorization || '')) return send(res, 401, '');
     if (p === '/garmin/activitylist-service/activities/search/activities') {
       const a = Date.parse(u.searchParams.get('startDate') + 'T00:00:00Z'), b = Date.parse(u.searchParams.get('endDate') + 'T23:59:59Z'); const s = +u.searchParams.get('start'), l = +u.searchParams.get('limit');
-      const list = RUNS.filter((r) => !r.coros && r.t >= a && r.t <= b).reverse().slice(s, s + l).map((r) => ({ activityId: r.id, activityName: r.dow === 0 ? 'Sortie longue' : r.dow === 3 ? 'Seuil' : 'Footing', activityType: { typeKey: 'running' },
-        startTimeGMT: new Date(r.t).toISOString().slice(0, 19).replace('T', ' '), distance: r.km * 1000, duration: r.km * r.pace, movingDuration: r.km * r.pace, averageHR: 147, maxHR: 168, elevationGain: 35, startLatitude: 50.6326, startLongitude: 5.5797 }));
+      const runs = RUNS.filter((r) => !r.coros && r.t >= a && r.t <= b).map((r) => ({ t: r.t, j: ({ activityId: r.id, activityName: r.dow === 0 ? 'Sortie longue' : r.dow === 3 ? 'Seuil' : 'Footing', activityType: { typeKey: 'running' },
+        startTimeGMT: new Date(r.t).toISOString().slice(0, 19).replace('T', ' '), distance: r.km * 1000, duration: r.km * r.pace, movingDuration: r.km * r.pace, averageHR: 147, maxHR: 168, elevationGain: 35, startLatitude: 50.6326, startLongitude: 5.5797 }) }));
+      const oth = OTHERS.filter((o) => o.sport === 'bike' && o.t >= a && o.t <= b).map((o) => ({ t: o.t, j: { activityId: o.id, activityName: 'Vélo', activityType: { typeKey: 'road_biking' }, startTimeGMT: new Date(o.t).toISOString().slice(0, 19).replace('T', ' '), distance: o.km * 1000, duration: o.sec, movingDuration: o.sec, averageHR: o.hr, maxHR: 150 } }));
+      const list = [...runs, ...oth].sort((x, y) => y.t - x.t).slice(s, s + l).map((x) => x.j);
+      
       return send(res, 200, list);
     }
     let m = p.match(/^\/garmin\/download-service\/files\/activity\/(\d+)$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }

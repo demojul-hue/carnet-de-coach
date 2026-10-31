@@ -3159,5 +3159,21 @@
 "{0} min intenses": "{0} min intensos",
 "On construit la base : beaucoup d’endurance, de la technique en natation, du seuil et de la force à vélo. C’est la fondation de tout le reste.": "Construímos a base: muita resistência, técnica de natação, limiar e força na bicicleta. É a fundação de tudo o resto.",
 "On prépare précisément l’épreuve : séances à l’allure de course et, en triathlon, enchaînements vélo + course.": "Preparamos a prova com precisão: sessões ao ritmo de prova e, no triatlo, treinos combinados bicicleta + corrida.",
-"Après l’effort, on laisse le corps réparer : séances très faciles uniquement.": "Depois do esforço, deixamos o corpo reparar: apenas sessões muito fáceis."
+"Après l’effort, on laisse le corps réparer : séances très faciles uniquement.": "Depois do esforço, deixamos o corpo reparar: apenas sessões muito fáceis.",
+"Vélo et natation": "Bicicleta e natação",
+"Les {0} dernières semaines, lues sur ta montre.": "As últimas {0} semanas, lidas no teu relógio.",
+"Elles comptent dans ta charge d’entraînement (forme, fatigue, fraîcheur), pas dans tes chiffres de course à pied.": "Contam na tua carga de treino (condição, fadiga, frescura), não nos teus números de corrida.",
+"Part de ta charge": "Parte da tua carga",
+"Charge du vélo calculée avec ta fréquence cardiaque moyenne. Pour la natation (fréquence cardiaque peu fiable au poignet dans l’eau) et le vélo sans cardio, elle est estimée par la durée : règle de terrain, {0} % (vélo) et {1} % (natation) de la charge d’une minute de course.": "A carga da bicicleta é calculada com a tua frequência cardíaca média. Na natação (FC de pulso pouco fiável na água) e na bicicleta sem cardio, é estimada pela duração: regra de terreno, {0} % (bicicleta) e {1} % (natação) da carga de um minuto de corrida.",
+"Tes journées se ressemblent un peu trop.": "Os teus dias são um pouco parecidos demais.",
+"Peu variée": "Pouco variada",
+"{0} séances de vélo ou de natation ajoutées.": "{0} sessões de bicicleta ou natação adicionadas.",
+"1 séance de vélo ou de natation ajoutée.": "1 sessão de bicicleta ou natação adicionada.",
+"{0} séance": "{0} sessão",
+"Les {{0}} dernières semaines, lues sur ta montre.": "As últimas {0} semanas, lidas no teu relógio.",
+"Charge du vélo calculée avec ta fréquence cardiaque moyenne. Pour la natation (fréquence cardiaque peu fiable au poignet dans l’eau) et le vélo sans cardio, elle est estimée par la durée : règle de terrain, {{0}} % (vélo) et {{1}} % (natation) de la charge d’une minute de course.": "A carga da bicicleta é calculada com a tua frequência cardíaca média. Na natação (FC de pulso pouco fiável na água) e na bicicleta sem cardio, é estimada pela duração: regra de terreno, {0} % (bicicleta) e {1} % (natação) da carga de um minuto de corrida.",
+"{{0}} séances de vélo ou de natation ajoutées.": "{0} sessões de bicicleta ou natação adicionadas.",
+"{0} séance de vélo ou de natation ajoutée.": "{0} sessão de bicicleta ou natação adicionada.",
+"{{0}} séances": "{0} sessões",
+"{{0}} séance": "{0} sessão"
 }

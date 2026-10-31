@@ -71,17 +71,32 @@ export function toMs(v) {
   if (n > 1e12) return n; if (n > 1e9) return n * 1000; if (n > 19000000 && n < 30000000) return toMs(String(Math.round(n)));
   return null;
 }
-/** Choisit les unités qui donnent une vitesse de course plausible (1,5 à 7 m/s). */
-export function plausible(dist, dur) {
-  if (!dist || !dur) return null; let best = null;
+/** Bornes plausibles par sport : vitesse (m/s), vitesse typique, distance (m), durée (s). */
+const PLAUSIBLE = {
+  run: { v: [1.5, 7], ref: 3.3, d: [400, 120000], t: [120, 36000] },
+  bike: { v: [2, 20], ref: 8, d: [1000, 400000], t: [300, 72000] },
+  swim: { v: [0.3, 2.5], ref: 0.9, d: [100, 25000], t: [120, 36000] },
+};
+/** Choisit les unités qui donnent une vitesse plausible pour le sport (course : 1,5 à 7 m/s). */
+export function plausible(dist, dur, sport = 'run') {
+  if (!dist || !dur) return null; let best = null; const B = PLAUSIBLE[sport] || PLAUSIBLE.run;
   for (const dm of [1, 1000, 0.01, 0.1, 0.001]) for (const tm of [1, 0.001, 0.01, 60]) {
     const d = dist * dm, t = dur * tm, v = d / t;
-    if (v > 1.5 && v < 7 && d >= 400 && d <= 120000 && t >= 120 && t <= 36000) {
-      const score = Math.abs(Math.log(v / 3.3)) + (dm === 1 ? 0 : 0.05) + (tm === 1 ? 0 : 0.05);
+    if (v > B.v[0] && v < B.v[1] && d >= B.d[0] && d <= B.d[1] && t >= B.t[0] && t <= B.t[1]) {
+      const score = Math.abs(Math.log(v / B.ref)) + (dm === 1 ? 0 : 0.05) + (tm === 1 ? 0 : 0.05);
       if (!best || score < best.score) best = { d, t, score };
     }
   }
   return best && { d: best.d, t: best.t };
+}
+/** Vélo ou natation d'après un code ou un nom d'activité (Garmin, COROS, intervals.icu) ; null sinon. */
+export function otherSport(name, code = null) {
+  if (code != null && code >= 200 && code < 300) return 'bike';
+  if (code != null && code >= 300 && code < 400) return 'swim';
+  const s = String(name || '');
+  if (/swim|natation|nage|piscine|pool|open.?water|eau libre|natação|zwem/i.test(s)) return 'swim';
+  if (/cycl|bik|ride|v[ée]lo|gravel|mtb|vtt|spinning|fiets|ciclismo|bicicleta/i.test(s)) return 'bike';
+  return null;
 }
 /** "1:02:03", "62:03" ou "45 min" → secondes. */
 export function hmsToSec(s) {

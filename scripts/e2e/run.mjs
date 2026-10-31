@@ -511,6 +511,14 @@ const dkeys = new Set();
   await go(p, 'plan'); await p.waitForTimeout(400);
   await p.evaluate((g) => localStorage.setItem('coach-goals', g), saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
+// vélo et natation lus sur les montres : à part des courses, sans doublon COROS/Garmin, dans la charge et dans Progrès › Forme
+{
+  const o = await p.evaluate(() => { const A = window.__A; const O = A.other || []; return { bike: O.filter((x) => x.sport === 'bike').length, swim: O.filter((x) => x.sport === 'swim').length, trimp: O.every((x) => x.trimp > 0), runsOk: !A.runs.some((r) => /Vélo|Piscine/.test(r.name) || r.km > 41.5 && r.mov < 6000) }; });
+  ok(o.bike >= 7 && o.bike <= 9 && o.swim >= 7 && o.swim <= 9 && o.trimp && o.runsOk, `vélo et natation : ${o.bike} sorties vélo (sans doublon), ${o.swim} séances de natation, charge calculée, courses intactes`);
+  await go(p, 'details'); await p.waitForTimeout(400);
+  const card = await p.evaluate(() => { const c = document.querySelector('#details .autres'); return c ? c.textContent : ''; });
+  ok(/Vélo et natation/.test(card) && /Part de ta charge/.test(card), 'Progrès › Forme : carte « Vélo et natation » avec la part de la charge');
+}
 // triathlon : un objectif M donne un plan en heures avec natation, vélo et enchaînements
 {
   const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));

@@ -101,6 +101,23 @@ test('COROS : sorties (réponse structurée), redirection régionale mémorisée
   } finally { f.restore(); }
 });
 
+test('COROS : vélo et natation gardés à part sur demande (charge, triathlon), sans fichier .fit', async () => {
+  const env = { KV: fakeKV() }; const s = corosServer(); const f = mockFetch(s.routes);
+  try {
+    await connect(env);
+    const list = await C.corosActivities(env, '2026-09-01', '2026-10-31', { other: true });
+    const bike = list.find((a) => a.id === 'coros:480A12');
+    assert.ok(bike, 'vélo présent'); assert.equal(bike.type, 'Ride'); assert.equal(bike.sport, 'bike'); assert.equal(bike.fit, false);
+    assert.equal(Math.round(bike.distance), 30000); assert.equal(Math.round(bike.moving_time), 3600);
+    assert.equal(list.filter((a) => a.type === 'Run').length, 2);
+  } finally { f.restore(); }
+  const sw = C.normalizeRecord({ labelId: '9', sportType: 300, name: 'Piscine', startTime: 1791011700, distance: 1500, totalTime: 1800 }, true);
+  assert.equal(sw.type, 'Swim'); assert.equal(sw.distance, 1500); assert.equal(sw.moving_time, 1800);
+  assert.equal(C.normalizeRecord({ labelId: '9', sportType: 300, startTime: 1791011700, distance: 1500, totalTime: 1800 }), null, 'sans l’option : course seulement');
+  const [t] = C.parseRecordsText('1. Road Bike — 2026-10-25\n   Time Window: startTimestamp=1792914053 | endTimestamp=1792918530\n   Duration: 1:30:00 | Distance: 45.2 km\n   LabelId: 481284580435853420 | SportType: 200').map((r) => C.normalizeRecord(r, true));
+  assert.equal(t.sport, 'bike'); assert.equal(Math.round(t.distance), 45200); assert.equal(t.moving_time, 5400);
+});
+
 test('COROS : lecture du format texte documenté', async () => {
   const env = { KV: fakeKV() }; const s = corosServer({ recordsText: true }); const f = mockFetch(s.routes);
   try {

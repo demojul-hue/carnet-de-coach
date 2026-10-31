@@ -51,6 +51,26 @@ test('Garmin : liste paginée, seules les courses sont gardées, jeton renouvel�
   } finally { f.restore(); }
 });
 
+test('Garmin : vélo et natation sur demande, sans fichier .fit', async () => {
+  const env = { GARMIN_API_KEY: 'cle', KV: fakeKV() };
+  const acts = [
+    { activityId: 1, activityName: 'Footing', startTimeGMT: '2026-10-20 06:00:00', activityType: { typeKey: 'running' }, distance: 10000, duration: 2700 },
+    { activityId: 2, activityName: 'Vélo', startTimeGMT: '2026-10-21 06:00:00', activityType: { typeKey: 'road_biking' }, distance: 60000, duration: 7200, averageHR: 130 },
+    { activityId: 3, activityName: 'Piscine', startTimeGMT: '2026-10-22 06:00:00', activityType: { typeKey: 'lap_swimming' }, distance: 2000, duration: 2400 },
+    { activityId: 4, activityName: 'Marche', startTimeGMT: '2026-10-22 08:00:00', activityType: { typeKey: 'walking' }, distance: 4000, duration: 2400 },
+  ];
+  const f = mockFetch([
+    ['POST', TOKEN_URL, () => new Response(jwt(Math.floor(Date.now() / 1000) + 86400))],
+    ['GET', B + '/activitylist-service/activities/search/activities', () => json(acts)],
+  ]);
+  try {
+    assert.equal((await garminActivities(env, '2026-10-01', '2026-10-31')).length, 1, 'par défaut : course seulement');
+    const l = await garminActivities(env, '2026-10-01', '2026-10-31', { other: true });
+    assert.deepEqual(l.map((a) => a.type), ['Run', 'Ride', 'Swim']);
+    assert.equal(l[1].sport, 'bike'); assert.equal(l[1].fit, false); assert.equal(l[2].distance, 2000);
+  } finally { f.restore(); }
+});
+
 test('Garmin : le fichier .fit est extrait du zip', async () => {
   const env = { GARMIN_API_KEY: 'cle', KV: fakeKV() };
   const fit = Buffer.from('.FIT-données-binaires'.repeat(20));

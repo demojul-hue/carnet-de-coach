@@ -192,9 +192,10 @@ export default {
       if (P === '/activities') {
         const [oldest, newest] = range(); const jobs = []; const errors = [];
         const add = (name, p) => jobs.push(p.catch((e) => { errors.push({ source: name, message: e.message }); return []; }));
-        if (garmin) add('garmin', garminActivities(E, oldest, newest).then((l) => l.map((a) => ({ ...a, fit: true }))));
-        if (corosOn) add('coros', corosActivities(E, oldest, newest));
-        if (icu) add('intervals', icuActivities(E, oldest, newest));
+        // course à pied, plus le vélo et la natation (charge d'entraînement, plans de triathlon) ; fichiers .fit seulement pour la course
+        if (garmin) add('garmin', garminActivities(E, oldest, newest, { other: true }).then((l) => l.map((a) => ({ ...a, fit: a.type === 'Run' }))));
+        if (corosOn) add('coros', corosActivities(E, oldest, newest, { other: true }));
+        if (icu) add('intervals', icuActivities(E, oldest, newest, { other: true }));
         if (!jobs.length) return reply(who.owner ? 'Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.' : 'Aucune montre connectée : appuie sur « Connecter ma COROS » ou ajoute ta clé Garmin.', 409);
         const activities = (await Promise.all(jobs)).flat().sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
         return json({ activities, errors });

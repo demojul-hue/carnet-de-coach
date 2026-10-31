@@ -9,6 +9,7 @@ import { render, selectTab } from '../ui/render';
 import { SWAP, swaps } from '../ui/extras';
 import { dayKey, sessType } from '../ui/plan';
 import { trStr } from '../ui/i18n';
+import { toAutre, mergeAutres } from '../core/autres';
 
 /* =====================================================================
    APPLI : stockage local et synchronisation montre
@@ -54,7 +55,9 @@ export async function syncWatch(onReady){
   let connected=[];try{const st=await fetch(`${base}/status`,{headers:H,cache:'no-store'});if(st.ok){const j=await st.json();connected=Object.entries(j).filter(([k,v])=>v&&(v.connected||(k!=='coros'&&v.configured))).map(([k])=>k)}}catch(e){}
   const newSource=connected.some(k=>!(cfg.seen||[]).includes(k));
   const full=Date.now()-Math.min(p.months>=999?3650:(p.months||24)*30.44,730)*DAY;
-  const since=DATA&&DATA.runs.length&&!newSource?DATA.lastDate-3*DAY:full;
+  let since=DATA&&DATA.runs.length&&!newSource?DATA.lastDate-3*DAY:full;
+  // vélo et natation : lus depuis cette version ; une seule fois, on reprend la dernière année pour les récupérer
+  if(!cfg.autres)since=Math.min(since,Math.max(full,Date.now()-365*DAY));
   const iso=t=>new Date(t).toISOString().slice(0,10);
   showSync('Connexion à ton serveur…');
   let res;try{res=await fetch(`${base}/activities?oldest=${iso(since)}&newest=${iso(Date.now()+DAY)}`,{headers:H,cache:'no-store'})}catch(e){throw new Error('Serveur injoignable : vérifie l’adresse et ta connexion internet.')}
@@ -64,7 +67,9 @@ export async function syncWatch(onReady){
   if(!res.ok)throw new Error(`Ton serveur répond avec l’erreur ${res.status}.`);
   const list=await res.json();
   const srcErr=(list&&list.errors)||[];
-  const acts=(Array.isArray(list)?list:(list.activities||[])).filter(a=>RUN_RE.test(ICU_TYPE[a.type]||String(a.type||'')));
+  const all=Array.isArray(list)?list:(list.activities||[]);
+  const acts=all.filter(a=>RUN_RE.test(ICU_TYPE[a.type]||String(a.type||'')));
+  const autres=all.map(toAutre).filter(Boolean);
   const known=DATA?DATA.runs:[];const fresh=[];let streamed=0,skipped=0,pending=0;
   const getFit=async(r,srcId)=>{try{const f=await fetch(`${base}/activity/${encodeURIComponent(srcId)}/fit`,{headers:H,cache:'no-store'});if(f.status===429){r.fitPending=true;return 'quota'}
       if(f.ok){let b=new Uint8Array(await f.arrayBuffer());if(b[0]===0x1f&&b[1]===0x8b)b=await gunzip(b);if(b[0]===0x50&&b[1]===0x4b){const z=await openZip(new Blob([b]));const fn=z.names.find(n=>/\.fit$/i.test(n));if(fn)b=await z.read(fn)}
@@ -80,6 +85,7 @@ export async function syncWatch(onReady){
     fresh.push(r);
   }
   if(!DATA)__set_DATA({runs:[],lastDate:0,streamed:0,cutoff:since});
+  const nAutres=(DATA.other||[]).length;DATA.other=mergeAutres(DATA.other||[],autres);const freshAutres=DATA.other.length-nAutres;
   DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0;
   if(!DATA.runs.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
   // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
@@ -90,8 +96,8 @@ export async function syncWatch(onReady){
   for(const r of todo){if(quotaHit.has(r.source))continue;k++;showSync(`Détail des séances : ${k} / ${todo.length}`);
     if(await getFit(r,r.srcId)==='quota')quotaHit.add(r.source);if(k%10===0)await saveData()}
   DATA.streamed=(DATA.streamed||0)+streamed;pending=DATA.runs.filter(x=>x.fitPending).length;
-  cfg.last=Date.now();if(connected.length)cfg.seen=connected;store.set('coach-sync',cfg);await saveData();
-  showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':'Déjà à jour.',
+  cfg.last=Date.now();cfg.autres=1;if(connected.length)cfg.seen=connected;store.set('coach-sync',cfg);await saveData();
+  showSync([fresh.length>1?`${fresh.length} nouvelles sorties ajoutées.`:fresh.length?'1 nouvelle sortie ajoutée.':freshAutres?'':'Déjà à jour.',freshAutres>1?`${freshAutres} séances de vélo ou de natation ajoutées.`:freshAutres?'1 séance de vélo ou de natation ajoutée.':'',
     pending>1?`${pending} fichiers détaillés en attente (quota de la montre), récupérés aux prochaines synchros.`:pending?'1 fichier détaillé en attente (quota de la montre), récupéré à la prochaine synchro.':'',
     srcErr.length?'Attention :':'',...srcErr.map(e=>e.message),lastSyncLbl()],srcErr.length?'err':'ok');
   refreshStatus();
@@ -265,6 +271,6 @@ export function addPushUi(A){const tools=document.querySelector('#plan .tools');
 HOOKS.plan.push(A=>addPushUi(A));
 HOOKS.render.push(()=>updateSyncUi());
 // nouvel export Strava : on garde les sorties déjà venues de la montre, la santé et le bilan
-HOOKS.zip.push(async prev=>{if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src==='montre'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()});
+HOOKS.zip.push(async prev=>{if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src==='montre'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.other=mergeAutres(DATA.other||[],prev.other||[]);DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()});
 // météo ajoutée aux sorties : on garde les données à jour sur le téléphone
 window.addEventListener('carnet-weather',()=>{saveData()});

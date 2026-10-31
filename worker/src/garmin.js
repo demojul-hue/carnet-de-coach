@@ -1,7 +1,7 @@
 // Connecteur Garmin : API personnelle officielle (lecture seule).
 // Chemins et formats tirés du client de référence publié par Garmin (garmin-connect-personal-api-python 1.0.0)
 // et de la spécification Swagger de l'API personnelle. Voir docs/CONNECTEURS.md.
-import { HttpError, kvGet, kvPut, kvDel, jwtExp, chunks, dig, pick, findArray, mergeDay, unzipFirstFit, toMs } from './util.js';
+import { HttpError, kvGet, kvPut, kvDel, jwtExp, chunks, dig, pick, findArray, mergeDay, unzipFirstFit, toMs, otherSport } from './util.js';
 
 export const GARMIN_BASE = 'https://personal.connectapi.garmin.com';
 const TOKEN_PATH = '/personalapitoken-service/personal-api/personal-api-key/token';
@@ -36,13 +36,23 @@ const getJson = async (env, path, params) => (await garminGet(env, path, params)
 const gmtToIso = (s) => (s ? new Date(toMs(String(s).replace(' ', 'T').replace(/(\.\d+)?Z?$/, '') + 'Z')).toISOString() : null);
 
 /** Sorties de course entre deux dates (AAAA-MM-JJ). */
-export async function garminActivities(env, oldest, newest) {
+export async function garminActivities(env, oldest, newest, { other = false } = {}) {
   const out = []; const limit = 100;
   for (let start = 0; start < 10000; start += limit) {
     const page = await getJson(env, '/activitylist-service/activities/search/activities', { start, limit, startDate: oldest, endDate: newest });
     const list = Array.isArray(page) ? page : (page.activityList || page.activities || []);
     for (const a of list) {
       const type = (a.activityType && (a.activityType.typeKey || a.activityType.parentTypeKey)) || (a.activityTypeDTO && a.activityTypeDTO.typeKey) || '';
+      const os = RUN_TYPE.test(type) ? null : otherSport(type);
+      if (os) {
+        if (other && a.distance > 0 && (a.movingDuration || a.duration) > 0) out.push({
+          id: 'garmin:' + a.activityId, source: 'garmin', type: os === 'bike' ? 'Ride' : 'Swim', sport: os, name: a.activityName || '',
+          start_date: gmtToIso(a.startTimeGMT) || null, start_date_local: a.startTimeLocal || null,
+          distance: a.distance, moving_time: a.movingDuration || a.duration, elapsed_time: a.elapsedDuration || a.duration,
+          average_heartrate: a.averageHR ?? null, max_heartrate: a.maxHR ?? null, total_elevation_gain: a.elevationGain ?? 0, fit: false,
+        });
+        continue;
+      }
       if (!RUN_TYPE.test(type) || /walk|hik/i.test(type)) continue;
       out.push({
         id: 'garmin:' + a.activityId, source: 'garmin', type: 'Run', sport: type, name: a.activityName || '',
