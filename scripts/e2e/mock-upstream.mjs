@@ -129,17 +129,28 @@ http.createServer(async (req, res) => {
     m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/list\/by_area$/);
     if (m) {
       const site = m[1]; if (site === 'mtb') return send(res, 200, { results: [] });
+      // autour de Spa : une trentaine de parcours (boucles une fois sur deux, longueurs variées), pour éprouver les filtres
+      const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
+      if (site === 'hiking' && bb[0] > 625000) return send(res, 200, { results: Array.from({ length: 30 }, (_, i) => ({ type: 'relation', id: 8000 + i, name: `Promenade de Spa ${i + 1}`, group: i % 7 === 0 ? 'REG' : 'LOC' })) });
       return send(res, 200, { results: site === 'cycling' ? [{ type: 'relation', id: 9001, name: 'Boucle cyclable des Fagnes', group: 'LOC' }] : [{ type: 'relation', id: 7002, ref: 'GR 5', name: 'GR 5', group: 'INT' }, { type: 'relation', id: 7001, name: 'Promenade du Bois de Kinkempois', group: 'LOC' }] });
     }
     m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/details\/relation\/(\d+)$/);
     if (m) {
       const R = 6378137; const merc = ([lat, lon]) => [lon * Math.PI * R / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
       const line = (pts) => ({ geometry: { type: 'LineString', coordinates: pts.map(merc) } });
+      const id = +m[2];
+      if (id >= 8000 && id < 8100) {
+        // boucle (id pair) ou aller simple, de 0,3 à 40 km ; réponse un peu lente comme le vrai service
+        const i = id - 8000; const km = i === 5 ? 0.3 : 1 + ((i * 7) % 40); const r = km / 6.3 / 111; const c = [50.49 + (i % 5) * 0.01, 5.86 + (i % 6) * 0.01];
+        const pts = Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * (i % 2 === 0 ? 2 * Math.PI : Math.PI); return [c[0] + r * Math.sin(a), c[1] + (r / 0.64) * Math.cos(a)]; });
+        await new Promise((ok) => setTimeout(ok, 150 + (i % 4) * 100));
+        return send(res, 200, { type: 'relation', id, name: `Promenade de Spa ${i + 1}`, route: { length: km * 1000, main: [{ ways: [line(pts)] }] } });
+      }
       const ways = [line([[50.61, 5.57], [50.615, 5.575]]), line([[50.62, 5.58], [50.615, 5.575]]), line([[50.605, 5.565], [50.61, 5.57]])];
       return send(res, 200, { type: 'relation', id: +m[2], name: 'Parcours', bbox: [...merc([50.605, 5.565]), ...merc([50.62, 5.58])], route: { length: 2010, main: [{ ways }] } });
     }
     if (p === '/elevation') { const n = (u.searchParams.get('latitude') || '').split(',').length; return send(res, 200, { elevation: Array.from({ length: n }, (_, i) => 200 + Math.round(60 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))) }); }
-    if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
+    if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : /^spa$/i.test(u.searchParams.get('q') || '') ? [{ lat: '50.4920', lon: '5.8640', display_name: 'Spa, Liège, Belgique' }] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
     if (p === '/_created') return send(res, 200, created);
     send(res, 404, 'mock: ' + p, 'text/plain');
   } catch (e) { send(res, 500, String(e), 'text/plain'); }

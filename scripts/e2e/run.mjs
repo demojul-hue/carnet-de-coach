@@ -449,7 +449,7 @@ const pkeys = new Set();
   await p.click('#goalCourse'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalForm'), 'Objectifs : « Une course » ouvre le formulaire');
   // un temps visé est compris d'après sa distance : « 32:00:00 » sur 10 km = 32 min, un temps impossible est refusé
-  await p.selectOption('#gDist', '10000'); await p.fill('#gTarget', '32:00:00'); await p.locator('#gTarget').blur(); await p.waitForTimeout(200);
+  await p.selectOption('#gDist', '10000'); await p.fill('#gTarget', '32:00:00'); await p.locator('#gTarget').blur(); await p.waitForFunction(() => document.querySelector('#gTarget')?.value === '32:00', null, { timeout: 3000 }).catch(() => {});
   ok((await p.inputValue('#gTarget')) === '32:00', 'Objectifs : « 32:00:00 » sur un 10 km est compris comme 32 minutes');
   await p.fill('#gTarget', '2:00:00'); await p.selectOption('#gDist', '5000'); await p.fill('#gDate', goal); await p.click('#gAdd'); await p.waitForTimeout(300);
   ok(await p.isVisible('#gErr') && /impossible/.test(await p.textContent('#gErr')), 'Objectifs : un temps visé impossible pour la distance est refusé avec un message');
@@ -634,6 +634,22 @@ for (const k of pkeys) keys.add(k);
   ok(/application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), 'parcours : profil d’altitude affiché, GPX de 4 points');
   await p.click('#parcours [data-psport="bike"]'); await p.waitForFunction(() => /Fagnes/.test(document.querySelector('#parcours')?.textContent || ''), null, { timeout: 10000 });
   ok(true, 'parcours : vélo, boucle cyclable proposée');
+  // une trentaine de parcours autour de Spa : filtres enchaînés, « Boucles seulement » mis puis retiré, tout revient
+  await p.click('#parcours [data-psport="run"]'); await p.fill('#paLieu', 'Spa'); await p.click('#paCherche');
+  await p.waitForFunction(() => /Promenade de Spa/.test(document.querySelector('#parcours .pa-list')?.textContent || ''), null, { timeout: 15000 });
+  await p.waitForFunction(() => !/Calcul des distances/.test(document.querySelector('#parcours .pa-centre')?.textContent || ''), null, { timeout: 30000 });
+  const nR = () => p.locator('#parcours [data-route]').count();
+  const n0 = await nR(); await p.click('#parcours [data-fboucle]'); const nB = await nR(); const pressed = await p.getAttribute('#parcours [data-fboucle]', 'aria-pressed');
+  await p.click('#parcours [data-fboucle]'); const nB0 = await nR();
+  await p.click('#parcours [data-fdist="10"]'); await p.click('#parcours [data-fboucle]'); const nC = await nR(); const masq = await p.textContent('#parcours .pa-masq');
+  await p.click('#paSansFiltre'); const nR0 = await nR();
+  ok(n0 === 29 && nB === 15 && pressed === 'true' && nB0 === 29 && nC < nB && /masqués/.test(masq || '') && nR0 === 29, `parcours : ${n0} parcours, ${nB} boucles, ${nB0} après retrait, ${nC} boucles de 5 à 10 km, ${nR0} après « Retirer les filtres »`);
+  // le blocage du double-toucher (zoom) ne doit jamais avaler un toucher sur un bouton
+  const avale = await p.evaluate(() => { const b = document.querySelector('#parcours [data-fboucle]'); const t = () => { const e = new Event('touchend', { bubbles: true, cancelable: true }); b.dispatchEvent(e); return e.defaultPrevented; }; t(); return t(); });
+  ok(!avale, 'parcours : deux touchers rapides sur un filtre passent tous les deux');
+  await p.click('#parcours [data-route="8002"]'); await p.waitForSelector('#parcours .pa-svg .pa-trace', { timeout: 10000 });
+  const carte = await p.evaluate(() => ({ t: document.querySelectorAll('#parcours .pa-svg image').length, href: document.querySelector('#parcours [data-depart]')?.getAttribute('href') || '' }));
+  ok(carte.t > 0 && /destination=50\.\d+,5\.\d+|daddr=50\.\d+,5\.\d+/.test(carte.href), `parcours : carte de fond (${carte.t} tuiles), « Aller au départ » → ${carte.href}`);
   if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.locator('#parcours').screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
 }
 // profil triathlète : toutes les pages sont présentes (course et « Mon sport »)

@@ -3837,5 +3837,9 @@
 "< {0} m": "< {0} m",
 "{0}–{1} m": "{0}–{1} m",
 "> {0} m": "> {0} m",
-"Contrainte hebdo : {0} {1}": "Weekly constraint: {0},{1}"
+"Contrainte hebdo : {0} {1}": "Weekly constraint: {0},{1}",
+"Aller au départ": "Go to the start",
+"Retirer les filtres": "Clear filters",
+"{0} parcours masqués par les filtres": "{0} routes hidden by the filters",
+"Carte du parcours": "Route map"
 }

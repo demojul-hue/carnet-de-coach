@@ -120,7 +120,8 @@ document.addEventListener('click', (e) => {
 // Safari (iPhone) ignore parfois « user-scalable=no » : on bloque aussi le geste de zoom et le double-toucher
 document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
 let lastTouch = 0;
-document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 300 && !(e.target as HTMLElement).closest('input,textarea,select')) e.preventDefault(); lastTouch = t; }, { passive: false });
+// (jamais sur un bouton, une case ou un lien : un toucher rapide après un défilement ou un autre bouton serait perdu)
+document.addEventListener('touchend', (e) => { const t = Date.now(); if (t - lastTouch < 300 && !(e.target as HTMLElement).closest('input,textarea,select,button,label,a,summary,[role="button"],[role="tab"]')) e.preventDefault(); lastTouch = t; }, { passive: false });
 
 // changement de profil : onglets de Progrès recalculés
 onProfil(() => {
