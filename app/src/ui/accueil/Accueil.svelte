@@ -7,7 +7,7 @@
   import { readinessFrom } from '../../core/adapt';
   import { hrvAnalysis } from '../watch';
   import { nf0, nf1 } from '../../core/util';
-  import { corpsSvg } from './corps';
+  import { corpsSvg, teteSvg } from './corps';
   import { seanceHtml, seanceDuJour } from '../today';
   import { paroles, nouveautes, type Parole } from '../../core/coach';
   import { forecast } from '../weather';
@@ -27,10 +27,14 @@
   const D = $derived(dispo(E.dispo));
   const cases: Case[] = $derived(casesAccueil(E.accueil, { n0: (v) => nf0.format(v), n1: (v) => nf1.format(v) }));
   const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
-  const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100,
-    cases.map((c) => ({ x: c.point[0], y: c.point[1], etat: c.etat, id: c.id })), { bpm: A.hrRest, photo: getPhoto(), nom: A.p?.name, humeur: D.verdict }));
-  // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
+  // le petit coureur : sans les points des cases (elles sont juste en dessous), habillé selon la météo du jour
   const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
+  const temp = (() => { try { const fc = forecast(); return fc && fc[0] ? fc[0].w.t : null; } catch { return null; } })();
+  const reposPlan = (() => { try { return !!seanceDuJour(A)?.repos; } catch { return false; } })();
+  const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100, [],
+    { bpm: A.hrRest, photo: getPhoto(), nom: A.p?.name, humeur: D.verdict, meteo: chaud || (temp != null && temp >= 25) ? 'chaud' : temp != null && temp <= 5 ? 'froid' : null, pose: reposPlan ? 'etire' : null }));
+  const tete = $derived(teteSvg('ac', D.score == null ? null : D.score / 100, { photo: getPhoto(), nom: A.p?.name }));
+  // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
   const joursSans = A.runs?.length ? Math.max(0, Math.floor((A.today - A.runs[A.runs.length - 1].date) / 86400000)) : null;
   const dits: Parole[] = $derived.by(() => {
     const base = paroles({ verdict: D.verdict, hasPlan: !!A.plan, seance: seanceDuJour(A), joursSansCourir: joursSans, acwr: E.dispo.acwr ?? null, chaud });
@@ -53,14 +57,17 @@
 </script>
 
 <section class="ac">
-  <p class="ac-hello"><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
+  <div class="ac-hello">
+    <button type="button" class="ac-av" aria-label="Disponibilité du jour" onclick={() => open('verdict')}>{@html tete}</button>
+    <p><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
+  </div>
   {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
 
   <Coach items={dits} />
 
-  <div class="card ac-corps">
+  <div class="card ac-corps ac-mini">
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="ac-fig" onclick={(e) => { const s = (e.currentTarget as Element).querySelector('svg'); s?.classList.add('saut'); setTimeout(() => s?.classList.remove('saut'), 750); const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
+    <div class="ac-fig ac-piste" data-run={D.verdict} onclick={(e) => { const s = (e.currentTarget as Element).querySelector('svg'); s?.classList.add('saut'); setTimeout(() => s?.classList.remove('saut'), 750); const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
     <div class="ac-verdict" data-verdict={D.verdict}>
       <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
       <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>

@@ -2,9 +2,10 @@
 // Le calcul des séances est dans core/multisport.ts (pur, testé) ; ici on place les semaines et on lit le profil.
 import { DAY, distIn, store, timeFor, velAtVO2 } from '../core/util';
 import { EVENTS, estimate, hoursPlan, week, type Ath, type Phase } from '../core/multisport.ts';
+import { mixWeek, type Mix, type Sport } from '../core/mix.ts';
 
 export const MS_KEY = 'coach-ms';
-export interface MsPrefs { ftp?: number | null; css?: number | null }
+export interface MsPrefs { ftp?: number | null; css?: number | null; mix?: Mix }
 export const msPrefs = (): MsPrefs => (store.get(MS_KEY) as MsPrefs) || {};
 const wkStart = (t: number) => { const d = new Date(t); const dow = (d.getUTCDay() + 6) % 7; return Math.floor(t / DAY) * DAY - dow * DAY; };
 
@@ -50,4 +51,26 @@ export function buildMultiPlan(A: A, G: Goal[], main: Goal) {
   }
   const nRuns = Math.round(W.reduce((s, w) => s + w.days.filter((d: { k: string }) => d.k !== 'X').length, 0) / W.length);
   return { W, G, mains: [main], nRuns, cap0: 0, best: 0, multi: true, event: ev, est };
+}
+
+/** Sport principal d'un objectif (course pour les distances en mètres) ; null pour le triathlon, qui a déjà les trois. */
+export function mainSport(dist: unknown): Sport | null {
+  if (typeof dist === 'string' && dist in EVENTS) { const k = EVENTS[dist].kind; return k === 'tri' ? null : k; }
+  return 'run';
+}
+/** Applique au plan le choix « mélanger les sports » (vélo, natation, course) fait à la création de l'objectif. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function applyMix(A: A, P: any) {
+  const mix = msPrefs().mix; const main = P && P.mains && P.mains[0] ? mainSport(P.mains[0].dist) : null;
+  if (!P || !mix || !main || !Object.entries(mix).some(([k, v]) => k !== main && (v || 0) > 0)) return P;
+  let devK = 0;
+  const W = P.W.map((w: any) => {
+    const ath = athlete(A, w.vdot || A.vdot); const paceE = (ath.pc.E[0] + ath.pc.E[1]) / 2;
+    const days = mixWeek(w.days, main, mix, ath, { phase: w.phase, prog: w.specN ? (w.specK + 1) / w.specN : (devK++ % 6) / 6, paceE });
+    if (days === w.days) return w;
+    const total = days.reduce((s: number, d: any) => s + d.km + (d.dbl || 0), 0);
+    const hours = w.hours != null ? days.reduce((s: number, d: any) => s + (d.min || 0), 0) / 60 : undefined;
+    return { ...w, days, total, km: total, ...(hours != null ? { hours } : {}) };
+  });
+  return { ...P, W, mix };
 }

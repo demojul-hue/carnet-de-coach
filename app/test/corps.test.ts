@@ -68,3 +68,14 @@ test('Bonhomme : l’allure suit le verdict (pret rapide, doucement plus lent, r
   assert.match(run('repos'), /class="corps repos"/); assert.match(run('repos'), /class="zzz"/);
   assert.match(run('doucement'), /class="sueur"/); assert.match(run('pret'), /class="vent"/);
 });
+
+test('Corps : bonnet par temps froid, soleil par temps chaud, étirements un jour de repos', async () => {
+  const { teteSvg } = await import('../src/ui/accueil/corps.ts');
+  assert.match(corpsSvg('t', 0.5, [], { meteo: 'froid' }), /class="bonnet"/);
+  assert.match(corpsSvg('t', 0.5, [], { meteo: 'chaud' }), /class="soleil"/);
+  const e = corpsSvg('t', 0.5, [], { humeur: 'pret', pose: 'etire' });
+  assert.match(e, /class="corps etire"/); assert.doesNotMatch(e, /--run/);
+  assert.match(corpsSvg('t', 0.5, [], { humeur: 'repos', pose: 'etire' }), /class="corps repos"/, 'fatigué : la sieste l’emporte');
+  const t = teteSvg('t', 0.25, { nom: 'Léa' }); assert.match(t, /tete-jauge/); assert.match(t, />L</); assert.match(t, /25 %/);
+  assert.doesNotMatch(teteSvg('t', null), /tete-jauge/);
+});

@@ -101,6 +101,9 @@ Dans les objectifs, la liste des distances propose aussi le triathlon (S, M, 70.
 
 Repères : intensité polarisée (Seiler 2010), zones de puissance (Allen et Coggan), vitesse critique en natation (Wakayoshi 1992), course après le vélo (Millet 2009).
 
+**Mélanger les sports :**
+À la création d’un objectif, quel qu’il soit, tu peux ajouter 1 ou 2 séances par semaine d’un autre sport : du vélo ou de la natation pour un objectif de course, de la course ou de la natation pour un objectif de vélo, etc. Elles remplacent des séances faciles (jamais les séances de qualité ni la sortie longue), pendant la construction et la récupération ; elles disparaissent à l’approche de la course pour garder le travail spécifique. La durée est ajustée au sport : environ 1,4 fois plus longtemps à vélo qu’en course pour un effort comparable (règle de terrain). S’il manque des séances faciles, la séance est ajoutée sur un jour de repos, en gardant toujours au moins un jour sans rien.
+
 **Nutrition (rubrique de la barre du bas) :**
 - **Jour** : glucides, protéines et eau du jour selon la séance prévue (repos, léger, modéré, grosse journée, veille de course). Puis les repas : petit-déjeuner, avant et après la séance, déjeuner, collation, dîner, avec les portions ajustées. Touche un repas pour voir la recette. Pour les séances de plus de 70 min, le ravitaillement pendant l’effort.
 - **Semaine** : les menus des 7 prochains jours et la liste de courses (pour 1 à 4 personnes).

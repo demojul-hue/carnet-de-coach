@@ -17,7 +17,7 @@ import { applyWeather } from '../core/weather';
 import { forecast } from './weather';
 import { CHARTS } from './explain';
 import { EVENTS, isMulti } from '../core/multisport.ts';
-import { buildMultiPlan, msEstimate, msPrefs, MS_KEY } from './multiplan';
+import { buildMultiPlan, msEstimate, msPrefs, MS_KEY, applyMix, mainSport } from './multiplan';
 
 /* =====================================================================
    OBJECTIFS & PLAN
@@ -59,6 +59,8 @@ export function goalEval(A,g){
 export const planMode=()=>store.get('coach-plan-mode')==='dynamic'?'dynamic':'static';
 /** Plan affiché : le plan statique, ajusté par le moteur dynamique si ce mode est choisi (core/adapt.ts). */
 export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
+  // sports mélangés (vélo, natation, course) choisis à la création de l'objectif
+  try{P=applyMix(A,P)}catch(e){console.error(e)}
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
   const E=bilanEffects(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
   // prévisions météo des 7 prochains jours : allures des séances dures ajustées (chaleur, vent)
@@ -188,7 +190,7 @@ export function buildStaticPlan(A){
 }
 
 export let EDIT_G=null;
-export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;$('#gDist').value=String(g.dist);$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
+export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;$('#gDist').value=String(g.dist);$('#gDist').dispatchEvent(new Event('change'));$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
 export function renderObjectifs(A){
   const P=A.plan;const today=new Date(A.today).toISOString().slice(0,10);
   const ev=GOALS.map((g,i)=>({g,i,e:goalEval(A,g)})).sort((a,b)=>a.e.t-b.e.t);
@@ -212,6 +214,7 @@ export function renderObjectifs(A){
       <div class="field"><label for="gDist">Distance</label><select id="gDist"><optgroup label="Course à pied"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></optgroup><optgroup label="Piste"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option></optgroup>${[['tri','Triathlon'],['bike','Vélo'],['swim','Natation']].map(([k,l])=>`<optgroup label="${l}">${Object.entries(EVENTS).filter(([,e])=>e.kind===k).map(([v,e])=>`<option value="${v}">${e.lbl}</option>`).join('')}</optgroup>`).join('')}</select></div>
       <div class="field ms-only"><label for="gFtp">Puissance seuil à vélo (FTP, option)</label><input id="gFtp" type="number" inputmode="numeric" min="80" max="500" placeholder="ex. 230" value="${msPrefs().ftp||''}"><span class="hint">en watts ; sinon les séances sont en % de ta FTP et en ressenti</span></div>
       <div class="field ms-only"><label for="gCss">Allure seuil en natation (CSS, option)</label><input id="gCss" type="text" inputmode="decimal" placeholder="ex. 1:45" value="${msPrefs().css?fP(msPrefs().css):''}"><span class="hint">par 100 m : temps moyen tenu sur 400 m puis 200 m à fond</span></div>
+${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la natation'],['run','gMixRun','Ajouter de la course à pied']].map(([sp,id,l])=>`<div class="field mix-f" data-sport="${sp}"><label for="${id}">${l}</label><select id="${id}">${[[0,'Non'],[1,'1 séance par semaine'],[2,'2 séances par semaine']].map(([v,t])=>`<option value="${v}" ${(msPrefs().mix||{})[sp]===v?'selected':''}>${t}</option>`).join('')}</select><span class="hint">à la place d’une séance facile, jamais des séances clés</span></div>`).join('')}
       <div class="field"><label for="gName">Nom (option)</label><input id="gName" type="text" placeholder="Semi de Lille"></div>
       <div class="field"><label for="gTarget">Temps visé (option)</label><input id="gTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="1:12:00"><span class="hint">ex. 1:12:00, 1.12.00 ou 11200</span></div>
       <div class="field"><label for="gPrio">Priorité</label><select id="gPrio"><option value="A">A · objectif principal</option><option value="B">B · préparation</option><option value="C">C · course-séance</option></select></div>
@@ -228,14 +231,14 @@ export function renderObjectifs(A){
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
     const tg0=$('#gTarget').value.trim();const tgS=tg0?(isMulti($('#gDist').value)?parseHMS(tg0):lireCible(tg0,+$('#gDist').value)):null;if(tg0&&!tgS){err.textContent='Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
-    {const f=+$('#gFtp').value;const c=parseHMS($('#gCss').value);store.set(MS_KEY,{ftp:f>=80&&f<=500?f:null,css:c&&c>=50&&c<=240?c:null})}
+    {const f=+$('#gFtp').value;const c=parseHMS($('#gCss').value);const mix={bike:+$('#gMixBike').value||0,swim:+$('#gMixSwim').value||0,run:+$('#gMixRun').value||0};store.set(MS_KEY,{...msPrefs(),ftp:f>=80&&f<=500?f:null,css:c&&c>=50&&c<=240?c:null,mix})}
     const dv=$('#gDist').value;const G1={date:d,dist:isMulti(dv)?dv:+dv,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
   $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
   $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir'))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
-  {const sync=()=>{const m=isMulti($('#gDist').value);document.querySelectorAll('#goalForm .ms-only').forEach(x=>x.hidden=!m)};$('#gDist').addEventListener('change',sync);sync()}
+  {const sync=()=>{const dv=$('#gDist').value;const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',sync);sync()}
   $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+$('#gDist').value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});

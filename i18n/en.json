@@ -3175,5 +3175,13 @@
 "{{0}} séances de vélo ou de natation ajoutées.": "{0} cycling or swimming sessions added.",
 "{0} séance de vélo ou de natation ajoutée.": "{0} cycling or swimming session added.",
 "{{0}} séances": "{0} sessions",
-"{{0}} séance": "{0} session"
+"{{0}} séance": "{0} session",
+"Ta disponibilité du jour : {0} %": "Your readiness today: {0} %",
+"Ta disponibilité du jour : inconnue": "Your readiness today: unknown",
+"Ajouter du vélo": "Add cycling",
+"Ajouter de la natation": "Add swimming",
+"Ajouter de la course à pied": "Add running",
+"{0} séance par semaine": "{0} session per week",
+"{0} séances par semaine": "{0} sessions per week",
+"à la place d’une séance facile, jamais des séances clés": "instead of an easy session, never the key sessions"
 }

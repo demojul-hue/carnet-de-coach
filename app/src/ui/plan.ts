@@ -227,7 +227,7 @@ export function renderWeek(A){
   const auj=new Date(A.today).toISOString().slice(0,10);
   const jourDe=s=>dayKey(w,s.k);
   // plan multisport : minutes faites par sport ce jour-là (vélo et natation lus sur la montre)
-  const minJ=P.multi?minutesParJour(A.other||[],A.runs||[]):new Map();
+  const minJ=P.multi||P.mix?minutesParJour(A.other||[],A.runs||[]):new Map();
   for(const s of sess){s.f=famille(s.t);s.c=s.t==='X'?'a-venir':s.d.sport&&s.d.sport!=='run'?conformite({prevuKm:s.d.min||0,faitKm:minutesPour(s.d.sport,minJ.get(jourDe(s))),coche:done.has(s.key),passe:jourDe(s)<auj}):conformite({prevuKm:s.d.km||0,faitKm:kmJ.get(jourDe(s))??null,coche:done.has(s.key),passe:jourDe(s)<auj})}
   const ST={conforme:'✓ Faite comme prévu','a-cote':'≈ À côté du plan',manquee:'✗ Manquée'};
   $('#wkView').innerHTML=`

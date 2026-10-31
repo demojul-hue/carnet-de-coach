@@ -374,10 +374,12 @@ const pkeys = new Set();
   await p.evaluate(() => { localStorage.setItem('coach-photo', JSON.stringify('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')); window.dispatchEvent(new CustomEvent('profil:change')); });
   await p.waitForSelector('#forme svg.corps image', { timeout: 5000 });
   ok(true, 'Bonhomme : la photo de profil devient sa tête');
+  ok(await p.isVisible('#forme .ac-hello .ac-av svg.tete-av image'), 'Accueil : ta tête en avatar à côté du bonjour, anneau de disponibilité');
+  ok(await p.evaluate(() => { const r = document.querySelector('#forme .ac-corps').getBoundingClientRect(); return r.height < 240; }), 'Accueil : le petit coureur tient dans une carte basse');
   const an = await p.evaluate(() => document.querySelector('#forme svg.corps').getAnimations({ subtree: true }).length);
   ok(an >= 6, `Bonhomme : il court (${an} animations : bras, jambes, tête, rebond)`);
   if (SHOTS) { await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_1.png' }); await p.waitForTimeout(220); await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_2.png' }); }
-  await p.locator('#forme svg.corps').click({ position: { x: 60, y: 60 } }); await p.waitForTimeout(200);
+  await p.locator('#forme svg.corps').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelector('#forme svg.corps').classList.contains('saut')), 'Bonhomme : un appui le fait sauter');
   await p.keyboard.press('Escape'); await p.waitForTimeout(500);
   await p.evaluate(() => { localStorage.removeItem('coach-photo'); window.dispatchEvent(new CustomEvent('profil:change')); }); await p.waitForTimeout(400);
@@ -532,6 +534,22 @@ const dkeys = new Set();
   ok(/h d’entraînement par semaine/.test(pl.lede) && pl.min, 'plan triathlon : volume en heures, séances de vélo et natation en minutes');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/triathlon-plan.png`, fullPage: true });
   await go(p, 'nutrition'); await p.waitForTimeout(400);
+  await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-ms'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+}
+// sports mélangés : un objectif de course avec vélo et natation ; qualité et sortie longue restent en course
+{
+  const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));
+  const date = new Date(Date.now() + 90 * 86400e3).toISOString().slice(0, 10);
+  await go(p, 'objectifs'); await p.waitForTimeout(300);
+  await p.evaluate(() => { const b = document.querySelector('#goalOpen'); if (b) b.click(); const c = document.querySelector('#goalCourse'); if (c) c.click(); });
+  await p.waitForTimeout(300);
+  const vis = await p.evaluate(() => ({ bike: !document.querySelector('.mix-f[data-sport="bike"]').hidden, run: !document.querySelector('.mix-f[data-sport="run"]').hidden }));
+  ok(vis.bike && !vis.run, 'création d’un objectif de course : vélo et natation proposés, pas la course');
+  await p.evaluate((date) => { localStorage.setItem('coach-goals', JSON.stringify([{ date, dist: 21097.5, name: 'Semi mix', target: '', prio: 'A' }])); localStorage.setItem('coach-ms', JSON.stringify({ mix: { bike: 1, swim: 1 } })); }, date);
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+  const mx = await p.evaluate(() => { const P = window.__A.plan; const D = P.W.flatMap((w) => w.days); return { bike: D.filter((d) => d.mix && d.sport === 'bike').length, swim: D.filter((d) => d.mix && d.sport === 'swim').length, keyOk: !D.some((d) => d.mix && d.k !== 'E'), longRun: D.filter((d) => d.k === 'L').every((d) => !d.sport || d.sport === 'run'), bad: D.some((d) => /NaN|undefined/.test(d.det || '')) }; });
+  ok(mx.bike >= 5 && mx.swim >= 3 && mx.keyOk && mx.longRun && !mx.bad, `semi avec vélo et natation : ${mx.bike} séances de vélo, ${mx.swim} de natation, qualité et sortie longue en course`);
+  await go(p, 'plan'); await p.waitForTimeout(500);
   await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-ms'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
 // Traductions : toutes les phrases affichées pendant le parcours doivent exister en anglais et en portugais.

@@ -3175,5 +3175,13 @@
 "{{0}} séances de vélo ou de natation ajoutées.": "{0} sessões de bicicleta ou natação adicionadas.",
 "{0} séance de vélo ou de natation ajoutée.": "{0} sessão de bicicleta ou natação adicionada.",
 "{{0}} séances": "{0} sessões",
-"{{0}} séance": "{0} sessão"
+"{{0}} séance": "{0} sessão",
+"Ta disponibilité du jour : {0} %": "A tua disponibilidade de hoje: {0} %",
+"Ta disponibilité du jour : inconnue": "A tua disponibilidade de hoje: desconhecida",
+"Ajouter du vélo": "Adicionar bicicleta",
+"Ajouter de la natation": "Adicionar natação",
+"Ajouter de la course à pied": "Adicionar corrida",
+"{0} séance par semaine": "{0} sessão por semana",
+"{0} séances par semaine": "{0} sessões por semana",
+"à la place d’une séance facile, jamais des séances clés": "em vez de uma sessão fácil, nunca as sessões-chave"
 }

@@ -576,15 +576,15 @@ body.app-ready .tabhead{padding-top:8px}
   @keyframes orbp{50%{transform:scale(1.16)}}
   .ac-bt{animation:btxt .45s ease both}
   @keyframes btxt{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-  .corps:not(.repos) .fig{animation:acbob calc(var(--run,1.4s)/2) ease-in-out infinite}
+  .corps:not(.repos):not(.etire) .fig{animation:acbob calc(var(--run,1.4s)/2) ease-in-out infinite}
   @keyframes acbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
-  .corps:not(.repos) .tete{animation:achead var(--run,1.4s) ease-in-out infinite}
+  .corps:not(.repos):not(.etire) .tete{animation:achead var(--run,1.4s) ease-in-out infinite}
   @keyframes achead{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
-  .corps:not(.repos) .leg{animation:acleg var(--run,1.4s) linear infinite}.corps:not(.repos) .leg.l2{animation-delay:calc(var(--run,1.4s)/-2)}
+  .corps:not(.repos):not(.etire) .leg{animation:acleg var(--run,1.4s) linear infinite}.corps:not(.repos):not(.etire) .leg.l2{animation-delay:calc(var(--run,1.4s)/-2)}
   @keyframes acleg{0%,100%{transform:rotate(-40deg)}50%{transform:rotate(32deg)}}
-  .corps:not(.repos) .shin{animation:acshin var(--run,1.4s) linear infinite}.corps:not(.repos) .l2 .shin{animation-delay:calc(var(--run,1.4s)/-2)}
+  .corps:not(.repos):not(.etire) .shin{animation:acshin var(--run,1.4s) linear infinite}.corps:not(.repos):not(.etire) .l2 .shin{animation-delay:calc(var(--run,1.4s)/-2)}
   @keyframes acshin{0%,100%{transform:rotate(12deg)}25%{transform:rotate(8deg)}50%{transform:rotate(22deg)}75%{transform:rotate(88deg)}}
-  .corps:not(.repos) .arm{animation:acarm var(--run,1.4s) linear infinite}.corps:not(.repos) .arm.a1{animation-delay:calc(var(--run,1.4s)/-2)}
+  .corps:not(.repos):not(.etire) .arm{animation:acarm var(--run,1.4s) linear infinite}.corps:not(.repos):not(.etire) .arm.a1{animation-delay:calc(var(--run,1.4s)/-2)}
   @keyframes acarm{0%,100%{transform:rotate(-48deg)}50%{transform:rotate(40deg)}}
   .corps.repos .fig{animation:acrest 3.4s ease-in-out infinite}@keyframes acrest{50%{transform:translateY(5px)}}
   .corps .zzz text{animation:aczzz 2.6s ease-in-out infinite}.corps .zzz text:nth-child(2){animation-delay:.6s}.corps .zzz text:nth-child(3){animation-delay:1.2s}
@@ -687,6 +687,24 @@ body.app-ready .tabhead{padding-top:8px}
 .ac-seance .td-s:not(.big){flex-direction:row;gap:8px;align-items:baseline;color:var(--ink-2)}.ac-seance .td-s:not(.big) .td-title{font-size:15px;font-weight:600}
 .ac-seance .actions{margin:0}
 .ac-corps{display:grid;grid-template-columns:minmax(132px,46%) 1fr;gap:12px;align-items:center}
+.ac-mini{grid-template-columns:92px 1fr;padding-top:12px;padding-bottom:12px}
+.ac-piste{position:relative;height:132px;border-radius:12px;overflow:hidden;background:var(--line)}
+.ac-piste::after{content:"";position:absolute;left:0;right:0;bottom:0;height:22px;background:repeating-linear-gradient(90deg,var(--tartan) 0 26px,color-mix(in srgb,var(--tartan) 70%,#fff) 26px 30px);opacity:.85}
+.ac-fig.ac-piste .corps{position:absolute;left:50%;bottom:8px;height:116px;width:auto;margin-left:-23px;z-index:1}.ac-piste .corps .arm line,.ac-piste .corps .leg line,.ac-piste .corps mask g{stroke-width:26}
+.ac-hello{display:flex;align-items:center;gap:10px}.ac-hello p{margin:0}
+.ac-av{width:48px;height:48px;min-width:48px;padding:0;border:0;background:none;border-radius:50%;cursor:pointer}
+.ac-av svg{width:100%;height:100%;display:block}
+.corps.etire .a1{transform:rotate(165deg)}.corps.etire .a2{transform:rotate(-165deg)}.corps.etire .fore{transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .ac-piste::after{animation:acpiste var(--piste,1.2s) linear infinite}
+  .ac-piste[data-run="pret"]::after{--piste:.5s}.ac-piste[data-run="doucement"]::after{--piste:.9s}.ac-piste[data-run="repos"]::after,.ac-piste:has(.corps.etire)::after{animation:none}
+  @keyframes acpiste{to{background-position:-30px 0}}
+  .ac-av{animation:achop .8s .3s cubic-bezier(.3,.7,.4,1) both}
+  @keyframes achop{0%{transform:translateY(0)}35%{transform:translateY(-10px)}60%{transform:translateY(0)}75%{transform:translateY(-3px)}100%{transform:none}}
+  .corps.etire .fig{animation:acpenche 5s ease-in-out infinite;transform-origin:150px 540px}
+  @keyframes acpenche{0%,100%{transform:rotate(0)}25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+  .corps .soleil{transform-box:fill-box;transform-origin:center;animation:acsoleil 12s linear infinite}@keyframes acsoleil{to{transform:rotate(360deg)}}
+}
 .ac-fig .corps{width:100%;height:auto;display:block;overflow:visible;cursor:pointer}.corps .arm line,.corps .leg line{stroke-width:16}
 .corps .fore{transform:rotate(-70deg)}.corps .zzz text{font:700 26px var(--f-body);fill:var(--ink-2)}.corps .sueur{fill:var(--cobalt)}.corps .vent{stroke:var(--ink-2);stroke-width:5;stroke-linecap:round;opacity:.35}.corps-pt{cursor:pointer}
 .ac-verdict p{margin:0 0 4px}.ac-v{font-size:22px;font-weight:700;line-height:1.1}
