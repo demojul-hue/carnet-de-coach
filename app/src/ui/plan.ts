@@ -233,7 +233,7 @@ export function renderWeek(A){
 
 export function timeline(el,A){
   const P=A.plan;if(!P){el.innerHTML='';return}
-  const h=300;const {svg,tip,W}=frame(el,h);const m={t:58,r:14,b:26,l:46};
+  const h=300;const {svg,tip,W}=frame(el,h);const m={t:58,r:34,b:26,l:46}; // marge droite : le dernier mois de l'axe (« janv. 2027 ») ne doit pas être coupé
   const t0=P.W[0].t,t1=P.W[P.W.length-1].t+7*DAY;const xs=d3.scaleUtc([t0,t1],[m.l,W-m.r]);
   const bandY=m.t,bandH=26;const ys=d3.scaleLinear([0,d3.max(P.W,w=>w.total)*1.1],[h-m.b,bandY+bandH+14]).nice();
   const pat=svg.append('defs').append('pattern').attr('id','hatch').attr('patternUnits','userSpaceOnUse').attr('width',6).attr('height',6).attr('patternTransform','rotate(45)');pat.append('rect').attr('width',2).attr('height',6).attr('fill',css('--ink')).attr('opacity',.35);

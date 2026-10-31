@@ -402,8 +402,9 @@ const pkeys = new Set();
   ok(o.tl && o.hidden && o.before && o.btn, 'Objectifs : ligne du temps d’abord, bouton « Ajouter un objectif », formulaire caché');
   for (const w of [360, 1280]) {
     await p.setViewportSize({ width: w, height: 780 }); await p.waitForTimeout(500);
-    const cut = await p.evaluate(() => { const svg = document.querySelector('#chTimeline svg'); if (!svg) return -1; const R = svg.getBoundingClientRect(); return [...svg.querySelectorAll('text')].filter((t) => { const b = t.getBoundingClientRect(); return b.right > R.right + 1 || b.left < R.left - 1; }).length; });
-    ok(cut === 0, `Objectifs : aucun texte coupé sur la ligne du temps à ${w} px`);
+    const cut = await p.evaluate(() => { const svg = document.querySelector('#chTimeline svg'); if (!svg) return -1; const R = svg.getBoundingClientRect(); return [...svg.querySelectorAll('text')].filter((t) => { const b = t.getBoundingClientRect(); return b.right > R.right + 1 || b.left < R.left - 1; }).map((t) => `${t.textContent} (${Math.round(t.getBoundingClientRect().left - R.left)} / ${Math.round(t.getBoundingClientRect().right - R.right)})`); });
+    if (Array.isArray(cut) && cut.length) console.log('  coupé :', cut.join(' | '));
+    ok(Array.isArray(cut) && cut.length === 0, `Objectifs : aucun texte coupé sur la ligne du temps à ${w} px`);
   }
   await p.click('#goalOpen'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : le bouton propose une course ou un objectif de progression');
