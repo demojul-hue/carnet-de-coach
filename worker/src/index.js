@@ -130,10 +130,10 @@ export default {
         return json({ routes: await routesNear(env, +q.get('lat'), +q.get('lon'), Math.max(1, Math.min(50, +q.get('km') || 10)), sport), attribution: '© OpenStreetMap' });
       }
       if (P === '/geocode') return json(await geocode(env, url.searchParams.get('q') || ''));
-      if (P === '/routes/details') { const sp = ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run'; return json({ routes: await routeDetails(env, String(url.searchParams.get('ids') || '').split(',').slice(0, 8), sp) }); }
+      if (P === '/routes/details') { const sp = ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run'; const cl = +url.searchParams.get('lat'), co = +url.searchParams.get('lon'); return json({ routes: await routeDetails(env, String(url.searchParams.get('ids') || '').split(',').slice(0, 8), sp, Number.isFinite(cl) && Number.isFinite(co) && (cl || co) ? [cl, co] : null) }); }
       let rm = P.match(/^\/routes\/(\d{1,12})(\.gpx)?$/);
       if (rm) {
-        const g = await routeGeometry(env, rm[1]);
+        const g = await routeGeometry(env, rm[1], ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run');
         if (rm[2]) { const name = (url.searchParams.get('name') || `Parcours ${g.id}`).slice(0, 80); return reply(toGpx(name, g.segs, g.id), 200, { 'Content-Type': 'application/gpx+xml; charset=utf-8', 'Content-Disposition': `attachment; filename="${name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours'}.gpx"` }); }
         return json({ id: g.id, km: g.km, segs: thin(g.segs) });
       }

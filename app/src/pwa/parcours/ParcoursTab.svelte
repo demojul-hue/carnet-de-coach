@@ -7,8 +7,8 @@
   import { profil } from '../../ui/sport';
 
   type Sport = 'run' | 'bike' | 'hike';
-  type Route = { id: number; name: string; route: string; network: string | null; km: number | null; from: number | null; span: number | null; roundtrip: boolean };
-  type Det = { id: number; km: number; dplus: number | null; dminus: number | null; alt: number[]; segs: [number, number][][]; diff: { effort: number; niveau: number } | null };
+  type Route = { id: number; name: string; route: string; network: string | null; km: number | null; from: number | null; span: number | null; roundtrip: boolean; group?: string | null; rank?: number };
+  type Det = { id: number; km: number; dplus: number | null; dminus: number | null; alt: number[]; segs: [number, number][][]; diff: { effort: number; niveau: number } | null; from: number | null; boucle?: boolean };
   let sport: Sport = $state(profil() === 'cycliste' ? 'bike' : 'run');
   let rayon = $state(10);
   let lieu = $state('');
@@ -33,13 +33,13 @@
     finally { clearTimeout(t); }
   }
   // grands itinéraires (GR, EuroVelo) : trop longs pour un calcul de dénivelé, gardés en fin de liste
-  const long = (r: Route) => (r.span != null && r.span > 60) || (r.km != null && r.km > 120);
+  const long = (r: Route) => r.group === 'INT' || (r.span != null && r.span > 60) || ((det[r.id]?.km ?? r.km ?? 0) > 120);
   async function details(list: Route[], g: number) {
     const ids = list.filter((r) => !long(r) && !det[r.id]).map((r) => r.id).slice(0, 40);
     attente = ids.length;
     for (let i = 0; i < ids.length; i += 8) {
       if (g !== gen) return;
-      try { const j = await get(`/routes/details?sport=${sport}&ids=${ids.slice(i, i + 8).join(',')}`, 45000); if (g !== gen) return; for (const d of j.routes || []) det[d.id] = d; }
+      try { const j = await get(`/routes/details?sport=${sport}&lat=${centre?.lat ?? ''}&lon=${centre?.lon ?? ''}&ids=${ids.slice(i, i + 8).join(',')}`, 45000); if (g !== gen) return; for (const d of j.routes || []) det[d.id] = d; }
       catch { /* on garde la liste, sans détails pour ce paquet */ }
       attente = Math.max(0, ids.length - i - 8);
     }
@@ -66,7 +66,7 @@
     catch (e) { err = (e as Error).message; charge = false; }
   }
   async function gpx(r: Route) {
-    const url = `${base()}/routes/${r.id}.gpx?name=${encodeURIComponent(r.name)}`;
+    const url = `${base()}/routes/${r.id}.gpx?sport=${sport}&name=${encodeURIComponent(r.name)}`;
     try {
       const res = await fetch(url, { headers: authH() }); if (!res.ok) throw new Error(await res.text()); const b = await res.blob();
       const nom = (r.name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours') + '.gpx';
@@ -81,7 +81,7 @@
   const DIST: Record<string, [number, number]> = { tous: [0, 1e9], '5': [0, 5], '10': [5, 10], '20': [10, 20], '40': [20, 40], plus: [40, 1e9] };
   const DEN: Record<string, [number, number]> = { tous: [0, 1e9], plat: [0, 150], moyen: [150, 500], fort: [500, 1e9] };
   const filtre = (r: Route) => {
-    if (fBoucle && !r.roundtrip) return false;
+    if (fBoucle && !(r.roundtrip || det[r.id]?.boucle)) return false;
     const d = det[r.id]; const km = kmDe(r);
     if (fDist !== 'tous') { if (km == null) return false; const [a, b] = DIST[fDist]; if (km < a || km >= b) return false; }
     if (fDen !== 'tous') { if (!d || d.dplus == null) return false; const [a, b] = DEN[fDen]; if (d.dplus < a || d.dplus >= b) return false; }
@@ -91,7 +91,7 @@
   const vus = $derived.by(() => {
     void det;
     const l = routes.filter(filtre);
-    const k = (r: Route) => (tri === 'distance' ? kmDe(r) ?? 1e9 : tri === 'denivele' ? det[r.id]?.dplus ?? 1e9 : (r.from ?? 1e9) + (long(r) ? 1e6 : 0));
+    const k = (r: Route) => (tri === 'distance' ? kmDe(r) ?? 1e9 : tri === 'denivele' ? det[r.id]?.dplus ?? 1e9 : (det[r.id]?.from ?? r.from ?? 500 + (r.rank ?? 1) * 100) + (long(r) ? 1e6 : 0));
     return l.slice().sort((a, b) => k(a) - k(b));
   });
   const filtresActifs = $derived(fDist !== 'tous' || fDen !== 'tous' || fDiff >= 0 || fBoucle);
@@ -151,7 +151,7 @@
       <li class="card" class:on={choisi === r.id}>
         <button type="button" class="pa-item" data-route={r.id} onclick={() => (choisi = choisi === r.id ? null : r.id)}>
           <b translate="no">{r.name}</b>
-          <span class="small muted"><span>{TYPE[r.route] || r.route}</span>{#if kmDe(r) != null} · <span>{`${nf1.format(kmDe(r)!)} km`}</span>{/if}{#if d && d.dplus != null} · <span>{`D+ ${nf0.format(d.dplus)} m`}</span>{/if}{#if r.from != null} · <span>{`à ${nf1.format(r.from)} km`}</span>{/if}{#if r.roundtrip} · <span>Boucle</span>{/if}</span>
+          <span class="small muted"><span>{TYPE[r.route] || r.route}</span>{#if kmDe(r) != null} · <span>{`${nf1.format(kmDe(r)!)} km`}</span>{/if}{#if d && d.dplus != null} · <span>{`D+ ${nf0.format(d.dplus)} m`}</span>{/if}{#if (d?.from ?? r.from) != null} · <span>{`à ${nf1.format((d?.from ?? r.from)!)} km`}</span>{/if}{#if r.roundtrip || d?.boucle} · <span>Boucle</span>{/if}</span>
           {#if d && d.diff}<span class="pa-niv" style="--c:{NIVC[d.diff.niveau]}"><span>{NIV[d.diff.niveau]}</span></span>{:else if long(r)}<span class="small muted"><span>Grand itinéraire</span></span>{:else}<span class="pa-niv pa-sk" aria-hidden="true"></span>{/if}
         </button>
         {#if choisi === r.id}

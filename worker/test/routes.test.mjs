@@ -1,23 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { listQuery, parseList, chainWays, lengthKm, toGpx, haversine, geomQuery, geomsQuery, denivele, difficulte, echantillon } from '../src/routes.js';
+import { bbox, toMerc, fromMerc, fromWmtList, routesNear, routeDetails, chainWays, lengthKm, toGpx, haversine, denivele, difficulte, echantillon } from '../src/routes.js';
 
-test('Parcours : requête Overpass par sport, rayon borné, position arrondie côté appelant', () => {
-  assert.match(listQuery(50.63, 5.57, 10, 'bike'), /bicycle\|mtb.*\(50\.54,5\.428,50\.72,5\.712\)/);
-  assert.match(listQuery(50.63, 5.57, 500, 'hike'), /\(50\.18,4\.861,51\.08,6\.279\)/, 'rayon plafonné à 50 km');
-  assert.doesNotMatch(listQuery(50.63, 5.57, 10, 'run'), /around/, 'recherche par rectangle, indexée');
-  assert.match(listQuery(50.63, 5.57, 10, 'run'), /running\|fitness_trail\|hiking\|foot/);
-  assert.equal(geomQuery('123abc'), '[out:json][timeout:25];relation(123);way(r);out geom;');
+test('Parcours : rectangle de recherche, Web Mercator aller-retour', () => {
+  assert.deepEqual(bbox(50.63, 5.57, 10), [50.54, 5.428, 50.72, 5.712]);
+  const [x, y] = toMerc(50.63, 5.57); assert.equal(Math.round(x), 620050); const [la, lo] = fromMerc(x, y); assert.ok(Math.abs(la - 50.63) < 1e-9 && Math.abs(lo - 5.57) < 1e-9);
 });
 
-test('Parcours : liste triée par distance, les très longs itinéraires après', () => {
-  const j = { elements: [
-    { type: 'relation', id: 1, tags: { name: 'GR 5', route: 'hiking', network: 'iwn' }, bounds: { minlat: 45, minlon: 5, maxlat: 52, maxlon: 7 } },
-    { type: 'relation', id: 2, tags: { name: 'Boucle du bois', route: 'hiking', distance: '8,5', roundtrip: 'yes' }, bounds: { minlat: 50.60, minlon: 5.55, maxlat: 50.62, maxlon: 5.58 } },
-    { type: 'relation', id: 3, tags: { route: 'hiking', ref: 'L3' }, bounds: { minlat: 50.70, minlon: 5.60, maxlat: 50.71, maxlon: 5.62 } },
-  ] };
-  const l = parseList(j, 50.63, 5.57);
-  assert.deepEqual(l.map((x) => x.id), [2, 3, 1]); assert.equal(l[0].km, 8.5); assert.equal(l[0].roundtrip, true); assert.equal(l[1].name, 'L3');
+test('Parcours : liste Waymarked, locaux d’abord, européens après', () => {
+  const l = fromWmtList({ results: [{ type: 'relation', id: 1, name: 'E2', group: 'INT' }, { type: 'relation', id: 2, name: 'Boucle du bois', group: 'LOC' }, { type: 'relation', id: 3, ref: 'L3', group: 'REG' }] }, 'hiking');
+  assert.deepEqual(l.sort((a, b) => a.rank - b.rank).map((x) => x.id), [2, 3, 1]); assert.equal(l[1].name, 'L3'); assert.equal(l[0].network, 'lwn');
+});
+
+test('Parcours : recherche et détails en appelant Waymarked et Open-Meteo (simulés)', async () => {
+  const calls = []; const real = globalThis.fetch;
+  const m = (x, y) => toMerc(x, y);
+  globalThis.fetch = async (u) => { u = String(u); calls.push(u);
+    if (u.includes('/list/by_area')) return new Response(JSON.stringify({ results: [{ type: 'relation', id: 11, name: 'Boucle', group: 'LOC' }] }));
+    if (u.includes('/details/relation/11')) return new Response(JSON.stringify({ name: 'Boucle', bbox: [...m(50.60, 5.56), ...m(50.62, 5.58)], route: { length: 2500, main: [{ ways: [{ geometry: { type: 'LineString', coordinates: [m(50.60, 5.56), m(50.61, 5.57)].map(([a, b]) => [a, b]) } }, { geometry: { type: 'LineString', coordinates: [m(50.60, 5.56), m(50.61, 5.57)].map(([a, b]) => [a, b]).reverse().map((p, i) => i ? p : p) } }] }] } }));
+    if (u.includes('elevation')) { const n = new URL(u).searchParams.get('latitude').split(',').length; return new Response(JSON.stringify({ elevation: Array.from({ length: n }, (_, i) => 100 + 10 * i) })); }
+    return new Response('?', { status: 404 }); };
+  try {
+    const env = { WMT_BASE: 'http://wmt' };
+    const l = await routesNear(env, 50.631, 5.574, 10, 'bike');
+    assert.equal(l.length, 1); assert.ok(calls.some((u) => u.startsWith('http://wmt/cycling/api/v1/list/by_area?bbox=')) && calls.some((u) => u.startsWith('http://wmt/mtb/')), 'vélo : route et VTT');
+    const d = await routeDetails(env, ['11', 'x'], 'hike', [50.63, 5.57]);
+    assert.equal(d.length, 1); assert.equal(d[0].km, 2.5, 'longueur officielle Waymarked'); assert.ok(d[0].dplus > 0); assert.ok(d[0].from < 3); assert.equal(d[0].diff.niveau, 0);
+  } finally { globalThis.fetch = real; }
 });
 
 test('Parcours : chemins remis bout à bout, même à l’envers ; un trou ouvre un segment', () => {
@@ -37,5 +46,4 @@ test('Parcours : dénivelé avec seuil anti-bruit, difficulté par kilomètre-ef
   assert.equal(difficulte(40, 900, 'bike').niveau, 2); assert.equal(difficulte(40, 900, 'bike').effort, 60); assert.equal(difficulte(40, 400, 'bike').niveau, 1);
   const seg = Array.from({ length: 1000 }, (_, i) => [50 + i * 1e-4, 5]); const e = echantillon([seg], 100);
   assert.equal(e.length, 100); assert.deepEqual(e[0], seg[0]); assert.deepEqual(e[99], seg[999]);
-  assert.equal(geomsQuery(['12', 'x', 34]), '[out:json][timeout:25];relation(id:12,34);out geom;');
 });

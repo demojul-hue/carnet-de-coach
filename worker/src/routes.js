@@ -1,15 +1,11 @@
-// Parcours balisés autour d'un point (course, vélo, randonnée), tirés d'OpenStreetMap par l'API Overpass, et export GPX
-// pour la montre (à importer dans l'appli COROS ou Garmin Connect). Données © les contributeurs d'OpenStreetMap, ODbL.
+// Parcours balisés autour d'un point (course, vélo, randonnée), tirés d'OpenStreetMap par l'API de Waymarked Trails
+// (≈ 1 s par requête ; l'API Overpass, essayée d'abord, était saturée : 30 s ou plus, ou refus), altitudes Open-Meteo,
+// et export GPX pour la montre (à importer dans l'appli COROS ou Garmin Connect). Données © les contributeurs d'OpenStreetMap, ODbL.
 import { HttpError, kvGet, kvPut } from './util.js';
 
-// serveurs Overpass publics : on interroge les deux premiers en même temps et on garde la première réponse ;
-// les autres servent de secours (le serveur principal est souvent saturé)
-const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const ELEVATION = 'https://api.open-meteo.com/v1/elevation';
 const NOMINATIM = 'https://nominatim.openstreetmap.org/search';
 const UA = 'Tempo (appli de coaching sportif ; https://github.com/demojul-hue)';
-/** Types de parcours OSM par sport : les coureurs empruntent aussi les sentiers de randonnée. */
-export const ROUTE_TYPES = { run: '^(running|fitness_trail|hiking|foot)$', hike: '^(hiking|foot)$', bike: '^(bicycle|mtb)$' };
 const R = 6371;
 const rad = (d) => (d * Math.PI) / 180;
 export const haversine = (a, b) => { const dLat = rad(b[0] - a[0]), dLon = rad(b[1] - a[1]); const x = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLon / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
@@ -19,31 +15,6 @@ export function bbox(lat, lon, km) {
   const dLat = km / 111.2, dLon = km / (111.2 * Math.max(0.2, Math.cos(rad(lat))));
   return [lat - dLat, lon - dLon, lat + dLat, lon + dLon].map((x) => Math.round(x * 1000) / 1000);
 }
-export function listQuery(lat, lon, km, sport) {
-  const b = bbox(lat, lon, Math.max(1, Math.min(50, km)));
-  return `[out:json][timeout:20];relation["type"="route"]["route"~"${ROUTE_TYPES[sport] || ROUTE_TYPES.run}"](${b.join(',')});out tags bb 120;`;
-}
-/** Liste lisible, triée par distance au centre ; les très longs itinéraires (GR, EuroVelo) passent après. */
-export function parseList(j, lat, lon) {
-  const out = [];
-  for (const e of (j && j.elements) || []) {
-    if (e.type !== 'relation' || !e.tags) continue;
-    const t = e.tags; const b = e.bounds;
-    const c = b ? [(b.minlat + b.maxlat) / 2, (b.minlon + b.maxlon) / 2] : null;
-    const span = b ? haversine([b.minlat, b.minlon], [b.maxlat, b.maxlon]) : null;
-    const dist = t.distance ? parseFloat(String(t.distance).replace(',', '.')) : null;
-    out.push({
-      id: e.id, name: t.name || t.ref || t['name:fr'] || `Parcours ${e.id}`, route: t.route, network: t.network || null, ref: t.ref || null,
-      km: Number.isFinite(dist) ? dist : null, from: c ? Math.round(haversine([lat, lon], c) * 10) / 10 : null, span: span != null ? Math.round(span) : null,
-      roundtrip: t.roundtrip === 'yes', symbol: t['osmc:symbol'] || null,
-    });
-  }
-  const long = (x) => (x.span != null && x.span > 60) || (x.km != null && x.km > 120);
-  return out.sort((a, b) => Number(long(a)) - Number(long(b)) || (a.from ?? 1e9) - (b.from ?? 1e9)).slice(0, 60);
-}
-export const geomQuery = (id) => `[out:json][timeout:25];relation(${parseInt(id, 10)});way(r);out geom;`;
-/** Géométrie de plusieurs parcours d'un coup (chemins membres avec leurs points). */
-export const geomsQuery = (ids) => `[out:json][timeout:25];relation(id:${ids.map((i) => parseInt(i, 10)).filter((i) => i > 0).join(',')});out geom;`;
 /** Remet bout à bout les chemins d'un parcours (chacun dans le bon sens) ; un trou de plus de 50 m ouvre un nouveau segment. */
 export function chainWays(ways) {
   const left = ways.map((w) => (w.geometry || []).map((p) => [p.lat, p.lon])).filter((l) => l.length >= 2);
@@ -72,35 +43,66 @@ export function toGpx(name, segs, id) {
 /** Simplifie une trace pour l'aperçu (un point tous les ~ 20 m au plus). */
 export function thin(segs, step = 0.02) { return segs.map((s) => s.filter((p, i) => i === 0 || i === s.length - 1 || haversine(s[i - 1], p) >= step || i % 5 === 0)); }
 
-async function ask(url, q, ms) {
+/* ------------------------------------------------------------------ Waymarked Trails */
+const RM = 6378137;
+/** Degrés → Web Mercator (EPSG:3857), le système de coordonnées de l'API Waymarked Trails, et retour. */
+export const toMerc = (lat, lon) => [(lon * Math.PI * RM) / 180, Math.log(Math.tan(Math.PI / 4 + rad(lat) / 2)) * RM];
+export const fromMerc = (x, y) => [((2 * Math.atan(Math.exp(y / RM)) - Math.PI / 2) * 180) / Math.PI, (x / RM) * (180 / Math.PI)];
+/** Sites Waymarked par sport : la course emprunte les sentiers de randonnée, le vélo les itinéraires route et VTT. */
+export const WMT_SITES = { run: ['hiking'], hike: ['hiking'], bike: ['cycling', 'mtb'] };
+const wmtBase = (env, site) => (env.WMT_BASE ? `${env.WMT_BASE}/${site}` : `https://${site}.waymarkedtrails.org`);
+async function wmt(env, site, path, ms = 15000) {
   const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
   try {
-    const r = await fetch(url, { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': UA }, body: 'data=' + encodeURIComponent(q) });
-    if (!r.ok) throw new Error(String(r.status));
+    const r = await fetch(wmtBase(env, site) + path, { signal: ctl.signal, headers: { 'User-Agent': UA, Accept: 'application/json' } });
+    if (r.status === 404) throw new HttpError(404, 'Parcours introuvable.');
+    if (!r.ok) throw new HttpError(502, `Le service des parcours répond ${r.status}.`);
     return await r.json();
-  } finally { clearTimeout(t); }
+  } catch (e) { if (e instanceof HttpError) throw e; throw new HttpError(503, 'Le service des parcours ne répond pas : réessaie dans une minute.'); }
+  finally { clearTimeout(t); }
 }
-async function overpass(env, q) {
-  const urls = env.OVERPASS_URL ? [env.OVERPASS_URL] : OVERPASS;
-  try { return await Promise.any(urls.slice(0, 2).map((u) => ask(u, q, 15000))); }
-  catch { for (const u of urls.slice(2)) { try { return await ask(u, q, 15000); } catch { /* serveur suivant */ } } }
-  throw new HttpError(503, 'Le service des parcours (OpenStreetMap) est très demandé : réessaie dans une minute.');
+const ROUTE_OF = { hiking: 'hiking', cycling: 'bicycle', mtb: 'mtb' };
+const GROUP_NET = { LOC: 'lwn', REG: 'rwn', NAT: 'nwn', INT: 'iwn' };
+/** Liste Waymarked → parcours de l'appli ; les itinéraires locaux et régionaux d'abord, les nationaux et européens après. */
+export function fromWmtList(j, site) {
+  const rank = { LOC: 0, REG: 1, NAT: 2, INT: 3 };
+  return ((j && j.results) || []).filter((r) => r.type === 'relation').map((r) => ({
+    id: r.id, name: r.name || r.ref || `Parcours ${r.id}`, route: ROUTE_OF[site] || 'hiking', network: GROUP_NET[r.group] || null, ref: r.ref || null,
+    km: null, from: null, span: null, roundtrip: false, group: r.group || null, site, rank: rank[r.group] ?? 1,
+  }));
 }
 export async function routesNear(env, lat, lon, km, sport) {
   if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new HttpError(400, 'Position invalide.');
   // position arrondie à ≈ 1 km : rien de plus précis n'est envoyé ni gardé
-  const la = Math.round(lat * 100) / 100, lo = Math.round(lon * 100) / 100; const key = `routes2:${sport}:${la}:${lo}:${km}`;
+  const la = Math.round(lat * 100) / 100, lo = Math.round(lon * 100) / 100; const key = `routes3:${sport}:${la}:${lo}:${km}`;
   const c = env.KV ? await kvGet(env, key) : null; if (c) return c;
-  const list = parseList(await overpass(env, listQuery(la, lo, km, sport)), la, lo);
+  const b = bbox(la, lo, Math.max(1, Math.min(50, km))); const [x1, y1] = toMerc(b[0], b[1]); const [x2, y2] = toMerc(b[2], b[3]);
+  const q = `/api/v1/list/by_area?bbox=${Math.round(x1)},${Math.round(y1)},${Math.round(x2)},${Math.round(y2)}&limit=100`;
+  const sites = WMT_SITES[sport] || WMT_SITES.run; const seen = new Set(); const list = [];
+  const all = await Promise.allSettled(sites.map((site) => wmt(env, site, q).then((j) => fromWmtList(j, site))));
+  if (all.every((r) => r.status !== 'fulfilled')) throw new HttpError(503, 'Le service des parcours ne répond pas : réessaie dans une minute.');
+  for (const r of all) if (r.status === 'fulfilled') for (const x of r.value) if (!seen.has(x.id)) { seen.add(x.id); list.push(x); }
+  list.sort((a, b) => a.rank - b.rank);
   if (env.KV) await kvPut(env, key, list, 86400);
   return list;
 }
-export async function routeGeometry(env, id) {
-  const key = `route:${parseInt(id, 10)}`; const c = env.KV ? await kvGet(env, key) : null; if (c) return c;
-  const j = await overpass(env, geomQuery(id));
-  const ways = (j.elements || []).filter((e) => e.type === 'way');
-  if (!ways.length) throw new HttpError(404, 'Parcours introuvable.');
-  const segs = chainWays(ways); const out = { id: parseInt(id, 10), segs, km: Math.round(lengthKm(segs) * 10) / 10 };
+/** Tracé complet d'un parcours Waymarked (chemins principaux et variantes), en degrés. */
+async function wmtTrace(env, site, id) {
+  const d = await wmt(env, site, `/api/v1/details/relation/${parseInt(id, 10)}`, 20000);
+  const parts = [...((d.route && d.route.main) || [])];
+  const ways = [];
+  const walk = (o) => { if (!o) return; if (o.geometry && o.geometry.type === 'LineString') ways.push({ geometry: o.geometry.coordinates.map(([x, y]) => { const [lat, lon] = fromMerc(x, y); return { lat, lon }; }) }); for (const w of o.ways || []) walk(w); for (const m of o.main || []) walk(m); };
+  parts.forEach(walk);
+  const segs = chainWays(ways);
+  const len = d.route && d.route.length ? d.route.length / 1000 : lengthKm(segs);
+  let bb = null; if (Array.isArray(d.bbox) && d.bbox.length === 4) { const [a, b] = fromMerc(d.bbox[0], d.bbox[1]); const [c2, e] = fromMerc(d.bbox[2], d.bbox[3]); bb = [a, b, c2, e]; }
+  return { id: parseInt(id, 10), name: d.name || d.ref || null, segs, km: Math.round(len * 10) / 10, bbox: bb };
+}
+export async function routeGeometry(env, id, sport = 'run') {
+  const key = `route3:${parseInt(id, 10)}`; const c = env.KV ? await kvGet(env, key) : null; if (c) return c;
+  let out = null; let lastErr = null;
+  for (const site of WMT_SITES[sport] || WMT_SITES.run) { try { out = await wmtTrace(env, site, id); break; } catch (e) { lastErr = e; } }
+  if (!out || !out.segs.length) throw lastErr || new HttpError(404, 'Parcours introuvable.');
   if (env.KV) await kvPut(env, key, out, 7 * 86400);
   return out;
 }
@@ -145,22 +147,21 @@ async function altitudes(env, pts) {
   try { const r = await fetch(u, { signal: ctl.signal }); if (!r.ok) return []; const j = await r.json(); return Array.isArray(j.elevation) ? j.elevation : []; }
   catch { return []; } finally { clearTimeout(t); }
 }
-/** Détails de quelques parcours (au plus 8 par appel : 1 requête OpenStreetMap + 1 requête d'altitude chacun). */
-export async function routeDetails(env, ids, sport) {
-  const want = [...new Set(ids.map((i) => parseInt(i, 10)).filter((i) => i > 0))].slice(0, 8); const out = []; const todo = [];
-  for (const id of want) { const c = env.KV ? await kvGet(env, `routed:${id}`) : null; if (c) out.push(c); else todo.push(id); }
-  if (todo.length) {
-    const j = await overpass(env, geomsQuery(todo));
-    for (const rel of (j.elements || []).filter((e) => e.type === 'relation')) {
-      const ways = (rel.members || []).filter((m) => m.type === 'way' && m.geometry);
-      const segs = chainWays(ways); if (!segs.length) continue;
-      const km = Math.round(lengthKm(segs) * 10) / 10;
-      const alts = await altitudes(env, echantillon(segs, 100)); const dn = denivele(alts);
-      const prof = alts.length ? alts.filter((_, i) => i % 2 === 0).map((a) => Math.round(a)) : [];
-      const d = { id: rel.id, km, dplus: dn.up, dminus: dn.down, alt: prof, segs: thin(segs) };
-      if (env.KV) await kvPut(env, `routed:${rel.id}`, d, 30 * 86400);
-      out.push(d);
+/** Détails de quelques parcours (au plus 8 par appel : 1 requête Waymarked + 1 requête d'altitude chacun), en parallèle. */
+export async function routeDetails(env, ids, sport, centre = null) {
+  const want = [...new Set(ids.map((i) => parseInt(i, 10)).filter((i) => i > 0))].slice(0, 8);
+  const one = async (id) => {
+    let d = env.KV ? await kvGet(env, `routed3:${id}`) : null;
+    if (!d) {
+      const g = await routeGeometry(env, id, sport);
+      const alts = await altitudes(env, echantillon(g.segs, 100)); const dn = denivele(alts);
+      const pts = g.segs.flat(); const boucle = pts.length > 2 && haversine(pts[0], pts[pts.length - 1]) < 0.3 && g.segs.length === 1;
+      d = { id, km: g.km, dplus: dn.up, dminus: dn.down, alt: alts.filter((_, i) => i % 2 === 0).map((a) => Math.round(a)), segs: thin(g.segs), bbox: g.bbox, boucle };
+      if (env.KV) await kvPut(env, `routed3:${id}`, d, 30 * 86400);
     }
-  }
-  return out.map((d) => ({ ...d, diff: difficulte(d.km, d.dplus, sport) }));
+    const c = d.bbox ? [(d.bbox[0] + d.bbox[2]) / 2, (d.bbox[1] + d.bbox[3]) / 2] : null;
+    return { ...d, from: centre && c ? Math.round(haversine(centre, c) * 10) / 10 : null, diff: difficulte(d.km, d.dplus, sport) };
+  };
+  const res = await Promise.allSettled(want.map(one));
+  return res.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 }

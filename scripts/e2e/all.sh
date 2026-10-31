@@ -14,7 +14,7 @@ trap cleanup EXIT INT TERM
 node scripts/e2e/mock-upstream.mjs 8790 > "$LOGS/mock.log" 2>&1 & PIDS+=($!)
 (cd worker && exec npx wrangler dev --port 8787 --ip 127.0.0.1 --persist-to "$STATE/kv" \
   --var GARMIN_BASE_URL:http://127.0.0.1:8790/garmin --var COROS_MCP_BASE:http://127.0.0.1:8790/coros \
-  --var OVERPASS_URL:http://127.0.0.1:8790/overpass --var NOMINATIM_URL:http://127.0.0.1:8790/nominatim --var ELEVATION_URL:http://127.0.0.1:8790/elevation) > "$LOGS/worker.log" 2>&1 & PIDS+=($!)
+  --var WMT_BASE:http://127.0.0.1:8790/wmt --var NOMINATIM_URL:http://127.0.0.1:8790/nominatim --var ELEVATION_URL:http://127.0.0.1:8790/elevation) > "$LOGS/worker.log" 2>&1 & PIDS+=($!)
 
 for i in $(seq 1 60); do
   curl -sf -o /dev/null http://127.0.0.1:8790/_created && curl -s -o /dev/null http://127.0.0.1:8787/ping && curl -sf -o /dev/null http://127.0.0.1:8787/ && break

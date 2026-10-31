@@ -125,6 +125,19 @@ http.createServer(async (req, res) => {
       if (many) return send(res, 200, { elements: many[1].split(',').map((id) => ({ type: 'relation', id: +id, members: ways3.map((w) => ({ type: 'way', ...w })) })) });
       return send(res, 200, { elements: [way([[50.61, 5.57], [50.615, 5.575]]), way([[50.62, 5.58], [50.615, 5.575]]), way([[50.605, 5.565], [50.61, 5.57]])] });
     }
+    // ---------- Waymarked Trails (liste par zone en Web Mercator, détails avec tracé)
+    m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/list\/by_area$/);
+    if (m) {
+      const site = m[1]; if (site === 'mtb') return send(res, 200, { results: [] });
+      return send(res, 200, { results: site === 'cycling' ? [{ type: 'relation', id: 9001, name: 'Boucle cyclable des Fagnes', group: 'LOC' }] : [{ type: 'relation', id: 7002, ref: 'GR 5', name: 'GR 5', group: 'INT' }, { type: 'relation', id: 7001, name: 'Promenade du Bois de Kinkempois', group: 'LOC' }] });
+    }
+    m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/details\/relation\/(\d+)$/);
+    if (m) {
+      const R = 6378137; const merc = ([lat, lon]) => [lon * Math.PI * R / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
+      const line = (pts) => ({ geometry: { type: 'LineString', coordinates: pts.map(merc) } });
+      const ways = [line([[50.61, 5.57], [50.615, 5.575]]), line([[50.62, 5.58], [50.615, 5.575]]), line([[50.605, 5.565], [50.61, 5.57]])];
+      return send(res, 200, { type: 'relation', id: +m[2], name: 'Parcours', bbox: [...merc([50.605, 5.565]), ...merc([50.62, 5.58])], route: { length: 2010, main: [{ ways }] } });
+    }
     if (p === '/elevation') { const n = (u.searchParams.get('latitude') || '').split(',').length; return send(res, 200, { elevation: Array.from({ length: n }, (_, i) => 200 + Math.round(60 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))) }); }
     if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
     if (p === '/_created') return send(res, 200, created);
