@@ -5,7 +5,8 @@
   import type { Role } from '../../core/foods.ts';
   import { cite } from '../../core/sources';
   import { DAY, LANG, LOCS, nf0, nf1, fT } from '../../core/util';
-  import { autreIdee, getSwaps, nutriPrefs, onNutri, planDays, setNutriPrefs } from '../nutrition';
+  import { autreIdee, getPoids, getSwaps, nutriPrefs, onNutri, planDays, setNutriPrefs } from '../nutrition';
+  import { getAnswers } from '../bilan';
   import { forecast } from '../weather';
   import Poids from './Poids.svelte';
 
@@ -25,6 +26,8 @@
   let swaps = $state(getSwaps());
   $effect(() => onNutri(() => { swaps = getSwaps(); }));
   const days = $derived(planDays(A, 7, prefs, swaps));
+  // objectif « Perdre du poids » dans le bilan, sans poids de forme en cours : on propose le mode
+  const proposePoids = $derived.by(() => { void swaps; const g = getPoids(); return getAnswers()['goal.focus'] === 'poids' && !g.obj && !g.atteint; });
   const day = $derived(days[Math.min(dayI, days.length - 1)]);
   const shop = $derived(shoppingList(days, prefs.persons || 1));
   const lib = $derived(dishes(prefs).filter((d) => (role === 'tous' || d.roles.includes(role)) && (!q.trim() || d.name.toLowerCase().includes(q.trim().toLowerCase()))));
@@ -56,6 +59,7 @@
 </div>
 
 {#if view === 'jour' && day}
+  {#if proposePoids}<div class="card nu-propose"><p><span>Dans ton bilan, tu as indiqué vouloir perdre du poids.</span> <span>Le mode Poids de forme adapte tes repas pour y arriver doucement, sans toucher aux jours d’entraînement exigeants.</span></p><button type="button" class="btn" id="nuPropose" onclick={() => (view = 'poids')}>Viser mon poids de forme</button></div>{/if}
   <div class="nu-days" role="group" aria-label="Jour">
     {#each days as d, i (d.date)}<button type="button" aria-pressed={dayI === i} onclick={() => { dayI = i; open = null; }}><span translate="no">{dayLbl(d.date, i)}</span></button>{/each}
   </div>
@@ -206,6 +210,7 @@
   .nu-mhead { width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 16px; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; min-height: 56px; }
   .nu-slot { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--tartan); }
   .nu-dish { font-size: 17px; }
+  .nu-propose { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; } .nu-propose p { margin: 0; }
   .nu-meal { position: relative; }
   .nu-mhead { padding-right: 112px; }
   .nu-autre { position: absolute; top: 8px; right: 8px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 600 13px var(--f-body); cursor: pointer; }

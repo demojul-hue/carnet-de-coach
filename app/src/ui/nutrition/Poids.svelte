@@ -1,7 +1,7 @@
 <script lang="ts">
   // Poids de forme : l'athlète choisit son poids cible ; les portions des jours faciles diminuent un peu, la
   // projection montre la date estimée, chaque pesée la recale, « Objectif atteint » remet le plan normal.
-  import { attendu, projection, verifier, RYTHME, type Rythme } from '../../core/poids.ts';
+  import { attendu, projection, verifier, zoneOMS, RYTHME, type Rythme } from '../../core/poids.ts';
   import { cite } from '../../core/sources';
   import { LANG, LOCS, nf1 } from '../../core/util';
   import { getAnswers } from '../bilan';
@@ -16,6 +16,7 @@
   const today = () => new Date().toISOString().slice(0, 10);
   const kgNow = $derived(poidsActuel(A));
   const taille = $derived(+(A?.p?.height) || 0);
+  const oms = $derived(zoneOMS(taille));
 
   let cible = $state(''); let rythme: Rythme = $state('doux'); let pesee = $state(''); let fini = $state(false);
   const num = (s: string) => +String(s).replace(',', '.');
@@ -63,6 +64,7 @@
       <label><span class="small muted">Poids actuel</span><b class="mono">{nf1.format(kgNow)} kg</b></label>
       <label><span class="small muted">Poids cible (kg)</span><input type="text" inputmode="decimal" bind:value={cible} placeholder={nf1.format(Math.round(kgNow * 0.96 * 2) / 2)} /></label>
     </div>
+    {#if oms}<p class="small nu-oms"><span>{`Repère santé de l’OMS pour ta taille : ${nf1.format(oms[0])} à ${nf1.format(oms[1])} kg (IMC 18,5 à 25).`}</span> <span>C’est un repère de santé, pas un poids de performance : l’IMC ne distingue pas le muscle de la graisse.</span>{@html cite('who2000')}</p>{/if}
     <div class="nu-rythme" role="group" aria-label="Rythme">
       <button type="button" aria-pressed={rythme === 'doux'} onclick={() => (rythme = 'doux')}><b>Doux</b><span class="small muted">{`≈ ${nf1.format(kgNow * RYTHME.doux)} kg par semaine`}</span></button>
       <button type="button" aria-pressed={rythme === 'normal'} onclick={() => (rythme = 'normal')}><b>Normal</b><span class="small muted">{`≈ ${nf1.format(kgNow * RYTHME.normal)} kg par semaine`}</span></button>
@@ -118,6 +120,7 @@
   .nu-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; }
   .nu-leg i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 4px; }
   .nu-leg .l1 { background: var(--ink-2); } .nu-leg .l2 { background: var(--tartan); } .nu-leg .l3 { background: var(--cobalt); height: 8px; width: 8px; border-radius: 50%; }
+  .nu-oms { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--grass) 8%, var(--panel)); }
   .nu-date { font-size: 15px !important; }
   .nu-hl { box-shadow: 0 0 0 3px color-mix(in srgb, var(--grass) 50%, transparent); }
   .nu-note { padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--tartan) 8%, var(--panel)); }

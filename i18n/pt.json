@@ -3713,5 +3713,10 @@
 "Ton poids cible doit être inférieur à ton poids actuel.": "O teu peso-alvo tem de ser inferior ao teu peso atual.",
 "Ce poids te ferait passer sous un IMC de {0} : trop bas pour courir en bonne santé.": "Este peso levar-te-ia abaixo de um IMC de {0}: demasiado baixo para correr com saúde.",
 "Poids cible bas pour ta taille : parles-en à un médecin du sport ou à un diététicien.": "Peso-alvo baixo para a tua altura: fala com um médico do desporto ou um nutricionista.",
-"Plus de {0} % de ton poids : fais-toi accompagner par un professionnel plutôt que par l’appli.": "Mais de {0} % do teu peso: faz-te acompanhar por um profissional em vez da app."
+"Plus de {0} % de ton poids : fais-toi accompagner par un professionnel plutôt que par l’appli.": "Mais de {0} % do teu peso: faz-te acompanhar por um profissional em vez da app.",
+"Repère santé de l’OMS pour ta taille : {0} à {1} kg (IMC {2} à {3}).": "Referência de saúde da OMS para a tua altura: {0} a {1} kg (IMC {2} a {3}).",
+"C’est un repère de santé, pas un poids de performance : l’IMC ne distingue pas le muscle de la graisse.": "É uma referência de saúde, não um peso de desempenho: o IMC não distingue músculo de gordura.",
+"Zone d’IMC de {0} à {1} affichée en kilos pour ta taille, comme repère de santé au moment de choisir un poids cible ; pas un objectif de performance (l’IMC ne distingue pas muscle et graisse).": "Zona de IMC de {0} a {1} mostrada em quilos para a tua altura, como referência de saúde ao escolher um peso-alvo; não é um objetivo de desempenho (o IMC não distingue músculo de gordura).",
+"Dans ton bilan, tu as indiqué vouloir perdre du poids.": "Na tua avaliação, indicaste que queres perder peso.",
+"Le mode Poids de forme adapte tes repas pour y arriver doucement, sans toucher aux jours d’entraînement exigeants.": "O modo Peso de forma adapta as tuas refeições para lá chegares devagar, sem mexer nos dias de treino exigentes."
 }

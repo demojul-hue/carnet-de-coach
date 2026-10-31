@@ -272,7 +272,12 @@ ok(/Boisson soja/.test(vg) && !/Lait demi/.test(vg) && /Sirop d’érable/.test(
 await p.click('#nutrition [data-nview="semaine"]'); ok((await p.locator('#nutrition .nu-shop li').count()) > 10, 'nutrition : liste de courses de la semaine');
 // poids de forme : cible refusée si trop basse, projection et date, pesée, « Objectif atteint » remet le plan normal
 {
-  await p.click('#nutrition [data-nview="poids"]'); await p.waitForSelector('#nutrition .nu-poids');
+  const anam0 = await p.evaluate(() => { const v = localStorage.getItem('coach-anam'); const a = JSON.parse(v || '{}'); a['goal.focus'] = 'poids'; localStorage.setItem('coach-anam', JSON.stringify(a)); return v; });
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await go(p, 'nutrition'); await p.waitForSelector('#nutrition .nu-meal', { timeout: 10000 });
+  ok(await p.isVisible('#nuPropose'), 'bilan « Perdre du poids » : le mode Poids de forme est proposé');
+  await p.click('#nuPropose'); await p.waitForSelector('#nutrition .nu-poids');
+  ok(/58,5 à 79 kg|\d+,?\d* à \d+,?\d* kg/.test(await p.textContent('#nutrition .nu-oms')), 'poids de forme : zone de l’OMS affichée en kilos pour la taille');
+  await p.evaluate((v) => { if (v) localStorage.setItem('coach-anam', v); }, anam0);
   await p.fill('#nutrition .nu-poids input', '45'); await p.waitForTimeout(150);
   const bas = await p.evaluate(() => ({ err: !!document.querySelector('#nutrition .nu-poids .err'), dis: document.querySelector('#poidsGo').disabled }));
   await p.fill('#nutrition .nu-poids input', '61,5'); await p.waitForTimeout(150); await p.click('#poidsGo'); await p.waitForSelector('#nutrition .nu-chart');

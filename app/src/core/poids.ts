@@ -46,6 +46,12 @@ export function verifier(cible: number, poids: number, tailleCm: number, reponse
   return { refus, avert };
 }
 
+/** Repère de santé de l'OMS pour une taille donnée : IMC de 18,5 à 25, en kilos (pas un objectif de performance). */
+export function zoneOMS(tailleCm: number): [number, number] | null {
+  if (!(tailleCm > 120 && tailleCm < 230)) return null; const h2 = (tailleCm / 100) ** 2;
+  return [Math.round(18.5 * h2 * 2) / 2, Math.round(25 * h2 * 2) / 2];
+}
+
 /** Projection : poids semaine par semaine depuis la dernière pesée (ou le départ), jusqu'au poids cible. */
 export function projection(o: Objectif, pesees: Pesee[] = []): { pts: { t: number; kg: number }[]; fin: number | null; semaines: number | null } {
   const DAY = 864e5; const r = RYTHME[o.rythme];

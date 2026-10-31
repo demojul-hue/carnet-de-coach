@@ -3713,5 +3713,10 @@
 "Ton poids cible doit être inférieur à ton poids actuel.": "Your target weight must be below your current weight.",
 "Ce poids te ferait passer sous un IMC de {0} : trop bas pour courir en bonne santé.": "This weight would take you below a BMI of {0}: too low to run healthily.",
 "Poids cible bas pour ta taille : parles-en à un médecin du sport ou à un diététicien.": "Low target weight for your height: talk to a sports doctor or dietitian.",
-"Plus de {0} % de ton poids : fais-toi accompagner par un professionnel plutôt que par l’appli.": "More than {0} % of your weight: get support from a professional rather than the app."
+"Plus de {0} % de ton poids : fais-toi accompagner par un professionnel plutôt que par l’appli.": "More than {0} % of your weight: get support from a professional rather than the app.",
+"Repère santé de l’OMS pour ta taille : {0} à {1} kg (IMC {2} à {3}).": "WHO health range for your height: {0} to {1} kg (BMI {2} to {3}).",
+"C’est un repère de santé, pas un poids de performance : l’IMC ne distingue pas le muscle de la graisse.": "It’s a health reference, not a performance weight: BMI does not tell muscle from fat.",
+"Zone d’IMC de {0} à {1} affichée en kilos pour ta taille, comme repère de santé au moment de choisir un poids cible ; pas un objectif de performance (l’IMC ne distingue pas muscle et graisse).": "BMI range of {0} to {1} shown in kilos for your height, as a health reference when choosing a target weight; not a performance goal (BMI does not tell muscle from fat).",
+"Dans ton bilan, tu as indiqué vouloir perdre du poids.": "In your assessment, you said you want to lose weight.",
+"Le mode Poids de forme adapte tes repas pour y arriver doucement, sans toucher aux jours d’entraînement exigeants.": "Target-weight mode adapts your meals to get there gently, without touching demanding training days."
 }

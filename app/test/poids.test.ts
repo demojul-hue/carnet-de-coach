@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { verifier, projection, deficits, attendu, RYTHME, KCAL_KG } from '../src/core/poids.ts';
+import { verifier, projection, deficits, attendu, zoneOMS, RYTHME, KCAL_KG } from '../src/core/poids.ts';
 import { dayPlan } from '../src/core/nutrition.ts';
 
 test('Poids : cible refusée sous un IMC de 18,5, au-dessus du poids actuel, au-delà de 15 % ou avec des signes de déficit', () => {
@@ -40,4 +40,8 @@ test('Poids : les portions baissent (au plus 30 %), les protéines visées monte
   assert.ok(r.kcalCut! > 300 && r.kcalCut! <= n.kcal! * 0.3 + 1, `coupé ${r.kcalCut} sur ${n.kcal}`);
   assert.ok(r.needs.prot > n.needs.prot);
   for (const m of r.meals) { const m0 = n.meals.find((x) => x.slot === m.slot)!; if (m.slot === 'avant' || m.slot === 'recup') assert.equal(m.factor, m0.factor); else assert.ok(m.factor <= m0.factor && m.factor >= 0.5); }
+});
+
+test('Poids : zone de l’OMS en kilos pour la taille (IMC 18,5 à 25)', () => {
+  assert.deepEqual(zoneOMS(178), [58.5, 79]); assert.equal(zoneOMS(0), null);
 });
