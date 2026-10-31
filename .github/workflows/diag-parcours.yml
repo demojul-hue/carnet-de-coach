@@ -8,22 +8,12 @@ jobs:
     steps:
       - name: Waymarked Trails
         run: |
-          t() { r=$(curl -s -m 40 -o /tmp/x -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo (appli de coaching sportif)" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 700 /tmp/x | tr -d '\n\r')"; }
+          t() { r=$(curl -s -m 40 -o /tmp/x -w "%{http_code} en %{time_total}s, %{size_download} o" -A "Tempo" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 600 /tmp/x | tr -d '\n\r')"; }
           t c1 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry/gpx"
           t c2 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/gpx"
           t c3 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry/kml"
           t c4 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/elevation"
           t c5 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706/geometry"
           curl -s -m 30 "https://hiking.waymarkedtrails.org/api/v1/details/relation/14280706" -o /tmp/d.json
-          echo "::notice title=keys::$(python3 -c "
-import json;d=json.load(open('/tmp/d.json'))
-def sk(o,dep=0,pre=''):
-  out=[]
-  if isinstance(o,dict):
-    for k,v in o.items():
-      out.append(pre+k+':'+type(v).__name__+(str(v)[:60] if not isinstance(v,(dict,list)) else ''))
-      if dep<3 and k!='tags': out+=sk(v,dep+1,pre+k+'.')
-  elif isinstance(o,list) and o: out+=sk(o[0],dep+1,pre+'[0].')
-  return out
-print(' | '.join(sk(d))[:1500])
-")"
+          printf '%s\n' "import json" "d = json.load(open('/tmp/d.json'))" "def sk(o, dep=0, pre=''):" "    out = []" "    if isinstance(o, dict):" "        for k, v in o.items():" "            out.append(pre + k + ':' + type(v).__name__ + ('' if isinstance(v, (dict, list)) else str(v)[:50]))" "            if dep < 5 and k != 'tags': out += sk(v, dep + 1, pre + k + '.')" "    elif isinstance(o, list) and o: out += sk(o[0], dep + 1, pre + '[0].')" "    return out" "print(' | '.join(sk(d))[:2000])" > /tmp/k.py
+          echo "::notice title=keys::$(python3 /tmp/k.py)"
