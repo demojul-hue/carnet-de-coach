@@ -6,16 +6,9 @@ jobs:
   diag:
     runs-on: ubuntu-latest
     steps:
-      - name: Appli en ligne
+      - name: BRouter et tuiles
         run: |
-          B=https://carnet-sync.demojul.workers.dev
-          t() { r=$(curl -s -m 70 -o /tmp/x -w "%{http_code} en %{time_total}s" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 500 /tmp/x | tr -d '\n\r')"; }
-          t routes-ktm "$B/routes?lat=27.71&lon=85.32&km=10&sport=hike"
-          id=$(python3 -c "import json;print(','.join(str(r['id']) for r in json.load(open('/tmp/x'))['routes'][:8]))")
-          t details-ktm "$B/routes/details?sport=hike&lat=27.71&lon=85.32&ids=$id"
-          python3 -c "import json;d=json.load(open('/tmp/x'))['routes'];print('::notice title=resume::'+' | '.join(f\"{r['id']} {r['km']} km D+{r['dplus']} {r['diff']} a {r['from']} km\" for r in d))"
-          t routes-liege "$B/routes?lat=50.63&lon=5.57&km=10&sport=run"
-          t routes-velo "$B/routes?lat=50.63&lon=5.57&km=20&sport=bike"
-          first=$(python3 -c "import json;print(json.load(open('/tmp/x'))['routes'][0]['id'])")
-          t gpx "$B/routes/$first.gpx?sport=bike&name=Test"
-          t routes-ktm-cache "$B/routes?lat=27.71&lon=85.32&km=10&sport=hike"
+          t() { r=$(curl -s -m 60 -A "Tempo/1.0 (demojul@gmail.com)" -o /tmp/x -w "%{http_code} en %{time_total}s" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 300 /tmp/x | tr -d '\n\r')"; }
+          L="85.3200,27.7100|85.3350,27.7250|85.3450,27.7050|85.3200,27.7100"
+          for p in hiking-mountain trekking shortest fastbike safety; do t "brouter-$p" "https://brouter.de/brouter?lonlats=$L&profile=$p&alternativeidx=0&format=geojson"; python3 -c "import json;j=json.load(open('/tmp/x'));p=j['features'][0]['properties'];print('::notice title=props-$p::'+str({k:p[k] for k in p if k!='messages'}))" || true; done
+          t tuile "https://tile.openstreetmap.org/14/12073/6878.png"
