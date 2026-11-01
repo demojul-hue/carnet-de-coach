@@ -105,3 +105,14 @@ test('Débutant : une préférence enregistrée est vérifiée avant usage', () 
     { kind: '30min', niveau: 0, parSemaine: 5, debut: '2026-11-02' }, { kind: '30min', niveau: 0, parSemaine: 3, debut: 'demain' }]) assert.equal(normaliserProg(bad), null);
   assert.deepEqual(normaliserProg({ kind: '30min', niveau: 0, parSemaine: 3, debut: '2026-11-02' })!.repetes, []);
 });
+
+test('Débutant : jours choisis, jamais deux jours de suite', async () => {
+  const { joursValides, planDebutant, normaliserProg } = await import('../src/core/beginner.ts');
+  assert.deepEqual(joursValides([3, 1], 2), [1, 3]);
+  assert.equal(joursValides([1, 2], 2), null); assert.equal(joursValides([0, 6], 2), null, 'dimanche puis lundi'); assert.equal(joursValides([0, 2, 4], 2), null);
+  assert.deepEqual(joursValides([0, 2, 4], 3), [0, 2, 4]);
+  const p = planDebutant({ kind: '5k', niveau: 1, parSemaine: 3, debut: '2026-11-02', jours: [1, 3, 5] });
+  assert.deepEqual(p.semaines[0].seances.map((x) => x.jour), [1, 3, 5]);
+  assert.deepEqual(normaliserProg({ kind: '5k', niveau: 1, parSemaine: 2, debut: '2026-11-02', jours: [2, 6] })!.jours, [2, 6]);
+  assert.equal(normaliserProg({ kind: '5k', niveau: 1, parSemaine: 2, debut: '2026-11-02', jours: [2, 3] })!.jours, undefined);
+});

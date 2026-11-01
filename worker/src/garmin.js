@@ -50,6 +50,7 @@ export async function garminActivities(env, oldest, newest, { other = false } = 
           start_date: gmtToIso(a.startTimeGMT) || null, start_date_local: a.startTimeLocal || null,
           distance: a.distance, moving_time: a.movingDuration || a.duration, elapsed_time: a.elapsedDuration || a.duration,
           average_heartrate: a.averageHR ?? null, max_heartrate: a.maxHR ?? null, total_elevation_gain: a.elevationGain ?? 0, fit: false,
+          average_watts: a.avgPower ?? a.averagePower ?? null, weighted_average_watts: a.normPower ?? a.normalizedPower ?? null, max20_watts: a.maxAvgPower_1200 ?? null,
         });
         continue;
       }

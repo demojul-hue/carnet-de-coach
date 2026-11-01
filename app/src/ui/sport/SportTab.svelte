@@ -1,7 +1,7 @@
 <script lang="ts">
   // Page « Mon sport » (Progrès) : les repères du vélo et de la natation, comme le VDOT et les allures pour la course.
   // Volume des 4 dernières semaines, FTP et zones de puissance, CSS et allures au 100 m, temps estimés sur les épreuves.
-  import { SPORTS, TITRE_SPORT, zonesPuissance, zonesNatation, wkg, allure100, type Profil } from '../../core/profil.ts';
+  import { SPORTS, TITRE_SPORT, zonesPuissance, zonesNatation, wkg, allure100, estimFtp, estimCss, type Profil } from '../../core/profil.ts';
   import { EVENTS } from '../../core/multisport.ts';
   import { cite } from '../../core/sources';
   import { DAY, fP, fT, nf0, nf1, store } from '../../core/util';
@@ -43,6 +43,16 @@
     const next = { ...msPrefs(), ftp: f >= 80 && f <= 500 ? f : null, css: c && c >= 50 && c <= 240 ? c : null };
     store.set(MS_KEY, next); ms = next; refreshProfil();
   }
+  // repères lus sur la montre, et tests guidés
+  const eFtp = $derived(estimFtp(A?.other || [], A?.today || Date.now()));
+  const eCss = $derived(estimCss(A?.other || [], A?.today || Date.now()));
+  function garder(o: { ftp?: number; css?: number }) {
+    const next = { ...msPrefs(), ...o }; store.set(MS_KEY, next); ms = next; if (o.ftp) ftpIn = String(o.ftp); if (o.css) cssIn = fP(o.css); refreshProfil();
+    (window as unknown as { __refreshPlan?: () => void }).__refreshPlan?.();
+  }
+  let p20In = $state(''); let t400 = $state(''); let t200 = $state(''); let testErr = $state('');
+  const ftpTest = $derived(+p20In >= 80 && +p20In <= 600 ? Math.round(+p20In * 0.95) : null);
+  const cssTest = $derived.by(() => { const a = parseHMS(t400), b = parseHMS(t200); return a && b && a > b * 1.6 && a < b * 2.6 ? Math.round((a - b) / 2) : null; });
   const COL: Record<string, string> = { run: 'var(--ink)', bike: 'var(--tartan)', swim: 'var(--cobalt)', hike: 'var(--grass)' };
 </script>
 
@@ -114,6 +124,41 @@
   </div>
 </div>
 
+{#if show('bike') || show('swim')}
+  <div class="card" id="spTests">
+    <h3>Tests guidés</h3>
+    {#if show('bike') && eFtp}<p class="small"><span>{eFtp.base === 'p20' ? `D’après ta montre : FTP d’environ ${eFtp.ftp} W (95 % de ta meilleure puissance sur 20 min des 3 derniers mois).` : `D’après ta montre : FTP d’au moins ${eFtp.ftp} W (95 % de ta meilleure puissance normalisée sur une sortie d’environ une heure ; estimation basse).`}</span> <button type="button" class="btn ghost sm" data-use-ftp onclick={() => garder({ ftp: eFtp.ftp })}>Utiliser</button></p>{/if}
+    {#if show('swim') && eCss}<p class="small"><span>{`D’après ta montre : ta meilleure allure moyenne sur une séance est ${fP(eCss.css)}/100 m. Ta CSS est sans doute un peu plus rapide : fais le test pour la mesurer.`}</span></p>{/if}
+    {#if show('bike')}
+      <details class="sp-test"><summary><b>Test FTP sur 20 minutes</b> <span class="small muted">vélo, environ 1 h</span></summary>
+        <ol class="small">
+          <li><span>20 min d’échauffement facile, avec 3 accélérations d’1 min.</span></li>
+          <li><span>5 min à fond, puis 10 min faciles (ça vide les réserves pour que le test mesure ton seuil).</span></li>
+          <li><span>20 min le plus fort possible, mais régulier : pars un peu en dessous et finis fort.</span></li>
+          <li><span>10 min de retour au calme.</span></li>
+        </ol>
+        <label><span class="small muted">Puissance moyenne des 20 min (W)</span><input id="spP20" type="number" inputmode="numeric" min="80" max="600" bind:value={p20In} placeholder="ex. 250"></label>
+        {#if ftpTest}<p><span>{`FTP = 95 % de ${p20In} W = ${ftpTest} W.`}</span> {@html cite('coggan')}</p><button type="button" class="btn" id="spUseFtp" onclick={() => garder({ ftp: ftpTest! })}>Enregistrer ma FTP</button>{/if}
+      </details>
+    {/if}
+    {#if show('swim')}
+      <details class="sp-test"><summary><b>Test CSS 400 m + 200 m</b> <span class="small muted">natation, environ 45 min</span></summary>
+        <ol class="small">
+          <li><span>Échauffement de 400 à 600 m varié, dont quelques longueurs rapides.</span></li>
+          <li><span>400 m le plus vite possible, en allure régulière. Note ton temps.</span></li>
+          <li><span>5 à 10 min de récupération en nageant très doucement.</span></li>
+          <li><span>200 m le plus vite possible. Note ton temps.</span></li>
+        </ol>
+        <div class="sp-form"><label><span class="small muted">Temps du 400 m</span><input id="spT400" type="text" inputmode="decimal" bind:value={t400} placeholder="ex. 7:10"></label>
+          <label><span class="small muted">Temps du 200 m</span><input id="spT200" type="text" inputmode="decimal" bind:value={t200} placeholder="ex. 3:20"></label></div>
+        {#if cssTest}<p><span>{`CSS = (400 m − 200 m) ÷ 2 = ${fP(cssTest)}/100 m.`}</span> {@html cite('wakayoshi1992')}</p><button type="button" class="btn" id="spUseCss" onclick={() => garder({ css: cssTest! })}>Enregistrer ma CSS</button>
+        {:else if t400 && t200}<p class="small err"><span>Vérifie les temps : le 400 m doit prendre environ deux fois le temps du 200 m.</span></p>{/if}
+      </details>
+    {/if}
+    {#if testErr}<p class="err"><span>{testErr}</span></p>{/if}
+  </div>
+{/if}
+
 {#if events.length}
   <div class="card">
     <h3>Temps estimés</h3>
@@ -139,5 +184,8 @@
   .sp-form input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; }
   .sp-est { list-style: none; margin: 0; padding: 0; } .sp-est li { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); }
   p { margin: 0; }
+  .sp-test { border-top: 1px solid var(--line); padding-top: 10px; } .sp-test summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .sp-test ol { padding-left: 20px; margin: 6px 0 10px; } .sp-test label { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+  .sp-test input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--panel); color: var(--ink); width: 100%; box-sizing: border-box; }
   @media (max-width: 420px) { .sp-kpis b { font-size: 16px; } .sp-kpis > div { padding: 8px; } }
 </style>

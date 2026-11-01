@@ -149,6 +149,15 @@ http.createServer(async (req, res) => {
       const ways = [line([[50.61, 5.57], [50.615, 5.575]]), line([[50.62, 5.58], [50.615, 5.575]]), line([[50.605, 5.565], [50.61, 5.57]])];
       return send(res, 200, { type: 'relation', id: +m[2], name: 'Parcours', bbox: [...merc([50.605, 5.565]), ...merc([50.62, 5.58])], route: { length: 2010, main: [{ ways }] } });
     }
+    // BRouter : relie les points de passage en ligne droite (8 points par côté), longueur = 1,35 × vol d'oiseau
+    if (p === '/brouter') {
+      const ll = (u.searchParams.get('lonlats') || '').split('|').map((x) => x.split(',').map(Number));
+      const hv = (a, b) => { const r = Math.PI / 180, dp = (b[1] - a[1]) * r, dl = (b[0] - a[0]) * r; const h = Math.sin(dp / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dl / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
+      let km = 0; const co = [];
+      for (let i = 1; i < ll.length; i++) { km += hv(ll[i - 1], ll[i]); for (let k = 0; k < 8; k++) { const f = k / 8; co.push([ll[i - 1][0] + (ll[i][0] - ll[i - 1][0]) * f, ll[i - 1][1] + (ll[i][1] - ll[i - 1][1]) * f, 300 + 20 * Math.sin(co.length / 3)]); } }
+      co.push([...ll[ll.length - 1], 300]);
+      return send(res, 200, { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { 'track-length': String(Math.round(km * 1.35 * 1000)), 'filtered ascend': '85' }, geometry: { type: 'LineString', coordinates: co } }] });
+    }
     if (p === '/elevation') { const n = (u.searchParams.get('latitude') || '').split(',').length; return send(res, 200, { elevation: Array.from({ length: n }, (_, i) => 200 + Math.round(60 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))) }); }
     if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : /^spa$/i.test(u.searchParams.get('q') || '') ? [{ lat: '50.4920', lon: '5.8640', display_name: 'Spa, Liège, Belgique' }] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
     if (p === '/_created') return send(res, 200, created);

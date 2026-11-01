@@ -6,12 +6,18 @@ corps en jauge selon la disponibilité du jour, six cases, météo en dernier), 
 reste derrière « Afficher plus de détails », zones et allures dans Progrès › Référence), colonnes 3D dans Évolution.
 Tout est testé (e2e : `bash scripts/e2e/all.sh`, 0 ✗).
 
+## 0. Ajouts du 1er novembre (à éprouver sur le terrain)
+
+Débrief de la dernière sortie, douleur et reprise après pause, altitude et décalage horaire, plan multisport dynamique,
+séances en fichiers FIT, tests FTP/CSS guidés, boucles sur mesure, carte des parcours façon appli de cartes. Seuils de
+reprise, d'acclimatation et de décalage horaire : règles de terrain (annoncées). FTP lue sur la montre seulement si
+Garmin ou COROS donnent la puissance dans le résumé d'activité (noms de champs à confirmer avec de vraies données).
+
 ## 1. Mode débutant (réalisé, à éprouver sur le terrain)
 
 Plan de course-marche sans montre (`core/beginner.ts`, `core/suivi.ts`, `ui/debutant/*`), sorties notées à la main, objectif de
-progression aussi proposé depuis Objectifs avec une montre. À faire ensuite : bilan de l'athlète proposé aux débutants à la création du
-plan, sources scientifiques à vérifier et citer pour la course-marche (aujourd'hui annoncée comme « règle de terrain »), export des
-sorties notées, saisie de la distance, adaptation du plan aux jours choisis par la personne.
+progression aussi proposé depuis Objectifs avec une montre. Fait le 1er novembre : bilan proposé, sources (Ooms 2013, Buist 2008,
+Nielsen 2014), export CSV, distance notée, jours choisis.
 
 ## 2. Reste de la relecture de la page d'accueil (points secondaires, non traités)
 
@@ -25,13 +31,13 @@ sorties notées, saisie de la distance, adaptation du plan aux jours choisis par
 ## 3. Multisport (premier jet, à éprouver)
 
 Objectifs triathlon, vélo et natation (`core/multisport.ts`, `ui/multiplan.ts`). Les sorties vélo et natation de la montre
-sont lues (`core/autres.ts`) : charge, conformité des séances, heures de départ du plan. À faire : adaptation dynamique du plan
-multisport (il reste statique), puissance et allure au 100 m des sorties (fichiers .fit vélo/natation, quota COROS de 50/jour),
-tests FTP et CSS guidés dans l'appli, choix des jours de natation (créneaux de piscine).
+sont lues (`core/autres.ts`) : charge, conformité des séances, heures de départ du plan. Fait : plan multisport dynamique, tests FTP et CSS guidés,
+FTP estimée depuis le résumé d'activité. À faire : puissance seconde par seconde (fichiers .fit vélo, quota COROS de 50/jour),
+choix des jours de natation (créneaux de piscine).
 
 ## 4. Parcours et profils (premier jet)
 
-- Parcours : pas de fond de carte (aperçu du tracé seulement) ; idées : carte Leaflet + tuiles OSM, boucles calculées à la
-  demande (BRouter), dénivelé (OSM n'en a pas).
+- Parcours : carte Leaflet + tuiles OSM et boucles BRouter faites (1er novembre). À voir : charge des tuiles OSM si l'appli
+  grandit (politique d'usage d'OpenStreetMap : passer à un fournisseur de tuiles), sauvegarde des parcours favoris.
 - Profils rouleur et nageur : la puissance et l'allure réelles des sorties (fichiers .fit vélo/natation) ne sont pas encore lues ;
   tests FTP/CSS guidés à faire.

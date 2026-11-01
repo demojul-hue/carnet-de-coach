@@ -165,3 +165,41 @@ export async function routeDetails(env, ids, sport, centre = null) {
   const res = await Promise.allSettled(want.map(one));
   return res.filter((r) => r.status === 'fulfilled').map((r) => r.value);
 }
+
+/* ------------------------------------------------------------------ boucles sur mesure (BRouter) */
+// Boucle d'environ `km` depuis un départ : trois points de passage (triangle orienté par `cap`) reliés par BRouter
+// (calcul d'itinéraire libre sur OpenStreetMap, brouter.de). Un second calcul corrige la taille si la longueur obtenue
+// s'écarte de plus de 12 %. Rien n'est gardé : le départ peut être chez toi.
+const BROUTER = 'https://brouter.de/brouter';
+const PROFIL = { run: 'hiking-mountain', hike: 'hiking-mountain', bike: 'trekking' };
+const R6 = 6371;
+function dest(lat, lon, cap, km) {
+  const d = km / R6, b = rad(cap), p1 = rad(lat), l1 = rad(lon);
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return [(p2 * 180) / Math.PI, ((((l2 * 180) / Math.PI) + 540) % 360) - 180];
+}
+async function brouter(env, pts, sport) {
+  const lonlats = pts.map(([la, lo]) => `${lo.toFixed(5)},${la.toFixed(5)}`).join('|');
+  const u = `${env.BROUTER_URL || BROUTER}?lonlats=${lonlats}&profile=${PROFIL[sport] || PROFIL.run}&alternativeidx=0&format=geojson`;
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 20000);
+  try {
+    const r = await fetch(u, { headers: { 'User-Agent': UA }, signal: ctl.signal });
+    if (!r.ok) { const txt = (await r.text()).slice(0, 200); throw new HttpError(r.status === 400 ? 422 : 503, /not found|no route|position not mapped/i.test(txt) ? 'Pas de chemin trouvé depuis ce point : essaie un autre départ ou une autre distance.' : 'Le calcul de boucle ne répond pas : réessaie dans un instant.'); }
+    const j = await r.json(); const f = j.features && j.features[0];
+    if (!f) throw new HttpError(422, 'Pas de chemin trouvé depuis ce point.');
+    const pts2 = f.geometry.coordinates.map(([lo, la, el]) => [Math.round(la * 1e6) / 1e6, Math.round(lo * 1e6) / 1e6, el != null ? Math.round(el) : null]);
+    return { pts: pts2, km: (+f.properties['track-length'] || 0) / 1000, dplus: Math.round(+f.properties['filtered ascend'] || 0) };
+  } catch (e) { if (e.name === 'AbortError') throw new HttpError(503, 'Le calcul de boucle ne répond pas : réessaie dans un instant.'); throw e; }
+  finally { clearTimeout(t); }
+}
+export async function loopRoute(env, lat, lon, km, sport, cap) {
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) throw new HttpError(400, 'Position invalide.');
+  km = Math.max(2, Math.min(sport === 'bike' ? 150 : 50, km)); cap = ((cap % 360) + 360) % 360;
+  const tri = (f) => { const c = Math.max(0.3, km / (3 * f)); return [[lat, lon], dest(lat, lon, cap, c), dest(lat, lon, cap + 60, c), [lat, lon]]; };
+  let f = 1.4; let r = await brouter(env, tri(f), sport);
+  if (r.km > 0 && Math.abs(r.km - km) / km > 0.12) { f = f * (r.km / km); const r2 = await brouter(env, tri(f), sport); if (Math.abs(r2.km - km) < Math.abs(r.km - km)) r = r2; }
+  const alts = r.pts.map((p) => p[2]).filter((a) => a != null);
+  const pas = Math.max(1, Math.floor(alts.length / 100));
+  return { km: Math.round(r.km * 10) / 10, dplus: r.dplus, cap, pts: r.pts, alt: alts.filter((_, i) => i % pas === 0), diff: difficulte(r.km, r.dplus, sport), boucle: true };
+}

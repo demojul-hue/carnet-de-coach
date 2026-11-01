@@ -8,6 +8,10 @@ import { chip, insertClair, render, selectTab } from './render';
 import { doneSet, heroLine, renderPlan } from './plan';
 import { hrvAnalysis } from './watch';
 import { adaptPlan, readinessFrom } from '../core/adapt';
+import { adaptMulti } from '../core/adaptMulti';
+import { appliquerReprise } from '../core/reprise';
+import { appliquerLieu } from '../core/altitude';
+import { etat as repriseEtat, lieu as lieuActuel } from './lieu';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
 import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
@@ -64,9 +68,14 @@ export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
   const E=bilanEffects(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
   // prévisions météo des 7 prochains jours : allures des séances dures ajustées (chaleur, vent)
+  // reprise (pause de 14 jours ou plus, douleur signalée) puis lieu (altitude, décalage horaire) : appliqués dans les deux modes
+  try{const e=repriseEtat(A);const r=appliquerReprise(P,e,A.today);P={...r.plan,reprise:e,repriseLog:r.log}}catch(e){console.error(e)}
+  try{const L=lieuActuel();const r=appliquerLieu(P,L,A.today);P={...r.plan,lieu:L,lieuLog:r.log}}catch(e){console.error(e)}
   const fc=forecast();if(fc)try{const r=applyWeather(P,fc,A.vdot,A.today);P={...r.plan,wxLog:r.log}}catch(e){console.error(e)}
-  // plan multisport : pas encore d'adaptation dynamique (elle lit les sorties de course à pied)
-  if(planMode()!=='dynamic'||P.multi)return P;
+  if(planMode()!=='dynamic')return P;
+  // plan multisport : en minutes, sur toutes les activités de la montre
+  if(P.multi){try{const acts=[...A.runs.map(x=>({date:x.date,sport:'run',min:x.mov/60})),...(A.other||[]).map(o=>({date:o.date,sport:o.sport,min:o.mov/60}))];
+    const r=adaptMulti(P,{today:A.today,acts,readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet(),cautious:E.cautious});return{...r.plan,dynamic:true,log:r.log}}catch(e){console.error(e);return P}}
   try{const r=adaptPlan(P,{today:A.today,runs:A.runs.map(x=>({date:x.date,km:x.km,mov:x.mov,hrAvg:x.hrAvg,mms:x.mms||null,rpe:x.rpe||null})),readiness:readinessFrom(A.pmc,hrvAnalysis(A)),done:doneSet(),cautious:E.cautious});
     return{...r.plan,dynamic:true,log:r.log}}catch(e){console.error(e);return P}}
 export function buildStaticPlan(A){
@@ -287,3 +296,6 @@ export function levelBlock(A){
     </form><p class="err" id="rErr" hidden></p></div></div>`;
 }
 export function refreshPlan(A,keep=true){const F=['gDate','gDist','gName','gTarget','gPrio'];const saved=keep?F.map(id=>$('#'+id)?.value):null;const y=window.scrollY;const formOuvert=keep&&!!$('#goalForm')&&!$('#goalForm').hidden;A.plan=buildPlan(A);try{$('#heroPlain').innerHTML=heroLine(A)}catch(e){}renderObjectifs(A);if(formOuvert){const f=$('#goalForm');if(f)f.hidden=false}if(saved)F.forEach((id,i)=>{const el=$('#'+id);if(el&&saved[i]!=null)el.value=saved[i]});renderPlan(A);insertClair('objectifs',A);insertClair('plan',A);requestAnimationFrame(()=>window.scrollTo(0,y));const id=document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');if(CHARTS[id])CHARTS[id](A)}
+
+// recalcul du plan demandé ailleurs (douleur signalée, altitude mise à jour)
+window.__refreshPlan=()=>{const A=window.__A;if(A)refreshPlan(A)};

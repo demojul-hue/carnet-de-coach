@@ -2,8 +2,8 @@
 // (forme, fatigue, fraîcheur) et dans le suivi des plans de triathlon, jamais dans les chiffres de course à pied
 // (VDOT, kilomètres, records).
 export type Sport = 'bike' | 'swim' | 'hike';
-export interface Autre { id: string; source: string; date: number; sport: Sport; name: string; km: number; mov: number; hrAvg: number | null; hrMax: number | null; trimp?: number; trimpEst?: boolean }
-interface Act { id?: string | number; source?: string; type?: string; sport?: string; name?: string; start_date?: string; start_date_local?: string; distance?: number; moving_time?: number; elapsed_time?: number; average_heartrate?: number | null; max_heartrate?: number | null }
+export interface Autre { id: string; source: string; date: number; sport: Sport; name: string; km: number; mov: number; hrAvg: number | null; hrMax: number | null; trimp?: number; trimpEst?: boolean; /** vélo : puissance moyenne, normalisée et meilleure sur 20 min (W) */ pw?: number | null; np?: number | null; p20?: number | null }
+interface Act { id?: string | number; source?: string; type?: string; sport?: string; name?: string; start_date?: string; start_date_local?: string; distance?: number; moving_time?: number; elapsed_time?: number; average_heartrate?: number | null; max_heartrate?: number | null ; average_watts?: number | null; weighted_average_watts?: number | null; max20_watts?: number | null }
 
 /** Vélo ou natation d'après le type renvoyé par le serveur (Ride / Swim, ou sport bike / swim). */
 export function sportOf(a: Act): Sport | null {
@@ -20,8 +20,9 @@ export function toAutre(a: Act): Autre | null {
   const date = Date.parse(a.start_date || (a.start_date_local ? a.start_date_local + 'Z' : ''));
   const dist = +(a.distance ?? 0) || 0, mov = +(a.moving_time ?? a.elapsed_time ?? 0) || 0;
   if (!date || !mov || mov < 300 || dist <= 0) return null;
-  return { id: 'w-' + a.id, source: a.source || 'montre', date, sport, name: String(a.name || ({ bike: 'Vélo', swim: 'Natation', hike: 'Randonnée' })[sport]).slice(0, 80), km: dist / 1000, mov: Math.min(mov, (sport === 'hike' ? 24 : 12) * 3600), hrAvg: +(a.average_heartrate ?? 0) || null, hrMax: +(a.max_heartrate ?? 0) || null };
+  return { id: 'w-' + a.id, source: a.source || 'montre', date, sport, name: String(a.name || ({ bike: 'Vélo', swim: 'Natation', hike: 'Randonnée' })[sport]).slice(0, 80), km: dist / 1000, mov: Math.min(mov, (sport === 'hike' ? 24 : 12) * 3600), hrAvg: +(a.average_heartrate ?? 0) || null, hrMax: +(a.max_heartrate ?? 0) || null, ...(sport === 'bike' ? { pw: w(a.average_watts), np: w(a.weighted_average_watts), p20: w(a.max20_watts) } : {}) };
 }
+const w = (x: unknown) => (x != null && Number.isFinite(+x!) && +x! > 30 && +x! < 2000 ? Math.round(+x!) : null);
 /** Même séance vue par deux montres (COROS et Garmin) : même sport, départ à 10 min près, distance à 5 % près. */
 export const sameAutre = (a: Autre, b: Autre) => a.id === b.id || (a.sport === b.sport && Math.abs(a.date - b.date) < 10 * 60000 && Math.abs(a.km - b.km) <= Math.max(0.1, 0.05 * Math.max(a.km, b.km)));
 export function mergeAutres(base: Autre[], extra: Autre[]): Autre[] {

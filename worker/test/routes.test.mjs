@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bbox, toMerc, fromMerc, fromWmtList, routesNear, routeDetails, chainWays, lengthKm, toGpx, haversine, denivele, difficulte, echantillon } from '../src/routes.js';
+import { bbox, toMerc, fromMerc, fromWmtList, routesNear, routeDetails, chainWays, lengthKm, toGpx, haversine, denivele, difficulte, echantillon, loopRoute } from '../src/routes.js';
 
 test('Parcours : rectangle de recherche, Web Mercator aller-retour', () => {
   assert.deepEqual(bbox(50.63, 5.57, 10), [50.54, 5.428, 50.72, 5.712]);
@@ -46,4 +46,19 @@ test('Parcours : dénivelé avec seuil anti-bruit, difficulté par kilomètre-ef
   assert.equal(difficulte(40, 900, 'bike').niveau, 2); assert.equal(difficulte(40, 900, 'bike').effort, 60); assert.equal(difficulte(40, 400, 'bike').niveau, 1);
   const seg = Array.from({ length: 1000 }, (_, i) => [50 + i * 1e-4, 5]); const e = echantillon([seg], 100);
   assert.equal(e.length, 100); assert.deepEqual(e[0], seg[0]); assert.deepEqual(e[99], seg[999]);
+});
+
+test('Boucle sur mesure : BRouter appelé avec un triangle, longueur corrigée au second calcul', async () => {
+  const calls = []; const real = globalThis.fetch;
+  globalThis.fetch = async (u) => {
+    u = String(u); calls.push(u);
+    const n = calls.length; const km = n === 1 ? 14 : 10.3; // le premier calcul est trop long
+    return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { 'track-length': String(km * 1000), 'filtered ascend': '120' }, geometry: { type: 'LineString', coordinates: [[85.32, 27.71, 1400], [85.33, 27.72, 1450], [85.32, 27.71, 1400]] } }] }), { status: 200 });
+  };
+  try {
+    const r = await loopRoute({ BROUTER_URL: 'http://b/brouter' }, 27.71, 85.32, 10, 'run', 90);
+    assert.equal(calls.length, 2); assert.match(calls[0], /profile=hiking-mountain/); assert.match(calls[0], /lonlats=85\.32000,27\.71000\|/);
+    assert.equal(r.km, 10.3); assert.equal(r.dplus, 120); assert.deepEqual(r.pts[1], [27.72, 85.33, 1450]); assert.equal(r.boucle, true); assert.equal(r.diff.niveau, 1);
+    await assert.rejects(loopRoute({}, 99, 0, 10, 'run', 0), /Position invalide/);
+  } finally { globalThis.fetch = real; }
 });

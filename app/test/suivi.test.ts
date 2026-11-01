@@ -61,3 +61,8 @@ test('Suivi : ressenti absent ou valeurs étranges, pas de NaN', () => {
   assert.ok(Number.isFinite(s.total.minutes) && s.total.sorties >= 1);
   assert.equal(s.proposition?.raison ?? 'manquee', 'manquee');
 });
+
+test('Suivi : export CSV des sorties notées', async () => {
+  const { csvSorties } = await import('../src/core/suivi.ts');
+  assert.equal(csvSorties([{ id: 'b', date: '2026-11-03', min: 25, km: 3.2, rpe: 5 }, { id: 'a', date: '2026-11-01', min: 20 }]), 'date;minutes;km;ressenti (1 à 10)\r\n2026-11-01;20;;\r\n2026-11-03;25;3,2;5\r\n');
+});

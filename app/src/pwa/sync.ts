@@ -10,6 +10,7 @@ import { SWAP, swaps } from '../ui/extras';
 import { dayKey, sessType } from '../ui/plan';
 import { trStr } from '../ui/i18n';
 import { toAutre, mergeAutres } from '../core/autres';
+import { workoutFit, zipStore, nomFichier } from '../core/fitwkt';
 
 /* =====================================================================
    APPLI : stockage local et synchronisation montre
@@ -261,14 +262,31 @@ export async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="p
     const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false));
     const cp=out.querySelector('[data-push-copy]');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({schema:j.schema,sample:j.results[0]},null,1));cp.textContent='Diagnostic copié'}catch(e){cp.textContent='Copie impossible'}})}
   catch(e){out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
-export function addPushUi(A){const tools=document.querySelector('#plan .tools');const st=window.__SYNC_STATUS;if(!tools||!A.plan||!st||!st.coros||!st.coros.connected||document.querySelector('#pushBtn'))return;
-  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre COROS</button>');
-  tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre COROS</b>
-    <p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
+/* ---- séances en fichiers FIT (Garmin par USB, et toute montre qui lit le format FIT) */
+export function fitSessions(A,nDays){const out=[];if(!A.plan)return out;const sw=swaps();const t0=A.today-DAY/2,t1=A.today+nDays*DAY;
+  A.plan.W.forEach(w=>w.days.forEach((d0,k)=>{const t=w.t+k*DAY;if(t<t0||t>t1)return;const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;
+    if(d.k==='X'||d.k==='R')return;
+    if(d.parts&&d.parts.length){d.parts.forEach(p=>{if(!p.min)return;const sp=p.sport==='bike'?'bike':p.sport==='swim'?'swim':'run';out.push({date:key,name:trStr(p.title),sport:sp,steps:[{kind:'active',label:trStr(p.title).slice(0,30),durationS:p.min*60}]})});return}
+    if(!d.km)return;out.push({date:key,name:trStr(d.title),sport:'run',steps:sessionSteps(d,w)})}));
+  return out}
+async function exportFit(A,box){const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const l=fitSessions(A,n);const out=box.querySelector('.fit-out');
+  if(!l.length){out.innerHTML='<p class="small">Aucune séance à exporter sur cette période.</p>';return}
+  const files=l.map((x,i)=>({name:nomFichier(x.date,x.name+(l.filter(y=>y.date===x.date).length>1?'-'+(i+1):'')),data:workoutFit(x.name+' '+x.date.slice(5),x.sport,x.steps,Date.now())}));
+  const zip=new File([zipStore(files)],`seances-tempo-${l[0].date}.zip`,{type:'application/zip'});
+  try{if(navigator.canShare&&navigator.canShare({files:[zip]})){await navigator.share({files:[zip],title:'Séances Tempo'})}else{const a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download=zip.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+    out.innerHTML=`<p class="small"><span>${`${files.length} séance${files.length>1?'s':''} dans le fichier ${zip.name}.`}</span></p>`}
+  catch(e){if(e.name!=='AbortError')out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
+export function addPushUi(A){const tools=document.querySelector('#plan .tools');if(!tools||!A.plan||document.querySelector('#pushBtn'))return;const st=window.__SYNC_STATUS;const coros=!!(st&&st.coros&&st.coros.connected);
+  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre</button>');
+  tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre</b>
     <div class="seg" role="group" aria-label="Période"><label style="padding:6px 12px"><input type="radio" name="pushDays" value="7" checked> 7 jours</label><label style="padding:6px 12px"><input type="radio" name="pushDays" value="14"> 14 jours</label></div>
-    <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`);
+    ${coros?`<div class="push-sec"><b>COROS : envoi direct</b><p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
+    <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`:''}
+    <div class="push-sec"><b>Fichiers de séance (.fit)</b><p class="small muted"><span>Séances structurées (échauffement, répétitions, allures cibles), une par fichier, réunies dans un .zip.</span> <span>Garmin : branche la montre à l’ordinateur, décompresse le .zip et copie les fichiers dans le dossier GARMIN/NewFiles de la montre ; les séances apparaissent dans Entraînement › Entraînements.</span> <span>L’accès Garmin de Tempo est en lecture seule : l’envoi direct n’est pas possible.</span>${coros?'':' <span>COROS : connecte ta montre dans Moi pour l’envoi direct.</span>'}</p>
+    <div><button type="button" class="btn${coros?' ghost':''}" data-fit-go>Télécharger les séances (.zip)</button></div><div class="fit-out"></div></div></div>`);
   const box=$('#pushBox');$('#pushBtn').addEventListener('click',()=>{box.hidden=!box.hidden});
-  box.querySelector('[data-push-preview]').addEventListener('click',()=>pushCoros(A,box,true))}
+  const pv=box.querySelector('[data-push-preview]');if(pv)pv.addEventListener('click',()=>pushCoros(A,box,true));
+  box.querySelector('[data-fit-go]').addEventListener('click',()=>exportFit(A,box))}
 HOOKS.plan.push(A=>addPushUi(A));
 HOOKS.render.push(()=>updateSyncUi());
 // nouvel export Strava : on garde les sorties déjà venues de la montre, la santé et le bilan

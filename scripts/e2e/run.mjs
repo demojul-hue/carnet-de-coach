@@ -226,9 +226,11 @@ ok(await p.isVisible('.p1 .pod-fig svg.corps') && (await p.locator('.p1 .pod-fig
 if (SHOTS) await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_podium.png', animations: 'disabled' });
 await p.click('.tch [data-ch="km"]'); await p.waitForTimeout(300);
 const km = await podiumOf(p); const kmTop = km.filter(([, n]) => n !== '—');
-ok(kmTop.length >= 1 && kmTop.every(([, , v]) => /km$/.test(v)), 'défi kilomètres du mois : ' + kmTop.map(([c, n, v]) => `${c} ${n} ${v}`).join(', '));
+// le 1er du mois (UTC), personne n'a encore couru ce mois-ci : podium vide attendu
+const premier = new Date().getUTCDate() === 1;
+ok((premier && !kmTop.length) || (kmTop.length >= 1 && kmTop.every(([, , v]) => /km$/.test(v))), 'défi kilomètres du mois : ' + (premier && !kmTop.length ? 'podium vide le 1er du mois' : '') + kmTop.map(([c, n, v]) => `${c} ${n} ${v}`).join(', '));
 await p.click('.tch [data-ch="days"]'); await p.waitForTimeout(300);
-ok((await podiumOf(p)).some(([, , v]) => /jours?$/.test(v)), 'défi régularité : jours courus');
+{ const pod = (await podiumOf(p)).filter(([, n]) => n !== '—'); ok((premier && !pod.length) || pod.some(([, , v]) => /jours?$/.test(v)), 'défi régularité : jours courus'); }
 if (SHOTS) await p.locator('.tboardcard').screenshot({ path: SHOTS + '/e2e_defi_jours.png', animations: 'disabled' });
 await p.click('.tch [data-ch="mir"]');
 await q.waitForTimeout(6000);
@@ -503,13 +505,18 @@ const dkeys = new Set();
   await d.goto(APP); await d.waitForSelector('#debutGo', { state: 'visible', timeout: 20000 });
   ok(true, 'Débutant : l’invitation « Commencer sans montre » est sur la première page');
   await d.click('#debutGo'); await d.waitForSelector('.db-sheet'); await scan();
-  await d.click('.db-sheet .btn'); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
+  // jours choisis : jamais deux jours de suite
+  await d.click('[data-jour="0"]'); await d.click('[data-jour="2"]'); const off = await d.isDisabled('#dbGo'); await scan();
+  await d.click('[data-jour="1"]'); await d.click('[data-jour="3"]');
+  ok(off && !(await d.isDisabled('#dbGo')), 'Débutant : choix des jours (mardi, jeudi, samedi), bouton bloqué tant qu’ils ne conviennent pas');
+  await d.click('#dbGo'); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
   const t = await d.evaluate(() => ({ coach: (document.querySelector('#forme .ac-bt')?.textContent || '').trim(), min: +document.querySelector('#forme .db-min b')?.textContent, bar: document.querySelectorAll('#forme .bs i').length, secs: [...document.querySelectorAll('#tabbar [data-sec]')].map((b) => b.dataset.sec), mode: document.body.dataset.mode }));
   ok(t.mode === 'debutant' && t.coach.length > 10 && t.min > 0 && t.bar > 3, `Débutant : plan créé, séance de ${t.min} min, coach « ${t.coach.slice(0, 50)}… »`);
   await scan();
   if (SHOTS) await d.screenshot({ path: SHOTS + '/d_forme.png' });
+  ok((await d.evaluate(() => JSON.parse(localStorage.getItem('coach-prog')).jours.join())) === '1,3,5' && await d.isVisible('#dbBilan'), 'Débutant : jours enregistrés, bilan proposé');
   await d.click('#jaiCouru'); await d.waitForSelector('.db-sheet'); await scan();
-  await d.click('#sSave'); await d.waitForTimeout(600);
+  await d.fill('#sKm', '3.2'); await d.click('#sSave'); await d.waitForTimeout(600);
   ok(await d.isVisible('#forme .db-ok'), 'Débutant : « J’ai couru » enregistre la sortie, la séance est faite');
   await scan();
   const flux = {};
@@ -519,6 +526,10 @@ const dkeys = new Set();
     flux[tab] = await d.evaluate((tab) => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, n: tab === 'evolution' ? document.querySelectorAll('#evolution .db-run').length : tab === 'plan' ? document.querySelectorAll('#plan .db-w').length : tab === 'objectifs' ? document.querySelectorAll('#objectifs .road .rd').length : document.querySelectorAll('#moi [data-go-montre]').length, cols: document.querySelectorAll('#evolution .b3d-c').length }), tab);
   }
   ok(flux.evolution.n === 1 && flux.evolution.cols >= 4, `Débutant : la sortie est dans « Mes sorties », ${flux.evolution.cols} colonnes 3D`);
+  await go(d, 'evolution'); const km = await d.textContent('#evolution .db-run');
+  const [dl] = await Promise.all([d.waitForEvent('download', { timeout: 5000 }), d.click('#dbCsv')]);
+  const csv = await (async () => { const st = await dl.createReadStream(); let t = ''; for await (const c of st) t += c; return t; })();
+  ok(/3,2 km/.test(km || '') && /;3,2;/.test(csv) && dl.suggestedFilename() === 'mes-sorties.csv', 'Débutant : distance notée, export CSV des sorties');
   ok(flux.plan.n >= 9, `Débutant : le plan compte ${flux.plan.n} semaines`);
   ok(flux.objectifs.n === flux.plan.n, 'Débutant : la ligne du temps a une case par semaine');
   ok(flux.moi.n === 1, 'Débutant : « Passer en mode montre » est dans Moi');
@@ -615,22 +626,47 @@ const dkeys = new Set();
 const keys = new Set();
 for (const k of dkeys) keys.add(k);
 for (const k of pkeys) keys.add(k);
-// parcours OpenStreetMap : recherche d'un lieu, liste tout de suite, détails (distance, dénivelé, difficulté) ensuite, filtres, GPX
+// débrief de la dernière sortie, douleur, altitude, séances en fichiers FIT
+{
+  await go(p, 'forme'); await p.waitForTimeout(300);
+  const db = await p.evaluate(() => ({ html: document.querySelector('#ac-debrief')?.innerHTML || '', last: Date.now() - (window.__A?.runs?.at(-1)?.date || 0) }));
+  ok(db.last > 3 * 86400e3 ? db.html === '' || !/Débrief/.test(db.html) : /Débrief/.test(db.html) && /Pour la suite/.test(db.html), `Débrief : ${db.last > 3 * 86400e3 ? 'pas de sortie récente, pas de carte' : 'carte de la dernière sortie'}`);
+  await go(p, 'plan'); await p.waitForSelector('#dlCard');
+  await p.click('#dlCard [data-dl-open]'); await p.evaluate(() => { const r = document.querySelector('#dlCard [data-dl-niv]'); r.value = '6'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+  await p.selectOption('#dlCard [data-dl-zone]', 'genou'); await p.click('#dlCard [data-dl-save]'); await p.waitForTimeout(600);
+  const dl = await p.evaluate(() => ({ card: document.querySelector('#dlCard')?.textContent || '', pas: [...document.querySelectorAll('#plan .tile')].some((t) => /Pas de course/.test(t.textContent)), band: (document.querySelector('#ac-debrief')?.textContent || '') }));
+  ok(/genou à 6 sur 10/.test(dl.card.replace(/\s+/g, ' ')) && /Plus de course/.test(dl.card), 'Douleur : signalée à 6/10 au genou, le plan arrête la course');
+  await p.click('#dlCard [data-dl-fin]'); await p.waitForTimeout(500);
+  ok(!/genou à 6/.test((await p.textContent('#dlCard')).replace(/\s+/g, ' ')), 'Douleur : « C’est passé » rend le plan normal');
+  await p.evaluate(() => { const d = document.querySelector('#dlCard details'); d.open = true; }); await p.fill('#dlCard [data-lieu-alt]', '2800'); await p.click('#dlCard [data-lieu-save]'); await p.waitForTimeout(600);
+  const alt = await p.textContent('#dlCard');
+  ok(/2800 m/.test(alt) && /Acclimatation/.test(alt), 'Altitude : 2800 m saisis, acclimatation annoncée et appliquée au plan');
+  await p.evaluate(() => { const d = document.querySelector('#dlCard details'); d.open = true; }); await p.fill('#dlCard [data-lieu-alt]', '60'); await p.click('#dlCard [data-lieu-save]'); await p.waitForTimeout(500);
+  await p.click('#pushBtn'); const [fit] = await Promise.all([p.waitForEvent('download', { timeout: 8000 }), p.click('#pushBox [data-fit-go]')]);
+  const zip = await (async () => { const st = await fit.createReadStream(); const ch = []; for await (const c of st) ch.push(c); return Buffer.concat(ch); })();
+  ok(/^seances-tempo-.*\.zip$/.test(fit.suggestedFilename()) && zip.readUInt32LE(0) === 0x04034b50 && zip.includes(Buffer.from('.FIT')), `Montre : séances exportées en fichiers FIT (${fit.suggestedFilename()}, ${zip.length} octets)`);
+  await p.click('#pushBtn');
+}
+// parcours OpenStreetMap : carte avec les tracés numérotés et carrousel, vue liste, filtres, détails, GPX, boucle sur mesure
 {
   await go(p, 'parcours'); await p.waitForSelector('#paLieu');
-  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-route]', { timeout: 10000 });
-  const lst = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route] b')].map((b) => b.textContent));
+  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-car]', { timeout: 10000 });
+  await p.waitForFunction(() => document.querySelectorAll('#parcours .pa-map .pa-pin').length >= 1 && document.querySelectorAll('#parcours .pa-map path.leaflet-interactive').length >= 1, null, { timeout: 15000 });
+  const carte0 = await p.evaluate(() => ({ pins: document.querySelectorAll('#parcours .pa-pin').length, cards: [...document.querySelectorAll('#parcours [data-car] .pa-cbody > b')].map((b) => b.textContent) }));
+  ok(carte0.pins >= 1 && carte0.cards.length === 2, `parcours : carte avec ${carte0.pins} tracé(s) numéroté(s), carrousel de ${carte0.cards.length} fiches`);
+  await p.click('#paVue'); await p.waitForSelector('#parcours [data-route]');
+  const lst = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route] .pa-cbody > b')].map((b) => b.textContent));
   await p.waitForFunction(() => /D\+ \d+ m/.test(document.querySelector('#parcours [data-route="7001"]')?.textContent || ''), null, { timeout: 15000 });
   const it = await p.textContent('#parcours [data-route="7001"]');
-  await p.click('#parcours [data-fdist="5"]'); await p.waitForTimeout(200);
+  await p.click('#paFiltresBtn'); await p.click('#parcours [data-fdist="5"]'); await p.waitForTimeout(200);
   const f1 = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route]')].map((b) => b.dataset.route));
   await p.click('#parcours [data-fdist="tous"]'); await p.click('#parcours [data-fdiff="3"]'); await p.waitForTimeout(200);
-  const f2 = await p.locator('#parcours [data-route]').count();
-  await p.evaluate(() => { const b = [...document.querySelectorAll('#parcours .pa-filtres .bchip')].find((x) => x.textContent === 'Toutes' && !x.dataset.fdist && !x.dataset.fden); b && b.click(); });
+  const f2 = await p.locator('#parcours [data-route]').count(); const badge = await p.textContent('#paFiltresBtn');
+  await p.click('#parcours [data-fdiff="-1"]'); await p.click('#paFiltresOk');
   await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .pa-alt polyline', { timeout: 10000 });
   const gpx = await p.evaluate(async () => { const r = await fetch(location.origin + '/routes/7001.gpx?sport=run&name=Promenade', { headers: { Authorization: 'Bearer ' + (JSON.parse(localStorage.getItem('coach-sync') || '{}').token || '') } }); return { ct: r.headers.get('content-type'), t: await r.text() }; });
   ok(lst[0] === 'Promenade du Bois de Kinkempois' && lst[1] === 'GR 5' && /2,0 km/.test(it) && /Facile/.test(it) && /Boucle/.test(it) === false, `parcours : ${lst.length} trouvés, détails « ${it.replace(/\s+/g, ' ').trim()} »`);
-  ok(f1.join() === '7001' && f2 === 0, 'parcours : filtre « < 5 km » garde la promenade et écarte le GR, « Très difficile » ne garde rien');
+  ok(f1.join() === '7001' && f2 === 0 && /1/.test(badge || ''), 'parcours : filtre « < 5 km » garde la promenade et écarte le GR, « Très difficile » ne garde rien, pastille du nombre de filtres');
   ok(/application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), 'parcours : profil d’altitude affiché, GPX de 4 points');
   await p.click('#parcours [data-psport="bike"]'); await p.waitForFunction(() => /Fagnes/.test(document.querySelector('#parcours')?.textContent || ''), null, { timeout: 10000 });
   ok(true, 'parcours : vélo, boucle cyclable proposée');
@@ -639,6 +675,7 @@ for (const k of pkeys) keys.add(k);
   await p.waitForFunction(() => /Promenade de Spa/.test(document.querySelector('#parcours .pa-list')?.textContent || ''), null, { timeout: 15000 });
   await p.waitForFunction(() => !/Calcul des distances/.test(document.querySelector('#parcours .pa-centre')?.textContent || ''), null, { timeout: 30000 });
   const nR = () => p.locator('#parcours [data-route]').count();
+  await p.click('#paFiltresBtn');
   const n0 = await nR(); await p.click('#parcours [data-fboucle]'); const nB = await nR(); const pressed = await p.getAttribute('#parcours [data-fboucle]', 'aria-pressed');
   await p.click('#parcours [data-fboucle]'); const nB0 = await nR();
   await p.click('#parcours [data-fdist="10"]'); await p.click('#parcours [data-fboucle]'); const nC = await nR(); const masq = await p.textContent('#parcours .pa-masq');
@@ -647,13 +684,29 @@ for (const k of pkeys) keys.add(k);
   // le blocage du double-toucher (zoom) ne doit jamais avaler un toucher sur un bouton
   const avale = await p.evaluate(() => { const b = document.querySelector('#parcours [data-fboucle]'); const t = () => { const e = new Event('touchend', { bubbles: true, cancelable: true }); b.dispatchEvent(e); return e.defaultPrevented; }; t(); return t(); });
   ok(!avale, 'parcours : deux touchers rapides sur un filtre passent tous les deux');
+  await p.click('#paFiltresOk'); await p.click('#paTriBtn'); await p.click('#parcours [data-tri="distance"]');
+  const tri = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route]')].slice(0, 3).map((b) => parseFloat((b.textContent.match(/(\d+,\d) km/) || ['', '0'])[1].replace(',', '.'))));
+  ok(tri[0] <= tri[1] && tri[1] <= tri[2], `parcours : tri par distance (${tri.join(' ≤ ')} km)`);
   await p.click('#parcours [data-route="8002"]'); await p.waitForSelector('#parcours .pa-svg .pa-trace', { timeout: 10000 });
   const carte = await p.evaluate(() => ({ t: document.querySelectorAll('#parcours .pa-svg image').length, href: document.querySelector('#parcours [data-depart]')?.getAttribute('href') || '' }));
   ok(carte.t > 0 && /destination=50\.\d+,5\.\d+|daddr=50\.\d+,5\.\d+/.test(carte.href), `parcours : carte de fond (${carte.t} tuiles), « Aller au départ » → ${carte.href}`);
-  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.locator('#parcours').screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
+  // boucle sur mesure (BRouter simulé), depuis le centre de la recherche
+  await p.click('#paVue'); await p.click('#paBoucleBtn'); await p.evaluate(() => { const r = document.querySelector('#paBKm'); r.value = '12'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#paBGo');
+  await p.waitForSelector('#parcours [data-car="-1"]', { timeout: 15000 });
+  const bcl = await p.textContent('#parcours [data-car="-1"]');
+  await p.click('#parcours [data-car="-1"]'); await p.waitForSelector('.pa-sheet [data-depart]', { timeout: 5000 });
+  const sheet = await p.textContent('.pa-sheet');
+  ok(/Boucle de \d+,\d km/.test(bcl || '') && /Sur mesure/.test(bcl || '') && /D\+ 85 m/.test(sheet || ''), `parcours : boucle sur mesure « ${(bcl || '').replace(/\s+/g, ' ').trim().slice(0, 60)} »`);
+  await p.click('.pa-sheet .ac-x');
+  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300); await p.screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
 }
 // profil triathlète : toutes les pages sont présentes (course et « Mon sport »)
 await go(p, 'moi'); await p.click('#moi [data-profil="triathlete"]'); await p.waitForTimeout(600);
+await go(p, 'sport'); await p.waitForSelector('#spTests');
+await p.evaluate(() => { document.querySelectorAll('#spTests details').forEach((x) => (x.open = true)); });
+await p.fill('#spP20', '250'); await p.click('#spUseFtp'); await p.waitForTimeout(300); await p.evaluate(() => { document.querySelectorAll('#spTests details').forEach((x) => (x.open = true)); }); await p.fill('#spT400', '7:10'); await p.fill('#spT200', '3:20'); await p.click('#spUseCss'); await p.waitForTimeout(300);
+const ms = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-ms') || '{}'));
+ok(ms.ftp === 238 && ms.css === 115, `Tests guidés : FTP ${ms.ftp} W (95 % de 250 W), CSS ${ms.css} s/100 m ((430 − 200) ÷ 2)`);
 for (const tab of await p.$$eval('#lanes button[aria-controls]', (bs) => bs.map((x) => x.getAttribute('aria-controls')))) {
   await go(p, tab); await p.waitForTimeout(250);
   for (const k of await p.evaluate(() => window.__i18nScan())) keys.add(k);

@@ -84,6 +84,7 @@
     <p><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
   </div>
   {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
+  <div id="ac-debrief"></div>
 
   <Coach items={dits} />
 

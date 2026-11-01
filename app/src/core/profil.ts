@@ -46,3 +46,19 @@ export function zonesNatation(css: number) {
 export const wkg = (ftp: number | null | undefined, kg: number | null | undefined) => (ftp && kg ? Math.round((ftp / kg) * 100) / 100 : null);
 /** Allure moyenne de natation (s/100 m) d'une séance. */
 export const allure100 = (mov: number, km: number) => (km > 0 ? mov / (km * 10) : null);
+
+/** FTP estimée d'après les sorties à vélo des 90 derniers jours : 95 % de la meilleure puissance sur 20 min si la montre la
+ *  donne (protocole de Coggan), sinon 95 % de la meilleure puissance normalisée d'une sortie de 50 à 90 min (estimation basse). */
+export function estimFtp(autres: { date: number; sport: string; mov: number; np?: number | null; p20?: number | null }[], today: number): { ftp: number; base: 'p20' | 'np'; date: number } | null {
+  const v = autres.filter((a) => a.sport === 'bike' && a.date > today - 90 * 86400e3);
+  const p20 = v.filter((a) => a.p20).sort((a, b) => b.p20! - a.p20!)[0];
+  if (p20) return { ftp: Math.round(p20.p20! * 0.95), base: 'p20', date: p20.date };
+  const np = v.filter((a) => a.np && a.mov >= 50 * 60 && a.mov <= 90 * 60).sort((a, b) => b.np! - a.np!)[0];
+  return np ? { ftp: Math.round(np.np! * 0.95), base: 'np', date: np.date } : null;
+}
+/** Repère de CSS d'après les séances de natation des 90 derniers jours : meilleure allure moyenne au 100 m sur une séance
+ *  d'au moins 800 m et 15 min. Une séance entière comprend des pauses : le vrai seuil est souvent plus rapide (estimation). */
+export function estimCss(autres: { date: number; sport: string; km: number; mov: number }[], today: number): { css: number; date: number } | null {
+  const s = autres.filter((a) => a.sport === 'swim' && a.date > today - 90 * 86400e3 && a.km >= 0.8 && a.mov >= 900).map((a) => ({ p: a.mov / (a.km * 10), date: a.date })).filter((x) => x.p >= 55 && x.p <= 240).sort((a, b) => a.p - b.p)[0];
+  return s ? { css: Math.round(s.p), date: s.date } : null;
+}

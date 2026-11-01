@@ -45,3 +45,9 @@ export function suivi(plan: Plan, sorties: Sortie[], now: number): Suivi {
     prochaine, minutesSemaine: faitesW.reduce((a, s) => a + s.min, 0), serie, proposition,
   };
 }
+
+/** Sorties notées à la main, en CSV (séparateur « ; », lisible par Excel en français). */
+export function csvSorties(l: Sortie[]): string {
+  const rows = l.slice().sort((a, b) => a.date.localeCompare(b.date)).map((s) => [s.date, String(s.min), s.km != null ? String(s.km).replace('.', ',') : '', s.rpe != null ? String(s.rpe) : ''].join(';'));
+  return ['date;minutes;km;ressenti (1 à 10)', ...rows].join('\r\n') + '\r\n';
+}

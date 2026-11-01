@@ -24,6 +24,7 @@ import './ui/weather';
 import './ui/nav';
 import './ui/today';
 import './ui/accueil.svelte';
+import './ui/debrief';
 import './ui/classement';
 import './ui/barres3d';
 import './ui/debutant.svelte';

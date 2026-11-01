@@ -6,6 +6,7 @@
   import Coach from '../accueil/Coach.svelte';
   import CarteSeance from './CarteSeance.svelte';
   import { getProg, getSorties, planCourant, refaire, changed } from './store';
+  import { bilanDone } from '../bilan';
 
   const prog = getProg()!, plan = planCourant()!;
   const s = suivi(plan, getSorties(), Date.now());
@@ -16,6 +17,8 @@
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
   const refais = () => { const prev = s.index != null && s.index > 0 ? plan.semaines[s.index - 1] : null; if (prev) refaire(prev.base); };
   const continuer = () => { store.set('coach-prop-ignore', s.index); changed(); };
+  const bilanVu = store.get('coach-db-bilan-vu') === true;
+  let montrerBilan = $state(!bilanDone() && !bilanVu);
   const pct = s.index == null ? (s.fini ? 100 : 0) : Math.round((s.index / s.nSemaines) * 100);
 </script>
 
@@ -31,6 +34,14 @@
       <div class="db-bar" role="img" aria-label="Avancement du plan"><i style="width:{pct}%"></i></div>
       <p class="small muted"><span>Séances de la semaine : {s.faites} sur {s.prevues}</span></p>
       <div class="db-dots" aria-hidden="true">{#each Array(s.prevues) as _, k}<i class:on={k < s.faites}></i>{/each}</div>
+    </div>
+  {/if}
+
+  {#if montrerBilan}
+    <div class="card db-bilan" id="dbBilan">
+      <p><b>Ton bilan en 5 minutes</b></p>
+      <p class="small"><span>Blessures passées, sommeil, emploi du temps : quelques questions pour adapter ton plan. Les réponses restent chiffrées sur ton téléphone.</span></p>
+      <div class="db-acts"><button type="button" class="btn" data-gobilan>Faire mon bilan</button><button type="button" class="btn ghost" onclick={() => { store.set('coach-db-bilan-vu', true); montrerBilan = false; }}>Plus tard</button></div>
     </div>
   {/if}
 

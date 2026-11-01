@@ -28,3 +28,12 @@ test('Illustrations : chaque recette a un dessin de sa famille', async () => {
   assert.equal(familleDe('Pâtes au thon et à la tomate'), 'pates'); assert.equal(familleDe('Saumon, patate douce et épinards'), 'poisson'); assert.equal(familleDe('Smoothie de récupération'), 'verre');
   for (const f of FAMILLES) assert.match(platSvg(f), /^<svg[^>]*aria-hidden="true"/);
 });
+
+test('Profil : FTP et CSS estimées d’après les sorties de la montre', async () => {
+  const { estimFtp, estimCss } = await import('../src/core/profil.ts');
+  const T = Date.UTC(2026, 10, 1), D = 86400e3;
+  assert.deepEqual(estimFtp([{ date: T - 5 * D, sport: 'bike', mov: 3600, np: 230, p20: 260 }, { date: T - 9 * D, sport: 'bike', mov: 3600, p20: 240 }], T), { ftp: 247, base: 'p20', date: T - 5 * D });
+  assert.equal(estimFtp([{ date: T - 5 * D, sport: 'bike', mov: 3600, np: 220 }, { date: T - 5 * D, sport: 'bike', mov: 3 * 3600, np: 250 }], T)!.ftp, 209);
+  assert.equal(estimFtp([{ date: T - 200 * D, sport: 'bike', mov: 3600, p20: 300 }], T), null);
+  assert.deepEqual(estimCss([{ date: T - D, sport: 'swim', km: 1.5, mov: 1650 }, { date: T - 2 * D, sport: 'swim', km: 0.4, mov: 360 }], T), { css: 110, date: T - D });
+});

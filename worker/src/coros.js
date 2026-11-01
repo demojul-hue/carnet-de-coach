@@ -114,6 +114,7 @@ export function normalizeRecord(rec, other = false) {
     id: 'coros:' + (id ?? 'd' + start), source: 'coros', type: ({ bike: 'Ride', swim: 'Swim', hike: 'Hike' })[os], sport: os, name: String(pick(rec, /^(name|title|activityName)$/i) || ''),
     start_date: new Date(start).toISOString(), distance: pd.d, moving_time: pd.t, elapsed_time: pd.t,
     average_heartrate: hr != null ? +hr : null, max_heartrate: hm != null ? +hm : null, total_elevation_gain: +(pick(rec, /^(ascent|elevationGain|totalAscent|elevGain)$/i) ?? 0),
+    average_watts: num(pick(rec, /^(avgPower|averagePower|avg_power|powerAvg)$/i)), weighted_average_watts: num(pick(rec, /^(np|normPower|normalizedPower|normalized_power)$/i)),
     _labelId: null, _sport: code,
   };
   return {
@@ -293,6 +294,7 @@ export async function corosProfile(env) {
   } catch (e) { out.profileError = e.message; }
   return out;
 }
+const num = (x) => (x != null && Number.isFinite(+x) && +x > 0 ? +x : null);
 export async function corosAssessment(env) {
   const res = await client.tool(env, 'queryFitnessAssessmentOverview', {});
   return { source: 'coros', data: payload(res), text: payloadText(res) };
