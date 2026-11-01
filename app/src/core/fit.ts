@@ -2,15 +2,26 @@
 /* =====================================================================
    FIT (décodeur minimal : messages « record »)
    ===================================================================== */
+import { repsDeTours, repsDuFlux } from './reps';
 export function decodeFit(buf){
   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
   if(buf.length<14)return null;
   const hs=buf[0];if(String.fromCharCode(buf[8],buf[9],buf[10],buf[11])!=='.FIT')return null;
   const end=Math.min(buf.length,hs+dv.getUint32(4,true));
-  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[];let pos=null;
+  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[];let pos=null;
   function readData(def,p0,cts){
     if(p0+def.size>end)return end;
     let q=p0;
+    // tours (laps) : durée, distance, cardio moyen, début — pour retrouver les répétitions du fractionné
+    if(def.gm===19){const lap={t:null,d:null,hr:null,st:null};for(const f of def.fields){const n=f[0],s=f[1];
+        if(n===8&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lap.t=v/1000}
+        else if(n===7&&s===4&&lap.t==null){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lap.t=v/1000}
+        else if(n===9&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lap.d=v/100}
+        else if(n===15&&s===1){const v=buf[q];if(v!==0xFF&&v>0)lap.hr=v}
+        else if(n===2&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lap.st=v}
+        else if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}
+        q+=s}
+      if(lap.t!=null&&lap.d!=null)L.push(lap);return p0+def.size}
     if(def.gm!==20){for(const f of def.fields){if(f[0]===253&&f[1]===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}q+=f[1]}return p0+def.size}
     let ts=cts,dist=null,hr=null,spd=null,esp=null,cad=null;
     for(const f of def.fields){const n=f[0],s=f[1];
@@ -37,7 +48,7 @@ export function decodeFit(buf){
       else{const def=defs[h&0x0f];if(!def)break;p=readData(def,p,null)}
     }
   }catch(e){}
-  return T.length>30?{T,D,H,S,C,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null}:null;
+  return T.length>30?{T,D,H,S,C,L,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null}:null;
 }
 export const BEST_D=[1000,1500,3000,5000,10000,21097.5,42195];
 export const MMS_T=[60,180,300,600,1200,1800,3600,5400,7200];
@@ -79,5 +90,7 @@ export function streamStats(st,hrG){
       if(i60<n-1&&t[i60]-t[i]>=55&&t[i]-t[ib]>=50){const vb=(d[i]-d[ib])/(t[i]-t[ib]),va=(d[i60]-d[i])/(t[i60]-t[i]);
         if(vb>3.2&&va<0.6*vb){let pk=i;const ie=idxAt(t[i]+12);for(let k=i;k<=ie;k++)if((st.H[k]||0)>(st.H[pk]||0))pk=k;const ip=idxAt(t[pk]+60);if(st.H[ip]&&t[ip]-t[pk]>=55&&t[ip]-t[pk]<=70)hrr.push(st.H[pk]-st.H[ip]);i=idxAt(t[i]+150);continue}}}
       i++}}
-  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,...(st.pos?{pos:st.pos}:{})};
+  // répétitions du fractionné : d'après les tours, sinon d'après la vitesse (core/reps.ts)
+  let rp=null;try{rp=repsDeTours(st.L||[])||repsDuFlux(t,d,st.H)}catch(e){rp=null}
+  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,...(st.pos?{pos:st.pos}:{})};
 }

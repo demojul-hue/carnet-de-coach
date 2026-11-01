@@ -6,6 +6,7 @@ import { effectsOf, type Effects } from '../core/anamnese';
 import { analyseCycle, joursDifficiles, symptomesForts, type CycleLog } from '../core/cycle';
 import { getAnswers, getChecks, sex } from './bilan';
 import CycleCarte from './cycle/CycleCarte.svelte';
+import CycleFiche from './cycle/CycleFiche.svelte';
 
 export const K_CYCLE = 'coach-cycle';
 type Store = CycleLog & { actif?: boolean };
@@ -40,10 +41,11 @@ export function effetsAvecCycle(today: number): Effects {
 
 /* ---------------- carte de la page Aujourd'hui */
 let inst: ReturnType<typeof mount> | null = null;
+let fiche: ReturnType<typeof mount> | null = null;
 function placer() {
   const host = document.getElementById('ac-cycle'); if (!host) return;
   if (inst) { try { unmount(inst); } catch { /* déjà démonté */ } inst = null; }
-  host.innerHTML = ''; if (!cycleActif()) return;
+  host.innerHTML = ''; if (!cycleActif() || fiche) return; // une seule carte à la fois (la fiche de Moi a la sienne)
   const A = (window as unknown as { __A?: { today: number } }).__A;
   inst = mount(CycleCarte, { target: host, props: { today: A?.today ?? Date.now() } });
 }
@@ -58,12 +60,17 @@ function moi() {
     list.querySelector('.moi-prefs')?.insertAdjacentHTML('beforebegin', '<li class="moi-cycle"><button type="button" data-cycle-toggle><b>Suivi du cycle menstruel</b><span class="small muted">Phase du jour, règles prévues, symptômes : sur la page Aujourd’hui. Reste sur ton téléphone.</span><span class="chip" data-cycle-etat></span></button></li>');
     li = list.querySelector('.moi-cycle');
   }
-  const on = cycleActif(); li!.querySelector('[data-cycle-toggle]')!.setAttribute('aria-pressed', String(on));
+  const on = cycleActif();
   li!.querySelector('[data-cycle-etat]')!.textContent = on ? 'Activé' : 'Désactivé';
 }
+// le bouton de Moi ouvre la fiche (interrupteur et carte complète)
+function fermer() { if (fiche) { try { unmount(fiche); } catch { /* déjà fermée */ } fiche = null; } moi(); placer(); }
 document.addEventListener('click', (e) => {
-  if (!(e.target as HTMLElement).closest('[data-cycle-toggle]')) return;
-  const c = getCycle(); setCycle({ ...c, actif: !cycleActif() }); moi();
+  if (!(e.target as HTMLElement).closest('[data-cycle-toggle]') || fiche) return;
+  const A = (window as unknown as { __A?: { today: number } }).__A; const host = document.createElement('div'); document.body.appendChild(host);
+  const h = document.getElementById('ac-cycle'); if (inst) { try { unmount(inst); } catch { /* déjà démonté */ } inst = null; } if (h) h.innerHTML = '';
+  fiche = mount(CycleFiche, { target: host, props: { today: A?.today ?? Date.now(), close: () => { fermer(); host.remove(); } } });
 });
+window.addEventListener('cycle:change', () => moi());
 (HOOKS.tab as Array<(id: string) => void>).push((id) => { if (id === 'moi') moi(); });
 (HOOKS.render as Array<() => void>).push(() => moi());

@@ -17,13 +17,16 @@
 
 export type Type = 'footing' | 'longue' | 'fractionne' | 'seuil' | 'course';
 export type Verdict = 'productive' | 'correcte' | 'peu productive';
-export interface RunQ { km: number; mov: number; hrAvg?: number | null; z?: number[] | null; splits?: number[] | null; dec?: number | null; steady?: boolean | null; cadFade?: number | null; hrr?: number[] | null; mms?: Record<string, number> | null; elev?: number | null; vd?: number | null; ef?: number | null; rpe?: number | null; wx?: { heat?: number; t?: number } | null }
-export interface CtxQ { paces: { E: [number, number]; T: number; I: number; R: number }; vdot?: number | null; hrMax?: number | null; zoneBpm?: number[] | null; efNow?: number | null }
+import type { Reps } from './reps.ts';
+export interface RunQ { reps?: Reps | null; name?: string; sport?: string; km: number; mov: number; hrAvg?: number | null; z?: number[] | null; splits?: number[] | null; dec?: number | null; steady?: boolean | null; cadFade?: number | null; hrr?: number[] | null; mms?: Record<string, number> | null; elev?: number | null; vd?: number | null; ef?: number | null; rpe?: number | null; wx?: { heat?: number; t?: number } | null }
+export interface CtxQ { paces: { E: [number, number]; T: number; I: number; R: number }; /** séance prévue ce jour-là : aide seulement à reconnaître le type */ prevu?: { k: string; title: string; det?: string } | null; vdot?: number | null; hrMax?: number | null; zoneBpm?: number[] | null; efNow?: number | null }
 export interface Qualite { type: Type; nom: string; verdict: Verdict; plus: string[]; moins: string[]; conseil: string; src: string[]; limite?: string }
 
 const fP = (s: number) => { const m = Math.floor(s / 60); const r = Math.round(s - m * 60); return r === 60 ? `${m + 1}:00` : `${m}:${String(r).padStart(2, '0')}`; };
 const pc = (x: number) => `${Math.round(x * 100)} %`;
 const mn = (s: number) => `${Math.round(s / 60)} min`;
+const med = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const dur = (s: number) => (s < 60 ? `${Math.round(s)} s` : fP(s));
 export const NOM: Record<Type, string> = { footing: 'Footing', longue: 'Sortie longue', fractionne: 'Fractionné', seuil: 'Tempo / seuil', course: 'Course ou effort maximal' };
 
 /** Type de séance d'après les données. */
@@ -32,6 +35,12 @@ export function typeDe(r: RunQ, c: CtxQ): Type {
   const z = r.z && r.z.reduce((a, b) => a + b, 0) > 0 ? r.z : null; const tot = z ? z.reduce((a, b) => a + b, 0) : 0;
   const haut = z ? (z[3] + z[4]) / tot : 0, mil = z ? (z[2] + z[3]) / tot : 0;
   const v3 = r.mms?.['180'] ?? r.mms?.['300'];
+  // répétitions retrouvées dans le fichier : fractionné (ou seuil en blocs de 6 min et plus à l'allure du seuil)
+  const R = r.reps?.reps; if (R && R.length >= 3) { const t = med(R.map((x) => x.t)), p = med(R.map((x) => 1000 / x.v)); return t >= 360 && p >= c.paces.T * 0.97 ? 'seuil' : 'fractionne'; }
+  const indice = `${c.prevu?.k === 'Q' ? `${c.prevu.title} ${c.prevu.det || ''}` : ''} ${r.name || ''} ${r.sport || ''}`;
+  if (/seuil|tempo|allure (marathon|semi)/i.test(indice) && !/piste|VO2|vitesse|fraction/i.test(indice)) return 'seuil';
+  if (/piste|track|VO2|vitesse|fraction|interval|VMA|fartlek|côte|allure (800|1500|3000)|\d+ ?× ?\d/i.test(indice)) return 'fractionne';
+  const v1 = r.mms?.['60']; if (v1 && v && v1 > v * 1.25 && 1000 / v1 < c.paces.T) return 'fractionne';
   if (c.vdot && r.vd && r.vd >= c.vdot - 1.5 && r.mov >= 600) return 'course';
   if (v3 && v && v3 > v * 1.15 && (haut > 0.08 || !z) && 1000 / v3 < c.paces.T) return 'fractionne';
   if (pace && ((pace <= c.paces.T * 1.06 && r.mov >= 900) || (mil > 0.5 && pace <= c.paces.T * 1.12))) return 'seuil';
@@ -72,8 +81,39 @@ export function qualite(r: RunQ, c: CtxQ): Qualite {
         : moins.some((m) => /zone 3|zones 1–2|plus vive|Cardio/.test(m)) ? 'Ralentis la première moitié : la sortie longue sert l’endurance, elle doit rester facile.'
         : r.mov >= 90 * 60 ? 'Très bonne sortie longue. Entraîne aussi ton ventre : 30 à 60 g de glucides par heure, comme le jour de la course.' : 'Bonne sortie longue : allonge-la de 10 à 15 min dans les prochaines semaines si tu récupères bien.';
     } else conseil = moins.length ? `La prochaine fois, reste sous ${c.zoneBpm ? `${c.zoneBpm[1]} bpm` : 'la limite de ta zone 2'} même si l’allure te paraît lente : c’est ce qui rend le footing utile et laisse de l’énergie pour les séances dures.` : 'Footing utile : c’est le volume facile qui construit l’endurance. Rien à changer.';
+  } else if (type === 'fractionne' && r.reps && r.reps.reps.length >= 3) {
+    src.push('daniels', 'billat1996');
+    const R = r.reps.reps; const n = R.length; const p = R.map((x) => 1000 / x.v); const pm = med(p); const tm = med(R.map((x) => x.t)); const dm = med(R.map((x) => x.d));
+    const court = tm <= 120; const ref = court ? c.paces.R : c.paces.I; const nomRef = court ? 'vitesse' : 'VO2max';
+    const longueur = r.reps.source === 'tours' && dm >= 100 ? `${dm >= 1000 ? String(Math.round(dm / 100) / 10).replace('.', ',') + ' km' : Math.round(dm / 50) * 50 + ' m'}` : `${dur(tm)}`;
+    plus.push(`${n} × ${longueur} en ${dur(tm)} de moyenne, à ${fP(pm)}/km.`);
+    const ecart = pm / ref - 1;
+    if (Math.abs(ecart) <= 0.03) plus.push(`Allure des répétitions dans ta zone ${nomRef} (${fP(ref)}/km).`);
+    else if (ecart < 0) moins.push(`Répétitions ${pc(-ecart)} plus rapides que ton allure ${nomRef} (${fP(ref)}/km) : plus de fatigue pour le même bénéfice.`);
+    else moins.push(`Répétitions ${pc(ecart)} plus lentes que ton allure ${nomRef} (${fP(ref)}/km).`);
+    const m = p.reduce((a, b) => a + b, 0) / n; const cv = Math.sqrt(p.reduce((a, b) => a + (b - m) ** 2, 0) / n) / m;
+    if (cv <= 0.02) plus.push(`Répétitions très régulières (écart de ${pc(cv)}).`); else if (cv > 0.04) moins.push(`Répétitions irrégulières (écart de ${pc(cv)} d’une répétition à l’autre).`);
+    const k = Math.max(1, Math.floor(n / 3)); const deb = p.slice(0, k).reduce((a, b) => a + b, 0) / k, fin = p.slice(-k).reduce((a, b) => a + b, 0) / k; const f = fin / deb - 1;
+    if (f > 0.03) moins.push(`Dernières répétitions ${pc(f)} plus lentes que les premières : tu as faibli.`); else if (f < -0.02) plus.push('Dernières répétitions plus rapides : effort bien géré.');
+    const travail = R.reduce((a, x) => a + x.t, 0), dist = R.reduce((a, x) => a + x.d, 0);
+    if (court) { if (dist >= 1500 && dist <= 5000) plus.push(`${String(Math.round(dist / 100) / 10).replace('.', ',')} km de vitesse au total : bon volume.`); else if (dist < 1500) moins.push(`${Math.round(dist)} m de vitesse au total : séance courte.`); }
+    else if (travail >= 600) plus.push(`${mn(travail)} de travail à l’allure VO2max : bon stimulus.`); else moins.push(`${mn(travail)} de travail au total : stimulus court pour la VO2max (10 min et plus).`);
+    const rm = r.reps.recs.length ? med(r.reps.recs) : null;
+    if (rm != null) { if (court && rm < tm * 1.5) moins.push(`Récupérations de ${dur(rm)} pour ${dur(tm)} d’effort : courtes pour de la vitesse, chaque répétition perd en qualité.`); else if (!court && rm > tm * 1.5) moins.push(`Récupérations de ${dur(rm)} pour ${dur(tm)} d’effort : longues pour du VO2max, le cœur redescend trop entre deux répétitions.`); else plus.push(`Récupérations de ${dur(rm)} : bien dosées.`); }
+    const hrr = (r.hrr || []).filter((x) => x > 0); if (hrr.length) { src.push('buchheit2014'); const h = Math.round(hrr.reduce((s, x) => s + x, 0) / hrr.length); if (h >= 25) plus.push(`Le cœur redescend de ${h} bpm en 1 min après les efforts : bonne récupération.`); }
+    if (court) limite = 'Sur des répétitions de moins de 2 min, le cœur n’a pas le temps de monter : le coach juge à l’allure, pas aux zones cardiaques.';
+    const d = moins.join(' ');
+    conseil = /plus rapides que ton allure/.test(d) ? `Cours les répétitions vers ${fP(ref)}/km : plus vite n’apporte pas plus de ${nomRef} et fatigue davantage.`
+      : /faibli/.test(d) ? 'Pars 1 à 2 s plus lentement sur les premières répétitions pour finir aussi vite qu’au début.'
+      : /irrégulières/.test(d) ? 'Cale chaque répétition sur le même temps : regarde ta montre aux 100 premiers mètres.'
+      : /courtes pour de la vitesse/.test(d) ? 'Prends 2 à 3 fois la durée de l’effort en récupération : la vitesse se travaille reposé.'
+      : /longues pour du VO2max/.test(d) ? 'Raccourcis les récupérations (à peu près la durée de l’effort, en trottinant) pour garder le cœur haut.'
+      : /plus lentes que ton allure/.test(d) ? 'Repose-toi davantage la veille, ou raccourcis les répétitions pour tenir l’allure visée.'
+      : /stimulus court|séance courte/.test(d) ? (court ? 'Ajoute 2 à 4 répétitions la prochaine fois.' : 'Ajoute une ou deux répétitions, ou allonge-les vers 3 à 5 min.')
+      : 'Séance de qualité réussie : garde 48 h faciles avant le prochain effort dur.';
   } else if (type === 'fractionne') {
     src.push('billat1996', 'daniels');
+    limite = 'Répétitions non retrouvées dans le fichier de la montre : sans elles, le coach juge sur le cardio, qui monte peu sur des répétitions courtes. Utilise les tours (lap) de ta montre à chaque répétition.';
     const tHaut = z ? z[3] + z[4] : 0;
     if (z) { if (tHaut >= 600) plus.push(`${mn(tHaut)} en zones 4–5 : bon stimulus pour la VO2max.`); else if (tHaut >= 300) plus.push(`${mn(tHaut)} en zones 4–5 : stimulus correct.`); else moins.push(`Seulement ${mn(tHaut)} en zones 4–5 : stimulus faible pour la VO2max.`); }
     const v3 = r.mms?.['180'], v5 = r.mms?.['300'];
@@ -105,7 +145,7 @@ export function qualite(r: RunQ, c: CtxQ): Qualite {
   if (c.efNow && r.ef && type !== 'fractionne') { const d = r.ef / c.efNow - 1; if (d >= 0.04) plus.push(`Efficacité (vitesse pour un battement de cœur) ${pc(d)} au-dessus de ta moyenne récente : bonne forme.`); }
   if ((r.rpe ?? 0) >= 9 && type !== 'course') moins.push(`Ressentie très dure (${r.rpe}/10) pour ce type de séance.`);
   const verdict: Verdict = moins.length === 0 ? 'productive' : plus.length >= moins.length ? 'correcte' : 'peu productive';
-  return { type, nom: NOM[type], verdict, plus: plus.slice(0, 3), moins: moins.slice(0, 3), conseil, src: [...new Set(src)], limite };
+  return { type, nom: NOM[type], verdict, plus: plus.slice(0, 4), moins: moins.slice(0, 3), conseil, src: [...new Set(src)], limite };
 }
 
 /** Vélo, natation, randonnée : intensité d'endurance d'après le cardio, allure de nage par rapport à la CSS. */

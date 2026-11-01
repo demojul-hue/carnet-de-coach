@@ -37,3 +37,26 @@ test('Qualité : seuil régulier, course gérée, sans fichier, autres sports', 
   assert.match(qualiteAutre({ sport: 'swim', km: 2, mov: 2300 }, { css: 112 }).plus[0], /CSS/);
   assert.match(qualiteAutre({ sport: 'bike', km: 40, mov: 6000, hrAvg: 160 }, { hrMax: 190 }).moins[0], /zone grise/);
 });
+
+test('Qualité : fractionné sur piste jugé sur les répétitions, pas sur les zones cardiaques', () => {
+  const rep = (t: number) => ({ d: 400, t, v: 400 / t, hr: 168 });
+  const piste = { km: 9, mov: 3300, z: z([20, 25, 10, 0, 0]), reps: { reps: [88, 89, 88, 90, 89, 88, 89, 95].map(rep), recs: Array(7).fill(90), source: 'tours' as const } };
+  const q = qualite(piste, c);
+  assert.equal(q.type, 'fractionne', 'pas un footing en zone grise');
+  assert.match(q.plus[0], /8 × 400 m en 1:29 de moyenne, à 3:42\/km/);
+  assert.match(q.plus.join(' '), /zone vitesse/); assert.match(q.moins.join(' '), /faibli/); assert.match(q.limite!, /n’a pas le temps de monter/);
+  assert.ok(!/zone grise|zones 1–2/.test([...q.plus, ...q.moins].join(' ')));
+  const vite = qualite({ ...piste, reps: { ...piste.reps, reps: Array(8).fill(0).map(() => rep(80)), recs: Array(7).fill(60) } }, c);
+  assert.match(vite.moins.join(' '), /plus rapides que ton allure vitesse/); assert.match(vite.moins.join(' '), /courtes pour de la vitesse/); assert.match(vite.conseil, /3:48\/km/);
+  // 5 × 1000 m en 4:03 : VO2max, récupérations de 3 min
+  const km = qualite({ km: 11, mov: 3600, reps: { reps: Array(5).fill(0).map(() => ({ d: 1000, t: 243, v: 1000 / 243, hr: 176 })), recs: [180, 180, 180, 180], source: 'tours' } }, c);
+  assert.match(km.plus.join(' '), /zone VO2max/); assert.match(km.plus.join(' '), /20 min de travail/);
+});
+
+test('Qualité : séance prévue ou nommée « piste » reconnue comme fractionné même sans répétitions', () => {
+  const r = { km: 9, mov: 3300, z: z([20, 25, 10, 0, 0]) };
+  assert.equal(typeDe(r, c), 'footing');
+  assert.equal(typeDe(r, { ...c, prevu: { k: 'Q', title: 'Séance sur piste', det: '10 × 400 m' } }), 'fractionne');
+  assert.equal(typeDe({ ...r, name: 'Track Run' }, c), 'fractionne');
+  assert.match(qualite({ ...r, name: 'Piste' }, c).limite!, /tours \(lap\)/);
+});

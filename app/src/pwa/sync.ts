@@ -94,6 +94,8 @@ export async function syncWatch(onReady){
   await syncExtras(base,H,connected);await saveData();
   if(onReady)await onReady();
   // 2. fichiers détaillés ensuite, les plus récents d'abord (quota COROS : 50 par jour)
+  // séances des 3 dernières semaines lues avant la détection des répétitions : fichier relu une fois (quota COROS : quelques fichiers)
+  DATA.runs.filter(x=>x.hasStream&&!x.repsV&&x.srcId&&x.date>Date.now()-21*86400e3).forEach(x=>{x.fitPending=true});
   const todo=DATA.runs.filter(x=>x.fitPending&&x.srcId).slice(-150).reverse();let k=0;
   for(const r of todo){if(quotaHit.has(r.source))continue;k++;showSync(`Détail des séances : ${k} / ${todo.length}`);
     if(await getFit(r,r.srcId)==='quota')quotaHit.add(r.source);if(k%10===0)await saveData()}
