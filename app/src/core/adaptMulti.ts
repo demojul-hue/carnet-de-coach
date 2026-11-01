@@ -5,6 +5,8 @@
 //  2. Récupération : VFC basse ou FC de repos haute → la séance dure des 2 prochains jours devient facile.
 //  3. Fatigue : fraîcheur très négative ou charge aiguë ≥ 1,5 fois la chronique → −20 % de durée sur 3 jours.
 //  4. Régularité : moins de 70 % des minutes prévues faites sur 14 jours → −10 % sur 7 jours.
+//  5. Surplus : 15 min et 20 % de plus que prévu sur une séance des 4 derniers jours (ou 30 min un jour de repos) → retirées des
+//     séances faciles des 4 jours suivants (jamais sous 70 % ni sous 20 min). Seuils : règle de terrain.
 import type { Adjust, Part, Readiness, Rule } from './adapt.ts';
 import type { Jour, PlanLike } from './reprise.ts';
 
@@ -72,6 +74,20 @@ export function adaptMulti<P extends PlanLike>(plan0: P, ctx: CtxM): { plan: P; 
   if (prevu >= 180 && faits < prevu * 0.7) {
     const p = Math.round((faits / prevu) * 100);
     for (const x of ahead.filter((y) => y.t < today + 7 * DAY && (y.d.k === 'E' || y.d.k === 'L') && minDe(y.d) > 0)) { const from = x.d; set(x, echelle(x.d, 0.9)); note(x, 'régularité', [`${p} % des minutes prévues faites sur 14 jours : 10 % de moins cette semaine, pour reprendre sans à-coup.`], ['gabbett2016'], from); }
+  }
+  // 5. surplus
+  let S = 0; const quoi: string[] = [];
+  for (const x of all.filter((y) => y.t < today && y.t >= today - 4 * DAY)) {
+    const prevu = minDe(x.d); const fait = ctx.acts.filter((a) => key(a.date) === key(x.t)).reduce((s, a) => s + a.min, 0); const extra = Math.round(fait - prevu);
+    if (prevu <= 0 ? fait >= 30 : extra >= 15 && fait > prevu * 1.2) { S += extra; quoi.push(`${dd(x.t)} : ${Math.round(fait)} min au lieu de ${Math.round(prevu)}.`); }
+  }
+  if (S >= 15) {
+    let reste = S;
+    for (const x of ahead.filter((y) => y.t < today + 4 * DAY && y.d.k === 'E' && minDe(y.d) > 0)) {
+      if (reste < 5) break; const m = minDe(x.d); const cut = Math.min(reste, m - Math.max(20, m * 0.7)); if (cut < 5) continue;
+      const from = x.d; set(x, echelle(x.d, (m - cut) / m)); reste -= cut;
+      note(x, 'surplus', [...quoi, `${S} min de plus que prévu : séance raccourcie pour garder la charge de la semaine.`], ['gabbett2016', 'impellizzeri2020'], from);
+    }
   }
   return { plan, log };
 }

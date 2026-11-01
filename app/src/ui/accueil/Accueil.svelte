@@ -85,6 +85,7 @@
   </div>
   {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
   <div id="ac-debrief"></div>
+  <div id="ac-cycle"></div>
 
   <Coach items={dits} />
 

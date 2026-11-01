@@ -79,3 +79,26 @@ test('Indicateurs : fraîcheur et rapport charge aiguë / chronique', () => {
   const r = readinessFrom(pmc, { hrv: { state: 'low' }, rhr: { now: 50, base: 46 } });
   assert.equal(r.hrv, 'low'); assert.equal(r.rhrDelta, 4); assert.equal(r.tsb, -34); assert.equal(+r.acwr!.toFixed(2), 1.6);
 });
+
+test('Plan dynamique : 3 km de plus sur un footing → retirés des footings suivants', () => {
+  const today = MON + 3 * DAY; // jeudi
+  const runs = allDone(today).map((r) => (new Date(r.date).getUTCDay() === 3 ? { ...r, km: 11 } : r)); // mercredi : 11 km au lieu de 8
+  const g = adaptPlan(plan(), { today, runs, readiness: ok });
+  assert.equal(day(g.plan, today).km, 5.6, 'jeudi 8 km → 5,6 km (70 % au plus bas)');
+  assert.equal(day(g.plan, today + 2 * DAY).km, 5.4, 'samedi : le reste du surplus (0,6 km)');
+  const a = day(g.plan, today).adj!.find((x) => x.rule === 'surplus')!;
+  assert.match(a.reason, /11 km au lieu de 8/); assert.match(a.reason, /raccourci de 2,4 km/);
+});
+
+test('Plan dynamique : une répétition de plus sur la séance de qualité, une sortie un jour de repos', () => {
+  const today = MON + 3 * DAY;
+  const runs = allDone(today).map((r) => (new Date(r.date).getUTCDay() === 2 ? { ...r, km: 11.2 } : r)); // mardi : 11,2 km au lieu de 10
+  runs.push(run(MON, 4)); // lundi (repos) : 4 km
+  const g = adaptPlan(plan(), { today, runs, readiness: ok });
+  const a = g.log.filter((l) => l.rule === 'surplus');
+  assert.ok(a.length >= 1); assert.match(a[0].reason, /une répétition/); assert.match(a[0].reason, /jour de repos/);
+  assert.match(a[0].reason, /5,2 km de plus/);
+  // un petit écart (1 km sur un footing) ne change rien
+  const p2 = adaptPlan(plan(), { today, runs: allDone(today).map((r) => (new Date(r.date).getUTCDay() === 3 ? { ...r, km: 9 } : r)), readiness: ok });
+  assert.equal(p2.log.filter((l) => l.rule === 'surplus').length, 0);
+});

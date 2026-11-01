@@ -629,8 +629,19 @@ for (const k of pkeys) keys.add(k);
 // débrief de la dernière sortie, douleur, altitude, séances en fichiers FIT
 {
   await go(p, 'forme'); await p.waitForTimeout(300);
-  const db = await p.evaluate(() => ({ html: document.querySelector('#ac-debrief')?.innerHTML || '', last: Date.now() - (window.__A?.runs?.at(-1)?.date || 0) }));
-  ok(db.last > 3 * 86400e3 ? db.html === '' || !/Débrief/.test(db.html) : /Débrief/.test(db.html) && /Pour la suite/.test(db.html), `Débrief : ${db.last > 3 * 86400e3 ? 'pas de sortie récente, pas de carte' : 'carte de la dernière sortie'}`);
+  const db = await p.evaluate(() => ({ n: document.querySelectorAll('#ac-debrief .dbf-list > li').length, tot: (window.__A?.runs?.length || 0) + (window.__A?.other?.length || 0), coach: document.querySelectorAll('#ac-debrief .dbf-c').length, verdicts: [...document.querySelectorAll('#ac-debrief .dbf summary .chip')].map((c) => c.textContent) }));
+  ok(db.n === Math.min(7, db.tot) && db.coach === db.n && db.verdicts.every((v) => /Réussie|À améliorer|Hors plan/.test(v)), `Dernières séances : ${db.n} séances critiquées par le coach (${[...new Set(db.verdicts)].join(', ')})`);
+  await p.click('#ac-debrief .dbf-list > li:nth-child(2) summary'); ok(await p.evaluate(() => document.querySelector('#ac-debrief .dbf-list > li:nth-child(2) details').open), 'Dernières séances : toucher une séance déplie la critique');
+  // suivi du cycle : activé dans Moi, règles notées, symptômes forts
+  await go(p, 'moi'); await p.click('[data-cycle-toggle]'); await go(p, 'forme'); await p.waitForSelector('#cyCard');
+  await p.click('#cyRegles'); await p.fill('#cyDate', new Date(Date.now() - 10 * 86400e3).toISOString().slice(0, 10)); await p.click('#cyReglesOk'); await p.waitForTimeout(500);
+  await p.waitForSelector('#cyCard'); const cy1 = await p.textContent('#cyCard');
+  await p.click('#cySympt'); await p.click('[data-cyniv="3"]'); await p.click('#cySymptOk'); await p.waitForTimeout(500);
+  const cy2 = await p.textContent('#cyCard'); const loc = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-cycle') || '{}'));
+  ok(/Jour 11/.test(cy1) && /Prochaines règles vers le/.test(cy1) && /Symptômes forts/.test(cy2) && loc.debuts.length === 1 && loc.symptomes[0].niveau === 3, 'Cycle : règles notées (jour 11), prochaines prévues, symptômes forts enregistrés sur le téléphone');
+  const envoi = await p.evaluate(async () => { const r = await fetch(location.origin + '/me/health', { headers: { Authorization: 'Bearer ' + (JSON.parse(localStorage.getItem('coach-sync') || '{}').token || '') } }).catch(() => null); return r ? await r.text() : ''; });
+  ok(!/symptomes|crampes|debuts/.test(envoi), 'Cycle : rien n’est envoyé au serveur');
+  await go(p, 'moi'); await p.click('[data-cycle-toggle]'); await go(p, 'forme'); ok(!(await p.isVisible('#cyCard')), 'Cycle : désactivé dans Moi, la carte disparaît');
   await go(p, 'plan'); await p.waitForSelector('#dlCard');
   await p.click('#dlCard [data-dl-open]'); await p.evaluate(() => { const r = document.querySelector('#dlCard [data-dl-niv]'); r.value = '6'; r.dispatchEvent(new Event('input', { bubbles: true })); });
   await p.selectOption('#dlCard [data-dl-zone]', 'genou'); await p.click('#dlCard [data-dl-save]'); await p.waitForTimeout(600);

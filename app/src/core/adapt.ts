@@ -14,6 +14,10 @@
 //  4. Fatigue : fraîcheur très négative ou hausse brutale de charge (Gabbett 2016, avec les réserves
 //     d'Impellizzeri 2020) → −20 % de volume sur 3 jours.
 //  5. Régularité : moins de 70 % du volume prévu sur 14 jours → −10 % sur 7 jours, pour reprendre sans à-coup.
+//  6. Surplus : plus couru que prévu les 4 derniers jours (au moins 2 km et 15 % de plus sur une séance, une répétition de
+//     plus sur une séance de qualité, ou une sortie un jour de repos) → le surplus est retiré des footings des 4 jours
+//     suivants (jamais sous 70 % ni sous 3 km), puis de la sortie longue (15 % au plus), pour garder la charge de la
+//     semaine (pas de pic de charge aiguë : Gabbett 2016, avec les réserves d'Impellizzeri 2020). Seuils : règle de terrain.
 
 export type Kind = 'Q' | 'E' | 'L' | 'R' | 'X';
 /** Morceau de message : texte fixe, ou nom de séance (affiché en gras, traduit à part). */
@@ -26,7 +30,7 @@ export interface PlanWeek { t: number; phase: string; days: PlanDay[]; pc: Paces
 export interface Plan { W: PlanWeek[]; [k: string]: unknown }
 export interface RunLite { date: number; km: number; mov: number; hrAvg?: number | null; mms?: Record<string, number> | null; rpe?: number | null }
 export interface Readiness { hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null; tsb?: number | null; acwr?: number | null }
-export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité' | 'bilan' | 'météo' | 'reprise' | 'douleur' | 'altitude' | 'voyage';
+export type Rule = 'manquée' | 'trop facile' | 'trop dure' | 'récupération' | 'fatigue' | 'régularité' | 'surplus' | 'bilan' | 'météo' | 'reprise' | 'douleur' | 'altitude' | 'voyage' | 'cycle';
 export interface LogEntry { date: string; rule: Rule; reason: string; parts: Part[]; src: string[] }
 /** cautious : vie chargée (sommeil court, stress, travail de nuit…) d'après le bilan : seuils de fatigue plus prudents. */
 export interface Ctx { today: number; runs: RunLite[]; readiness: Readiness; done?: Set<string>; cautious?: boolean }
@@ -166,8 +170,36 @@ export function adaptPlan(plan0: Plan, ctx: Ctx): { plan: Plan; log: LogEntry[] 
       note(x, 'régularité', [`${pct} % du volume prévu fait sur 14 jours : on reprend avec 10 % de moins cette semaine, plutôt que de sauter d’un coup au volume prévu.`], ['gabbett2016'], from);
     }
   }
+  // 6. surplus des derniers jours
+  const extras = surplus(all.filter((x) => x.t < today && x.t >= today - 4 * DAY).map((x) => ({ t: x.t, key: x.key, d: x.d })), ctx.runs);
+  const S = r1(extras.reduce((s, e) => s + e.extra, 0));
+  if (S >= 2) {
+    const quoi = extras.map((e) => e.texte).join(' ');
+    let reste = S; const cible = ahead.filter((x) => x.t < today + 4 * DAY);
+    for (const k of ['E', 'L'] as Kind[]) for (const x of cible.filter((y) => y.d.k === k)) {
+      if (reste < 0.5) break;
+      const min = k === 'E' ? Math.max(3, x.d.km * 0.7) : x.d.km * 0.85; const cut = r1(Math.min(reste, x.d.km - min)); if (cut < 0.5) continue;
+      const from = { ...x.d }; x.d.km = r1(x.d.km - cut); reste = r1(reste - cut);
+      x.d.det = x.d.det.replace(/^([\d.,]+) km/, () => `${kmTxt(x.d.km)} km`);
+      note(x, 'surplus', [...extras.map((e) => e.texte), `${kmTxt(S)} km de plus que prévu : ${k === 'L' ? 'sortie longue' : 'footing'} raccourci de ${kmTxt(cut)} km pour garder la charge de la semaine.`], ['gabbett2016', 'impellizzeri2020'], from);
+    }
+    if (reste >= S - 0.4) log.push({ date: key(today), rule: 'surplus', reason: `${quoi} Pas de footing à raccourcir dans les 4 prochains jours : garde-les vraiment faciles.`, parts: [...extras.map((e) => e.texte), 'Pas de footing à raccourcir dans les 4 prochains jours : garde-les vraiment faciles.'], src: ['gabbett2016'] });
+  }
   for (const w of plan.W) w.total = w.days.reduce((s, d) => s + d.km + (d.dbl || 0), 0);
   return { plan, log };
+}
+
+/** Séances des jours passés où l'on a couru nettement plus que prévu (km en plus et phrase d'explication). */
+export function surplus(jours: { t: number; key: string; d: PlanDay }[], runs: RunLite[]): { key: string; extra: number; texte: string }[] {
+  const out: { key: string; extra: number; texte: string }[] = [];
+  const dd = (t: number) => new Date(t).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', timeZone: 'UTC' });
+  for (const x of jours) {
+    const fait = runs.filter((r) => key(r.date) === x.key).reduce((s, r) => s + r.km, 0); const prevu = x.d.km || 0; const extra = r1(fait - prevu);
+    if (prevu <= 0) { if (fait >= 3) out.push({ key: x.key, extra: r1(fait), texte: `${dd(x.t)} : ${kmTxt(fait)} km courus un jour de repos.` }); continue; }
+    if (x.d.k === 'Q' && extra >= 0.8 && fait > prevu * 1.08) out.push({ key: x.key, extra, texte: `${dd(x.t)} : ${kmTxt(fait)} km au lieu de ${kmTxt(prevu)} (une répétition ou un retour au calme en plus).` });
+    else if (extra >= 2 && fait > prevu * 1.15) out.push({ key: x.key, extra, texte: `${dd(x.t)} : ${kmTxt(fait)} km au lieu de ${kmTxt(prevu)}.` });
+  }
+  return out;
 }
 
 /** Indicateurs de récupération utiles au plan, à partir de l'analyse. */

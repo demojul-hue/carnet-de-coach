@@ -28,3 +28,15 @@ test('Débrief : séance trop courte, jour de repos couru, sortie hors plan', ()
   assert.equal(debrief({ date: T0, km: 5, mov: 1700 }, { k: 'X', title: 'Repos', det: '', km: 0 }, { paces }).ton, 'attention');
   assert.equal(debrief({ date: T0, km: 5, mov: 1700 }, null, { paces }).titre, 'Sortie hors plan');
 });
+
+test('Débrief : surplus annoncé, point à améliorer, autres sports', async () => {
+  const { debriefAutre } = await import('../src/core/debrief.ts');
+  const d = debrief({ date: T0, km: 11, mov: 3800 }, { k: 'E', title: 'Footing', det: '8 km', km: 8 }, { paces });
+  assert.match(d.derive[0], /3 km de plus/); assert.match(d.effet, /retire ce surplus/); assert.match(d.conseil, /Tiens-toi/);
+  const q = debrief({ date: T0, km: 11.2, mov: 3000 }, { k: 'Q', title: 'Seuil', det: '…', km: 10 }, { paces });
+  assert.match(q.derive[0], /une répétition/);
+  assert.match(debrief({ date: T0, km: 10, mov: 3500 }, { k: 'E', title: 'Footing', det: '10 km', km: 10 }, { paces }).conseil, /réussie/);
+  const b = debriefAutre({ sport: 'bike', km: 40, mov: 100 * 60 }, { title: 'Endurance vélo', min: 60 });
+  assert.match(b.derive[0], /40 min de plus/); assert.match(b.effet, /retire ce surplus/);
+  assert.equal(debriefAutre({ sport: 'hike', km: 12, mov: 4 * 3600 }, null).ton, 'neutre');
+});

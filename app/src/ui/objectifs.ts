@@ -12,6 +12,7 @@ import { adaptMulti } from '../core/adaptMulti';
 import { appliquerReprise } from '../core/reprise';
 import { appliquerLieu } from '../core/altitude';
 import { etat as repriseEtat, lieu as lieuActuel } from './lieu';
+import { effetsAvecCycle } from './cycle.svelte';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
 import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
@@ -66,7 +67,7 @@ export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
   // sports mélangés (vélo, natation, course) choisis à la création de l'objectif
   try{P=applyMix(A,P)}catch(e){console.error(e)}
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
-  const E=bilanEffects(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
+  const E=effetsAvecCycle(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
   // prévisions météo des 7 prochains jours : allures des séances dures ajustées (chaleur, vent)
   // reprise (pause de 14 jours ou plus, douleur signalée) puis lieu (altitude, décalage horaire) : appliqués dans les deux modes
   try{const e=repriseEtat(A);const r=appliquerReprise(P,e,A.today);P={...r.plan,reprise:e,repriseLog:r.log}}catch(e){console.error(e)}
