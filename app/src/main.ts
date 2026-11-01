@@ -22,6 +22,7 @@ import './ui/renfo';
 import './ui/bilan-sheet.svelte';
 import './ui/weather';
 import './ui/nav';
+import './ui/a11y';
 import './ui/today';
 import './ui/accueil.svelte';
 import './ui/debrief';

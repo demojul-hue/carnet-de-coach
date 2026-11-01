@@ -92,6 +92,14 @@ export default {
       }
 
       if (!okOrigin) return reply('Origine non autorisée : ajoute l’adresse de l’appli dans ALLOWED_ORIGIN.', 403);
+      // --- journal d'erreurs anonyme de l'appli : rien n'est stocké (ni KV ni identifiant), une ligne dans les journaux Cloudflare
+      if (P === '/err' && post) {
+        if (+(request.headers.get('Content-Length') || 0) > 4096) return reply(null, 413);
+        let e; try { e = JSON.parse((await request.text()).slice(0, 4096)); } catch { return reply(null, 400); }
+        const net = (x, n) => String(x ?? '').replace(/https?:\/\/[^\s)]+/g, (u) => u.replace(/[?#].*$/, '')).replace(/\b[\w.+-]+@[\w-]+\.[\w.]+\b/g, '@').slice(0, n);
+        console.error(JSON.stringify({ evt: 'app-err', m: net(e.m, 300), s: net(e.s, 900), v: net(e.v, 40), tab: net(e.tab, 30), ua: /iPhone|iPad/.test(request.headers.get('User-Agent') || '') ? 'ios' : /Android/.test(request.headers.get('User-Agent') || '') ? 'android' : 'autre' }));
+        return reply(null, 204);
+      }
       const who = await identify(request, env);
 
       // --- compte : passkeys (création, connexion), code de secours

@@ -10,6 +10,10 @@ workers_dev = true
 [assets]
 directory = "../dist/app"
 
+# Journaux (erreurs anonymes de l'appli envoyées à /err, limites KV atteintes) : tableau de bord Cloudflare › Workers › Logs.
+[observability]
+enabled = true
+
 # Mise à jour des scores du concours « Most Improved Runner », toutes les 30 minutes
 # (deux coureurs par passage, pour rester dans les limites de l'offre gratuite).
 [triggers]

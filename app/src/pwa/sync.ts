@@ -295,3 +295,8 @@ HOOKS.render.push(()=>updateSyncUi());
 HOOKS.zip.push(async prev=>{if(prev&&prev.runs){DATA.runs=mergeRuns(DATA.runs,prev.runs.filter(r=>r.src==='montre'));DATA.lastDate=DATA.runs[DATA.runs.length-1].date;DATA.other=mergeAutres(DATA.other||[],prev.other||[]);DATA.wellness=prev.wellness;DATA.assessment=prev.assessment}await saveData()});
 // météo ajoutée aux sorties : on garde les données à jour sur le téléphone
 window.addEventListener('carnet-weather',()=>{saveData()});
+// Hors connexion : bandeau discret (l'appli marche avec les données du téléphone), synchro relancée au retour du réseau
+{const ban=document.createElement('div');ban.id='horsLigne';ban.setAttribute('role','status');ban.hidden=true;ban.innerHTML='<span>Hors connexion</span> · <span>tes données restent sur le téléphone, la synchro reprendra au retour du réseau.</span>';
+ const maj=()=>{if(!document.body)return;if(!ban.isConnected)document.body.appendChild(ban);ban.hidden=navigator.onLine;document.body.classList.toggle('hors-ligne',!navigator.onLine)};
+ addEventListener('offline',maj);addEventListener('online',()=>{maj();const c=syncCfg();if(hasAccess()&&!SYNCING&&Date.now()-(c.last||0)>15*60e3&&window.__A)runSync(true)});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',maj);else maj();}

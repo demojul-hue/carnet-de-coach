@@ -1,0 +1,18 @@
+# Veille de nuit des services externes (appli, Open-Meteo, Waymarked Trails, BRouter, Nominatim).
+# Échec = au moins un service ne répond pas : GitHub envoie un avis au propriétaire du dépôt.
+name: Veille
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node scripts/veille/veille.mjs

@@ -170,7 +170,7 @@ export function buildStaticPlan(A){
       // sortie longue (Daniels : ≤ 25–30 % du volume et ≤ 150 min ; Frandsen 2025 : ≤ +10 % vs plus longue des 30 j)
       const share=partLongue(nRuns,w.phase,D);
       const tmax=(w.phase==='spécifique'&&D===42195?180:150)*60/eMid;
-      const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.45));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
+      const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.4));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
       // demi-fond : la sortie longue reste une sortie d'endurance d'une heure à 1 h 15, pas plus
       if(D<=3000)L=Math.min(L,75*60/eMid);
       if(w.deload)L*=0.8;

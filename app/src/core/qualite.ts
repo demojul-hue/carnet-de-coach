@@ -18,7 +18,7 @@
 export type Type = 'footing' | 'longue' | 'fractionne' | 'seuil' | 'course';
 export type Verdict = 'productive' | 'correcte' | 'peu productive';
 import type { Reps } from './reps.ts';
-export interface RunQ { reps?: Reps | null; name?: string; sport?: string; km: number; mov: number; hrAvg?: number | null; z?: number[] | null; splits?: number[] | null; dec?: number | null; steady?: boolean | null; cadFade?: number | null; hrr?: number[] | null; mms?: Record<string, number> | null; elev?: number | null; vd?: number | null; ef?: number | null; rpe?: number | null; wx?: { heat?: number; t?: number } | null }
+export interface RunQ { reps?: Reps | null; /** meilleur effort de la sortie (distance en m) : une course occupe presque toute la sortie */ perf?: { d: number; whole?: boolean } | null; name?: string; sport?: string; km: number; mov: number; hrAvg?: number | null; z?: number[] | null; splits?: number[] | null; dec?: number | null; steady?: boolean | null; cadFade?: number | null; hrr?: number[] | null; mms?: Record<string, number> | null; elev?: number | null; vd?: number | null; ef?: number | null; rpe?: number | null; wx?: { heat?: number; t?: number } | null }
 export interface CtxQ { paces: { E: [number, number]; T: number; I: number; R: number }; /** séance prévue ce jour-là : aide seulement à reconnaître le type */ prevu?: { k: string; title: string; det?: string } | null; vdot?: number | null; hrMax?: number | null; zoneBpm?: number[] | null; efNow?: number | null }
 export interface Qualite { type: Type; nom: string; verdict: Verdict; plus: string[]; moins: string[]; conseil: string; src: string[]; limite?: string }
 
@@ -40,10 +40,18 @@ export function typeDe(r: RunQ, c: CtxQ): Type {
   const indice = `${c.prevu?.k === 'Q' ? `${c.prevu.title} ${c.prevu.det || ''}` : ''} ${r.name || ''} ${r.sport || ''}`;
   if (/seuil|tempo|allure (marathon|semi)/i.test(indice) && !/piste|VO2|vitesse|fraction/i.test(indice)) return 'seuil';
   if (/piste|track|VO2|vitesse|fraction|interval|VMA|fartlek|côte|allure (800|1500|3000)|\d+ ?× ?\d/i.test(indice)) return 'fractionne';
-  const v1 = r.mms?.['60']; if (v1 && v && v1 > v * 1.25 && 1000 / v1 < c.paces.T) return 'fractionne';
-  if (c.vdot && r.vd && r.vd >= c.vdot - 1.5 && r.mov >= 600) return 'course';
+  const v1 = r.mms?.['60']; if (v1 && v3 && v && v1 > v * 1.3 && v3 > v * 1.12 && 1000 / v1 < c.paces.T) return 'fractionne';
+  // course : effort au niveau du coureur sur l'essentiel de la sortie (pas un bloc au seuil au milieu d'un footing)
+  const part = r.perf ? r.perf.d / Math.max(1, r.km * 1000) : 1;
+  if (c.vdot && r.vd && r.vd >= c.vdot - 1.5 && r.mov >= 600 && part >= 0.6) return 'course';
+  // bloc continu de 10 à 20 min à l'allure du seuil dans une sortie plus longue
+  // (allure seuil estimée à quelques % près : 5 % de marge sur 20 min, 7 % sur 10 min)
+  const v20 = r.mms?.['1200'], v10 = r.mms?.['600'];
+  if (v && r.mov >= 1500 && ((v20 && 1000 / v20 <= c.paces.T * 1.05 && v20 > v * 1.08) || (v10 && 1000 / v10 <= c.paces.T * 1.07 && v10 > v * 1.12))) return 'seuil';
   if (v3 && v && v3 > v * 1.15 && (haut > 0.08 || !z) && 1000 / v3 < c.paces.T) return 'fractionne';
   if (pace && ((pace <= c.paces.T * 1.06 && r.mov >= 900) || (mil > 0.5 && pace <= c.paces.T * 1.12))) return 'seuil';
+  // au moins 15 min cumulées en zones 4–5 et un tiers de la séance : travail au seuil, quelle que soit l'allure moyenne
+  if (z && z[3] + z[4] >= 900 && haut >= 0.3) return 'seuil';
   if (r.mov >= 75 * 60) return 'longue';
   return 'footing';
 }

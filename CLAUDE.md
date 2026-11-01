@@ -25,11 +25,12 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`,
   `routes.js` (parcours OpenStreetMap par l'API Waymarked Trails, en Web Mercator ; boucles sur mesure par BRouter ; altitudes Open-Meteo ;
   lieux par Nominatim ; export GPX ; `WMT_BASE`/`ELEVATION_URL`/`NOMINATIM_URL`/`BROUTER_URL` pour l'e2e). Overpass a été abandonné : saturé, 30 s ou plus par requête.
+- `app/src/ui/a11y.ts` — Tab reste dans la fenêtre ouverte (`role="dialog" aria-modal`).
 - `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons de couleur en variables CSS, mode sombre).
 - `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
   le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach), `beginner.ts` (plan de course-marche), `suivi.ts` (suivi du plan débutant), `seances.ts` (familles de séance = couleurs, conformité faite / à côté / manquée), `multisport.ts` (triathlon, vélo, natation), `autres.ts` (sorties vélo/natation de la montre : charge, conformité), `nutrition.ts` + `foods.ts` + `recettes.ts` (recettes ajoutées, produites par `scripts/recettes/gen.py` depuis une source FR/EN/PT), `poids.ts` (poids de forme, garde-fous), `mix.ts` (sports mélangés), `profil.ts` (sport principal : pages et repères affichés, FTP/CSS estimées),
   `qualite.ts` (qualité d'une séance : type déduit des données, stimulus, conseils), `reps.ts` (répétitions du fractionné retrouvées dans les tours ou la vitesse), `reprise.ts` (pause ≥ 14 j, douleur), `altitude.ts` (altitude, acclimatation, décalage horaire),
-  `adaptMulti.ts` (plan multisport dynamique), `fitwkt.ts` (séances en fichiers FIT, archive zip), `boucle.ts` (boucles sur mesure, durée estimée, GPX), `cycle.ts` (cycle menstruel : phases estimées, prévisions, repères de santé),
+  `adaptMulti.ts` (plan multisport dynamique), `fitwkt.ts` (séances en fichiers FIT, archive zip), `boucle.ts` (boucles sur mesure, durée estimée, GPX), `cycle.ts` (cycle menstruel : phases estimées, prévisions, repères de santé), `vdotcardio.ts` (niveau estimé par le cardio sans course récente, Swain 1997), `sauvegarde.ts` (fichier de sauvegarde : ce qui part, ce qui ne part jamais, vérification avant restauration),
   `barres.ts`, `methode.ts`.
   Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
 - `app/src/ui/` — interface : `render.ts` (`render(A)`, `selectTab(id)`), `objectifs.ts` (`buildPlan` = statique → bilan →
@@ -41,10 +42,12 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   `debrief.ts` (carte « Tes dernières séances » de l'accueil : 7 séances jugées sur leur qualité), `cycle.svelte.ts` + `cycle/*.svelte` (suivi du cycle,
   données seulement sur le téléphone). Onglets de Progrès : `details` (libellé
   « Forme », indicateurs qui bougent), `evolution`, `progresser`, `projections`, `stats`, `labo`, `reference` (zones, seuils, allures).
-- `app/src/pwa/` — appli installée : `sync.ts` (synchro montre en deux temps), `health.ts` (chiffrement du bilan),
+- `app/src/pwa/` — appli installée : `sync.ts` (synchro montre en deux temps, bandeau hors connexion), `health.ts` (chiffrement du bilan), `sauvegarde.ts` (page Moi : télécharger / restaurer), `erreurs.ts` (journal d'erreurs anonyme vers `/err`, désactivable),
   `onboarding.svelte.ts` (compte → code de secours → bilan), `social/*` (compte, amis, groupes en Svelte 5).
 - `scripts/build.mjs` — Vite (IIFE) + Svelte, injecte le script et les traductions dans le gabarit, produit les 3 versions.
 - `i18n/en.json`, `i18n/pt.json` — clé = phrase française, nombres masqués en `{0}`, `{1}`… (voir `i18nMask`).
+- `scripts/audit/` — audit de cohérence du coach : `population.mjs` (41 coureurs simulés + vérité), `gen.mjs` (simulateur physiologique, fichiers .fit avec tours), `coherence.mjs` (passe chaque coureur dans l'appli à 360 px), `checks.mjs` (règles de cohérence, rapport), `fit-reels.mjs` (fichiers .fit publics). Méthode et résultats : `docs/AUDIT.md`.
+- `scripts/veille/veille.mjs` + `.github/workflows/veille.yml` — veille de nuit des services externes (échec = avis GitHub).
 - `docs/GUIDE.md` (utilisateurs et administrateur), `docs/CONNECTEURS.md` (détails COROS/Garmin), `docs/A-FAIRE.md` (prochaines tâches).
 
 ## Règles du projet
@@ -69,5 +72,6 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 - `pkill -f "wrangler dev"` tue aussi le shell qui lance la commande : arrêter les processus par PID.
 - `all.sh` arrête tout l'arbre de processus (workerd) ; vérifier `ps aux | grep workerd` si un test trouve des données d'avant.
 - COROS MCP : texte JSON encodé deux fois, identifiants de 18 chiffres à garder en chaîne, quota de 50 fichiers .fit/jour.
-- Limites Cloudflare gratuites : 50 sous-requêtes par invocation, 1000 écritures KV par jour.
+- Limites Cloudflare gratuites : 50 sous-requêtes par invocation, 1000 écritures KV par jour. `kvPut` (worker/src/util.js) saute les copies de cache quand la limite est atteinte et renvoie une 503 lisible pour les vraies données ; journaux (`/err`, `kv-quota`) dans Cloudflare › Workers › Logs.
+- Audit : `node scripts/audit/population.mjs /tmp/pop && npm run build && node scripts/audit/coherence.mjs /tmp/pop /tmp/aud 4 && node scripts/audit/checks.mjs /tmp/pop /tmp/aud` (≈ 10 min).
 - Déploiement : chaque envoi sur `main` lance `.github/workflows/ci.yml` et `worker.yml` (déploiement Cloudflare).

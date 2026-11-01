@@ -4,7 +4,7 @@
 //   cd worker && npx wrangler dev --port 8787   (variables : voir all.sh)
 // puis : node scripts/e2e/run.mjs [dossier-captures]
 import { createRequire } from 'node:module';
-const { chromium } = createRequire(import.meta.url)('playwright');
+const { chromium, devices } = createRequire(import.meta.url)('playwright');
 // localhost et pas 127.0.0.1 : une passkey ne peut pas être liée à une adresse IP
 const APP = process.env.APP_URL || 'http://localhost:8787/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
 const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:8790';
@@ -742,5 +742,47 @@ for (const lang of ['en', 'pt']) {
   if (miss.length && process.env.I18N_MISSING) writeFileSync(`${process.env.I18N_MISSING}.${lang}.json`, JSON.stringify(miss, null, 1));
 }
 
+// --- téléphones émulés (iPhone, Android) : écran tactile, agent mobile, données du parcours ci-dessus (stockage local + base locale)
+{
+  const etat = await p.context().storageState({ indexedDB: true });
+  const { readFileSync: lire } = await import('node:fs');
+  for (const [nom, d] of [['iPhone', devices['iPhone 13']], ['Android', devices['Pixel 7']]]) {
+    const { defaultBrowserType, ...dev } = d; void defaultBrowserType;
+    const ctx = await b.newContext({ ...dev, locale: 'fr-FR', storageState: etat }); const m = await ctx.newPage(); const merr = []; m.on('pageerror', (e) => merr.push(e.message));
+    await m.route(/fonts\.(googleapis|gstatic)\.com|open-meteo\.com/, (r) => r.abort());
+    await m.goto(APP); await m.waitForSelector('#tabbar [data-sec]', { timeout: 30000 }); await m.waitForTimeout(800);
+    // chaque rubrique au toucher : rien ne dépasse, boutons de la barre assez grands
+    const trop = [];
+    for (const sec of await m.$$eval('#tabbar [data-sec]', (bs) => bs.map((x) => x.dataset.sec))) {
+      await m.tap(`#tabbar [data-sec="${sec}"]`); await m.waitForTimeout(500);
+      const o = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (o > 0) trop.push(`${sec} +${o} px`);
+    }
+    const petits = await m.$$eval('#tabbar [data-sec]', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length);
+    ok(trop.length === 0 && petits === 0, `${nom} : rubriques au toucher sans débordement (${trop.join(', ') || 'aucun'}), cibles ≥ 44 px (${petits} trop petite(s))`);
+    // sauvegarde : téléchargement (sans accès), puis restauration
+    await m.tap('#tabbar [data-sec="moi"]'); await m.waitForSelector('#svDl', { timeout: 5000 });
+    const [dl] = await Promise.all([m.waitForEvent('download'), m.tap('#svDl')]); const fichier = await dl.path(); const sv = JSON.parse(lire(fichier, 'utf8'));
+    ok(sv.format === 'tempo-sauvegarde' && !('coach-sync' in sv.ls) && !('coach-hk' in sv.ls) && (sv.data?.runs?.length || 0) > 10, `${nom} : sauvegarde téléchargée (${sv.data?.runs?.length || 0} sorties, ${Object.keys(sv.ls).length} réglages, sans les accès)`);
+    const buts = await m.evaluate(() => localStorage.getItem('coach-goals'));
+    await m.evaluate(() => localStorage.setItem('coach-goals', '[]'));
+    await m.setInputFiles('#svFile', fichier); await m.waitForSelector('#svOk:not([hidden])', { timeout: 5000 });
+    await Promise.all([m.waitForEvent('load', { timeout: 15000 }), m.tap('#svOk')]); await m.waitForSelector('#tabbar [data-sec]', { timeout: 30000 });
+    ok(await m.evaluate(() => localStorage.getItem('coach-goals')) === buts && await m.evaluate(() => !!JSON.parse(localStorage.getItem('coach-sync') || '{}').token), `${nom} : restauration (objectifs retrouvés, accès au compte gardé)`);
+    // hors connexion : bandeau, appli relancée depuis le cache, retour du réseau
+    await m.waitForTimeout(1500); await ctx.setOffline(true); await m.waitForTimeout(300);
+    const ban = await m.isVisible('#horsLigne');
+    await m.reload().catch(() => {}); const relance = await m.waitForSelector('#tabbar [data-sec]', { timeout: 20000 }).then(() => true, () => false);
+    await ctx.setOffline(false); await m.waitForTimeout(500);
+    ok(ban && relance && !(await m.isVisible('#horsLigne')), `${nom} : hors connexion (bandeau ${ban ? 'affiché' : 'absent'}, relance ${relance ? 'depuis le cache' : 'impossible'})`);
+    // journal d'erreurs anonyme : une erreur non rattrapée part vers /err, sans jeton
+    const req = m.waitForRequest((r) => r.url().endsWith('/err'), { timeout: 5000 }).catch(() => null);
+    await m.evaluate(() => setTimeout(() => { throw new Error('essai e2e du journal'); }));
+    const rq = await req; const corps = rq ? rq.postData() || '' : '';
+    ok(!!rq && /essai e2e du journal/.test(corps) && !rq.headers()['authorization'] && !/coach-|token/i.test(corps), `${nom} : erreur signalée au serveur, anonyme (${corps.length} octets)`);
+    if (SHOTS) await m.screenshot({ path: `${SHOTS}/e2e_${nom.toLowerCase()}.png` });
+    { const vraies = merr.filter((x) => !/essai e2e du journal/.test(x)); ok(vraies.length === 0, `${nom} : aucune erreur JavaScript` + (vraies.length ? ' : ' + vraies.slice(0, 3).join(' | ') : '')); }
+    await ctx.close();
+  }
+}
 ok(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.join(' | ') : ''));
 await b.close(); process.exit(failed ? 1 : 0);

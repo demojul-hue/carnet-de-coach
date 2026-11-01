@@ -76,6 +76,8 @@
   const sel = $derived(selId === 'verdict' ? casVerdict : cases.find((c) => c.id === selId) || null);
   const open = (id: string) => { selId = id; onsel(id); };
   const close = () => { selId = null; onsel(null); };
+  // la couleur de la pastille ne suffit pas (daltonisme, lecteur d'écran) : l'état est aussi dit en toutes lettres
+  const ETAT_LBL = { ok: 'Bon', warn: 'À surveiller', bad: 'Attention', none: 'Pas de mesure' } as const;
 </script>
 
 <section class="ac">
@@ -107,7 +109,8 @@
   <div class="ac-cases">
     {#each cases as c (c.id)}
       <button type="button" class="ac-case" data-case={c.id} onclick={() => open(c.id)}>
-        <span class="ac-dot" data-etat={c.etat}></span>
+        <span class="ac-dot" data-etat={c.etat} aria-hidden="true"></span>
+        <span class="sr-only">{ETAT_LBL[c.etat]}</span>
         <b class="ac-val">{c.valeur}</b>
         <span class="ac-t">{c.titre}</span>
         {@html spark(series[c.id], c.etat)}

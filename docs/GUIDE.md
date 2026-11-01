@@ -154,6 +154,13 @@ Défis d’un groupe :
 
 Le serveur calcule tout à partir des montres. Tes amis ne voient que ton nom, ta photo et tes résultats aux défis, jamais tes sorties.
 
+### Hors connexion et sauvegarde
+
+- **Sans réseau**, l’appli s’ouvre et fonctionne avec les données du téléphone ; un bandeau « Hors connexion » le rappelle. La synchro reprend d’elle-même au retour du réseau.
+- **Moi › Mes données › Télécharger une sauvegarde** : un fichier `.json` avec ton carnet, tes objectifs, ton bilan et tes réglages (et ton cycle si tu le suis). Il ne contient jamais tes accès (compte, montre, clé du bilan). Garde-le en lieu sûr : il contient des données de santé.
+- **Restaurer une sauvegarde** remplace les données du téléphone par celles du fichier ; ton compte et ta montre restent connectés. Pratique pour changer de téléphone.
+- **Signaler les pannes de l’appli** (activé par défaut, décochable) : en cas d’erreur, l’appli envoie au serveur le message d’erreur, la version et l’onglet ouvert, rien d’autre, sans identifiant. Le serveur ne le stocke pas : une ligne dans les journaux Cloudflare.
+
 ---
 
 ## Pour l’administrateur : installer le serveur (une seule fois)
@@ -179,6 +186,10 @@ Le serveur est un petit programme sur un compte Cloudflare gratuit. Il sert l’
 - 1 000 écritures KV par jour.
 
 C’est largement assez pour quelques coureurs. Une première synchronisation COROS de 50 fichiers consomme environ 50 écritures.
+
+Si la limite d’écritures du jour est atteinte, le serveur saute les copies de cache (parcours, altitudes) et refuse les vraies écritures avec un message clair (« réessaie demain ») ; les données restent sur les téléphones. Ces événements, et les erreurs signalées par l’appli, sont dans *Cloudflare › Workers › carnet-sync › Logs*.
+
+**Veille de nuit :** `.github/workflows/veille.yml` interroge chaque nuit l’appli, Open-Meteo, Waymarked Trails, BRouter et Nominatim. Si l’un ne répond pas, le travail échoue et GitHub envoie un avis au propriétaire du dépôt. On peut aussi le lancer à la main (*Actions › Veille › Run workflow*).
 
 **Mode propriétaire (option) :** les secrets `APP_TOKEN` et `GARMIN_API_KEY` permettent l’ancien fonctionnement avec un code d’accès, à saisir dans *Options avancées*. Ils ne sont pas nécessaires.
 

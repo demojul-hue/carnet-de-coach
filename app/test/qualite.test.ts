@@ -60,3 +60,11 @@ test('Qualité : séance prévue ou nommée « piste » reconnue comme fractionn
   assert.equal(typeDe({ ...r, name: 'Track Run' }, c), 'fractionne');
   assert.match(qualite({ ...r, name: 'Piste' }, c).limite!, /tours \(lap\)/);
 });
+
+test('Bloc au seuil au milieu d’un footing : seuil, pas course ; vraie course : course', () => {
+  // 14 km en 70 min dont 20 min au seuil (4:28/km) : le meilleur effort ne couvre qu'une partie de la sortie
+  const bloc = { km: 14, mov: 4200, vd: 51.5, perf: { d: 4480 }, mms: { '60': 1000 / 255, '180': 1000 / 262, '600': 1000 / 266, '1200': 1000 / 268 } };
+  assert.equal(typeDe(bloc, c), 'seuil');
+  const course = { km: 10.2, mov: 2560, vd: 52, perf: { d: 10000, whole: false }, mms: { '60': 1000 / 240, '180': 1000 / 248, '600': 1000 / 250, '1200': 1000 / 251 } };
+  assert.equal(typeDe(course, c), 'course');
+});

@@ -2,7 +2,8 @@
 //  1. D'après les tours (laps) quand la montre les a enregistrés : on sépare les tours rapides des tours lents en deux
 //     groupes de vitesse ; il faut au moins 3 tours rapides, 25 % plus rapides que les lents, entre des tours lents.
 //     Un découpage automatique au kilomètre (tous les tours à la même vitesse) ne donne donc pas de répétitions.
-//  2. Sinon d'après la vitesse seconde par seconde (lissée sur 10 s) : passages de plus de 20 s au-dessus du seuil qui
+//  2. Sinon d'après la vitesse seconde par seconde (lissée sur 10 s ; pas sur un enregistrement espacé ni, voir fit.ts, sur un
+//     parcours vallonné où les côtes et les descentes font varier la vitesse) : passages de plus de 20 s au-dessus du seuil qui
 //     sépare les deux groupes de vitesse (les répétitions et les récupérations).
 // Le cardio n'a pas le temps de monter sur des répétitions courtes : le coach juge alors les répétitions à l'allure.
 
@@ -35,6 +36,8 @@ export function repsDeTours(laps: Lap[]): Reps | null {
 /** t en secondes depuis le départ, d en mètres cumulés, h en bpm (ou null). */
 export function repsDuFlux(t: ArrayLike<number>, d: ArrayLike<number>, h: ArrayLike<number | null>): Reps | null {
   const n = t.length; if (n < 120) return null;
+  // enregistrement espacé (« smart recording », un point toutes les 5 à 10 s) : trop peu précis pour découper des répétitions
+  const pas: number[] = []; for (let i = 1; i < n; i += Math.max(1, Math.floor(n / 400))) pas.push(t[i] - t[i - 1]); pas.sort((a, b) => a - b); if (pas[pas.length >> 1] > 3) return null;
   // vitesse lissée sur 10 s, échantillonnée à chaque point
   const v = new Float64Array(n); let j = 0;
   for (let i = 0; i < n; i++) { while (j < i && t[i] - t[j] > 10) j++; const dt = t[i] - t[j]; v[i] = dt > 0 ? (d[i] - d[j]) / dt : 0; }

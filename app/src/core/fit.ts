@@ -2,13 +2,13 @@
 /* =====================================================================
    FIT (décodeur minimal : messages « record »)
    ===================================================================== */
-import { repsDeTours, repsDuFlux } from './reps';
+import { repsDeTours, repsDuFlux } from './reps.ts';
 export function decodeFit(buf){
   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
   if(buf.length<14)return null;
   const hs=buf[0];if(String.fromCharCode(buf[8],buf[9],buf[10],buf[11])!=='.FIT')return null;
   const end=Math.min(buf.length,hs+dv.getUint32(4,true));
-  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[];let pos=null;
+  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[],AL=[];let pos=null;
   function readData(def,p0,cts){
     if(p0+def.size>end)return end;
     let q=p0;
@@ -23,7 +23,7 @@ export function decodeFit(buf){
         q+=s}
       if(lap.t!=null&&lap.d!=null)L.push(lap);return p0+def.size}
     if(def.gm!==20){for(const f of def.fields){if(f[0]===253&&f[1]===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}q+=f[1]}return p0+def.size}
-    let ts=cts,dist=null,hr=null,spd=null,esp=null,cad=null;
+    let ts=cts,dist=null,hr=null,spd=null,esp=null,cad=null,alt=null;
     for(const f of def.fields){const n=f[0],s=f[1];
       if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF){ts=v;lastTs=v}}
       // position du départ (semicercles → degrés), pour la météo de la sortie
@@ -33,9 +33,12 @@ export function decodeFit(buf){
       else if(n===3&&s>=1){const v=buf[q];if(v!==0xFF&&v>0)hr=v}
       else if(n===6&&s===2){const v=dv.getUint16(q,def.le);if(v!==0xFFFF)spd=v/1000}
       else if(n===73&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)esp=v/1000}
+      // altitude (2) ou altitude étendue (78) : échelle 5, décalage 500 m
+      else if(n===2&&s===2&&alt==null){const v=dv.getUint16(q,def.le);if(v!==0xFFFF)alt=v/5-500}
+      else if(n===78&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)alt=v/5-500}
       else if(n===4&&s>=1){const v=buf[q];if(v!==0xFF&&v>0)cad=v}
       q+=s}
-    if(ts!=null){T.push(ts);D.push(dist);H.push(hr);S.push(esp??spd);C.push(cad)}
+    if(ts!=null){T.push(ts);D.push(dist);H.push(hr);S.push(esp??spd);C.push(cad);AL.push(alt)}
     return p0+def.size;
   }
   try{
@@ -48,7 +51,15 @@ export function decodeFit(buf){
       else{const def=defs[h&0x0f];if(!def)break;p=readData(def,p,null)}
     }
   }catch(e){}
-  return T.length>30?{T,D,H,S,C,L,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null}:null;
+  // horodatage aberrant (montre ou appli qui saute de plusieurs jours, ou revient en arrière) : on garde le plus long morceau continu
+  if(T.length>30){
+    let s0=0,e0=T.length,a2=0,lg=0;for(let i=1;i<=T.length;i++){if(i===T.length||T[i]<T[i-1]||T[i]-T[i-1]>3600){if(i-a2>lg){lg=i-a2;s0=a2;e0=i}a2=i}}
+    if(s0>0||e0<T.length)for(const X of [T,D,H,S,C,AL]){X.splice(e0);X.splice(0,s0)}}
+  if(T.length<=30){
+    // fichiers FIT enchaînés (réglages puis activité) : on essaie le fichier suivant
+    const nx=end+2;if(nx+14<buf.length&&String.fromCharCode(buf[nx+8],buf[nx+9],buf[nx+10],buf[nx+11])==='.FIT')return decodeFit(buf.subarray(nx));
+    return null}
+  return {T,D,H,S,C,L,AL,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null};
 }
 export const BEST_D=[1000,1500,3000,5000,10000,21097.5,42195];
 export const MMS_T=[60,180,300,600,1200,1800,3600,5400,7200];
@@ -75,7 +86,8 @@ export function streamStats(st,hrG){
   let dec=null,steady=false;
   if(dur>=4500){const s0=600,mid=s0+(dur-s0)/2;const a={d:0,t:0,h:0},b={d:0,t:0,h:0};
     for(let i=1;i<n;i++){if(t[i]<s0)continue;const dt=t[i]-t[i-1];if(dt<=0||dt>10)continue;const h=st.H[i];if(!h)continue;const o=t[i]<mid?a:b;o.d+=d[i]-d[i-1];o.t+=dt;o.h+=h*dt}
-    if(a.t>900&&b.t>900){const e1=(a.d/a.t)/(a.h/a.t),e2=(b.d/b.t)/(b.h/b.t);dec=(e1-e2)/e1}
+    // découplage seulement si les deux moitiés sont courues (plus de 1,5 m/s) ; au-delà de ±30 %, c'est un artefact (arrêts, capteur)
+    if(a.t>900&&b.t>900&&a.d/a.t>1.5&&b.d/b.t>1.5){const e1=(a.d/a.t)/(a.h/a.t),e2=(b.d/b.t)/(b.h/b.t);dec=(e1-e2)/e1;if(!isFinite(dec)||Math.abs(dec)>0.3)dec=null}
     const bl=[];for(let T=s0;T+300<=dur;T+=300){const i=idxAt(T),j=idxAt(T+300);if(t[j]>t[i])bl.push((d[j]-d[i])/(t[j]-t[i]))}
     if(bl.length>=6){const m=bl.reduce((x,y)=>x+y,0)/bl.length;const sd=Math.sqrt(bl.reduce((x,y)=>x+(y-m)**2,0)/bl.length);steady=sd/m<0.10}}
   // cadence par vitesse
@@ -91,6 +103,10 @@ export function streamStats(st,hrG){
         if(vb>3.2&&va<0.6*vb){let pk=i;const ie=idxAt(t[i]+12);for(let k=i;k<=ie;k++)if((st.H[k]||0)>(st.H[pk]||0))pk=k;const ip=idxAt(t[pk]+60);if(st.H[ip]&&t[ip]-t[pk]>=55&&t[ip]-t[pk]<=70)hrr.push(st.H[pk]-st.H[ip]);i=idxAt(t[i]+150);continue}}}
       i++}}
   // répétitions du fractionné : d'après les tours, sinon d'après la vitesse (core/reps.ts)
-  let rp=null;try{rp=repsDeTours(st.L||[])||repsDuFlux(t,d,st.H)}catch(e){rp=null}
-  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,...(st.pos?{pos:st.pos}:{})};
+  // dénivelé positif (altitude lissée, marche de 3 m) : sur un parcours vallonné, les écarts de vitesse viennent des côtes et des
+  // descentes, pas de répétitions : la vitesse seule ne suffit plus, seuls les tours (laps) comptent
+  let asc=0;{let ref=null;for(const a of st.AL||[]){if(a==null)continue;if(ref==null){ref=a;continue}if(a-ref>=3){asc+=a-ref;ref=a}else if(ref-a>=3)ref=a}}
+  const kmT=d[n-1]/1000;const vallonne=kmT>0&&asc/kmT>15;
+  let rp=null;try{rp=repsDeTours(st.L||[])||(vallonne?null:repsDuFlux(t,d,st.H))}catch(e){rp=null}
+  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,asc:Math.round(asc),...(st.pos?{pos:st.pos}:{})};
 }

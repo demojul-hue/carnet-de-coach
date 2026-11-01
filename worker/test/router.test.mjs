@@ -83,3 +83,25 @@ test('Routeur : l’appli servie par le serveur lui-même est autorisée, une au
   r = await worker.fetch(new Request(same + '/ping', { headers: { Authorization: 'Bearer ' + TOKEN, Origin: 'https://pirate.example' } }), env);
   assert.equal(r.status, 403);
 });
+
+test('Journal d’erreurs anonyme : rien de stocké, adresses et e-mails nettoyés', async () => {
+  const env = baseEnv(); const lines = []; const orig = console.error; console.error = (x) => lines.push(x);
+  try {
+    let r = await worker.fetch(new Request('https://x.dev/err', { method: 'POST', headers: { Origin: 'https://x.dev' }, body: JSON.stringify({ m: 'TypeError at https://x.dev/app.js?token=abc', s: 'a@b.com', v: 'v1', tab: 'plan' }) }), env);
+    assert.equal(r.status, 204); assert.equal(env.KV.m.size, 0);
+    const o = JSON.parse(lines[0]); assert.equal(o.evt, 'app-err'); assert.doesNotMatch(lines[0], /token=abc|a@b\.com/);
+    r = await worker.fetch(new Request('https://x.dev/err', { method: 'POST', headers: { Origin: 'https://pirate.example' }, body: '{}' }), env);
+    assert.equal(r.status, 403);
+  } finally { console.error = orig; }
+});
+
+test('Limite KV du jour : cache sauté, vraie donnée refusée avec un message clair', async () => {
+  const { kvPut, HttpError } = await import('../src/util.js');
+  const full = { KV: { put: async () => { throw new Error('KV put() limit exceeded for the day.'); } } };
+  const warn = console.warn; console.warn = () => {};
+  try {
+    await kvPut(full, 'routed3:12', { a: 1 }, 3600); // cache : pas d'erreur
+    await assert.rejects(kvPut(full, 'u:abc:prof:x', { a: 1 }), (e) => e instanceof HttpError && e.status === 503);
+    await assert.rejects(kvPut(full, 'sess:x', { a: 1 }, 3600), (e) => e.status === 503);
+  } finally { console.warn = warn; }
+});

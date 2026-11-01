@@ -294,8 +294,9 @@ export function applyAnamnesis(plan0: Plan, E: Effects, today: number): { plan: 
         const target = ref * (1 + E.ramp); const easyKm = w.days.filter((d) => d.k === 'E' || d.k === 'L').reduce((s, d) => s + d.km, 0);
         const f = Math.max(0.5, 1 - (tot - target) / Math.max(1, easyKm));
         w.days.forEach((d) => { if (d.k === 'E' || d.k === 'L') setKm(d, d.km * f); }); n++;
-        ref = w.days.reduce((s, d) => s + d.km + (d.dbl || 0), 0);
-      } else ref = Math.max(ref, tot);
+        // volume maintenu (signaux de manque d'énergie) : la référence ne monte jamais ; sinon elle suit le volume atteint
+        if (E.ramp > 0) ref = w.days.reduce((s, d) => s + d.km + (d.dbl || 0), 0);
+      } else if (E.ramp > 0 || !ref) ref = Math.max(ref, tot);
     }
     if (n) note(null, tk, [E.ramp === 0 ? 'Volume maintenu au niveau actuel' : 'Progression du volume limitée à 5 % par semaine', 'pour :', ...E.rampWhy.map((x, i) => (i < E.rampWhy.length - 1 ? x + ',' : x + '.')), 'Les hausses brutales de volume sont associées à plus de blessures.'], ['nielsen2014', 'vanpoppel2021']);
   }

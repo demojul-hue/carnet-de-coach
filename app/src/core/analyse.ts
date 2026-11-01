@@ -1,5 +1,6 @@
 // @ts-nocheck — module issu du découpage automatique ; les types seront ajoutés progressivement.
 import { DAY, distIn, store, timeFor, vdotOf, velAtVO2 } from './util';
+import { vdotCardio } from './vdotcardio.ts';
 import { labo } from './labo';
 import { choisirNiveau, penteMax } from './niveau';
 import { parseHMS } from './temps';
@@ -92,7 +93,15 @@ export function analyse(D,p){
   A.vdotRun=niv?niv.perf:null;A.vdot=niv?niv.vdot:null;A.vdotWindow=niv?niv.fenetre:null;A.vdotDecote=niv?niv.decote:0;A.vdotMesure=niv?niv.perf.vd:null;
   const top=(recent.length?recent:recent180).slice().sort((a,b)=>b.vd-a.vd);
   A.vdotTop3=top.slice(0,3);
-  if(!A.vdot){const all=lvPool.slice().sort((a,b)=>b.date-a.date);A.vdot=all[0]?.vd||40;A.vdotWindow=null}
+  // sans effort maximal récent (course, sortie à fond), les sorties d'entraînement sous-estiment le niveau, et un débutant peut
+  // n'avoir aucune performance valable : estimation par le cardio (core/vdotcardio.ts), seulement si la FC max est connue.
+  A.vdotSrc=A.vdot?'perf':null;
+  {const fort=A.vdotRun&&A.vdotWindow===90&&((A.vdotRun.hrAvg&&A.vdotRun.hrAvg>=0.86*A.hrMax)||/\bcourse\b(?! ?(à|a) pied)|race|semi|marathon|\b(5|10) ?km\b|parkrun|chrono|10k|5k/i.test(A.vdotRun.name||''));
+   const vc=vdotCardio(runs,A.hrRest,A.hrMax,today);
+   // FC max estimée (formule d'âge) : estimation cardio décotée de 3 % par prudence
+   if(vc&&!fort){const v=A.hrMaxSrc==='estimée'?vc.vdot*0.97:vc.vdot;if(!A.vdot||v>A.vdot){A.vdot=Math.round(v*10)/10;A.vdotSrc='cardio';A.vdotCardioN=vc.n;A.vdotWindow=null;A.vdotDecote=0}}}
+  if(!A.vdot){const all=lvPool.slice().sort((a,b)=>b.date-a.date);A.vdot=all[0]?.vd||null;A.vdotWindow=null;A.vdotSrc=A.vdot?'perf':null}
+  if(!A.vdot){A.vdot=35;A.vdotSrc='defaut'}
   // ---- vitesse critique
   const effs=[];for(const L of [1500,3000,5000])for(const r of since(120))if(r.best&&r.best[L]){const t=r.best[L];if(t>=120&&t<=1200&&vdotOf(L,t)<=A.vdot+2.5)effs.push({L,t,r})}
   const bestBy={};effs.forEach(e=>{if(!bestBy[e.L]||e.t<bestBy[e.L].t)bestBy[e.L]=e});
@@ -158,7 +167,10 @@ export function analyse(D,p){
   // ---- projections
   const sl=Math.max(-0.15,Math.min(penteMax(A.vdot),A.slope||0));
   A.slopeUsed=sl;
-  const sc=sl>0.02?{Prudent:sl*0.4,Réaliste:sl*0.8,Ambitieux:sl*1.25}:{Prudent:-0.03,Réaliste:0.05,Ambitieux:0.15};
+  // scénario ambitieux : au plus la progression que Daniels juge tenable (1 point de VDOT toutes les 4 à 6 semaines pour qui débute,
+  // moins pour un coureur confirmé) ; sans tendance mesurable, réaliste = moitié de la pente plafond (règle de terrain de Tempo).
+  const pm=penteMax(A.vdot);
+  const sc=sl>0.02?{Prudent:sl*0.4,Réaliste:sl*0.8,Ambitieux:Math.max(sl*1.25,2*pm)}:{Prudent:-0.03,Réaliste:0.5*pm,Ambitieux:2*pm};
   A.scen=sc;
   A.lv.vCur=v;A.lv.gap=A.lv.vPb!=null?Math.max(0,A.lv.vPb-v):0;
   A.proj=Object.keys(sc).map(name=>({name,rate:sc[name],h:[0,3,6,12].map(m=>{const V=lvAt(A,m)[name];const md=(A.marDef??0)*(name==='Ambitieux'&&m>=6?0.6:1);return{m,v:V,t5:timeFor(V,5000),t10:timeFor(V,10000),semi:timeFor(V,21097.5),mar:timeFor(V-md,42195)}})}));

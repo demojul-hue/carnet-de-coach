@@ -33,8 +33,9 @@ export const PROFILS = [
 /** Une sortie : liste de segments { m (mètres) ou s (secondes), f (fraction de VO2max) } → échantillons à la seconde. */
 function flux(start, segs, p, seed) {
   const r = rng(seed); const FIT = Date.UTC(1989, 11, 31) / 1000; const out = []; let d = 0, hr = p.hrRest + 10, t = 0;
-  const total = segs.reduce((a, g) => a + (g.s ?? 0), 0) || 3600;
+  const total = segs.reduce((a, g) => a + (g.s ?? 0), 0) || 3600; const bornes = [];
   for (const g of segs) {
+    bornes.push(out.length);
     const v = velAt(p.vdotJour * g.f) / 60; const dur = g.s ?? Math.round(g.m / v);
     for (let i = 0; i < dur; i++, t++) {
       const sp = Math.max(0.5, v * (1 + 0.025 * Math.sin((t + seed) / 29) + 0.015 * (r() - 0.5)));
@@ -44,7 +45,7 @@ function flux(start, segs, p, seed) {
       out.push({ t: Math.round(start / 1000 - FIT) + t, dist: d, hr: Math.max(40, Math.min(p.hrMax + 3, Math.round(hr))), speed: sp, cad: Math.round(160 + 0.07 * (sp * 60 - 150) + (r() - 0.5) * 3) });
     }
   }
-  void total; return out;
+  void total; out.bornes = bornes; return out;
 }
 
 const SEANCES = {
@@ -53,6 +54,8 @@ const SEANCES = {
   long: (km) => [{ m: km * 1000 * 0.9, f: 0.64 }, { m: km * 1000 * 0.1, f: 0.72 }],
   tempo: (km) => [{ m: 2200, f: 0.62 }, { m: Math.max(3000, (km - 4.4) * 1000), f: 0.86 }, { m: 2200, f: 0.6 }],
   vo2: (km) => { const reps = Math.max(4, Math.round((km - 4) / 1.6)); const s = [{ m: 2200, f: 0.62 }]; for (let i = 0; i < reps; i++) { s.push({ m: 1000, f: 0.97 }, { s: 150, f: 0.4 }); } s.push({ m: 1800, f: 0.6 }); return s; },
+  // piste : 8 à 12 × 400 m, récupération 200 m trottinés ; un tour (lap) par répétition et par récupération
+  piste: (km) => { const n = Math.max(8, Math.min(12, Math.round((km - 4) / 0.6))); const s = [{ m: 2400, f: 0.62 }]; for (let i = 0; i < n; i++) { s.push({ m: 400, f: 1.03 }); if (i < n - 1) s.push({ m: 200, f: 0.5 }); } s.push({ m: 1600, f: 0.6 }); return s; },
   reps: (km) => { const s = [{ m: 2500, f: 0.62 }]; for (let i = 0; i < 10; i++) s.push({ m: 400, f: 1.05 }, { s: 90, f: 0.45 }); s.push({ m: 2000, f: 0.6 }); return s; },
 };
 
@@ -63,24 +66,27 @@ export function simuler(P, now = Date.now()) {
   for (let w = 0; w < P.semaines; w++) {
     if (P.pause && w >= P.pause[0] && w < P.pause[1]) continue;
     const reprise = P.pause && w >= P.pause[1] ? Math.min(1, 0.4 + 0.1 * (w - P.pause[1])) : 1;
-    const cycle = [1, 1.06, 1.12, 0.8][w % 4]; // trois semaines de charge, une allégée
+    const cycle = [1, 1.06, 1.12, 0.8][w % 4] * (P.pic && w >= P.semaines - P.pic[0] ? P.pic[1] : 1); // trois semaines de charge, une allégée ; pic de charge final éventuel
     const vd = P.vdot[0] + (P.vdot[1] - P.vdot[0]) * (w / (P.semaines - 1)) - (P.pause && w >= P.pause[1] ? Math.max(0, 5 - 0.4 * (w - P.pause[1])) : 0);
     for (const [dow, type, km0] of P.semaine) {
-      if (r() < 0.07) continue; // une séance sautée de temps en temps
+      if (r() < (P.saute ?? 0.07)) continue; // une séance sautée de temps en temps
       const t0 = lundi0 + (w * 7 + dow) * DAY + (6 + Math.floor(r() * 2) + (type === 'long' ? 1 : 0)) * 3600e3 + Math.floor(r() * 50) * 60e3; if (t0 > now - 3600e3) continue;
       const cw = (P.courses || []).find(([wk]) => P.semaines - 1 - w === wk); const dernier = P.semaine[P.semaine.length - 1][0]; const course = cw && (type === 'long' || (!P.semaine.some((x) => x[1] === 'long') && dow === dernier)) ? cw : null;
-      let km = km0 * cycle * reprise * (0.94 + 0.12 * r()); let segs; let nom = { easy: 'Footing', rec: 'Récupération', long: 'Sortie longue', tempo: 'Tempo', vo2: 'Fractionné', reps: 'Vitesse' }[type]; let vdj = vd;
+      let km = km0 * cycle * reprise * (0.94 + 0.12 * r()); let segs; let nom = { easy: 'Footing', rec: 'Récupération', long: 'Sortie longue', tempo: 'Tempo', vo2: 'Fractionné', reps: 'Vitesse', piste: 'Piste' }[type]; let vdj = vd;
       if (course) { const [, D, k] = course; vdj = vd * k; const sec = timeFor(vdj, D); const f = vo2(D / sec * 60) / vdj; segs = (id % 2 ? [{ s: 600, f: 0.55 }] : []).concat([{ m: D, f }]); km = D / 1000 + (id % 2 ? 1.5 : 0); nom = `Course ${D >= 42000 ? 'marathon' : D > 20000 ? 'semi' : D / 1000 + ' km'}`; }
       else segs = SEANCES[type](km);
       const p = { ...P, vdotJour: vdj };
       let samples = flux(t0, segs, p, id);
+      if (P.sansCardio) for (const x of samples) x.hr = 0xFF;
+      // tours (laps) : bouton appuyé à chaque répétition sur piste
+      const laps = (type === 'piste' || (P.laps && (type === 'vo2' || type === 'reps'))) && !course ? samples.bornes.map((a, k) => { const b = k + 1 < samples.bornes.length ? samples.bornes[k + 1] : samples.length; const sl = samples.slice(a, b); return { tt: sl.length, d: sl[sl.length - 1].dist - (a ? samples[a - 1].dist : 0), hr: P.sansCardio ? null : Math.round(sl.reduce((x, y) => x + y.hr, 0) / sl.length) }; }) : null;
       if (P.pieges && !course) {
         if (id % 11 === 0) { const i = 400 + (id % 300); for (let j = 0; j < 4 && samples[i + j]; j++) samples[i + j].speed = 14; for (let j = i; j < samples.length; j++) samples[j].dist += 60; } // saut GPS de 60 m et 4 s à 50 km/h
         if (id % 13 === 0) for (let j = 900; j < 1500 && j < samples.length; j++) samples[j].hr = 0xFF; // capteur cardiaque décroché
       }
-      const dist = samples[samples.length - 1].dist; const mov = samples.length; const hrs = samples.map((s) => s.hr).filter((h) => h < 255);
-      const a = { id: ++id, date: t0, nom: `${nom}`, dist, mov, elapsed: mov + Math.round(r() * 60), hrMax: Math.max(...hrs), hrAvg: Math.round(hrs.reduce((x, y) => x + y, 0) / hrs.length), elev: Math.round(dist / 1000 * (4 + 8 * r())), course: !!course, vdotJour: vdj };
-      acts.push(a); if (!(P.pieges && id % 17 === 0)) fichiers.set(a.id, encodeFit(samples)); // quelques sorties sans fichier (tapis)
+      const dist = samples[samples.length - 1].dist; const mov = samples.length; const hrs = samples.map((s) => s.hr).filter((h) => h < 255); if (!hrs.length) hrs.push(NaN);
+      const a = { id: ++id, date: t0, nom: P.nomsNeutres ? 'Course à pied' : `${nom}`, type: course ? 'course' : type, dist, mov, elapsed: mov + Math.round(r() * 60), hrMax: P.sansCardio ? '' : Math.max(...hrs), hrAvg: P.sansCardio ? '' : Math.round(hrs.reduce((x, y) => x + y, 0) / hrs.length), elev: Math.round(dist / 1000 * (4 + 8 * r())), course: !!course, vdotJour: vdj };
+      acts.push(a); if (!(P.pieges && id % 17 === 0) && !P.sansFichier) fichiers.set(a.id, encodeFit(samples, laps)); // quelques sorties sans fichier (tapis)
       if (P.pieges && id % 19 === 0) { acts.push({ ...a, id: ++id, date: t0 + 90e3 }); fichiers.set(id, encodeFit(samples)); } // doublon Strava + Garmin
     }
   }

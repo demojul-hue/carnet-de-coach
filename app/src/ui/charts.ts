@@ -9,6 +9,8 @@ export function showTip(tip,el,x,y,html){tip.style('display','block').html(html)
 export function measure(svg,txt){const t=svg.append('text').attr('font-family','IBM Plex Mono,monospace').attr('font-size',11).text(txt);const w=t.node().getComputedTextLength();t.remove();return w}
 export function axisStyle(g){g.attr('font-size',null).attr('font-family',null);g.select('.domain').attr('stroke',css('--line-2'));g.selectAll('line').attr('stroke',css('--line'));}
 export function timeChart(el,{rows,x='t',series,yfmt=d=>d,tfmt=mFmt,h=260,ref,refLabel,invert,ydom,bands}){
+  // pas de données (historique trop court) : message au lieu d'un graphique aux coordonnées NaN
+  if(!rows||!rows.some(r=>series.some(s=>r[s.k]!=null&&isFinite(r[s.k])))){if(el)el.innerHTML='<p class="small muted"><span>Pas encore assez de données pour ce graphique.</span></p>';return}
   const {svg,tip,W}=frame(el,h);const m={t:14,r:14,b:26,l:40};
   const xs=d3.scaleUtc(d3.extent(rows,r=>r[x]),[0,1]);
   let vals=rows.flatMap(r=>series.map(s=>r[s.k])).filter(v=>v!=null&&isFinite(v));if(ref!=null)vals.push(ref);

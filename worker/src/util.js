@@ -9,8 +9,15 @@ export async function kvGet(env, k) {
   if (env.KV) { const v = await env.KV.get(k); return v ? JSON.parse(v) : null; }
   const e = MEM.get(k); if (!e) return null; if (e.exp && e.exp < Date.now()) { MEM.delete(k); return null; } return e.v;
 }
+// Offre gratuite Cloudflare : 1000 écritures KV par jour. Quand la limite est atteinte, une copie de cache (avec durée de vie)
+// est simplement sautée ; une vraie donnée renvoie une erreur 503 lisible (les données restent sur le téléphone).
+export const QUOTA_MSG = 'Le serveur a atteint sa limite d’écritures du jour (offre gratuite Cloudflare) : réessaie demain. Tes données restent sur ton téléphone.';
+export const isQuota = (e) => /limit exceeded|too many requests|429/i.test(String(e && e.message));
 export async function kvPut(env, k, v, ttlSeconds) {
-  if (env.KV) return env.KV.put(k, JSON.stringify(v), ttlSeconds ? { expirationTtl: Math.max(60, Math.round(ttlSeconds)) } : undefined);
+  if (env.KV) {
+    try { return await env.KV.put(k, JSON.stringify(v), ttlSeconds ? { expirationTtl: Math.max(60, Math.round(ttlSeconds)) } : undefined); }
+    catch (e) { if (!isQuota(e)) throw e; console.warn(JSON.stringify({ evt: 'kv-quota', cache: !!ttlSeconds })); if (ttlSeconds && !/^(u:[^:]+:)?(login:|link:|coros_pkce_|wa:|sess:|garmin_token|recovh:)/.test(k)) return; throw new HttpError(503, QUOTA_MSG); }
+  }
   MEM.set(k, { v, exp: ttlSeconds ? Date.now() + ttlSeconds * 1000 : 0 });
 }
 export async function kvDel(env, k) { if (env.KV) return env.KV.delete(k); MEM.delete(k); }

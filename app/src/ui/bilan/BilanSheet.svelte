@@ -15,6 +15,9 @@
   const zone = (z: string) => (ZONES.find((x) => x[0] === z) || ['', z])[1];
   const DOW = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
   function finished() { tick(); E = bilanEffects(); step = 'summary'; document.querySelector('.bsheet-body')?.scrollTo({ top: 0 }); }
+  // accessibilité : la fenêtre prend le focus à l'ouverture et le rend à la fermeture ; Échap ferme
+  let sheet: HTMLElement | undefined = $state();
+  $effect(() => { const prev = document.activeElement as HTMLElement | null; sheet?.focus({ preventScroll: true }); return () => prev?.focus?.({ preventScroll: true }); });
   const lvl = { medical: 'bad', warn: 'warn', info: 'info' } as const;
   const lbl = { medical: 'santé', warn: 'attention', info: 'conseil' } as const;
   // chaque morceau dans son propre élément : la traduction se fait morceau par morceau
@@ -41,7 +44,7 @@
   });
 </script>
 
-<div class="bsheet" role="dialog" aria-modal="true" aria-labelledby="bsheet-title">
+<div class="bsheet" role="dialog" aria-modal="true" aria-labelledby="bsheet-title" tabindex="-1" bind:this={sheet} onkeydown={(e) => { if (e.key === 'Escape') close(); }}>
   <header class="bsheet-head">
     <button type="button" class="bsheet-x" onclick={close} aria-label="Fermer">✕</button>
     <b id="bsheet-title">Ton bilan d’athlète</b>
@@ -67,7 +70,7 @@
 </div>
 
 <style>
-  .bsheet { position: fixed; inset: 0; z-index: 1000; background: var(--paper); display: flex; flex-direction: column; animation: bup .28s var(--ease); }
+  .bsheet { outline: none; position: fixed; inset: 0; z-index: 1000; background: var(--paper); display: flex; flex-direction: column; animation: bup .28s var(--ease); }
   @keyframes bup { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .bsheet { animation: none; } }
   .bsheet-head { display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; border-bottom: 1px solid var(--line); background: var(--panel); }

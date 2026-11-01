@@ -33,7 +33,7 @@
        onkeydown={(e) => { if (e.key === 'Escape') close(); }}
        onclick={(e) => { if ((e.target as HTMLElement).closest('a[data-src]')) close(); }}>
     <button type="button" class="ac-x" aria-label="Fermer" onclick={close}>×</button>
-    <p class="ac-ft"><span class="ac-dot" data-etat={c.etat}></span><span id="ac-ft">{c.titre}</span></p>
+    <p class="ac-ft"><span class="ac-dot" data-etat={c.etat} aria-hidden="true"></span><span id="ac-ft">{c.titre}</span></p>
     <p class="ac-fv">{c.valeur}</p>
     {#if serie}<div class="ac-fs">{@html spark(serie, c.etat, 280, 64)}</div>{/if}
     <p class="ac-fd"><span>{c.dit}</span></p>

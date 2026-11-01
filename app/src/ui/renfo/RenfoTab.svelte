@@ -103,15 +103,15 @@
   .rf-prefs { display: flex; flex-direction: row; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
   .rf-prefs > div { display: flex; flex-direction: column; gap: 6px; }
   .rf-prefs p { flex-basis: 100%; margin: 0; }
-  .rf-sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .rf-sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 14px; }
   .rf-session { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--panel-2); display: flex; flex-direction: column; gap: 6px; }
   .rf-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .rf-items { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
   .rf-items li { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding: 2px 0; }
-  .rf-items .mono { white-space: nowrap; }
+  .rf-items .mono { text-align: right; max-width: 45%; flex-shrink: 0; }
   .rf-ex { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
   .rf-ex:hover span { text-decoration: underline; }
-  .rf-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 12px; }
+  .rf-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 14px; margin-top: 12px; }
   .rf-card { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; background: var(--panel); transition: box-shadow .3s; }
   .rf-card.open { box-shadow: 0 0 0 2px var(--tartan); }
   .rf-fig { flex: none; align-self: flex-start; background: var(--panel-2); border-radius: 12px; display: grid; place-items: center; }
