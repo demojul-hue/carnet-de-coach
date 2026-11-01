@@ -10,6 +10,8 @@ import { profilQualite } from '../core/planrules';
 import { bindExplain, predExplain, shoesCard, statusCard, vmaCard } from './extras';
 import { bindBody, bodyBlock, tanksBlock, zoneStairs } from './illustrations';
 import { assessmentCard, glance, watchCard } from './watch';
+// couleurs des bulles de performances (une par distance)
+const BUL=['--tartan','--grass','--amber','--cobalt','--bad','--z4','--z2'];
 import { CHARTS } from './explain';
 
 export function renderReference(A){
@@ -167,9 +169,9 @@ export function renderProjections0(A){
     ${sel.h.map(h=>`<tr><td>${h.m===0?'Aujourd’hui':(d=>`${MONL[LANG][d.getUTCMonth()]} ${d.getUTCFullYear()}`)(new Date(Date.UTC(new Date(A.today).getUTCFullYear(),new Date(A.today).getUTCMonth()+h.m,1)))}</td><td class="n">${nf1.format(h.v)}</td><td class="n">${fT(h.t5)}</td><td class="n">${fT(h.t10)}</td><td class="n">${fT(h.semi)}</td><td class="n">${fT(h.mar)}</td></tr>`).join('')}
    </tbody></table></div>
    <p class="cap">« Aujourd’hui » = potentiel sur parcours plat, sans vent, après affûtage. ${A.marDef!=null?`Marathon calculé avec ton écart d’endurance spécifique mesuré (−${nf1.format(A.marDef)} VDOT${SCEN==='Ambitieux'?', réduit de 40 % à partir de 6 mois':''}).`:`Pas de marathon récent : l’équivalence marathon est optimiste si ton volume est modeste ${cite('vickers2016')}.`}</p></div>
-   <div class="card s5"><h3>Tes records actuels</h3><div class="tw"><table><thead><tr><th>Distance</th><th class="n">Record</th><th class="n">Potentiel</th></tr></thead><tbody>
-    ${[[5000,'5 km'],[10000,'10 km'],[21097.5,'Semi'],[42195,'Marathon']].map(([L,l])=>{const pb=A.pb[L];return`<tr><td>${l}</td><td class="n">${pb?fT(pb.t):'—'}</td><td class="n">${fT(A.eq[L])}</td></tr>`}).join('')}
-   </tbody></table></div><p class="cap">Potentiel = équivalence de ton VDOT actuel. Un record plus lent que le potentiel indique une distance peu courue en course ou un jour défavorable.</p></div>
+   <div class="card s5"><h3>Tes records actuels</h3><div class="bulles">
+    ${[[5000,'5 km'],[10000,'10 km'],[21097.5,'Semi'],[42195,'Marathon']].map(([L,l],i)=>{const pb=A.pb[L];return`<div class="bulle" style="--b:var(${BUL[i]})"><span class="bl-d">${l}</span><b class="mono">${pb?fT(pb.t):'—'}</b>${pb?`<span class="bl-y">${new Date(pb.date).getUTCFullYear()}</span>`:''}<span class="bl-p"><span>potentiel</span> <span class="mono">${fT(A.eq[L])}</span></span></div>`}).join('')}
+   </div><p class="cap">Potentiel = équivalence de ton VDOT actuel. Un record plus lent que le potentiel indique une distance peu courue en course ou un jour défavorable.</p></div>
    <div class="card s6 low"><h3>Semi-marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjSemi"></div></div>
    <div class="card s6 low"><h3>Marathon projeté</h3><div class="legend">${P.map((x,i)=>`<span style="--c:${[css('--ink-2'),css('--tartan'),css('--cobalt')][i]}">${x.name}</span>`).join('')}</div><div class="chart" id="chProjMar"></div></div>
    <div class="card s12 low"><h3>Comparatif des trois scénarios à 12 mois</h3><div class="tw"><table><thead><tr><th>Scénario</th><th class="n">Rythme</th><th class="n">VDOT</th><th class="n">5 km</th><th class="n">10 km</th><th class="n">Semi</th><th class="n">Marathon</th></tr></thead><tbody>
@@ -195,9 +197,9 @@ export function renderStats0(A){
    <div class="card s6"><h3>Efficacité aérobie</h3><p class="cap">Vitesse ÷ FC sur sorties faciles plates, médiane sur 3 mois. Plus haut = mieux ${cite('coggan')}.</p><div class="chart" id="chEf"></div></div>
    <div class="card s12 low"><h3>Calendrier · 52 semaines</h3><p class="cap">Une case par jour, couleur selon les kilomètres.</p><div class="chart" id="chCal" style="min-height:140px"></div></div>
    <div class="card s6 low"><h3>Allures moyennes · 12 mois</h3><p class="cap">Nombre de sorties par allure moyenne, colorées selon tes zones d’allure.</p><div class="chart" id="chHist"></div></div>
-   <div class="card s6 low"><h3>Meilleurs temps</h3><div class="tw" style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Distance</th><th class="n">Année</th><th class="n">Temps</th><th class="n">Allure</th><th>Date</th></tr></thead><tbody>
-    ${A.records.slice().sort((a,b)=>a.L-b.L||b.y-a.y).map(r=>`<tr><td>${r.ev}</td><td class="n">${r.y}</td><td class="n">${fT(r.t)}</td><td class="n">${fP(r.t/(r.L/1000))}</td><td>${dFmt(r.date)}</td></tr>`).join('')}
-   </tbody></table></div></div>
+   <div class="card s6 low"><h3>Meilleurs temps</h3><p class="cap">Une bulle par distance : ton meilleur temps et son année, puis le meilleur de chaque année.</p>
+    ${[...new Set(A.records.map(r=>r.L))].sort((a,b)=>a-b).map((L,i)=>{const l=A.records.filter(r=>r.L===L).sort((a,b)=>b.y-a.y);const best=l.reduce((a,b)=>b.t<a.t?b:a);return`<div class="bl-row"><div class="bulle" style="--b:var(${BUL[i%BUL.length]})"><span class="bl-d">${best.ev}</span><b class="mono">${fT(best.t)}</b><span class="bl-y">${best.y}</span><span class="bl-p mono">${fP(best.t/(L/1000))}/km</span></div><div class="bulles mini">${l.filter(r=>r!==best).map(r=>`<div class="bulle petite" style="--b:var(${BUL[i%BUL.length]})"><b class="mono">${fT(r.t)}</b><span class="bl-y">${r.y}</span></div>`).join('')}</div></div>`}).join('')||'<p class="small muted">Pas encore de meilleur temps.</p>'}
+   </div>
   </div>`;
 }
 
@@ -270,8 +272,8 @@ export function renderLabo(A){
   <p class="lede">La réponse à l’affûtage varie d’un athlète à l’autre ${cite('mujika2003')}. Tempo repère tes performances de pointe (VDOT au niveau de tes 3 meilleures des ±90 jours, FC moyenne ≥ 84 % FC max) et regarde ta fraîcheur la veille. Résultat : ta zone de fraîcheur personnelle, que tu peux viser.</p></div>
   <div class="g12">
    <div class="card s6"><h3>Fraîcheur la veille vs qualité de la perf.</h3><p class="cap">Axe vertical : écart de VDOT avec tes 3 meilleures performances des ±90 jours (0 = au niveau).</p><div class="chart" id="chRace"></div></div>
-   <div class="card s6"><h3>Tes performances de pointe</h3><div class="tw" style="max-height:330px;overflow-y:auto"><table><thead><tr><th>Date</th><th class="n">km</th><th class="n">VDOT</th><th class="n">Fraîch.</th><th class="n">Vol. 14 j</th></tr></thead><tbody>${LB.races.slice().reverse().map(x=>`<tr><td>${mFmtL(x.t)}</td><td class="n">${nf1.format(x.r.km)}</td><td class="n">${nf1.format(x.vd)}</td><td class="n">${(x.tsb>=0?'+':'')+nf0.format(x.tsb)}</td><td class="n">${x.taper!=null?sgn(x.taper*100).replace(/,\d$/,'')+' %':'—'}</td></tr>`).join('')}</tbody></table></div></div>
-   <div class="card s12"><h3>Gestion d’allure de tes dernières performances</h3><p class="cap">Écart entre 2e et 1re moitié (négatif = finish plus rapide) et régularité des kilomètres. Sur les efforts longs, une allure régulière ou légèrement négative est la plus efficace ${cite('abbiss2008')}.</p><div class="tw"><table><thead><tr><th>Date</th><th>Sortie</th><th class="n">km</th><th class="n">2e vs 1re moitié</th><th class="n">Variabilité</th><th class="n">km le + rapide</th><th class="n">km le + lent</th></tr></thead><tbody>${LB.pacing.map(x=>`<tr><td>${mFmtL(x.t)}</td><td>${nm(x.name)}</td><td class="n">${nf1.format(x.km)}</td><td class="n" style="color:${x.diff>0.02?'var(--bad)':x.diff<-0.005?'var(--grass)':'inherit'}">${sgn(x.diff*100)} %</td><td class="n">${nf1.format(x.cv*100)} %</td><td class="n">${fP(x.fast)}</td><td class="n">${fP(x.slow)}</td></tr>`).join('')||'<tr><td colspan="7">Pas de performance avec fichier détaillé</td></tr>'}</tbody></table></div></div>
+   <div class="card s6"><h3>Tes performances de pointe</h3><p class="cap">VDOT de la performance, et ta fraîcheur la veille.</p><div class="bulles">${LB.races.slice().reverse().slice(0,12).map((x,i)=>`<div class="bulle" style="--b:var(${x.tsb>=0?'--grass':'--tartan'})"><span class="bl-d">${`${nf1.format(x.r.km)} km`}</span><b class="mono">${nf1.format(x.vd)}</b><span class="bl-y">${mFmtL(x.t)}</span><span class="bl-p"><span>fraîcheur</span> <span class="mono">${(x.tsb>=0?'+':'')+nf0.format(x.tsb)}</span></span></div>`).join('')||'<p class="small muted">Pas encore de performance de pointe repérée.</p>'}</div></div>
+   <div class="card s12"><h3>Gestion d’allure de tes dernières performances</h3><p class="cap">Écart entre 2e et 1re moitié (négatif = finish plus rapide) et régularité des kilomètres. Sur les efforts longs, une allure régulière ou légèrement négative est la plus efficace ${cite('abbiss2008')}.</p><div class="bulles">${LB.pacing.map(x=>`<div class="bulle" style="--b:var(${x.diff>0.02?'--bad':x.diff<-0.005?'--grass':'--tartan'})"><span class="bl-d">${`${nf1.format(x.km)} km`}</span><b class="mono">${sgn(x.diff*100)} %</b><span class="bl-y">${mFmtL(x.t)}</span><span class="bl-p">${x.diff>0.02?'<span>départ trop rapide</span>':x.diff<-0.005?'<span>finish plus rapide</span>':'<span>allure régulière</span>'}</span></div>`).join('')||'<p class="small muted">Pas de performance avec fichier détaillé.</p>'}</div></div>
   </div>
 
 </div>

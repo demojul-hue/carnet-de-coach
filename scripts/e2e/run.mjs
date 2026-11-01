@@ -630,7 +630,13 @@ for (const k of pkeys) keys.add(k);
 {
   await go(p, 'forme'); await p.waitForTimeout(300);
   const db = await p.evaluate(() => ({ n: document.querySelectorAll('#ac-debrief .dbf-list > li').length, tot: (window.__A?.runs?.length || 0) + (window.__A?.other?.length || 0), coach: document.querySelectorAll('#ac-debrief .dbf-c').length, verdicts: [...document.querySelectorAll('#ac-debrief .dbf summary .chip')].map((c) => c.textContent) }));
-  ok(db.n === Math.min(7, db.tot) && db.coach === db.n && db.verdicts.every((v) => /Réussie|À améliorer|Hors plan/.test(v)), `Dernières séances : ${db.n} séances critiquées par le coach (${[...new Set(db.verdicts)].join(', ')})`);
+  ok(db.n === Math.min(7, db.tot) && db.coach === db.n && db.verdicts.every((v) => /Productive|Correcte|Peu productive/.test(v)), `Dernières séances : ${db.n} séances jugées sur leur qualité (${[...new Set(db.verdicts)].join(', ')})`);
+  ok(!/prévu|plan/i.test(await p.textContent('#ac-debrief .dbf-list')), 'Dernières séances : la critique porte sur la séance, pas sur le respect du plan');
+  await go(p, 'projections'); const bp = await p.locator('#projections .bulle').count();
+  await go(p, 'stats'); await p.evaluate(() => document.querySelectorAll('#stats .low').forEach((x) => x.classList.remove('low')));
+  const bs = await p.locator('#stats .bulle').count(); if (SHOTS) await p.locator('#stats .bl-row').first().screenshot({ path: SHOTS + '/e2e_bulles.png' });
+  ok(bp === 4 && bs >= 2, `Performances en bulles : ${bp} records, ${bs} meilleurs temps (plus de tableaux)`);
+  await go(p, 'forme');
   await p.click('#ac-debrief .dbf-list > li:nth-child(2) summary'); ok(await p.evaluate(() => document.querySelector('#ac-debrief .dbf-list > li:nth-child(2) details').open), 'Dernières séances : toucher une séance déplie la critique');
   // suivi du cycle : activé dans Moi, règles notées, symptômes forts
   await go(p, 'moi'); await p.click('[data-cycle-toggle]'); await go(p, 'forme'); await p.waitForSelector('#cyCard');

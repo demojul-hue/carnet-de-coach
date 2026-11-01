@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { qualite, qualiteAutre, typeDe } from '../src/core/qualite.ts';
+
+const c = { paces: { E: [330, 370] as [number, number], T: 270, I: 245, R: 228 }, vdot: 52, hrMax: 190, zoneBpm: [137, 156, 165, 175], efNow: 1.5 };
+const z = (a: number[]) => a.map((m) => m * 60);
+
+test('Qualité : footing bien polarisé = productif ; zone grise = peu productif, conseil sur le cardio', () => {
+  const ok = qualite({ km: 10, mov: 3500, z: z([20, 36, 2, 0, 0]) }, c);
+  assert.equal(ok.type, 'footing'); assert.equal(ok.verdict, 'productive'); assert.match(ok.plus[0], /zones 1–2/); assert.match(ok.conseil, /Rien à changer/);
+  const gris = qualite({ km: 10, mov: 3200, z: z([5, 20, 25, 3, 0]) }, c);
+  assert.equal(gris.verdict, 'peu productive'); assert.match(gris.moins.join(' '), /zone grise/); assert.match(gris.conseil, /sous 156 bpm/);
+});
+
+test('Qualité : sortie longue, découplage, gestion et glucides', () => {
+  const sp = Array.from({ length: 20 }, (_, i) => 350 + (i >= 10 ? 25 : 0));
+  const q = qualite({ km: 20, mov: 7300, z: z([40, 75, 6, 0, 0]), dec: 0.09, splits: sp }, c);
+  assert.equal(q.type, 'longue'); assert.match(q.moins.join(' '), /Découplage cardio\/allure de 9 %/); assert.match(q.moins.join(' '), /Deuxième moitié 7 % plus lente/);
+  assert.match(q.conseil, /30 à 60 g de glucides/); assert.ok(q.src.includes('jeukendrup2014'));
+  assert.match(qualite({ km: 18, mov: 6300, z: z([30, 70, 4, 0, 0]), dec: 0.02 }, c).plus.join(' '), /endurance tient/);
+});
+
+test('Qualité : fractionné, stimulus VO2max, trop vite, récupération cardiaque', () => {
+  const r = { km: 10, mov: 3000, z: z([15, 15, 8, 6, 6]), mms: { '180': 1000 / 243, '300': 1000 / 248 }, hrr: [30, 28] };
+  assert.equal(typeDe(r, c), 'fractionne');
+  const q = qualite(r, c); assert.equal(q.verdict, 'productive'); assert.match(q.plus.join(' '), /12 min en zones 4–5/); assert.match(q.plus.join(' '), /redescend de 29 bpm/);
+  const vite = qualite({ ...r, mms: { '180': 1000 / 215, '300': 1000 / 232 } }, c);
+  assert.match(vite.moins.join(' '), /plus la vitesse que le VO2max/); assert.match(vite.conseil, /4:05\/km/);
+});
+
+test('Qualité : seuil régulier, course gérée, sans fichier, autres sports', () => {
+  const s = qualite({ km: 10, mov: 2750, z: z([5, 8, 15, 12, 0]), splits: [272, 270, 271, 269, 270, 272, 271, 270, 269, 271] }, c);
+  assert.equal(s.type, 'seuil'); assert.match(s.plus.join(' '), /très réguliers/); assert.match(s.plus.join(' '), /27 min en zones 3–4/);
+  const co = qualite({ km: 10, mov: 2500, vd: 52.5, splits: [252, 250, 249, 251, 250, 249, 248, 247, 246, 244] }, c);
+  assert.equal(co.type, 'course'); assert.match(co.plus.join(' '), /très bien gérée/);
+  assert.match(qualite({ km: 8, mov: 2900, hrAvg: 150 }, c).limite!, /Détail limité/);
+  assert.match(qualiteAutre({ sport: 'swim', km: 2, mov: 2300 }, { css: 112 }).plus[0], /CSS/);
+  assert.match(qualiteAutre({ sport: 'bike', km: 40, mov: 6000, hrAvg: 160 }, { hrMax: 190 }).moins[0], /zone grise/);
+});

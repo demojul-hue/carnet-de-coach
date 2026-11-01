@@ -28,7 +28,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 - `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons de couleur en variables CSS, mode sombre).
 - `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
   le plan), `weather.ts` (coût chaleur/vent, plan selon prévisions), `strength.ts` (renforcement), `sources.ts` (références), `dispo.ts` (disponibilité du jour), `accueil.ts` (six cases), `coach.ts` (phrases du coach), `beginner.ts` (plan de course-marche), `suivi.ts` (suivi du plan débutant), `seances.ts` (familles de séance = couleurs, conformité faite / à côté / manquée), `multisport.ts` (triathlon, vélo, natation), `autres.ts` (sorties vélo/natation de la montre : charge, conformité), `nutrition.ts` + `foods.ts` + `recettes.ts` (recettes ajoutées, produites par `scripts/recettes/gen.py` depuis une source FR/EN/PT), `poids.ts` (poids de forme, garde-fous), `mix.ts` (sports mélangés), `profil.ts` (sport principal : pages et repères affichés, FTP/CSS estimées),
-  `debrief.ts` (débrief de la dernière sortie), `reprise.ts` (pause ≥ 14 j, douleur), `altitude.ts` (altitude, acclimatation, décalage horaire),
+  `qualite.ts` (qualité d'une séance : type déduit des données, stimulus, conseils), `reprise.ts` (pause ≥ 14 j, douleur), `altitude.ts` (altitude, acclimatation, décalage horaire),
   `adaptMulti.ts` (plan multisport dynamique), `fitwkt.ts` (séances en fichiers FIT, archive zip), `boucle.ts` (boucles sur mesure, durée estimée, GPX), `cycle.ts` (cycle menstruel : phases estimées, prévisions, repères de santé),
   `barres.ts`, `methode.ts`.
   Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
@@ -38,7 +38,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   six cases, fiche), `classement.ts` (les blocs `.low` des gabarits sont repliés derrière « Afficher plus de détails »),
   `barres3d.ts` (colonnes 3D de l'Évolution), `debutant/*.svelte` + `debutant.svelte.ts` (mode débutant : plan de
   course-marche sans montre, sorties notées à la main, chemin 3D des objectifs, confettis `fete.ts`), `methode.ts` (page « Comment ça marche »), `lieu.ts` (douleur, pause, altitude : état et carte du plan),
-  `debrief.ts` (carte « Tes dernières séances » de l'accueil : 7 séances critiquées), `cycle.svelte.ts` + `cycle/*.svelte` (suivi du cycle,
+  `debrief.ts` (carte « Tes dernières séances » de l'accueil : 7 séances jugées sur leur qualité), `cycle.svelte.ts` + `cycle/*.svelte` (suivi du cycle,
   données seulement sur le téléphone). Onglets de Progrès : `details` (libellé
   « Forme », indicateurs qui bougent), `evolution`, `progresser`, `projections`, `stats`, `labo`, `reference` (zones, seuils, allures).
 - `app/src/pwa/` — appli installée : `sync.ts` (synchro montre en deux temps), `health.ts` (chiffrement du bilan),
