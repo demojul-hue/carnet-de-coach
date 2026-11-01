@@ -9,7 +9,8 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = process.env.APP_URL || 'http://localhost:8787/'; const W = process.env.WORKER_URL || 'http://127.0.0.1:8787';
 const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:8790';
 const SHOTS = process.argv[2];
-let failed = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) failed++; };
+// sur GitHub, chaque contrôle en échec devient une annotation lisible sans télécharger les journaux
+let failed = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e::${String(m).replace(/\r?\n/g, ' ').slice(0, 400)}`); } };
 
 const b = await chromium.launch();
 const errs = [];
