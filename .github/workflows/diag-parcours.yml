@@ -8,7 +8,7 @@ jobs:
     steps:
       - name: BRouter et tuiles
         run: |
-          t() { r=$(curl -s -m 60 -A "Tempo/1.0 (demojul@gmail.com)" -o /tmp/x -w "%{http_code} en %{time_total}s" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 300 /tmp/x | tr -d '\n\r')"; }
+          t() { r=$(curl -s -m 60 -A "Tempo/1.0 (+https://carnet-sync.demojul.workers.dev)" -o /tmp/x -w "%{http_code} en %{time_total}s" "$2" || echo echec); echo "::notice title=$1::$r $(head -c 300 /tmp/x | tr -d '\n\r')"; }
           L="85.3200,27.7100|85.3350,27.7250|85.3450,27.7050|85.3200,27.7100"
           for p in hiking-mountain trekking shortest fastbike safety; do t "brouter-$p" "https://brouter.de/brouter?lonlats=$L&profile=$p&alternativeidx=0&format=geojson"; python3 -c "import json;j=json.load(open('/tmp/x'));p=j['features'][0]['properties'];print('::notice title=props-$p::'+str({k:p[k] for k in p if k!='messages'}))" || true; done
           t tuile "https://tile.openstreetmap.org/14/12073/6878.png"
