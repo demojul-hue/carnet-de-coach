@@ -1,0 +1,19 @@
+name: Essai cartes
+on:
+  push:
+    branches: [essai-cartes]
+permissions:
+  contents: read
+jobs:
+  essai:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: node scripts/cartes/build.mjs /tmp/cartes
+      - run: ls -la /tmp/cartes/*/ && cat /tmp/cartes/index.json | head -c 2000
+      - name: Échantillon (Sart-Tilman, z15)
+        run: .pmtiles-cli/pmtiles extract "$(node -e "fetch('https://build.protomaps.com/'+new Date(Date.now()-864e5).toISOString().slice(0,10).replace(/-/g,'')+'.pmtiles',{method:'HEAD'}).then(r=>console.log(r.ok?r.url:''))")" /tmp/echantillon.pmtiles --bbox=5.53,50.55,5.62,50.61 --maxzoom=15 || .pmtiles-cli/pmtiles extract "https://build.protomaps.com/$(date -u -d '2 days ago' +%Y%m%d).pmtiles" /tmp/echantillon.pmtiles --bbox=5.53,50.55,5.62,50.61 --maxzoom=15
+      - uses: actions/upload-artifact@v4
+        with: { name: echantillon, path: /tmp/echantillon.pmtiles }
