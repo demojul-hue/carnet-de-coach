@@ -154,6 +154,14 @@ Défis d’un groupe :
 
 Le serveur calcule tout à partir des montres. Tes amis ne voient que ton nom, ta photo et tes résultats aux défis, jamais tes sorties.
 
+### Cartes hors ligne, itinéraires et boucles sans réseau
+
+- **Plan › Parcours › Cartes** : télécharge une région (provinces belges, Grand-Duché, vallée de Katmandou, Khumbu et Mera Peak). Elle reste sur le téléphone : la carte s’affiche sans réseau, comme dans une appli de cartes de voyage. Les données OpenStreetMap sont mises à jour une fois par mois ; « Mettre à jour » apparaît alors.
+- **Itinéraire** : touche la carte pour placer l’arrivée, puis « Calculer ». Le départ est ta position (bouton de position) ou le lieu cherché. Si la région est téléchargée, le calcul se fait sur le téléphone, même en avion ou en montagne ; sinon, en ligne, par BRouter.
+- **Boucle** : sans réseau, la boucle se calcule aussi sur le téléphone avec la carte téléchargée.
+- Hors ligne, il n’y a pas de dénivelé (la carte ne contient pas le relief), et un trajet est limité à une quarantaine de kilomètres. À pied, les chemins sont préférés et les autoroutes et voies rapides exclues ; à vélo, les escaliers sont exclus et les sens uniques respectés. Vérifie toujours sur place qu’un chemin est praticable.
+- Taille : de quelques dizaines à environ 150 Mo par région. Le téléchargement reprend où il s’est arrêté s’il est interrompu ; « Supprimer » libère la place.
+
 ### Hors connexion et sauvegarde
 
 - **Sans réseau**, l’appli s’ouvre et fonctionne avec les données du téléphone ; un bandeau « Hors connexion » le rappelle. La synchro reprend d’elle-même au retour du réseau.
@@ -188,6 +196,8 @@ Le serveur est un petit programme sur un compte Cloudflare gratuit. Il sert l’
 C’est largement assez pour quelques coureurs. Une première synchronisation COROS de 50 fichiers consomme environ 50 écritures.
 
 Si la limite d’écritures du jour est atteinte, le serveur saute les copies de cache (parcours, altitudes) et refuse les vraies écritures avec un message clair (« réessaie demain ») ; les données restent sur les téléphones. Ces événements, et les erreurs signalées par l’appli, sont dans *Cloudflare › Workers › carnet-sync › Logs*.
+
+**Cartes hors ligne :** la liste des régions est dans `scripts/cartes/regions.json` (nom, rectangle, niveau de zoom). Au déploiement, `scripts/cartes/build.mjs` les découpe une fois par mois dans la dernière carte du monde de Protomaps (données OpenStreetMap, ODbL) et les sert en morceaux de 24 Mo comme fichiers de l’appli (pas de stockage Cloudflare en plus). Ajouter une région = une ligne dans ce fichier.
 
 **Veille de nuit :** `.github/workflows/veille.yml` interroge chaque nuit l’appli, Open-Meteo, Waymarked Trails, BRouter et Nominatim. Si l’un ne répond pas, le travail échoue et GitHub envoie un avis au propriétaire du dépôt. On peut aussi le lancer à la main (*Actions › Veille › Run workflow*).
 

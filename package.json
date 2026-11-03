@@ -22,7 +22,11 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "2.0.5",
     "@simplewebauthn/browser": "14.0.0",
-    "leaflet": "1.9.4"
+    "leaflet": "1.9.4",
+    "pbf": "4.0.2",
+    "pmtiles": "3.2.1",
+    "protomaps-leaflet": "5.1.0"
   }
 }

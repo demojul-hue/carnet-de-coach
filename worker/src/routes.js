@@ -203,3 +203,12 @@ export async function loopRoute(env, lat, lon, km, sport, cap) {
   const pas = Math.max(1, Math.floor(alts.length / 100));
   return { km: Math.round(r.km * 10) / 10, dplus: r.dplus, cap, pts: r.pts, alt: alts.filter((_, i) => i % pas === 0), diff: difficulte(r.km, r.dplus, sport), boucle: true };
 }
+
+/** Itinéraire d'un point à un autre (BRouter), avec altitudes ; 120 km au plus à vol d'oiseau. */
+export async function toRoute(env, lat, lon, lat2, lon2, sport) {
+  if (![lat, lat2].every((x) => Math.abs(x) <= 90) || ![lon, lon2].every((x) => Math.abs(x) <= 180) || [lat, lon, lat2, lon2].some((x) => !Number.isFinite(x))) throw new HttpError(400, 'Position invalide.');
+  if (haversine([lat, lon], [lat2, lon2]) > 120) throw new HttpError(400, 'Trop loin : 120 km au plus à vol d’oiseau.');
+  const r = await brouter(env, [[lat, lon], [lat2, lon2]], sport);
+  const alts = r.pts.map((p) => p[2]).filter((a) => a != null); const pas = Math.max(1, Math.floor(alts.length / 100));
+  return { km: Math.round(r.km * 10) / 10, dplus: r.dplus, pts: r.pts, alt: alts.filter((_, i) => i % pas === 0), diff: difficulte(r.km, r.dplus, sport) };
+}

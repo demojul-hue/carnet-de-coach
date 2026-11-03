@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bbox, toMerc, fromMerc, fromWmtList, routesNear, routeDetails, chainWays, lengthKm, toGpx, haversine, denivele, difficulte, echantillon, loopRoute } from '../src/routes.js';
+import { bbox, toMerc, fromMerc, fromWmtList, routesNear, routeDetails, chainWays, lengthKm, toGpx, haversine, denivele, difficulte, echantillon, loopRoute, toRoute } from '../src/routes.js';
 
 test('Parcours : rectangle de recherche, Web Mercator aller-retour', () => {
   assert.deepEqual(bbox(50.63, 5.57, 10), [50.54, 5.428, 50.72, 5.712]);
@@ -60,5 +60,15 @@ test('Boucle sur mesure : BRouter appelé avec un triangle, longueur corrigée a
     assert.equal(calls.length, 2); assert.match(calls[0], /profile=hiking-mountain/); assert.match(calls[0], /lonlats=85\.32000,27\.71000\|/);
     assert.equal(r.km, 10.3); assert.equal(r.dplus, 120); assert.deepEqual(r.pts[1], [27.72, 85.33, 1450]); assert.equal(r.boucle, true); assert.equal(r.diff.niveau, 1);
     await assert.rejects(loopRoute({}, 99, 0, 10, 'run', 0), /Position invalide/);
+  } finally { globalThis.fetch = real; }
+});
+
+test('Itinéraire d’un point à un autre : deux points pour BRouter, trop loin refusé', async () => {
+  const calls = []; const real = globalThis.fetch;
+  globalThis.fetch = async (u) => { calls.push(String(u)); return new Response(JSON.stringify({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { 'track-length': '3200', 'filtered ascend': '40' }, geometry: { type: 'LineString', coordinates: [[5.57, 50.58, 200], [5.59, 50.59, 240]] } }] }), { status: 200 }); };
+  try {
+    const r = await toRoute({ BROUTER_URL: 'http://b/brouter' }, 50.58, 5.57, 50.59, 5.59, 'run');
+    assert.equal(calls.length, 1); assert.match(calls[0], /lonlats=5\.57000,50\.58000\|5\.59000,50\.59000&/); assert.equal(r.km, 3.2); assert.equal(r.dplus, 40);
+    await assert.rejects(toRoute({}, 50, 5, 52, 5, 'run'), /Trop loin/);
   } finally { globalThis.fetch = real; }
 });

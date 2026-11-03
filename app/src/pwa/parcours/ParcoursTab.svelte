@@ -8,10 +8,14 @@
   import { srvBase, authH } from '../sync';
   import { profil } from '../../ui/sport';
   import { capDe, dureeEstimee, fDuree, gpxDe } from '../../core/boucle';
+  import { leafletLayer } from 'protomaps-leaflet';
+  import { effTheme } from '../../ui/theme';
+  import { catalogue, installees, telecharger, supprimer, lecteur, regionPour, grapheZone, type Catalogue, type Installee, type Region } from '../cartes';
+  import { itineraire as itinLocal, boucle as boucleLocale, decale, dist as distM, type LonLat } from '../../core/routage';
 
   type Sport = 'run' | 'bike' | 'hike';
   type Route = { id: number; name: string; route: string; network: string | null; km: number | null; from: number | null; span: number | null; roundtrip: boolean; group?: string | null; rank?: number; boucleSurMesure?: boolean };
-  type Det = { id: number; km: number; dplus: number | null; dminus: number | null; alt: number[]; segs: [number, number][][]; diff: { effort: number; niveau: number } | null; from: number | null; boucle?: boolean; pts?: number[][] };
+  type Det = { id: number; km: number; dplus: number | null; dminus: number | null; alt: number[]; segs: [number, number][][]; diff: { effort: number; niveau: number } | null; from: number | null; boucle?: boolean; pts?: number[][]; local?: boolean; itin?: boolean };
   let sport: Sport = $state(profil() === 'cycliste' ? 'bike' : 'run');
   let rayon = $state(10);
   let lieu = $state('');
@@ -22,7 +26,7 @@
   let charge = $state(false); let err = $state('');
   let choisi: number | null = $state(null);
   let vue: 'carte' | 'liste' = $state('carte');
-  let panneau: null | 'filtres' | 'tri' | 'boucle' = $state(null);
+  let panneau: null | 'filtres' | 'tri' | 'boucle' | 'cartes' | 'itin' = $state(null);
   let fiche: number | null = $state(null);
   // filtres
   let fDist = $state('tous'); let fDen = $state('tous'); let fDiff = $state(-1); let fBoucle = $state(false); let tri = $state('proche');
@@ -99,14 +103,71 @@
     if (!dep) { bErr = 'Touche « Autour de moi » ou cherche un lieu : la boucle part de là.'; return; }
     if (suivante) bN++; bCharge = true; bErr = '';
     try {
-      const j = await get(`/routes/loop?lat=${dep[0]}&lon=${dep[1]}&km=${bKm}&sport=${sport}&cap=${capDe(bN)}`, 50000);
+      // sans réseau (ou serveur en panne) : calcul sur le téléphone avec la carte hors ligne, si la région est installée
+      const exact = ici ?? dep; let j: { km: number; dplus: number | null; pts: number[][]; alt?: number[]; diff: Det['diff']; local?: boolean };
+      try { if (!navigator.onLine) throw new Error('hors ligne'); j = await get(`/routes/loop?lat=${dep[0]}&lon=${dep[1]}&km=${bKm}&sport=${sport}&cap=${capDe(bN)}`, 50000); }
+      catch (e) { const l = await boucleHorsLigne([exact[1], exact[0]], bKm, capDe(bN)); if (!l) throw e; j = l; }
       const id = -(++nBoucle);
       const segs: [number, number][][] = [j.pts.map((p: number[]) => [p[0], p[1]])];
-      det[id] = { id, km: j.km, dplus: j.dplus, dminus: j.dplus, alt: j.alt || [], segs, diff: j.diff, from: 0, boucle: true, pts: j.pts };
+      det[id] = { id, km: j.km, dplus: j.dplus, dminus: j.dplus, alt: j.alt || [], segs, diff: j.diff, from: 0, boucle: true, pts: j.pts, local: j.local };
       const r: Route = { id, name: `Boucle de ${nf1.format(j.km)} km`, route: sport === 'bike' ? 'bicycle' : sport === 'hike' ? 'hiking' : 'running', network: null, km: j.km, from: 0, span: null, roundtrip: true, boucleSurMesure: true };
       boucles = [r, ...boucles].slice(0, 5); choisi = id; panneau = null; vue = 'carte'; fiche = null;
       if (!centre) centre = { lat: dep[0], lon: dep[1], nom: 'Autour de moi' };
     } catch (e) { bErr = (e as Error).message; } finally { bCharge = false; }
+  }
+
+  /* ------------------------------------------------ cartes hors ligne : téléchargement, affichage, calculs sur le téléphone */
+  let cat: Catalogue | null = $state(null); let inst: Installee[] = $state([]); let enCours: Record<string, number> = $state({}); let cErr = $state('');
+  let place: { usage: number; quota: number } | null = $state(null); const arrets: Record<string, AbortController> = {};
+  const mo = (o: number) => (o >= 1e9 ? `${nf1.format(o / 1e9)} Go` : `${nf0.format(o / 1e6)} Mo`);
+  async function majCartes() {
+    inst = await installees().catch(() => []);
+    const e = await navigator.storage?.estimate?.().catch(() => null); place = e && e.quota ? { usage: e.usage ?? 0, quota: e.quota } : null;
+  }
+  async function ouvrirCartes() { cErr = ''; await majCartes(); cat = await catalogue(); }
+  async function charger(r: Region) {
+    if (!cat) return; cErr = ''; const ctl = new AbortController(); arrets[r.id] = ctl; enCours[r.id] = 0;
+    try { await telecharger(r, cat.donnees, (f, t) => { enCours[r.id] = f / t; }, ctl.signal); await majCartes(); calquesLocaux(); }
+    catch (e) { if (!ctl.signal.aborted) cErr = (e as Error).message; await majCartes(); }
+    finally { delete enCours[r.id]; delete arrets[r.id]; }
+  }
+  async function retirer(id: string) { arrets[id]?.abort(); await supprimer(id); await majCartes(); calquesLocaux(); }
+  const etatDe = (id: string) => inst.find((m) => m.id === id);
+
+  /** Zone de calcul autour de points (lon, lat), marge en mètres. */
+  function zoneDe(pts: LonLat[], marge: number): [number, number, number, number] {
+    const lo = pts.map((p) => p[0]), la = pts.map((p) => p[1]); const a = decale([Math.min(...lo), Math.min(...la)], marge * 1.42, 225), b = decale([Math.max(...lo), Math.max(...la)], marge * 1.42, 45);
+    return [a[0], a[1], b[0], b[1]];
+  }
+  async function boucleHorsLigne(de: LonLat, km: number, cap: number) {
+    const m = await regionPour(de); if (!m) return null;
+    const g = await grapheZone(m, zoneDe([de], (km * 1000) / Math.PI + 800), sport).catch(() => { throw new Error('Boucle trop longue pour un calcul sur le téléphone : réduis la distance.'); });
+    const t = boucleLocale(g, de, km, cap); if (!t) throw new Error('Pas de boucle trouvée sur les chemins de la carte hors ligne : change de direction ou de distance.');
+    return { km: Math.round(t.km * 10) / 10, dplus: null, pts: t.pts.map((p) => [p[1], p[0]]), alt: [], diff: null, local: true };
+  }
+  // itinéraire : départ = ma position (ou le centre de la recherche), arrivée = point touché sur la carte
+  let arrivee: [number, number] | null = $state(null); let iCharge = $state(false); let iErr = $state(''); let nItin = 0;
+  async function calculerItin() {
+    const dep = ici ?? (centre ? [centre.lat, centre.lon] as [number, number] : null);
+    if (!dep) { iErr = 'Touche « Ma position » ou cherche un lieu : l’itinéraire part de là.'; return; }
+    if (!arrivee) { iErr = 'Touche la carte pour placer l’arrivée.'; return; }
+    iCharge = true; iErr = '';
+    try {
+      const a: LonLat = [dep[1], dep[0]], b: LonLat = [arrivee[1], arrivee[0]]; let j: { km: number; dplus: number | null; pts: number[][]; alt: number[]; diff: Det['diff']; local?: boolean } | null = null;
+      const m = await regionPour(a, b);
+      if (m) {
+        const g = await grapheZone(m, zoneDe([a, b], Math.max(1500, distM(a, b) * 0.35)), sport).catch(() => { throw new Error('Trajet trop long pour un calcul sur le téléphone (une quarantaine de kilomètres au plus).'); });
+        const t = itinLocal(g, a, b); if (!t) throw new Error('Pas de chemin trouvé entre ces deux points sur la carte hors ligne.');
+        j = { km: Math.round(t.km * 10) / 10, dplus: null, pts: t.pts.map((p) => [p[1], p[0]]), alt: [], diff: null, local: true };
+      } else if (navigator.onLine) {
+        const r = (x: number) => Math.round(x * 1000) / 1000; // départ arrondi à 100 m avant l'envoi
+        j = await get(`/routes/to?lat=${r(dep[0])}&lon=${r(dep[1])}&lat2=${arrivee[0].toFixed(5)}&lon2=${arrivee[1].toFixed(5)}&sport=${sport}`, 50000);
+      } else throw new Error('Hors connexion : télécharge d’abord la carte de cette région (bouton « Cartes »).');
+      const id = -(1000 + ++nItin);
+      det[id] = { id, km: j!.km, dplus: j!.dplus, dminus: null, alt: j!.alt || [], segs: [j!.pts.map((p) => [p[0], p[1]] as [number, number])], diff: j!.diff, from: 0, pts: j!.pts, local: j!.local, itin: true };
+      const r: Route = { id, name: `Itinéraire de ${nf1.format(j!.km)} km`, route: sport === 'bike' ? 'bicycle' : sport === 'hike' ? 'hiking' : 'running', network: null, km: j!.km, from: 0, span: null, roundtrip: false, boucleSurMesure: true };
+      boucles = [r, ...boucles].slice(0, 5); choisi = id; panneau = null; vue = 'carte'; fiche = null; arrivee = null;
+    } catch (e) { iErr = (e as Error).message; } finally { iCharge = false; }
   }
 
   // grands itinéraires sans détails : comptés comme « > 40 km »
@@ -177,16 +238,29 @@
   let mapEl: HTMLDivElement | undefined = $state();
   let carEl: HTMLDivElement | undefined = $state();
   let map: L.Map | null = null; let calque: L.LayerGroup | null = null;
-  let vuesCadrees = false; let pret = $state(0);
+  let vuesCadrees = false; let pret = $state(0); let cadre: number | null = null;
   $effect(() => {
     if (!mapEl || map) return;
     map = L.map(mapEl, { zoomControl: false, attributionControl: true }).setView([centre?.lat ?? 50.6, centre?.lon ?? 5.6], centre ? 12 : 7);
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
     calque = L.layerGroup().addTo(map); pret = 1;
+    map.on('click', (e: L.LeafletMouseEvent) => { if (panneau === 'itin') arrivee = [e.latlng.lat, e.latlng.lng]; });
+    calquesLocaux();
     const ro = new ResizeObserver(() => map?.invalidateSize()); ro.observe(mapEl);
     return () => { ro.disconnect(); map?.remove(); map = null; };
   });
+  // cartes installées : dessinées sur le téléphone (vectorielles), par-dessus les tuiles en ligne
+  let locaux: L.Layer[] = [];
+  async function calquesLocaux() {
+    if (!map) return; const l = await installees().catch(() => []); locaux.forEach((x) => map?.removeLayer(x)); locaux = [];
+    for (const m of l.filter((x) => x.complete)) {
+      const lay = leafletLayer({ url: await lecteur(m), flavor: effTheme(), lang: 'fr', attribution: '© OpenStreetMap · Protomaps', maxDataZoom: m.maxzoom ?? 14 } as never) as unknown as L.Layer;
+      lay.addTo(map!); locaux.push(lay);
+    }
+  }
+  let mArr: L.Marker | null = null;
+  $effect(() => { const a = arrivee; if (!map) return; mArr?.remove(); mArr = a ? L.marker(a, { icon: L.divIcon({ className: 'pa-pin-w', html: '<span class="pa-pin pa-arr"><b>⚑</b></span>', iconSize: [30, 38], iconAnchor: [15, 36] }), keyboard: false }).addTo(map) : null; });
   // tracés et numéros, redessinés quand la liste, les détails ou la sélection changent
   $effect(() => {
     const l = tous; const sel = choisi; const moi = ici; void det; void pret; const fin = !attente; if (!map || !calque) return;
@@ -204,7 +278,8 @@
         .on('click', () => voir(r.id, true)).addTo(calque!);
     });
     if (moi) L.circleMarker(moi, { radius: 8, color: '#fff', weight: 3, fillColor: '#3A86FF', fillOpacity: 1, interactive: false }).addTo(calque);
-    if (sel != null && det[sel]) map.fitBounds(L.latLngBounds(det[sel].segs.flat()), { paddingTopLeft: [40, 40], paddingBottomRight: [40, 190], maxZoom: 16 });
+    // cadrage sur le parcours choisi seulement quand le choix change (« Ma position » ne doit pas être annulé)
+    if (sel != null && det[sel]) { if (sel !== cadre) map.fitBounds(L.latLngBounds(det[sel].segs.flat()), { paddingTopLeft: [40, 40], paddingBottomRight: [40, 190], maxZoom: 16 }); cadre = sel; }
     else if (!vuesCadrees && bornes.isValid() && fin) { map.fitBounds(bornes, { paddingTopLeft: [30, 30], paddingBottomRight: [30, 170] }); vuesCadrees = true; }
   });
   $effect(() => { const c = centre; if (map && c && !routes.length && !boucles.length) map.setView([c.lat, c.lon], 12); });
@@ -242,7 +317,7 @@
     {#if pr}<svg class="pa-alt" viewBox="0 0 300 60" role="img" aria-label="Profil d’altitude"><polyline points={`0,60 ${pr.pts} 300,60`} /><text x="2" y="10">{`${nf0.format(pr.hi)} m`}</text><text x="2" y="58">{`${nf0.format(pr.lo)} m`}</text></svg>{/if}
     <p class="small"><b>{`${nf1.format(d.km)} km`}</b>{#if d.dplus != null} · <span>{`D+ ${nf0.format(d.dplus)} m, D− ${nf0.format(d.dminus ?? 0)} m`}</span>{/if}{#if d.diff} · <span>{`${nf1.format(d.diff.effort)} km-effort`}</span>{/if}{#if duree(r)} · <span>{`environ ${duree(r)}`}</span>{/if}</p>
     {#if d.segs.length > 1}<p class="small muted"><span>Tracé en plusieurs morceaux dans OpenStreetMap : vérifie-le avant de partir.</span></p>{/if}
-    {#if r.boucleSurMesure}<p class="small muted"><span>Boucle calculée sur les chemins d’OpenStreetMap : vérifie qu’ils sont praticables (propriétés privées, chantiers, sentiers effacés).</span></p>{/if}
+    {#if r.boucleSurMesure}<p class="small muted"><span>{d.itin ? 'Itinéraire calculé sur les chemins d’OpenStreetMap : vérifie qu’ils sont praticables (propriétés privées, chantiers, sentiers effacés).' : 'Boucle calculée sur les chemins d’OpenStreetMap : vérifie qu’ils sont praticables (propriétés privées, chantiers, sentiers effacés).'}</span>{#if d.local} <span>Calculé sur le téléphone avec la carte hors ligne : pas de dénivelé.</span>{/if}</p>{/if}
     <div class="pa-act">{#if dep}<a class="btn" data-depart href={dep} target="_blank" rel="noopener">Aller au départ</a>{/if}<button type="button" class={dep ? 'btn ghost' : 'btn'} id="paGpx" onclick={() => gpx(r)}>Exporter en GPX</button>{#if !r.boucleSurMesure}<a class="btn ghost" href={`https://www.openstreetmap.org/relation/${r.id}`} target="_blank" rel="noopener">Voir sur OpenStreetMap</a>{/if}</div>
   {:else if long(r)}<p class="small muted"><span>Grand itinéraire de plusieurs jours : exporte-le et découpe-le dans l’appli de ta montre.</span></p>
     <div class="pa-act"><button type="button" class="btn" id="paGpx" onclick={() => gpx(r)}>Exporter en GPX</button></div>
@@ -303,6 +378,40 @@
     {#if bErr}<p class="err"><span>{bErr}</span></p>{/if}
     <p class="small muted"><span>Itinéraire calculé par BRouter sur les données OpenStreetMap ; distance visée à 12 % près.</span></p>
   </div>
+{:else if panneau === 'itin'}
+  <div class="card pa-filtres" id="paItin">
+    <b>Itinéraire</b>
+    <p class="small muted"><span>{ici ? 'Départ : ta position.' : centre ? `Départ : centre de « ${centre.nom} ». Touche le bouton de position pour partir d’où tu es.` : 'Touche le bouton de position ou cherche un lieu : l’itinéraire part de là.'}</span> <span>{arrivee ? 'Arrivée : le drapeau sur la carte.' : 'Touche la carte pour placer l’arrivée.'}</span></p>
+    <div class="pa-act"><button type="button" class="btn" id="paIGo" onclick={calculerItin} disabled={iCharge || !arrivee}>Calculer</button>{#if arrivee}<button type="button" class="btn ghost" onclick={() => (arrivee = null)}>Effacer l’arrivée</button>{/if}</div>
+    {#if iCharge}<p class="small muted"><span class="pa-spin" aria-hidden="true"></span> <span>Calcul de l’itinéraire…</span></p>{/if}
+    {#if iErr}<p class="err" id="paIErr"><span>{iErr}</span></p>{/if}
+    <p class="small muted"><span>Avec la carte de la région téléchargée, le calcul se fait sur le téléphone, même sans réseau (sans dénivelé). Sinon, en ligne, par BRouter.</span></p>
+  </div>
+{:else if panneau === 'cartes'}
+  <div class="card pa-filtres" id="paCartes">
+    <b>Cartes hors ligne</b>
+    <p class="small muted"><span>Télécharge une région une fois : la carte s’affiche et les itinéraires et boucles se calculent sans réseau.</span>{#if place} <span>{`Place utilisée sur le téléphone : ${mo(place.usage)} sur ${mo(place.quota)}.`}</span>{/if}</p>
+    {#if !cat}<p class="small muted"><span>Aucune carte disponible pour l’instant (hors connexion ?).</span></p>{/if}
+    {#if cat}
+      <ul class="pa-regions">
+        {#each cat.regions as r (r.id)}
+          {@const m = etatDe(r.id)}{@const p = enCours[r.id]}
+          <li data-region={r.id}>
+            <span class="pa-rnom"><b>{r.nom}</b><span class="small muted">{#if p != null}<span>{`Téléchargement : ${nf0.format(p * 100)} %`}</span>{:else if m?.complete}<span>{`Installée · ${mo(m.taille)}`}</span>{#if m.sha256 !== r.sha256} · <span>mise à jour disponible</span>{/if}{:else if m}<span>{`Interrompue · ${nf0.format((m.parts.length / r.parts.length) * 100)} %`}</span>{:else}<span>{mo(r.taille)}</span>{/if}</span>
+              {#if p != null}<span class="pa-prog"><i style="width:{(p * 100).toFixed(1)}%"></i></span>{/if}</span>
+            {#if p != null}<button type="button" class="btn ghost" onclick={() => arrets[r.id]?.abort()}>Pause</button>
+            {:else if m?.complete && m.sha256 === r.sha256}<button type="button" class="btn ghost" data-suppr={r.id} onclick={() => retirer(r.id)}>Supprimer</button>
+            {:else}<button type="button" class="btn" data-dl={r.id} onclick={() => charger(r)}>{m ? (m.complete ? 'Mettre à jour' : 'Reprendre') : 'Télécharger'}</button>{/if}
+          </li>
+        {/each}
+        {#each inst.filter((m) => !cat!.regions.some((r) => r.id === m.id)) as m (m.id)}
+          <li><span class="pa-rnom"><b>{m.nom}</b><span class="small muted"><span>{`Installée · ${mo(m.taille)} · plus proposée`}</span></span></span><button type="button" class="btn ghost" onclick={() => retirer(m.id)}>Supprimer</button></li>
+        {/each}
+      </ul>
+      <p class="small muted"><span>{`Données OpenStreetMap du ${cat.donnees.slice(6, 8)}/${cat.donnees.slice(4, 6)}/${cat.donnees.slice(0, 4)}`}</span> · <span>carte Protomaps</span></p>
+    {/if}
+    {#if cErr}<p class="err"><span>{cErr}</span></p>{/if}
+  </div>
 {/if}
 
 {#if err}<p class="err"><span>{err}</span></p>{/if}
@@ -319,7 +428,12 @@
   <div class="pa-fabs">
     <button type="button" class="pa-fab" id="paLocate" aria-label="Ma position" onclick={maPosition}><svg viewBox="0 0 24 24" class="pa-ico" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z" /></svg></button>
     <button type="button" class="pa-fab pa-fab-txt" id="paBoucleBtn" aria-expanded={panneau === 'boucle'} onclick={() => (panneau = panneau === 'boucle' ? null : 'boucle')}><svg viewBox="0 0 24 24" class="pa-ico" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg><span>Boucle</span></button>
+    <button type="button" class="pa-fab pa-fab-txt" id="paItinBtn" aria-expanded={panneau === 'itin'} onclick={() => { panneau = panneau === 'itin' ? null : 'itin'; iErr = ''; }}><svg viewBox="0 0 24 24" class="pa-ico" aria-hidden="true"><path d="M6 19a2 2 0 1 0 0-.01M18 7a2 2 0 1 0 0-.01M6 17V9a3 3 0 0 1 3-3h6M18 9v6a3 3 0 0 1-3 3h-5" /></svg><span>Itinéraire</span></button>
   </div>
+  <div class="pa-fabs pa-fabs-d">
+    <button type="button" class="pa-fab pa-fab-txt" id="paCartesBtn" aria-expanded={panneau === 'cartes'} onclick={() => { panneau = panneau === 'cartes' ? null : 'cartes'; if (panneau === 'cartes') ouvrirCartes(); }}><svg viewBox="0 0 24 24" class="pa-ico" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v3h14v-3" /></svg><span>Cartes</span></button>
+  </div>
+  {#if panneau === 'itin'}<p class="pa-hint" role="status"><span>{arrivee ? 'Arrivée placée : touche « Calculer » ou un autre point de la carte.' : 'Touche la carte pour placer l’arrivée.'}</span></p>{/if}
   {#if tous.length}
     <div class="pa-car" bind:this={carEl} onscroll={defile}>
       {#each tous as r, i (r.id)}
@@ -459,6 +573,16 @@
   .pa-alt polyline { fill: color-mix(in srgb, var(--tartan) 18%, transparent); stroke: var(--tartan); stroke-width: 1.5; }
   .pa-alt text { font: 9px var(--f-data); fill: var(--ink-2); }
   .pa-act { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pa-regions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .pa-regions li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pa-regions li:last-child { border-bottom: 0; }
+  .pa-regions .btn { min-height: 44px; flex: none; }
+  .pa-rnom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pa-prog { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .pa-prog i { display: block; height: 100%; background: var(--tartan); transition: width .3s; }
+  .pa-fabs-d { left: auto; right: 10px; align-items: flex-end; }
+  .pa-hint { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 500; margin: 0; max-width: calc(100% - 150px); background: var(--ink); color: var(--paper); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; text-align: center; }
+  :global(.pa-pin.pa-arr) { --c: #1b1b1b; }
   .pa-act a { text-decoration: none; }
   .pa-centre, .pa-osm, .pa-wait { margin: 8px 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
   .pa-spin { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--tartan); animation: pa-rot .8s linear infinite; vertical-align: middle; }

@@ -8,7 +8,7 @@ name: Déploiement (Cloudflare)
 on:
   push:
     branches: [main]
-    paths: ['worker/**', 'app/**', 'i18n/**', 'scripts/build.mjs', '.github/workflows/worker.yml']
+    paths: ['worker/**', 'app/**', 'i18n/**', 'scripts/build.mjs', 'scripts/cartes/**', '.github/workflows/worker.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,21 @@ jobs:
       - if: env.HAS_TOKEN == 'true'
         name: Construction de l'appli
         run: npm ci && node scripts/build.mjs
+      # cartes hors ligne (scripts/cartes/regions.json) : découpées une fois par mois dans la carte du monde de Protomaps
+      - if: env.HAS_TOKEN == 'true'
+        id: mois
+        run: echo "m=$(date -u +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - if: env.HAS_TOKEN == 'true'
+        id: cache-cartes
+        uses: actions/cache@v4
+        with:
+          path: .cartes
+          key: cartes-${{ steps.mois.outputs.m }}-${{ hashFiles('scripts/cartes/regions.json', 'scripts/cartes/build.mjs') }}
+      - if: env.HAS_TOKEN == 'true' && steps.cache-cartes.outputs.cache-hit != 'true'
+        name: Cartes hors ligne
+        run: node scripts/cartes/build.mjs .cartes
+      - if: env.HAS_TOKEN == 'true'
+        run: cp -r .cartes dist/app/cartes && du -sh dist/app/cartes && ls dist/app/cartes
       - if: env.HAS_TOKEN == 'true'
         name: Configuration
         working-directory: worker
