@@ -83,7 +83,8 @@
   // 3D : relief en volume et carte inclinée ; 2D : vue de dessus (l'ombrage reste)
   $effect(() => {
     const d = en3d; if (!map || !pret) return;
-    if (d) { map.setTerrain({ source: 'relief', exaggeration: 1.4 }); if (map.getPitch() < 20) map.easeTo({ pitch: 60, duration: 700 }); }
+    // (l'arrivée du relief peut interrompre l'animation : on vérifie l'inclinaison après coup)
+    if (d) { map.setTerrain({ source: 'relief', exaggeration: 1.4 }); if (map.getPitch() < 20) { map.easeTo({ pitch: 60, duration: 700 }); setTimeout(() => { if (en3d && map && map.getPitch() < 20) map.setPitch(60); }, 1000); } }
     else { map.setTerrain(null); if (map.getPitch() > 0) map.easeTo({ pitch: 0, bearing: 0, duration: 500 }); }
   });
   $effect(() => { const r = relief; if (map && pret && map.getLayer('ombrage')) map.setLayoutProperty('ombrage', 'visibility', r ? 'visible' : 'none'); });
