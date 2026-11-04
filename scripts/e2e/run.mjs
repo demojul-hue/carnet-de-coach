@@ -34,7 +34,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { parcours: 'plan', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -497,7 +497,7 @@ const pkeys = new Set();
   ok(await p.evaluate(() => document.getElementById('mt-meteo').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
-ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 6 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 6 rubriques, grand en-tête remplacé par la barre du haut');
+ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 7 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 7 rubriques, grand en-tête remplacé par la barre du haut');
 // Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
 const dkeys = new Set();
 {
@@ -668,89 +668,87 @@ for (const k of pkeys) keys.add(k);
   ok(/^seances-tempo-.*\.zip$/.test(fit.suggestedFilename()) && zip.readUInt32LE(0) === 0x04034b50 && zip.includes(Buffer.from('.FIT')), `Montre : séances exportées en fichiers FIT (${fit.suggestedFilename()}, ${zip.length} octets)`);
   await p.click('#pushBtn');
 }
-// parcours OpenStreetMap : carte avec les tracés numérotés et carrousel, vue liste, filtres, détails, GPX, boucle sur mesure
+// onglet Parcours (carte 3D, voir docs/AUDIT-CARTES.md) : parcours balisés, zone hors ligne autour de ma position, carte et
+// relief 3D sans réseau, itinéraire par points et boucle sur le téléphone, suivi avec alerte hors parcours, enregistrement, GPX
 {
-  await go(p, 'parcours'); await p.waitForSelector('#paLieu');
-  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-car]', { timeout: 10000 });
-  await p.waitForFunction(() => document.querySelectorAll('#parcours .pa-map .pa-pin').length >= 1 && document.querySelectorAll('#parcours .pa-map path.leaflet-interactive').length >= 1, null, { timeout: 15000 });
-  const carte0 = await p.evaluate(() => ({ pins: document.querySelectorAll('#parcours .pa-pin').length, cards: [...document.querySelectorAll('#parcours [data-car] .pa-cbody > b')].map((b) => b.textContent) }));
-  ok(carte0.pins >= 1 && carte0.cards.length === 2, `parcours : carte avec ${carte0.pins} tracé(s) numéroté(s), carrousel de ${carte0.cards.length} fiches`);
-  await p.click('#paVue'); await p.waitForSelector('#parcours [data-route]');
-  const lst = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route] .pa-cbody > b')].map((b) => b.textContent));
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.context().grantPermissions(['geolocation'], { origin: 'http://localhost:8787' }); await p.context().setGeolocation({ latitude: 50.578, longitude: 5.58, accuracy: 8 });
+  await go(p, 'parcours'); await p.waitForSelector('.pt-rub [data-rub="explorer"]', { timeout: 15000 });
+  await p.waitForFunction(() => window.__carte && window.__carte.loaded(), null, { timeout: 30000 });
+  ok(await p.evaluate(() => !!document.querySelector('#parcours .maplibregl-canvas')), 'Parcours : onglet dans la barre du bas, carte (moteur 3D) chargée');
+  // parcours balisés (en ligne)
+  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-route="7001"]', { timeout: 15000 });
   await p.waitForFunction(() => /D\+ \d+ m/.test(document.querySelector('#parcours [data-route="7001"]')?.textContent || ''), null, { timeout: 15000 });
-  const it = await p.textContent('#parcours [data-route="7001"]');
-  await p.click('#paFiltresBtn'); await p.click('#parcours [data-fdist="5"]'); await p.waitForTimeout(200);
-  const f1 = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route]')].map((b) => b.dataset.route));
-  await p.click('#parcours [data-fdist="tous"]'); await p.click('#parcours [data-fdiff="3"]'); await p.waitForTimeout(200);
-  const f2 = await p.locator('#parcours [data-route]').count(); const badge = await p.textContent('#paFiltresBtn');
-  await p.click('#parcours [data-fdiff="-1"]'); await p.click('#paFiltresOk');
-  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .pa-alt polyline', { timeout: 10000 });
-  const gpx = await p.evaluate(async () => { const r = await fetch(location.origin + '/routes/7001.gpx?sport=run&name=Promenade', { headers: { Authorization: 'Bearer ' + (JSON.parse(localStorage.getItem('coach-sync') || '{}').token || '') } }); return { ct: r.headers.get('content-type'), t: await r.text() }; });
-  ok(lst[0] === 'Promenade du Bois de Kinkempois' && lst[1] === 'GR 5' && /2,0 km/.test(it) && /Facile/.test(it) && /Boucle/.test(it) === false, `parcours : ${lst.length} trouvés, détails « ${it.replace(/\s+/g, ' ').trim()} »`);
-  ok(f1.join() === '7001' && f2 === 0 && /1/.test(badge || ''), 'parcours : filtre « < 5 km » garde la promenade et écarte le GR, « Très difficile » ne garde rien, pastille du nombre de filtres');
-  ok(/application\/gpx/.test(gpx.ct) && (gpx.t.match(/<trkpt/g) || []).length === 4 && /OpenStreetMap/.test(gpx.t), 'parcours : profil d’altitude affiché, GPX de 4 points');
-  await p.click('#parcours [data-psport="bike"]'); await p.waitForFunction(() => /Fagnes/.test(document.querySelector('#parcours')?.textContent || ''), null, { timeout: 10000 });
-  ok(true, 'parcours : vélo, boucle cyclable proposée');
-  // une trentaine de parcours autour de Spa : filtres enchaînés, « Boucles seulement » mis puis retiré, tout revient
-  await p.click('#parcours [data-psport="run"]'); await p.fill('#paLieu', 'Spa'); await p.click('#paCherche');
-  await p.waitForFunction(() => /Promenade de Spa/.test(document.querySelector('#parcours .pa-list')?.textContent || ''), null, { timeout: 15000 });
-  await p.waitForFunction(() => !/Calcul des distances/.test(document.querySelector('#parcours .pa-centre')?.textContent || ''), null, { timeout: 30000 });
-  const nR = () => p.locator('#parcours [data-route]').count();
-  await p.click('#paFiltresBtn');
-  const n0 = await nR(); await p.click('#parcours [data-fboucle]'); const nB = await nR(); const pressed = await p.getAttribute('#parcours [data-fboucle]', 'aria-pressed');
-  await p.click('#parcours [data-fboucle]'); const nB0 = await nR();
-  await p.click('#parcours [data-fdist="10"]'); await p.click('#parcours [data-fboucle]'); const nC = await nR(); const masq = await p.textContent('#parcours .pa-masq');
-  await p.click('#paSansFiltre'); const nR0 = await nR();
-  ok(n0 === 29 && nB === 15 && pressed === 'true' && nB0 === 29 && nC < nB && /masqués/.test(masq || '') && nR0 === 29, `parcours : ${n0} parcours, ${nB} boucles, ${nB0} après retrait, ${nC} boucles de 5 à 10 km, ${nR0} après « Retirer les filtres »`);
-  // le blocage du double-toucher (zoom) ne doit jamais avaler un toucher sur un bouton
-  const avale = await p.evaluate(() => { const b = document.querySelector('#parcours [data-fboucle]'); const t = () => { const e = new Event('touchend', { bubbles: true, cancelable: true }); b.dispatchEvent(e); return e.defaultPrevented; }; t(); return t(); });
-  ok(!avale, 'parcours : deux touchers rapides sur un filtre passent tous les deux');
-  await p.click('#paFiltresOk'); await p.click('#paTriBtn'); await p.click('#parcours [data-tri="distance"]');
-  const tri = await p.evaluate(() => [...document.querySelectorAll('#parcours [data-route]')].slice(0, 3).map((b) => parseFloat((b.textContent.match(/(\d+,\d) km/) || ['', '0'])[1].replace(',', '.'))));
-  ok(tri[0] <= tri[1] && tri[1] <= tri[2], `parcours : tri par distance (${tri.join(' ≤ ')} km)`);
-  await p.click('#parcours [data-route="8002"]'); await p.waitForSelector('#parcours .pa-svg .pa-trace', { timeout: 10000 });
-  const carte = await p.evaluate(() => ({ t: document.querySelectorAll('#parcours .pa-svg image').length, href: document.querySelector('#parcours [data-depart]')?.getAttribute('href') || '' }));
-  ok(carte.t > 0 && /destination=50\.\d+,5\.\d+|daddr=50\.\d+,5\.\d+/.test(carte.href), `parcours : carte de fond (${carte.t} tuiles), « Aller au départ » → ${carte.href}`);
-  // boucle sur mesure (BRouter simulé), depuis le centre de la recherche
-  await p.click('#paVue'); await p.click('#paBoucleBtn'); await p.evaluate(() => { const r = document.querySelector('#paBKm'); r.value = '12'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#paBGo');
-  await p.waitForSelector('#parcours [data-car="-1"]', { timeout: 15000 });
-  const bcl = await p.textContent('#parcours [data-car="-1"]');
-  await p.click('#parcours [data-car="-1"]'); await p.waitForSelector('.pa-sheet [data-depart]', { timeout: 5000 });
-  const sheet = await p.textContent('.pa-sheet');
-  ok(/Boucle de \d+,\d km/.test(bcl || '') && /Sur mesure/.test(bcl || '') && /D\+ 85 m/.test(sheet || ''), `parcours : boucle sur mesure « ${(bcl || '').replace(/\s+/g, ' ').trim().slice(0, 60)} »`);
-  await p.click('.pa-sheet .ac-x');
-  // cartes hors ligne : téléchargement de la région d'essai (3 morceaux), carte dessinée sur le téléphone, itinéraire et boucle sans réseau
-  await p.click('#paCartesBtn'); await p.waitForSelector('#paCartes [data-dl="essai"]', { timeout: 10000 }); await p.click('#paCartes [data-dl="essai"]');
-  // fin du téléchargement : le panneau se ferme et la carte s'ouvre sur la région
-  await p.waitForSelector('#paCartes', { state: 'detached', timeout: 30000 }).catch(async (e) => { console.log('panneau cartes :', (await p.textContent('#paCartes')).replace(/\s+/g, ' '), errs.slice(-3)); throw e; });
-  await p.waitForTimeout(1200); const auto = await p.evaluate(() => document.querySelectorAll('#parcours .pa-map canvas.leaflet-tile').length);
-  await p.click('#paCartesBtn'); await p.waitForSelector('#paCartes [data-voir="essai"]', { timeout: 10000 }); await p.click('#paCartes [data-voir="essai"]');
-  ok(auto > 0 && !(await p.isVisible('#paCartes')), `cartes hors ligne : après le téléchargement, la carte s’ouvre sur la région (${auto} tuiles) ; bouton « Afficher »`);
-  const cInst = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('tempo-cartes'); r.onsuccess = () => { const q = r.result.transaction('meta').objectStore('meta').get('essai'); q.onsuccess = () => ok(q.result); }; }));
-  ok(cInst && cInst.complete && cInst.parts.length === 3, `cartes hors ligne : région d’essai installée (${cInst?.parts?.length} morceaux vérifiés)`);
-  await p.context().grantPermissions(['geolocation'], { origin: 'http://localhost:8787' }); await p.context().setGeolocation({ latitude: 50.574, longitude: 5.57 });
-  await p.click('#paLocate'); await p.waitForTimeout(1500);
-  const tuilesLoc = await p.evaluate(() => document.querySelectorAll('#parcours .pa-map canvas.leaflet-tile').length);
-  ok(tuilesLoc > 0, `cartes hors ligne : carte vectorielle dessinée sur le téléphone (${tuilesLoc} tuiles)`);
-  await p.context().setOffline(true);
-  await p.click('#paItinBtn'); const box = await p.locator('#parcours .pa-map').boundingBox();
-  await p.mouse.click(box.x + box.width / 2 + 160, box.y + box.height / 2 - 90); await p.waitForTimeout(300);
-  await p.click('#paIGo'); await p.waitForSelector('#parcours [data-car="-1001"], #paIErr', { timeout: 30000 });
-  const itin = await p.textContent('#parcours [data-car="-1001"]').catch(async () => 'erreur : ' + await p.textContent('#paIErr'));
-  ok(/Itinéraire de \d+,\d km/.test(itin || ''), `cartes hors ligne : itinéraire sans réseau « ${(itin || '').replace(/\s+/g, ' ').trim().slice(0, 50)} »`);
-  await p.click('#paBoucleBtn'); await p.evaluate(() => { const r = document.querySelector('#paBKm'); r.value = '4'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#paBGo');
-  await p.waitForSelector('#parcours [data-car="-2"], #paBoucle .err', { timeout: 30000 });
-  const bLoc = await p.textContent('#parcours [data-car="-2"]').catch(async () => 'erreur : ' + await p.textContent('#paBoucle .err'));
-  const km4 = parseFloat(((bLoc || '').match(/Boucle de (\d+,\d) km/) || ['', '0'])[1].replace(',', '.'));
-  ok(km4 > 3 && km4 < 5, `cartes hors ligne : boucle de 4 km sans réseau « ${(bLoc || '').replace(/\s+/g, ' ').trim().slice(0, 40)} »`);
-  // sans réseau, hors de la région téléchargée : la carte le dit et propose d'y aller
-  { const bx = await p.locator('#parcours .pa-map').boundingBox(); for (let i = 0; i < 3; i++) { await p.mouse.move(bx.x + bx.width - 60, bx.y + 120); await p.mouse.down(); await p.mouse.move(bx.x + 60, bx.y + 120, { steps: 8 }); await p.mouse.up(); } await p.waitForTimeout(1200); } // carte glissée vers l'est, hors de la région
-  const hz = await p.isVisible('#parcours .pa-horszone [data-voir-zone="essai"]');
-  if (hz) { await p.click('#parcours .pa-horszone [data-voir-zone="essai"]'); await p.waitForTimeout(800); }
-  ok(hz && !(await p.isVisible('#parcours .pa-horszone')), 'cartes hors ligne : hors de la région téléchargée, « Pas de carte téléchargée ici » et bouton vers la région');
+  const lst = await p.$$eval('#parcours [data-route] .ex-corps > b', (b) => b.map((x) => x.textContent));
+  await p.click('#paFiltresBtn'); await p.click('#parcours [data-fdist="5"]'); const f1 = await p.$$eval('#parcours [data-route]', (b) => b.map((x) => x.dataset.route)); await p.click('#parcours [data-fdist="tous"]'); await p.click('#paFiltresBtn');
+  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .ft [data-gpx]', { timeout: 10000 });
+  const fiche = (await p.textContent('#parcours .ft')).replace(/\s+/g, ' ');
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#parcours .ft [data-gpx]')]); const gpx = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
+  ok(lst[0] === 'Promenade du Bois de Kinkempois' && f1.join() === '7001' && /2,0 km/.test(fiche) && /<trkpt/.test(gpx), `Parcours : balisés trouvés (${lst.length}), filtre < 5 km, fiche « ${fiche.slice(0, 70)} », GPX`);
+  await p.click('#parcours .ft .ft-x');
+  // zone hors ligne autour de ma position (5 km) : taille annoncée, téléchargement, carte installée
+  await p.click('[data-rub="cartes"]'); await p.click('[data-rayon="5"]'); await p.click('#paCEstimer'); await p.waitForSelector('#paCTaille, #paCErr', { timeout: 30000 });
+  const taille = await p.textContent('#paCTaille').catch(async () => 'erreur ' + await p.textContent('#paCErr'));
+  await p.click('#paCGo'); await p.waitForFunction(() => !document.querySelector('#paCGo') && !document.querySelector('.mc-prog'), null, { timeout: 60000 });
+  const zone = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('tempo-cartes'); r.onsuccess = () => { const q = r.result.transaction('zones').objectStore('zones').getAll(); q.onsuccess = () => ok(q.result); }; }));
+  ok(/≈ \d+ Mo/.test(taille || '') && zone.length === 1 && zone[0].complete && zone[0].reliefOk > 0, `Parcours : zone autour de ma position téléchargée (${(taille || '').replace(/\s+/g, ' ')}, ${zone[0]?.blocs?.length} bloc(s), ${zone[0]?.reliefOk} tuiles de relief)`);
+  // sans réseau : la carte se dessine depuis la zone, relief en 3D
+  await p.context().setOffline(true); await p.evaluate(() => window.__carte.jumpTo({ center: [5.58, 50.578], zoom: 14, pitch: 0 })); await p.waitForTimeout(2500);
+  const feats = await p.evaluate(() => window.__carte.queryRenderedFeatures().filter((f) => f.source === 'protomaps').length);
+  await p.click('#pa3d'); await p.waitForTimeout(2500);
+  const d3 = await p.evaluate(() => ({ t: !!window.__carte.getTerrain(), pitch: window.__carte.getPitch() }));
+  ok(feats > 20 && d3.t && d3.pitch > 30, `Parcours hors ligne : carte dessinée depuis la zone (${feats} éléments), relief 3D (inclinaison ${Math.round(d3.pitch)}°)`);
+  await p.click('#pa3d'); await p.waitForTimeout(800);
+  // itinéraire par points, sur le téléphone, avec profil
+  await p.click('[data-rub="itin"]'); await p.click('[data-imode="points"]');
+  // la feuille couvre le bas de la carte : on touche la partie haute, carte centrée sur la zone
+  await p.evaluate(() => window.__carte.jumpTo({ center: [5.58, 50.574], zoom: 14 })); await p.waitForTimeout(600);
+  { const r = await p.locator('#parcours .pa-carte').boundingBox(); for (const [fx, y] of [[0.25, 110], [0.7, 230]]) { await p.mouse.click(r.x + r.width * fx, r.y + y); await p.waitForTimeout(300); } }
+  await p.waitForSelector('#parcours .it-res, #paIErr', { timeout: 30000 });
+  const itin = (await p.textContent('#parcours .it-res').catch(async () => 'erreur ' + await p.textContent('#paIErr'))).replace(/\s+/g, ' ');
+  ok(/Itinéraire de \d+,\d km/.test(itin) && /calculé sur le téléphone/.test(itin) && /D\+\s*\d+ m/.test(itin) && await p.isVisible('#parcours .it-res .pf'), `Parcours hors ligne : itinéraire par points « ${itin.slice(0, 90)} »`);
+  // garder, puis suivre : alerte quand on s'écarte de plus de 50 m
+  await p.click('#parcours .it-res [data-garder]'); await p.click('#parcours .it-res [data-confirmer]'); await p.waitForTimeout(300);
+  await p.click('#parcours .it-res [data-suivre]'); await p.waitForSelector('#paSuivi', { timeout: 5000 });
+  const route = await p.evaluate(() => JSON.parse(JSON.stringify(window.__parcours.suivi.t.pts)));
+  const mil = route[Math.floor(route.length / 2)];
+  await p.context().setGeolocation({ latitude: mil[1], longitude: mil[0], accuracy: 8 }); await p.waitForTimeout(1500);
+  const fait = await p.textContent('#paFait');
+  for (let k = 0; k < 3; k++) { await p.context().setGeolocation({ latitude: mil[1] + 0.0012 + k * 1e-5, longitude: mil[0], accuracy: 8 }); await p.waitForTimeout(1200); }
+  const hors = await p.isVisible('#paHors');
+  ok(/\d/.test(fait || '') && hors, `Parcours : suivi (fait ${fait}), « Hors du parcours » à plus de 50 m`);
+  await p.click('#paSuiviStop');
+  // enregistrement : quelques positions (marche rapide), puis « Terminer et garder »
+  await p.click('#paEGo'); let lat = 50.576;
+  for (let k = 0; k < 8; k++) { lat += 0.0003; await p.context().setGeolocation({ latitude: lat, longitude: 5.58, accuracy: 6 }); await p.waitForTimeout(1300); }
+  const dist = await p.textContent('#paEDist'); await p.click('#paEStop'); await p.waitForSelector('#paEFini', { timeout: 10000 });
+  ok(/0,[1-3] km/.test(dist || ''), `Parcours : enregistrement (${dist}), sortie gardée`);
+  // boucle sur le téléphone
+  await p.click('[data-rub="itin"]'); await p.click('[data-imode="boucle"]'); await p.evaluate(() => { const r = document.querySelector('#paBKm'); r.value = '3'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#paBGo');
+  await p.waitForSelector('#parcours .it-res, #paIErr', { timeout: 30000 }); const bcl = (await p.textContent('#parcours .it-res').catch(async () => 'erreur ' + await p.textContent('#paIErr'))).replace(/\s+/g, ' ');
+  ok(/Boucle de \d+,\d km/.test(bcl) && /calculé sur le téléphone/.test(bcl), `Parcours hors ligne : boucle « ${bcl.slice(0, 50)} »`);
+  // import GPX, Mes parcours
+  await p.click('[data-rub="mes"]'); const fs = await import('node:fs'); const gf = '/tmp/e2e-import.gpx';
+  fs.writeFileSync(gf, '<?xml version="1.0"?><gpx><trk><name>Tour importé</name><trkseg><trkpt lat="50.575" lon="5.575"><ele>200</ele></trkpt><trkpt lat="50.58" lon="5.58"><ele>260</ele></trkpt><trkpt lat="50.585" lon="5.575"><ele>210</ele></trkpt></trkseg></trk></gpx>');
+  await p.setInputFiles('#paImport input', gf); await p.waitForSelector('#parcours .ft', { timeout: 10000 });
+  const imp = (await p.textContent('#parcours .ft')).replace(/\s+/g, ' '); await p.click('#parcours .ft .ft-x');
+  const nb = await p.locator('#parcours [data-biblio]').count();
+  ok(/Tour importé/.test(imp) && /GPX importé/.test(imp) && /D\+\s*60 m/.test(imp) && nb === 3, `Parcours : GPX importé (« ${imp.slice(0, 60)} »), ${nb} dans Mes parcours`);
+  // hors de la zone, sans réseau : la carte le dit
+  await p.evaluate(() => window.__carte.jumpTo({ center: [6.5, 50.3], zoom: 12 })); await p.waitForTimeout(800);
+  const hz = await p.isVisible('#parcours .pt-hz [data-voir-zone]');
+  if (hz) { await p.click('#parcours .pt-hz [data-voir-zone]'); await p.waitForTimeout(1200); }
+  ok(hz && !(await p.isVisible('#parcours .pt-hz')), 'Parcours hors ligne : hors de la zone, « Pas de carte téléchargée ici » et retour sur la zone');
   await p.context().setOffline(false);
-  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(600); await p.screenshot({ path: SHOTS + '/e2e_cartes.png' }); await p.setViewportSize({ width: 1280, height: 900 }); }
-  if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300); await p.screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }
+  // téléphone : rien ne dépasse, cibles tactiles assez grandes, feuille dépliée
+  await p.setViewportSize({ width: 360, height: 780 }); await p.click('[data-rub="cartes"]'); await p.waitForTimeout(600);
+  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const petits = await p.$$eval('#parcours button, #parcours .btn', (b) => b.filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40; }).map((x) => x.textContent.trim().slice(0, 20) || x.className));
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_parcours.png' });
+  ok(over <= 0 && petits.length === 0, `Parcours à 360 px : rien ne dépasse (${over} px), boutons ≥ 40 px (${petits.join(', ') || 'tous'})`);
+  await p.click('#parcours [data-suppr]'); await p.waitForTimeout(500);
+  ok(!(await p.isVisible('#parcours [data-suppr]')), 'Parcours : carte supprimée');
+  await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
 // profil triathlète : toutes les pages sont présentes (course et « Mon sport »)
 await go(p, 'moi'); await p.click('#moi [data-profil="triathlete"]'); await p.waitForTimeout(600);

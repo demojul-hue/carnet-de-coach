@@ -535,7 +535,9 @@ details.week>summary{list-style:none}details.week>summary::-webkit-details-marke
 .tabbar button[aria-current="true"]{color:var(--tartan)}
 .tabbar button[aria-current="true"] .ti{background:color-mix(in srgb,var(--tartan) 14%,transparent)}
 .tabbar .ti{display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background .2s}
-@media (max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10.5px;letter-spacing:-.01em;min-width:0}.tabbar .ti{width:44px}.tabbar .tl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+@media (max-width:420px){.tabbar{padding-left:2px;padding-right:2px}.tabbar button{font-size:10.5px;letter-spacing:-.01em;min-width:0}.tabbar .ti{width:44px}}
+/* 7 rubriques sur un petit écran : libellés un peu plus serrés pour qu'ils tiennent en entier */
+@media (max-width:400px){.tabbar button{font-size:9.8px;letter-spacing:-.025em;border-radius:10px;padding:0}.tabbar .ti{width:40px}.tabbar .tl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 body.app-ready .hero,body.app-ready #intro,body.app-ready #editBtn,body.app-ready .wrap>.actions{display:none!important}
 body.app-ready .wrap{padding-top:12px;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 body.app-ready .lanes{top:calc(61px + env(safe-area-inset-top,0px));justify-content:flex-start;border-radius:999px}

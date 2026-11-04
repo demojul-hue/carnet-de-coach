@@ -4,7 +4,7 @@
 //   dist/app/                   appli installable (PWA), servie par le serveur Cloudflare
 //   dist/carnet-de-coach.html   fichier autonome, bibliothèques intégrées, fonctionne hors ligne
 // Usage : node scripts/build.mjs
-import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -77,6 +77,11 @@ pwa = withApp(pwa, pwaJs);
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
 writeFileSync(join(DIST, 'app', 'index.html'), pwa);
 cpSync(join(ROOT, 'app/static'), join(DIST, 'app'), { recursive: true });
+// moteur de carte 3D (MapLibre, chargé seulement par l'onglet Parcours) et liste des fichiers de la carte (polices, icônes)
+cpSync(join(ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.js'), join(DIST, 'app/vendor/maplibre-gl.js'));
+cpSync(join(ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.css'), join(DIST, 'app/vendor/maplibre-gl.css'));
+{ const fichiers = []; const tour = (d, r) => { for (const f of readdirSync(d, { withFileTypes: true })) { if (f.isDirectory()) tour(join(d, f.name), `${r}${f.name}/`); else if (!/\.txt$/.test(f.name)) fichiers.push(`${r}${f.name}`); } }; tour(join(ROOT, 'app/static/carto'), 'carto/');
+  writeFileSync(join(DIST, 'app/carto/index.json'), JSON.stringify(fichiers)); }
 const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'carnet-${version}-${stamp}';`);
 writeFileSync(join(DIST, 'app', 'sw.js'), sw);
 

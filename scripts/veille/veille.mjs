@@ -7,7 +7,8 @@ const UA = 'Tempo-veille (https://github.com/demojul-hue/carnet-de-coach)'; // j
 const tests = [
   ['Appli (serveur)', `${APP}/hello`, (j) => j.app === 'carnet-sync'],
   ['Appli (page)', `${APP}/`, null, (t) => /<html/i.test(t)],
-  ['Cartes hors ligne (catalogue)', `${APP}/cartes/index.json`, (j) => Array.isArray(j.regions) && j.regions.length > 0],
+  ['Carte du monde (Protomaps, par le serveur)', `${APP}/cartes/source`, (j) => /^(\d{8}|v4)$/.test(j.build)],
+  ['Relief (Terrain Tiles)', 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/2120/1391.png', null, (t) => t.length > 1000],
   ['Open-Meteo prévisions', 'https://api.open-meteo.com/v1/forecast?latitude=50.8&longitude=4.4&hourly=temperature_2m&forecast_days=1', (j) => Array.isArray(j.hourly?.temperature_2m)],
   ['Open-Meteo archives', 'https://archive-api.open-meteo.com/v1/archive?latitude=50.8&longitude=4.4&start_date=2025-06-01&end_date=2025-06-01&hourly=temperature_2m', (j) => Array.isArray(j.hourly?.temperature_2m)],
   ['Open-Meteo altitude', 'https://api.open-meteo.com/v1/elevation?latitude=50.8&longitude=4.4', (j) => Array.isArray(j.elevation)],

@@ -36,7 +36,7 @@ export async function voiesDe(lecteur: Lecteur, zone: [number, number, number, n
   if ((X1 - X0 + 1) * (Y1 - Y0 + 1) > maxTuiles) throw new Error('zone trop grande');
   const voies: Voie[] = []; const taches: Promise<void>[] = [];
   for (let x = X0; x <= X1; x++) for (let y = Y0; y <= Y1; y++) taches.push((async () => {
-    const r = await lecteur.getZxy(z, x, y); if (!r) return;
+    const r = await lecteur.getZxy(z, x, y).catch(() => undefined); if (!r) return; // hors de la zone copiée : rien
     const L = new VectorTile(new Pbf(new Uint8Array(r.data))).layers.roads; if (!L) return;
     const E = L.extent, N = 2 ** z * E;
     for (let i = 0; i < L.length; i++) {
