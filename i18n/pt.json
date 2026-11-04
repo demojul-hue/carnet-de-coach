@@ -4381,5 +4381,10 @@
 "Installée · {0} Go": "Instalado · {0} GB",
 "Installée · {0} Go · plus proposée": "Instalado · {0} GB · já não disponível",
 "Place utilisée sur le téléphone : {0} Go sur {1} Mo.": "Espaço usado no telemóvel: {0} GB de {1} MB.",
-"Place utilisée sur le téléphone : {0} Go sur {1} Go.": "Espaço usado no telemóvel: {0} GB de {1} GB."
+"Place utilisée sur le téléphone : {0} Go sur {1} Go.": "Espaço usado no telemóvel: {0} GB de {1} GB.",
+"Afficher": "Mostrar",
+"« Afficher » ouvre la carte sur la région ; ensuite, elle se dessine d’elle-même partout dans cette région, avec ou sans réseau.": "«Mostrar» abre o mapa na região; depois, aparece sozinho em toda essa região, com ou sem rede.",
+"Pas de carte téléchargée ici.": "Não há mapa descarregado aqui.",
+"Tes cartes :": "Os teus mapas:",
+", Protomaps": ", Protomaps"
 }

@@ -721,11 +721,15 @@ for (const k of pkeys) keys.add(k);
   await p.click('.pa-sheet .ac-x');
   // cartes hors ligne : téléchargement de la région d'essai (3 morceaux), carte dessinée sur le téléphone, itinéraire et boucle sans réseau
   await p.click('#paCartesBtn'); await p.waitForSelector('#paCartes [data-dl="essai"]', { timeout: 10000 }); await p.click('#paCartes [data-dl="essai"]');
-  await p.waitForSelector('#paCartes [data-suppr="essai"]', { timeout: 30000 }).catch(async (e) => { console.log('panneau cartes :', (await p.textContent('#paCartes')).replace(/\s+/g, ' '), errs.slice(-3)); throw e; });
+  // fin du téléchargement : le panneau se ferme et la carte s'ouvre sur la région
+  await p.waitForSelector('#paCartes', { state: 'detached', timeout: 30000 }).catch(async (e) => { console.log('panneau cartes :', (await p.textContent('#paCartes')).replace(/\s+/g, ' '), errs.slice(-3)); throw e; });
+  await p.waitForTimeout(1200); const auto = await p.evaluate(() => document.querySelectorAll('#parcours .pa-map canvas.leaflet-tile').length);
+  await p.click('#paCartesBtn'); await p.waitForSelector('#paCartes [data-voir="essai"]', { timeout: 10000 }); await p.click('#paCartes [data-voir="essai"]');
+  ok(auto > 0 && !(await p.isVisible('#paCartes')), `cartes hors ligne : après le téléchargement, la carte s’ouvre sur la région (${auto} tuiles) ; bouton « Afficher »`);
   const cInst = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('tempo-cartes'); r.onsuccess = () => { const q = r.result.transaction('meta').objectStore('meta').get('essai'); q.onsuccess = () => ok(q.result); }; }));
   ok(cInst && cInst.complete && cInst.parts.length === 3, `cartes hors ligne : région d’essai installée (${cInst?.parts?.length} morceaux vérifiés)`);
   await p.context().grantPermissions(['geolocation'], { origin: 'http://localhost:8787' }); await p.context().setGeolocation({ latitude: 50.574, longitude: 5.57 });
-  await p.click('#paCartesBtn'); await p.click('#paLocate'); await p.waitForTimeout(1500);
+  await p.click('#paLocate'); await p.waitForTimeout(1500);
   const tuilesLoc = await p.evaluate(() => document.querySelectorAll('#parcours .pa-map canvas.leaflet-tile').length);
   ok(tuilesLoc > 0, `cartes hors ligne : carte vectorielle dessinée sur le téléphone (${tuilesLoc} tuiles)`);
   await p.context().setOffline(true);
@@ -739,6 +743,11 @@ for (const k of pkeys) keys.add(k);
   const bLoc = await p.textContent('#parcours [data-car="-2"]').catch(async () => 'erreur : ' + await p.textContent('#paBoucle .err'));
   const km4 = parseFloat(((bLoc || '').match(/Boucle de (\d+,\d) km/) || ['', '0'])[1].replace(',', '.'));
   ok(km4 > 3 && km4 < 5, `cartes hors ligne : boucle de 4 km sans réseau « ${(bLoc || '').replace(/\s+/g, ' ').trim().slice(0, 40)} »`);
+  // sans réseau, hors de la région téléchargée : la carte le dit et propose d'y aller
+  { const bx = await p.locator('#parcours .pa-map').boundingBox(); for (let i = 0; i < 3; i++) { await p.mouse.move(bx.x + bx.width - 60, bx.y + 120); await p.mouse.down(); await p.mouse.move(bx.x + 60, bx.y + 120, { steps: 8 }); await p.mouse.up(); } await p.waitForTimeout(1200); } // carte glissée vers l'est, hors de la région
+  const hz = await p.isVisible('#parcours .pa-horszone [data-voir-zone="essai"]');
+  if (hz) { await p.click('#parcours .pa-horszone [data-voir-zone="essai"]'); await p.waitForTimeout(800); }
+  ok(hz && !(await p.isVisible('#parcours .pa-horszone')), 'cartes hors ligne : hors de la région téléchargée, « Pas de carte téléchargée ici » et bouton vers la région');
   await p.context().setOffline(false);
   if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(600); await p.screenshot({ path: SHOTS + '/e2e_cartes.png' }); await p.setViewportSize({ width: 1280, height: 900 }); }
   if (SHOTS) { await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(300); await p.screenshot({ path: SHOTS + '/e2e_parcours.png' }); const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); ok(over <= 0, `parcours : rien ne dépasse à 360 px (${over} px)`); await p.setViewportSize({ width: 1280, height: 900 }); }

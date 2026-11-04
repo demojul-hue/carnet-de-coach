@@ -4381,5 +4381,10 @@
 "Installée · {0} Go": "Installed · {0} GB",
 "Installée · {0} Go · plus proposée": "Installed · {0} GB · no longer offered",
 "Place utilisée sur le téléphone : {0} Go sur {1} Mo.": "Space used on the phone: {0} GB of {1} MB.",
-"Place utilisée sur le téléphone : {0} Go sur {1} Go.": "Space used on the phone: {0} GB of {1} GB."
+"Place utilisée sur le téléphone : {0} Go sur {1} Go.": "Space used on the phone: {0} GB of {1} GB.",
+"Afficher": "Show",
+"« Afficher » ouvre la carte sur la région ; ensuite, elle se dessine d’elle-même partout dans cette région, avec ou sans réseau.": "“Show” opens the map on the region; after that it draws itself anywhere in that region, with or without a network.",
+"Pas de carte téléchargée ici.": "No downloaded map here.",
+"Tes cartes :": "Your maps:",
+", Protomaps": ", Protomaps"
 }

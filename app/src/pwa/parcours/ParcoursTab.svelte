@@ -127,9 +127,14 @@
   async function ouvrirCartes() { cErr = ''; await majCartes(); cat = await catalogue(); }
   async function charger(r: Region) {
     if (!cat) return; cErr = ''; const ctl = new AbortController(); arrets[r.id] = ctl; enCours[r.id] = 0;
-    try { await telecharger(r, cat.donnees, (f, t) => { enCours[r.id] = f / t; }, ctl.signal); await majCartes(); calquesLocaux(); }
+    try { await telecharger(r, cat.donnees, (f, t) => { enCours[r.id] = f / t; }, ctl.signal); await majCartes(); await calquesLocaux(); afficher(r.bbox); }
     catch (e) { if (!ctl.signal.aborted) cErr = (e as Error).message; await majCartes(); }
     finally { delete enCours[r.id]; delete arrets[r.id]; }
+  }
+  /** Montre une région téléchargée : panneau fermé, vue carte, cadrage sur la région. */
+  function afficher(b: [number, number, number, number]) {
+    panneau = null; vue = 'carte'; fiche = null; choisi = null;
+    requestAnimationFrame(() => { map?.invalidateSize(); map?.fitBounds([[b[1], b[0]], [b[3], b[2]]], { padding: [20, 20] }); mapEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
   }
   async function retirer(id: string) { arrets[id]?.abort(); await supprimer(id); await majCartes(); calquesLocaux(); }
   const etatDe = (id: string) => inst.find((m) => m.id === id);
@@ -243,19 +248,33 @@
     if (!mapEl || map) return;
     map = L.map(mapEl, { zoomControl: false, attributionControl: true }).setView([centre?.lat ?? 50.6, centre?.lon ?? 5.6], centre ? 12 : 7);
     map.attributionControl.setPrefix(false);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(map);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' })
+      .on('tileerror', () => { osmKo = true; }).on('tileload', () => { osmKo = false; }).addTo(map);
+    map.on('moveend', zoneVue);
     calque = L.layerGroup().addTo(map); pret = 1;
     map.on('click', (e: L.LeafletMouseEvent) => { if (panneau === 'itin') arrivee = [e.latlng.lat, e.latlng.lng]; });
+    // dernière vue gardée sur le téléphone ; sinon, la première région téléchargée
+    map.on('moveend', () => { try { const c = map!.getCenter(); localStorage.setItem('coach-pa-vue', JSON.stringify([c.lat, c.lng, map!.getZoom()])); } catch { /* stockage indisponible */ } });
+    if (!centre) { let v: [number, number, number] | null = null; try { v = JSON.parse(localStorage.getItem('coach-pa-vue') || 'null'); } catch { /* rien */ }
+      if (v) map.setView([v[0], v[1]], v[2]); else installees().then((l) => { const m = l.find((x) => x.complete); if (m && map && !centre) map.fitBounds([[m.bbox[1], m.bbox[0]], [m.bbox[3], m.bbox[2]]]); }).catch(() => {}); }
     calquesLocaux();
     const ro = new ResizeObserver(() => map?.invalidateSize()); ro.observe(mapEl);
     return () => { ro.disconnect(); map?.remove(); map = null; };
   });
   // cartes installées : dessinées sur le téléphone (vectorielles), par-dessus les tuiles en ligne
   let locaux: L.Layer[] = [];
+  // sans réseau, hors des régions téléchargées, la carte est vide : on le dit et on propose d'aller sur une région installée
+  let osmKo = $state(false); let enLigne = $state(navigator.onLine); let complets: Installee[] = $state([]); let horsZone = $state(false);
+  addEventListener('online', () => (enLigne = true)); addEventListener('offline', () => (enLigne = false));
+  function zoneVue() {
+    if (!map) return; const c = map.getCenter();
+    horsZone = complets.length > 0 && !complets.some((m) => c.lng >= m.bbox[0] && c.lng <= m.bbox[2] && c.lat >= m.bbox[1] && c.lat <= m.bbox[3]);
+  }
   async function calquesLocaux() {
     if (!map) return; const l = await installees().catch(() => []); locaux.forEach((x) => map?.removeLayer(x)); locaux = [];
+    complets = l.filter((x) => x.complete); zoneVue();
     for (const m of l.filter((x) => x.complete)) {
-      const lay = leafletLayer({ url: await lecteur(m), flavor: effTheme(), lang: 'fr', attribution: '© OpenStreetMap · Protomaps', maxDataZoom: m.maxzoom ?? 14 } as never) as unknown as L.Layer;
+      const lay = leafletLayer({ url: await lecteur(m), flavor: effTheme(), lang: 'fr', attribution: 'Protomaps', maxDataZoom: m.maxzoom ?? 14 } as never) as unknown as L.Layer;
       lay.addTo(map!); locaux.push(lay);
     }
   }
@@ -390,7 +409,7 @@
 {:else if panneau === 'cartes'}
   <div class="card pa-filtres" id="paCartes">
     <b>Cartes hors ligne</b>
-    <p class="small muted"><span>Télécharge une région une fois : la carte s’affiche et les itinéraires et boucles se calculent sans réseau.</span>{#if place} <span>{`Place utilisée sur le téléphone : ${mo(place.usage)} sur ${mo(place.quota)}.`}</span>{/if}</p>
+    <p class="small muted"><span>Télécharge une région une fois : la carte s’affiche et les itinéraires et boucles se calculent sans réseau.</span> <span>« Afficher » ouvre la carte sur la région ; ensuite, elle se dessine d’elle-même partout dans cette région, avec ou sans réseau.</span>{#if place} <span>{`Place utilisée sur le téléphone : ${mo(place.usage)} sur ${mo(place.quota)}.`}</span>{/if}</p>
     {#if !cat}<p class="small muted"><span>Aucune carte disponible pour l’instant (hors connexion ?).</span></p>{/if}
     {#if cat}
       <ul class="pa-regions">
@@ -400,12 +419,12 @@
             <span class="pa-rnom"><b>{r.nom}</b><span class="small muted">{#if p != null}<span>{`Téléchargement : ${nf0.format(p * 100)} %`}</span>{:else if m?.complete}<span>{`Installée · ${mo(m.taille)}`}</span>{#if m.sha256 !== r.sha256} · <span>mise à jour disponible</span>{/if}{:else if m}<span>{`Interrompue · ${nf0.format((m.parts.length / r.parts.length) * 100)} %`}</span>{:else}<span>{mo(r.taille)}</span>{/if}</span>
               {#if p != null}<span class="pa-prog"><i style="width:{(p * 100).toFixed(1)}%"></i></span>{/if}</span>
             {#if p != null}<button type="button" class="btn ghost" onclick={() => arrets[r.id]?.abort()}>Pause</button>
-            {:else if m?.complete && m.sha256 === r.sha256}<button type="button" class="btn ghost" data-suppr={r.id} onclick={() => retirer(r.id)}>Supprimer</button>
+            {:else if m?.complete && m.sha256 === r.sha256}<span class="pa-rbtn"><button type="button" class="btn" data-voir={r.id} onclick={() => afficher(r.bbox)}>Afficher</button><button type="button" class="btn ghost" data-suppr={r.id} onclick={() => retirer(r.id)} aria-label={`Supprimer ${r.nom}`}>Supprimer</button></span>
             {:else}<button type="button" class="btn" data-dl={r.id} onclick={() => charger(r)}>{m ? (m.complete ? 'Mettre à jour' : 'Reprendre') : 'Télécharger'}</button>{/if}
           </li>
         {/each}
         {#each inst.filter((m) => !cat!.regions.some((r) => r.id === m.id)) as m (m.id)}
-          <li><span class="pa-rnom"><b>{m.nom}</b><span class="small muted"><span>{`Installée · ${mo(m.taille)} · plus proposée`}</span></span></span><button type="button" class="btn ghost" onclick={() => retirer(m.id)}>Supprimer</button></li>
+          <li><span class="pa-rnom"><b>{m.nom}</b><span class="small muted"><span>{`Installée · ${mo(m.taille)} · plus proposée`}</span></span></span><span class="pa-rbtn"><button type="button" class="btn" onclick={() => afficher(m.bbox)}>Afficher</button><button type="button" class="btn ghost" onclick={() => retirer(m.id)}>Supprimer</button></span></li>
         {/each}
       </ul>
       <p class="small muted"><span>{`Données OpenStreetMap du ${cat.donnees.slice(6, 8)}/${cat.donnees.slice(4, 6)}/${cat.donnees.slice(0, 4)}`}</span> · <span>carte Protomaps</span></p>
@@ -433,6 +452,10 @@
   <div class="pa-fabs pa-fabs-d">
     <button type="button" class="pa-fab pa-fab-txt" id="paCartesBtn" aria-expanded={panneau === 'cartes'} onclick={() => { panneau = panneau === 'cartes' ? null : 'cartes'; if (panneau === 'cartes') ouvrirCartes(); }}><svg viewBox="0 0 24 24" class="pa-ico" aria-hidden="true"><path d="M12 3v11m0 0-4-4m4 4 4-4M5 17v3h14v-3" /></svg><span>Cartes</span></button>
   </div>
+  {#if horsZone && (!enLigne || osmKo) && panneau !== 'cartes'}
+    <div class="pa-horszone" class:haut={tous.length > 0} role="status"><p><span>Pas de carte téléchargée ici.</span> <span>Tes cartes :</span></p>
+      <div class="pa-act">{#each complets as m (m.id)}<button type="button" class="btn" data-voir-zone={m.id} onclick={() => afficher(m.bbox)}>{m.nom}</button>{/each}</div></div>
+  {/if}
   {#if panneau === 'itin'}<p class="pa-hint" role="status"><span>{arrivee ? 'Arrivée placée : touche « Calculer » ou un autre point de la carte.' : 'Touche la carte pour placer l’arrivée.'}</span></p>{/if}
   {#if tous.length}
     <div class="pa-car" bind:this={carEl} onscroll={defile}>
@@ -574,13 +597,18 @@
   .pa-alt text { font: 9px var(--f-data); fill: var(--ink-2); }
   .pa-act { display: flex; flex-wrap: wrap; gap: 8px; }
   .pa-regions { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .pa-regions li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .pa-regions li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
   .pa-regions li:last-child { border-bottom: 0; }
   .pa-regions .btn { min-height: 44px; flex: none; }
-  .pa-rnom { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .pa-rbtn { display: flex; gap: 6px; flex: none; flex-wrap: wrap; justify-content: flex-end; }
+  .pa-rnom { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 3px; }
   .pa-prog { display: block; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
   .pa-prog i { display: block; height: 100%; background: var(--tartan); transition: width .3s; }
   .pa-fabs-d { left: auto; right: 10px; align-items: flex-end; }
+  .pa-horszone { position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 500; background: var(--panel); color: var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 0 2px 10px rgb(0 0 0 / .3); display: flex; flex-direction: column; gap: 8px; }
+  .pa-horszone.haut { bottom: 150px; }
+  .pa-horszone p { margin: 0; font-size: 14px; }
+  .pa-horszone .btn { min-height: 44px; }
   .pa-hint { position: absolute; left: 50%; top: 66px; transform: translateX(-50%); z-index: 500; margin: 0; max-width: calc(100% - 150px); background: var(--ink); color: var(--paper); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; text-align: center; }
   :global(.pa-pin.pa-arr) { --c: #1b1b1b; }
   .pa-act a { text-decoration: none; }
