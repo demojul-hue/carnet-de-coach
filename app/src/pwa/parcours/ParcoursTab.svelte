@@ -51,7 +51,7 @@
   <div class="pt-fabs" style="bottom:{H + 12}px">
     <button type="button" class="pt-fab" id="paLocate" aria-label="Ma position" onclick={moi}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z" /></svg></button>
     <button type="button" class="pt-fab pt-3d" id="pa3d" aria-pressed={en3d} aria-label={en3d ? 'Vue 2D' : 'Vue 3D'} onclick={() => (en3d = !en3d)}><b>{en3d ? '2D' : '3D'}</b></button>
-    <button type="button" class="pt-fab" id="paRelief" aria-pressed={relief} aria-label="Ombrage du relief" onclick={() => (relief = !relief)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6-9 4 5 3-4 5 8z" /></svg></button>
+    <button type="button" class="pt-fab" id="paRelief" aria-pressed={relief} aria-label="Relief et courbes de niveau" onclick={() => (relief = !relief)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6-9 4 5 3-4 5 8z" /></svg></button>
   </div>
   {#if P.rubrique === 'itin' && P.modeItin === 'points' && P.feuille !== 'haut'}<p class="pt-aide" role="status"><span>{P.points.length ? 'Touche la carte pour ajouter un point.' : 'Touche la carte pour placer le départ.'}</span></p>{/if}
   {#if horsZone}

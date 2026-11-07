@@ -4,12 +4,11 @@
 </script>
 
 <script lang="ts">
-  // Carte de l'onglet Parcours, en 3D (MapLibre) : carte vectorielle Protomaps (cartes téléchargées d'abord, réseau sinon),
-  // ombrage, relief en 3D (bouton 3D, inclinaison à deux doigts, rotation). Par-dessus : parcours balisés, parcours affiché,
+  // Carte de l'onglet Parcours (MapLibre), style outdoor clair façon Strava : carte vectorielle Protomaps (cartes téléchargées
+  // d'abord, réseau sinon), ombrage, courbes de niveau, relief en 3D en option (bouton 3D, inclinaison à deux doigts). Par-dessus : parcours balisés, parcours affiché,
   // itinéraire en cours (points déplaçables), trace enregistrée, position et cap, aperçu de la zone à télécharger.
   import { onDestroy } from 'svelte';
   import type { Map as MLMap, Marker, GeoJSONSource } from 'maplibre-gl';
-  import { effTheme } from '../../ui/theme';
   import { cartes, oublieCartes, type Carte } from '../cartes';
   import { chargerMoteur, style, ml } from './moteur';
   import { P } from './etat.svelte';
@@ -27,14 +26,14 @@
   /** Décalage du point centré : au milieu de la partie de carte visible au-dessus de la feuille. */
   const decal = (): [number, number] => [0, -Math.min(basPx, (el?.clientHeight || 600) * 0.6) / 2 + 30];
   const VIDE: GeoJSON.FeatureCollection = { type: 'FeatureCollection', features: [] };
-  const theme = effTheme();
+
 
   $effect(() => {
     if (!el || map) return;
     let v: number[] | null = null; try { v = JSON.parse(localStorage.getItem('coach-pa-vue') || 'null'); } catch { /* rien */ }
     chargerMoteur().then((M) => {
       if (!el || map) return;
-      map = new M.Map({ container: el, style: style(theme === 'dark'), center: v ? [v[1], v[0]] : [5.6, 50.6], zoom: v ? v[2] : 8, pitch: v?.[3] ?? 0, bearing: v?.[4] ?? 0, maxPitch: 75, attributionControl: { compact: true }, fadeDuration: 0,
+      map = new M.Map({ container: el, style: style(), center: v ? [v[1], v[0]] : [5.6, 50.6], zoom: v ? v[2] : 8, pitch: en3d ? v?.[3] ?? 0 : 0, bearing: v?.[4] ?? 0, maxPitch: 75, attributionControl: { compact: true }, fadeDuration: 0,
         locale: { 'Map.Title': 'Carte', 'Marker.Title': 'Repère', 'NavigationControl.ResetBearing': 'Tourner la carte en la faisant glisser, toucher pour revenir au nord', 'NavigationControl.ZoomIn': 'Zoomer', 'NavigationControl.ZoomOut': 'Dézoomer', 'AttributionControl.ToggleAttribution': 'Sources de la carte', 'AttributionControl.MapFeedback': 'Signaler une erreur de carte', 'Popup.Close': 'Fermer' } });
       (window as unknown as { __carte?: MLMap }).__carte = map; // pour le parcours e2e
       map.addControl(new M.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-right');
@@ -48,7 +47,7 @@
         };
         ligne('balises', ['get', 'c'], 3.5);
         m.setPaintProperty('balises', 'line-opacity', ['case', ['boolean', ['get', 'sel'], false], 1, ['boolean', ['get', 'autre'], false], 0.35, 0.95]);
-        ligne('affiche', '#E4572E', 5); ligne('trace', '#2E86AB', 5); ligne('enreg', '#D62246', 4);
+        ligne('affiche', '#FC4C02', 5); ligne('trace', '#FC4C02', 5); ligne('enreg', '#2D7FF9', 4); // orange façon Strava
         m.addLayer({ id: 'zone', type: 'line', source: 'zone', paint: { 'line-color': '#F18F01', 'line-width': 2.5, 'line-dasharray': [3, 2] } });
         m.on('click', (e) => {
           const f = m.queryRenderedFeatures(e.point, { layers: ['balises'] })[0];
@@ -87,7 +86,8 @@
     if (d) { map.setTerrain({ source: 'relief', exaggeration: 1.4 }); if (map.getPitch() < 20) { map.easeTo({ pitch: 60, duration: 700 }); setTimeout(() => { if (en3d && map && map.getPitch() < 20) map.setPitch(60); }, 1000); } }
     else { map.setTerrain(null); if (map.getPitch() > 0) map.easeTo({ pitch: 0, bearing: 0, duration: 500 }); }
   });
-  $effect(() => { const r = relief; if (map && pret && map.getLayer('ombrage')) map.setLayoutProperty('ombrage', 'visibility', r ? 'visible' : 'none'); });
+  // bouton relief : ombrage et courbes de niveau ensemble
+  $effect(() => { const r = relief; if (map && pret) for (const id of ['ombrage', 'courbes', 'courbes-cotes']) if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', r ? 'visible' : 'none'); });
   // une carte installée ou supprimée, ou le réseau qui revient : tuiles rechargées
   async function fonds() {
     oublieCartes(); installees = (await cartes().catch(() => [] as Carte[])).filter((c) => c.complete); zone();
@@ -139,19 +139,18 @@
   });
 </script>
 
-<div class="pa-carte" class:sombre={theme === 'dark'} bind:this={el} role="application" aria-label="Carte"></div>
+<div class="pa-carte" bind:this={el} role="application" aria-label="Carte"></div>
 {#if (P.suivi || P.enreg) && !suitMoi}<button type="button" class="pa-recentrer" onclick={() => { suitMoi = true; if (P.ici) map?.easeTo({ center: [P.ici.lon, P.ici.lat] }); }}>Recentrer</button>{/if}
 
 <style>
-  .pa-carte { position: absolute; inset: 0; background: var(--panel-2); }
+  .pa-carte { position: absolute; inset: 0; background: #ECE9E1; }
   .pa-recentrer { position: absolute; left: 50%; transform: translateX(-50%); top: 70px; z-index: 600; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--ink); color: var(--paper); font: 600 14px var(--f-body); box-shadow: 0 2px 10px rgb(0 0 0 / .3); }
   :global(.pa-moi) { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #3A86FF; border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .4); box-sizing: border-box; }
   :global(.pa-moi-w) { width: 46px; height: 46px; position: relative; pointer-events: none; }
   :global(.pa-cone) { position: absolute; inset: 0; width: 46px; height: 46px; }
-  :global(.pa-pin.pa-dep) { --c: #2A9D8F; } :global(.pa-pin.pa-arr) { --c: #1b1b1b; } :global(.pa-pin.pa-pt) { --c: #2E86AB; }
+  :global(.pa-pin.pa-dep) { --c: #2A9D8F; } :global(.pa-pin.pa-arr) { --c: #1b1b1b; } :global(.pa-pin.pa-pt) { --c: #FC4C02; }
   :global(.pa-pin-w) { cursor: pointer; }
   :global(.pa-carte .maplibregl-ctrl-top-right) { top: 8px; right: 8px; }
-  :global(.pa-carte .maplibregl-ctrl-group) { background: var(--panel); border-radius: 14px; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+  :global(.pa-carte .maplibregl-ctrl-group) { background: #fff; border-radius: 14px; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
   :global(.pa-carte .maplibregl-ctrl-group button) { width: 44px; height: 44px; }
-  :global([data-theme='dark'] .pa-carte .maplibregl-ctrl-icon), :global(.pa-carte.sombre .maplibregl-ctrl-icon) { filter: invert(1); }
 </style>

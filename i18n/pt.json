@@ -4500,5 +4500,6 @@
 "Autour de ma position ({0} km)": "À volta da minha posição ({0} km)",
 "Ton téléphone n’arrive pas à dessiner la carte (WebGL indisponible).": "O teu telemóvel não consegue desenhar o mapa (WebGL indisponível).",
 "Ville ou lieu (ex. Spa, Katmandou)": "Cidade ou local (ex. Spa, Katmandu)",
-"Relief : Terrain Tiles": "Relevo: Terrain Tiles"
+"Relief : Terrain Tiles": "Relevo: Terrain Tiles",
+"Relief et courbes de niveau": "Relevo e curvas de nível"
 }

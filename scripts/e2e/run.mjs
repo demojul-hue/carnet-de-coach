@@ -695,7 +695,9 @@ for (const k of pkeys) keys.add(k);
   // sans réseau : la carte se dessine depuis la zone, relief en 3D
   await p.context().setOffline(true); await p.evaluate(() => window.__carte.jumpTo({ center: [5.58, 50.578], zoom: 14, pitch: 0 })); await p.waitForTimeout(2500);
   const feats = await p.evaluate(() => window.__carte.queryRenderedFeatures().filter((f) => f.source === 'protomaps').length);
-  await p.click('#pa3d'); await p.waitForTimeout(2500);
+  const courbes = await p.evaluate(() => window.__carte.queryRenderedFeatures().filter((f) => f.source === 'courbes').length);
+  ok(courbes > 0, `Parcours hors ligne : courbes de niveau calculées depuis le relief de la zone (${courbes} éléments)`);
+  await p.click('#pa3d'); await p.waitForFunction(() => window.__carte.getPitch() > 30, null, { timeout: 10000 }).catch(() => {}); // rendu 3D logiciel lent sur la CI
   const d3 = await p.evaluate(() => ({ t: !!window.__carte.getTerrain(), pitch: window.__carte.getPitch() }));
   ok(feats > 20 && d3.t && d3.pitch > 30, `Parcours hors ligne : carte dessinée depuis la zone (${feats} éléments), relief 3D (inclinaison ${Math.round(d3.pitch)}°)`);
   await p.click('#pa3d'); await p.waitForTimeout(800);

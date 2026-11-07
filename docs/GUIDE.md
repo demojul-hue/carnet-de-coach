@@ -154,7 +154,7 @@ Défis d’un groupe :
 
 Le serveur calcule tout à partir des montres. Tes amis ne voient que ton nom, ta photo et tes résultats aux défis, jamais tes sorties.
 
-### Parcours : carte 3D, itinéraires, suivi et cartes hors ligne
+### Parcours : carte outdoor avec relief, itinéraires, suivi et cartes hors ligne
 
 L’onglet **Parcours** (barre du bas) : une carte plein écran et une feuille en bas, en cinq rubriques.
 - **Explorer** : parcours balisés d’OpenStreetMap (GR, promenades, VTT) autour d’un lieu ou de ta position, filtres, fiche avec profil et GPX (réseau nécessaire).
@@ -163,7 +163,7 @@ L’onglet **Parcours** (barre du bas) : une carte plein écran et une feuille e
 - **Cartes** : télécharge la carte **autour de ta position** (5 à 40 km) ou **la zone affichée**, n’importe où dans le monde : la taille est annoncée avant. La carte, les chemins et le relief restent sur le téléphone ; ensuite tout marche sans réseau (carte, 3D, itinéraires, boucles, suivi). Reprise après coupure, mise à jour, suppression.
 - **Mes parcours** : itinéraires gardés, sorties enregistrées, GPX importés (de Wikiloc, Komoot, d’un ami).
 
-Boutons sur la carte : position, **3D / 2D** (relief en volume, incline la carte à deux doigts, tourne-la ; la boussole remet le nord), ombrage du relief.
+Boutons sur la carte : position, **3D / 2D** (relief en volume, incline la carte à deux doigts, tourne-la ; la boussole remet le nord), relief : ombrage et courbes de niveau cotées (tous les 10 à 200 m selon le zoom), calculées sur le téléphone, donc aussi hors ligne. La carte est claire, façon Strava : forêts en vert, sentiers en orange pointillé, ton parcours en orange vif.
 
 Limites : sans réseau, pas de recherche de lieu par son nom ; l’écran reste allumé pendant le suivi et l’enregistrement (une appli web ne reçoit plus la position écran verrouillé ; iOS 18.4 ou plus récent pour une appli installée sur iPhone). Vérifie toujours sur place qu’un chemin est praticable.
 
