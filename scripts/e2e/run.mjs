@@ -800,6 +800,28 @@ for (const k of mkeys) keys.add(k);
   if (hz) { await p.click('#parcours .pt-hz [data-voir-zone]'); await p.waitForTimeout(1200); }
   ok(hz && !(await p.isVisible('#parcours .pt-hz')), 'Parcours hors ligne : hors de la zone, « Pas de carte téléchargée ici » et retour sur la zone');
   await p.context().setOffline(false);
+  // panorama des sommets (façon PeakFinder) : horizon calculé sur le relief d'essai (colline de 450 m au Sart-Tilman),
+  // un sommet devant (visible) et un derrière la colline (caché) ; la carte d'essai n'a pas de sommets OSM, on les injecte
+  await p.setViewportSize({ width: 360, height: 780 });
+  await p.evaluate(() => { window.__sommetsEssai = [{ nom: 'Colline d’essai', lon: 5.58, lat: 50.578, ele: null }, { nom: 'Derrière la colline', lon: 5.58, lat: 50.54, ele: 420 }]; window.__carte.jumpTo({ center: [5.58, 50.6], zoom: 13 }); });
+  await p.waitForTimeout(500); await p.click('#paSommets'); await p.waitForSelector('.pk[role="dialog"]');
+  await p.click('.pk-opts button:has-text("Centre de la carte")');
+  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
+  await p.waitForFunction(() => /Colline d’essai/.test(document.querySelector('.pk-liste')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
+  const pk = await p.evaluate(() => ({ l: document.querySelector('.pk-liste')?.textContent.replace(/\s+/g, ' ') || '', err: document.querySelector('.pk-err')?.textContent || '', titre: document.querySelector('.pk-titre')?.textContent.replace(/\s+/g, ' ') }));
+  ok(/1 sommet visible/.test(pk.l) && /1 cachés par le relief/.test(pk.l) && /Colline d’essai/.test(pk.l) && !/Derrière/.test(pk.l), `Sommets : horizon calculé, colline visible, sommet de derrière caché (${pk.l.slice(0, 90)}${pk.err})`);
+  await p.click('.pk-liste li button'); await p.waitForSelector('.pk-fiche');
+  const pkFiche = (await p.textContent('.pk-fiche')).replace(/\s+/g, ' ');
+  const vue = await p.evaluate(() => document.querySelector('.pk-titre').textContent);
+  ok(/Colline d’essai/.test(pkFiche) && /visible d’ici/.test(pkFiche) && /cap 180° S/.test(vue), `Sommets : fiche du sommet et panorama tourné vers lui (${pkFiche.slice(0, 70)} · ${vue.replace(/\s+/g, ' ').slice(-16)})`);
+  for (const k of await p.evaluate(() => window.__i18nScan())) mkeys.add(k);
+  const pkOver = await p.evaluate(() => [...document.querySelectorAll('.pk *')].filter((e) => e.getBoundingClientRect().right > 361).length);
+  const pkPetits = await p.$$eval('.pk button', (b) => b.filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height < 43.5; }).map((x) => x.textContent.trim()));
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_sommets.png' });
+  ok(!pkOver && !pkPetits.length, `Sommets à 360 px : rien ne dépasse, boutons ≥ 44 px ${JSON.stringify(pkPetits)}`);
+  await p.click('.pk-fiche button:has-text("Voir sur la carte")'); await p.waitForTimeout(1500);
+  const surCarte = await p.evaluate(() => window.__carte.getBounds().contains([5.58, 50.578]) && window.__carte.getZoom() > 13);
+  ok(!(await p.isVisible('.pk')) && surCarte, 'Sommets : « Voir sur la carte » ferme le panorama et centre la carte sur le sommet');
   // téléphone : rien ne dépasse, cibles tactiles assez grandes, feuille dépliée
   await p.setViewportSize({ width: 360, height: 780 }); await p.click('[data-rub="cartes"]'); await p.waitForTimeout(600);
   const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

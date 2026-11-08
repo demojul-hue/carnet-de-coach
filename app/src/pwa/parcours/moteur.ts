@@ -67,8 +67,13 @@ export function style(): StyleSpecification {
   // sentiers et chemins : orange pointillé, bien visibles dès le zoom 12
   const sentiers: LayerSpecification = { id: 'sentiers', type: 'line', source: 'protomaps', 'source-layer': 'roads', minzoom: 12, filter: ['==', ['get', 'kind'], 'path'],
     paint: { 'line-color': '#D2691E', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.9, 16, 2.4], 'line-dasharray': [2.2, 1.3], 'line-opacity': 0.95 } };
+  // sommets (OpenStreetMap) : triangle, nom et altitude, dès le zoom 10 ; le panorama « Sommets » les nomme dans le paysage
+  const sommets: LayerSpecification = { id: 'sommets', type: 'symbol', source: 'protomaps', 'source-layer': 'pois', minzoom: 10, filter: ['in', ['get', 'kind'], ['literal', ['peak', 'volcano']]],
+    layout: { 'icon-image': 'peak', 'icon-size': 0.9, 'text-field': ['case', ['has', 'elevation'], ['concat', ['coalesce', ['get', 'name:fr'], ['get', 'name']], '\n', ['to-string', ['round', ['to-number', ['get', 'elevation']]]], ' m'], ['coalesce', ['get', 'name:fr'], ['get', 'name']]],
+      'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 0.9], 'text-anchor': 'top', 'text-max-width': 8, 'symbol-sort-key': ['-', 0, ['to-number', ['coalesce', ['get', 'elevation'], 0]]] },
+    paint: { 'text-color': '#5B4630', 'text-halo-color': '#F2EFE7', 'text-halo-width': 1.4 } };
   const iLabels = base.findIndex((l) => l.type === 'symbol');
-  const out = [...base.slice(0, iRoutes), ombre, ...courbes.slice(0, 1), ...base.slice(iRoutes, iLabels < 0 ? base.length : iLabels), sentiers, ...courbes.slice(1), ...(iLabels < 0 ? [] : base.slice(iLabels))];
+  const out = [...base.slice(0, iRoutes), ombre, ...courbes.slice(0, 1), ...base.slice(iRoutes, iLabels < 0 ? base.length : iLabels), sentiers, ...courbes.slice(1), ...(iLabels < 0 ? [] : base.slice(iLabels)), sommets];
   return {
     version: 8, glyphs: abs('carto/fonts/') + '{fontstack}/{range}.pbf', sprite: abs('carto/sprites/light'),
     sources: {

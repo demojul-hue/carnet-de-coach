@@ -181,6 +181,19 @@ Limites : sans réseau, pas de recherche de lieu par son nom ; l’écran reste 
 - **Première fois sur un exercice** : choisis une charge que tu pourrais soulever environ 12 fois. Après la première série, l’appli calcule ta charge de travail.
 - **Suivi** : volume de la semaine par muscle face à ta cible, récupération estimée, records (1RM estimé) et historique. Tout reste sur le téléphone, et part dans le fichier de sauvegarde.
 
+### Sommets autour de toi (comme PeakFinder)
+
+Dans Parcours, le bouton en forme de montagne ouvre le panorama des sommets.
+- **Point de vue** : depuis ta position, depuis le centre de la carte, ou depuis un sommet (« Panorama depuis ce sommet »). Portée de 30, 60 ou 120 km.
+- **Ce qui est dessiné** : la ligne d'horizon et les crêtes, en plans successifs, calculées sur le relief. La courbure de la Terre et la réfraction de l'air sont prises en compte.
+- **Les sommets** : ce sont ceux d'OpenStreetMap, avec leur nom et leur altitude. Le bouton « Cachés » montre aussi ceux masqués par une crête. Touche un nom pour voir la distance, la direction, et le retrouver sur la carte. La liste (☰) donne tous les sommets visibles.
+- **Le soleil** : sa course du jour, avec les heures, et sa position actuelle.
+- **Boussole** : le panorama suit la direction du téléphone.
+- **Caméra** : les noms se posent sur l'image. S'ils sont décalés, fais glisser l'image pour les aligner.
+- **Hors ligne** : ça marche dans une zone téléchargée. Au-delà, il faut du réseau.
+
+Sur la carte, les sommets ont aussi leur triangle, leur nom et leur altitude dès le zoom 10.
+
 ### Hors connexion et sauvegarde
 
 - **Sans réseau**, l’appli s’ouvre et fonctionne avec les données du téléphone ; un bandeau « Hors connexion » le rappelle. La synchro reprend d’elle-même au retour du réseau.

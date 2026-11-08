@@ -2,7 +2,8 @@
   // Onglet Parcours (barre du bas), dans l'esprit des meilleures applis de cartes (voir docs/AUDIT-CARTES.md) : une carte
   // plein écran et une feuille en bas, en cinq rubriques — Explorer (parcours balisés), Itinéraire (par points ou boucle),
   // Suivre (suivi d'un parcours, enregistrement), Cartes (téléchargement hors ligne n'importe où), Mes parcours.
-  import { onMount } from 'svelte';
+  import { onMount, mount, unmount } from 'svelte';
+  import Panorama from './Panorama.svelte';
   import Carte, { type Api } from './Carte.svelte';
   import Explorer from './Explorer.svelte';
   import Itineraire from './Itineraire.svelte';
@@ -41,6 +42,13 @@
   ];
   function rubrique(r: Rubrique) { if (P.rubrique === r && P.feuille !== 'bas') { P.feuille = 'bas'; return; } P.rubrique = r; if (P.feuille === 'bas') P.feuille = 'mi'; if (r !== 'cartes') P.zonePrev = null; }
   function clic(p: [number, number]) { if (P.rubrique === 'itin' && P.modeItin === 'points') { P.points = [...P.points, p]; } else if (P.feuille === 'haut') P.feuille = 'mi'; }
+  // panorama des sommets (façon PeakFinder), en plein écran au-dessus de la carte
+  let pano: ReturnType<typeof mount> | null = null;
+  function sommets() {
+    if (pano) return; activerBoussole(); const hote = document.createElement('div'); document.body.appendChild(hote);
+    const fin = () => { if (pano) unmount(pano); pano = null; hote.remove(); document.getElementById('paSommets')?.focus(); };
+    pano = mount(Panorama, { target: hote, props: { centre: api?.centreCarte() ?? null, ferme: fin, voirSurCarte: (lon: number, lat: number) => { fin(); api?.centre(lon, lat, 14); } } });
+  }
   async function moi() { P.erreur = ''; activerBoussole(); try { const p = await maPosition(); api?.centre(p.lon, p.lat, Math.max(api.zoom(), 15)); suivrePosition(true); } catch (e) { P.erreur = (e as Error).message; } }
   $effect(() => { try { localStorage.setItem('coach-pa-relief', String(relief)); localStorage.setItem('coach-pa-3d', String(en3d)); } catch { /* stockage indisponible */ } });
   const H = $derived(P.feuille === 'bas' ? 112 : P.feuille === 'mi' ? Math.round(haut * 0.5) : Math.round(haut * 0.88));
@@ -51,6 +59,7 @@
   <div class="pt-fabs" style="bottom:{H + 12}px">
     <button type="button" class="pt-fab" id="paLocate" aria-label="Ma position" onclick={moi}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z" /></svg></button>
     <button type="button" class="pt-fab pt-3d" id="pa3d" aria-pressed={en3d} aria-label={en3d ? 'Vue 2D' : 'Vue 3D'} onclick={() => (en3d = !en3d)}><b>{en3d ? '2D' : '3D'}</b></button>
+    <button type="button" class="pt-fab" id="paSommets" aria-label="Sommets autour de toi" onclick={sommets}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-12 3 5 2-3 8 10z" /><circle cx="17" cy="5" r="2" /></svg></button>
     <button type="button" class="pt-fab" id="paRelief" aria-pressed={relief} aria-label="Relief et courbes de niveau" onclick={() => (relief = !relief)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6-9 4 5 3-4 5 8z" /></svg></button>
   </div>
   {#if P.rubrique === 'itin' && P.modeItin === 'points' && P.feuille !== 'haut'}<p class="pt-aide" role="status"><span>{P.points.length ? 'Touche la carte pour ajouter un point.' : 'Touche la carte pour placer le départ.'}</span></p>{/if}
