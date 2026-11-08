@@ -30,3 +30,13 @@ export function conformite(o: { prevuKm: number; faitKm: number | null; coche: b
   if (o.coche) return 'conforme';
   return o.passe ? 'manquee' : 'a-venir';
 }
+
+export interface Sortie { date: number; km?: number; mov?: number; sport?: string }
+/** Ce qui a été fait le jour qui commence à `t0` (courses et autres sports de la montre), ou null : sert à ne plus proposer
+ *  la séance du jour une fois qu'elle est faite. `mov` en secondes. */
+export function faitLeJour(runs: Sortie[] | undefined, autres: Sortie[] | undefined, t0: number): { km: number; min: number; course: boolean } | null {
+  const du = (x: Sortie) => x.date >= t0 && x.date < t0 + 86400000;
+  const r = (runs || []).filter(du), o = (autres || []).filter(du); if (!r.length && !o.length) return null;
+  const tout = [...r, ...o];
+  return { km: tout.reduce((a, x) => a + (x.km || 0), 0), min: Math.round(tout.reduce((a, x) => a + (x.mov || 0), 0) / 60), course: r.length > 0 };
+}

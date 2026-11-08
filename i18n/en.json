@@ -4851,5 +4851,15 @@
 "Décharge d’environ une semaine toutes les {0} à {1} semaines, volume réduit : semaine {2} du mésocycle, ou plus tôt si les performances baissent.": "A deload of about a week every {0} to {1} weeks, with reduced volume: week {2} of the mesocycle, or earlier if performance drops.",
 "L’interférence de l’endurance sur la force grandit avec la fréquence et la durée des séances : moins de séries de jambes pour qui court beaucoup.": "Endurance interference with strength grows with session frequency and duration: fewer leg sets for those who run a lot.",
 "Courir n’empêche ni le muscle ni la force ; seule la force explosive en pâtit, surtout le même jour : séance de jambes loin des séances dures.": "Running doesn't stop muscle or strength gains; only explosive strength suffers, especially on the same day: leg day away from hard sessions.",
-"{0}. Garder la répartition des intensités.": "{0}. Keep the intensity distribution."
+"{0}. Garder la répartition des intensités.": "{0}. Keep the intensity distribution.",
+"Tu as bougé un jour de repos prévu : garde demain bien facile.": "You trained on a planned rest day: keep tomorrow very easy.",
+"Séance du jour faite. Place à la récupération : la suite du plan tient compte de ce que tu as fait.": "Today's session is done. Time to recover: the rest of the plan takes what you did into account.",
+"Tu as fait une autre séance que celle prévue : elle compte, et la suite du plan en tient compte. Pas besoin de rattraper celle-ci.": "You did a different session from the one planned: it counts, and the rest of the plan takes it into account. No need to make this one up.",
+"Sortie faite": "Workout done",
+"Faite": "Done",
+"Faite autrement": "Done differently",
+"Courue aujourd’hui :": "Run today:",
+"Faite aujourd’hui :": "Done today:",
+"(prévu {0} km)": "(planned {0} km)",
+"Ta sortie du jour est faite : place à la récupération. Mange, bois, dors, la suite du plan s’ajuste.": "Today's workout is done: time to recover. Eat, drink, sleep; the rest of the plan adjusts."
 }

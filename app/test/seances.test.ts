@@ -28,3 +28,12 @@ test('conformité : jour passé sans rien = manquée ; sinon à venir', () => {
   assert.equal(conformite({ prevuKm: 10, faitKm: null, coche: false, passe: false }), 'a-venir');
   assert.equal(conformite({ prevuKm: 0, faitKm: null, coche: false, passe: true }), 'a-venir');
 });
+
+test('séance du jour faite : sorties du jour seulement, course et autres sports', async () => {
+  const { faitLeJour } = await import('../src/core/seances.ts');
+  const t0 = Date.UTC(2026, 10, 8), H = 3600e3;
+  assert.equal(faitLeJour([{ date: t0 - H, km: 10, mov: 3000 }], [], t0), null);
+  assert.deepEqual(faitLeJour([{ date: t0 + 8 * H, km: 14.1, mov: 84 * 60 }], undefined, t0), { km: 14.1, min: 84, course: true });
+  assert.deepEqual(faitLeJour([], [{ date: t0 + 10 * H, km: 30, mov: 3600, sport: 'bike' }], t0), { km: 30, min: 60, course: false });
+  assert.equal(faitLeJour([{ date: t0 + 25 * H, km: 5 }], [], t0), null);
+});

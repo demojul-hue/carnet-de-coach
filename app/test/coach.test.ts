@@ -103,3 +103,8 @@ test('Coach débutant : toutes ses phrases ont une traduction EN et PT', () => {
   for (const s of cas) for (const p of parolesDebutant(s)) all.add(p.texte);
   for (const l of ['en', 'pt']) { const d = dict(l); for (const t of all) assert.ok(mask(t) in d, `${l} : « ${mask(t)} » sans traduction`); }
 });
+
+test('séance du jour déjà faite : on ne la propose plus, on parle de récupération', () => {
+  const t = paroles({ ...base, seance: { titre: 'Sortie longue', repos: false, min: null, km: 11, faite: true } }).map((p) => p.texte);
+  assert.ok(t.some((x) => /faite/.test(x)) && !t.some((x) => /prête|bon jour pour courir/.test(x)));
+});

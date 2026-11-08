@@ -4851,5 +4851,15 @@
 "Décharge d’environ une semaine toutes les {0} à {1} semaines, volume réduit : semaine {2} du mésocycle, ou plus tôt si les performances baissent.": "Descarga de cerca de uma semana a cada {0} a {1} semanas, volume reduzido: semana {2} do mesociclo, ou mais cedo se o desempenho baixar.",
 "L’interférence de l’endurance sur la force grandit avec la fréquence et la durée des séances : moins de séries de jambes pour qui court beaucoup.": "A interferência da resistência na força cresce com a frequência e a duração das sessões: menos séries de pernas para quem corre muito.",
 "Courir n’empêche ni le muscle ni la force ; seule la force explosive en pâtit, surtout le même jour : séance de jambes loin des séances dures.": "Correr não impede nem o músculo nem a força; só a força explosiva sofre, sobretudo no mesmo dia: sessão de pernas longe dos treinos duros.",
-"{0}. Garder la répartition des intensités.": "{0}. Manter a distribuição das intensidades."
+"{0}. Garder la répartition des intensités.": "{0}. Manter a distribuição das intensidades.",
+"Tu as bougé un jour de repos prévu : garde demain bien facile.": "Treinaste num dia de descanso previsto: amanhã, mantém tudo bem fácil.",
+"Séance du jour faite. Place à la récupération : la suite du plan tient compte de ce que tu as fait.": "Sessão do dia feita. Agora é recuperar: o resto do plano tem em conta o que fizeste.",
+"Tu as fait une autre séance que celle prévue : elle compte, et la suite du plan en tient compte. Pas besoin de rattraper celle-ci.": "Fizeste uma sessão diferente da prevista: conta, e o resto do plano tem-na em conta. Não precisas de recuperar esta.",
+"Sortie faite": "Treino feito",
+"Faite": "Feita",
+"Faite autrement": "Feita de outra forma",
+"Courue aujourd’hui :": "Corrida hoje:",
+"Faite aujourd’hui :": "Feita hoje:",
+"(prévu {0} km)": "(previsto {0} km)",
+"Ta sortie du jour est faite : place à la récupération. Mange, bois, dors, la suite du plan s’ajuste.": "O treino do dia está feito: agora é recuperar. Come, bebe, dorme; o resto do plano ajusta-se."
 }

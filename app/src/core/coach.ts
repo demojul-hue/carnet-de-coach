@@ -8,7 +8,7 @@ export interface CoachIn {
   verdict: Verdict;
   hasPlan: boolean;
   /** séance du jour au plan, ou null. */
-  seance: { titre: string; repos: boolean; min: number | null; km: number } | null;
+  seance: { titre: string; repos: boolean; min: number | null; km: number; faite?: boolean } | null;
   /** jours depuis la dernière sortie. */
   joursSansCourir: number | null;
   acwr: number | null;
@@ -23,9 +23,10 @@ export function paroles(x: CoachIn): Parole[] {
   const out: Parole[] = [];
   if (x.verdict === 'repos') out.push({ id: 'verdict', ton: 'warn', texte: 'Ton corps accumule de la fatigue : repose-toi ou marche. La séance attendra.' });
   else if (x.verdict === 'doucement') out.push({ id: 'verdict', ton: 'warn', texte: 'Un peu de fatigue : si tu cours aujourd’hui, reste en footing facile.' });
-  else if (x.verdict === 'pret') out.push({ id: 'verdict', ton: 'ok', texte: 'Tu es frais : c’est un bon jour pour courir.' });
+  else if (x.verdict === 'pret' && !x.seance?.faite) out.push({ id: 'verdict', ton: 'ok', texte: 'Tu es frais : c’est un bon jour pour courir.' });
   else out.push({ id: 'verdict', ton: 'info', texte: 'Je manque encore de recul : quelques semaines de sorties et je pourrai estimer ta fraîcheur.' });
   if (!x.hasPlan) out.push({ id: 'objectif', ton: 'info', texte: 'Ajoute ta prochaine course : je construirai ton plan à partir de sa date.' });
+  else if (x.seance?.faite) out.push({ id: 'seance', ton: 'ok', texte: 'Ta sortie du jour est faite : place à la récupération. Mange, bois, dors, la suite du plan s’ajuste.' });
   else if (x.seance?.repos) out.push({ id: 'seance', ton: 'info', texte: 'Aujourd’hui, c’est repos : c’est pendant le repos que ton corps s’adapte.' });
   else if (x.seance) out.push({ id: 'seance', ton: 'info', texte: 'Ta séance du jour est prête : touche-la pour voir pourquoi et comment la faire.' });
   if (fin(x.acwr) && x.acwr > 1.5) out.push({ id: 'charge', ton: 'warn', texte: 'Ta charge a grimpé vite cette semaine : mets un jour facile avant la prochaine séance dure.' });

@@ -3,10 +3,10 @@ import { DAY, esc, nf1 } from '../core/util';
 import { selectTab } from './render';
 import { joursRanges } from './agenda';
 import { sessType, detHtml } from './plan';
-import { famille } from '../core/seances';
+import { famille, faitLeJour, type Sortie } from '../core/seances';
 
 type Day = { k: string; title: string; det: string; km: number; z: string; strength?: boolean; notes?: string[]; adj?: unknown[] };
-type A = { today: number; vdot: number; p: { name: string }; plan?: { W: { t: number; days: Day[] }[] } | null; pmc?: { ctl: number; tsb: number }[] };
+type A = { today: number; vdot: number; p: { name: string }; plan?: { W: { t: number; days: Day[] }[] } | null; pmc?: { ctl: number; tsb: number }[]; runs?: Sortie[]; other?: Sortie[] };
 const DOW = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 function dayAt(A: A, t: number): { d: Day; k: number; w: number } | null {
   const P = A.plan; if (!P) return null; const wi = P.W.findIndex((w) => t >= w.t && t < w.t + 7 * DAY); if (wi < 0) return null;
@@ -22,15 +22,28 @@ function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
     ${big && rest ? '<p class="small muted">Récupérer fait partie de l’entraînement : c’est pendant le repos que le corps s’adapte.</p>' : ''}</div>`;
 }
 /** La séance du jour au plan (titre, repos ou non, km), ou null sans plan ou hors plan. */
-export function seanceDuJour(A: A): { titre: string; repos: boolean; min: null; km: number } | null {
+export function seanceDuJour(A: A): { titre: string; repos: boolean; min: null; km: number; faite: boolean } | null {
   const x = dayAt(A, Math.floor(A.today / DAY) * DAY); if (!x) return null;
-  return { titre: x.d.title, repos: x.d.k === 'X', min: null, km: x.d.km };
+  return { titre: x.d.title, repos: x.d.k === 'X', min: null, km: x.d.km, faite: !!faitLeJour(A.runs, A.other, Math.floor(A.today / DAY) * DAY) };
+}
+/** Séance du jour déjà faite : on ne la propose plus ; on dit ce qui a été fait et comment ça se compare au plan. */
+function faiteHtml(x: { d: Day; k: number } | null, f: { km: number; min: number; course: boolean }, when: string) {
+  const prevu = x && x.d.k !== 'X' ? x.d : null;
+  const r = prevu && prevu.km ? f.km / prevu.km : null; const conforme = r != null && r >= 0.8 && r <= 1.2;
+  const msg = !prevu ? 'Tu as bougé un jour de repos prévu : garde demain bien facile.'
+    : conforme ? 'Séance du jour faite. Place à la récupération : la suite du plan tient compte de ce que tu as fait.'
+    : 'Tu as fait une autre séance que celle prévue : elle compte, et la suite du plan en tient compte. Pas besoin de rattraper celle-ci.';
+  return `<div class="td-s big td-faite${prevu ? ` f-${famille(sessType(prevu))}` : ''}"><span class="td-when">${when}</span>
+    <b class="td-title">${prevu ? esc(prevu.title) : 'Sortie faite'}</b> <span class="chip ${conforme ? 'ok' : 'info'}">${conforme ? 'Faite' : prevu ? 'Faite autrement' : 'Faite'}</span>
+    <span class="td-km"><span>${f.course ? 'Courue aujourd’hui :' : 'Faite aujourd’hui :'}</span> ${[f.km ? `${nf1.format(f.km)} km` : '', f.min ? `${f.min} min` : ''].filter(Boolean).join(' · ')}${prevu?.km ? ` <span class="muted">(prévu ${nf1.format(prevu.km)} km)</span>` : ''}</span>
+    <p class="small td-det">${msg}</p></div>`;
 }
 /** La séance du jour (grande) et celle de demain (petite) ; sans plan, une invitation à ajouter un objectif. */
 export function seanceHtml(A: A) {
   const t0 = Math.floor(A.today / DAY) * DAY; const dow = (new Date(t0).getUTCDay() + 6) % 7;
   const now = dayAt(A, t0), next = dayAt(A, t0 + DAY);
-  return A.plan ? `${sessHtml(now, DOW[dow], true)}${sessHtml(next, 'Demain', false)}
+  const f = faitLeJour(A.runs, A.other, t0);
+  return A.plan ? `${f ? faiteHtml(now, f, DOW[dow]) : sessHtml(now, DOW[dow], true)}${sessHtml(next, 'Demain', false)}
       <div class="actions"><button type="button" class="btn sm" data-td-plan>Voir le plan de la semaine</button></div>`
     : `<p>Ajoute ta prochaine course : le plan se construit à partir de sa date et de sa distance.</p><div class="actions"><button type="button" class="btn sm" data-td-goal>Ajouter un objectif</button></div>`;
 }
