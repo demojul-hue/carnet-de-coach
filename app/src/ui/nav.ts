@@ -1,5 +1,5 @@
 // Navigation de l'appli, pensée pour le téléphone (comme Strava ou les applis de sport) :
-//  · barre d'onglets en bas : Accueil, Plan, Parcours (cartes, itinéraires, suivi), Progrès, Nutrition, Groupes, Moi ;
+//  · barre d'onglets en bas : Accueil, Plan (dont Renfo et Muscu), Parcours (cartes, itinéraires, suivi), Progrès, Nutrition, Groupes, Moi ;
 //  · dans une rubrique, ses pages en onglets défilants en haut (la barre #lanes, filtrée) ;
 //  · barre du haut compacte (titre de la rubrique, synchronisation) à la place du grand en-tête une fois l'analyse prête.
 // Les pages restent celles de toujours (#forme, #plan…) et selectTab(id) reste le seul moyen d'en changer.
@@ -12,7 +12,7 @@ interface Sec { id: string; label: string; tabs: string[]; icon: string }
 const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECS: Sec[] = [
   { id: 'jour', label: 'Accueil', tabs: ['forme'], icon: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>') },
-  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo', 'muscu'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
   { id: 'parcours', label: 'Parcours', tabs: ['parcours'], icon: I('<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>') },
   { id: 'progres', label: 'Progrès', tabs: ['sport', 'reference', 'details', 'evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
   { id: 'nutrition', label: 'Nutrition', tabs: ['nutrition'], icon: I('<path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>') },

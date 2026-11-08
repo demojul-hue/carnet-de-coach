@@ -34,7 +34,7 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', muscu: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
@@ -155,6 +155,63 @@ await p.click('#renfo .seg[aria-label="Catégorie"] button:has-text("Tout")');
 if (SHOTS) await p.locator('#renfo').screenshot({ path: SHOTS + '/e2e_renfo.png', animations: 'disabled' });
 await go(p, 'plan'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
 if (await rfTile.count()) { await rfTile.click(); await p.waitForSelector('.cf-dos', { timeout: 3000 }); await p.waitForTimeout(800); ok(await p.isVisible('.cf-dos .renfo-day'), 'plan : séance de renforcement détaillée au dos de la carte'); await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
+
+// musculation (voir docs/AUDIT-MUSCU.md) : 8 questions, programme, séance guidée à la voix, saisie en un appui, repos,
+// reprise d'une séance interrompue, historique et records ; la voix est lue par la synthèse du navigateur (journal __voix)
+const mkeys = new Set();
+{
+  const scanM = async () => { for (const k of await p.evaluate(() => window.__i18nScan())) mkeys.add(k); };
+  await go(p, 'muscu'); await p.waitForSelector('#muscu .mq'); await scanM();
+  await p.click('#muscu .mq-o:has-text("Prendre du muscle")'); await p.click('#muscu .mq-o:has-text("Intermédiaire")');
+  await p.click('#muscu .mq-j[aria-label="Mardi"]'); await p.click('#mqSuite');
+  await p.click('#muscu .mq-o:has-text("60 min")'); await p.click('#muscu .mq-o:has-text("Salle complète")');
+  await p.click('#muscu .mq-c:has-text("Pectoraux")'); await scanM(); await p.click('#mqSuite');
+  await p.click('#muscu .mq-c:has-text("Bas du dos")'); await p.click('#mqSuite');
+  await p.click('#muscu .mq-o:has-text("Un peu")'); await scanM(); await p.click('#mqSuite');
+  await p.waitForSelector('#msProchaine');
+  const prog = await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('coach-muscu')); return { jours: m.rep.jours, n: document.querySelectorAll('#muscu .mu-s').length, next: document.querySelector('#msProchaine h3').textContent, exos: document.querySelectorAll('#msProchaine .mu-exos li').length }; });
+  ok(prog.jours.length === 4 && prog.n === 4 && prog.next === 'Haut du corps A' && prog.exos >= 5, `Muscu : 8 questions, programme haut/bas sur 4 jours, prochaine séance « ${prog.next} » (${prog.exos} exercices)`);
+  for (let i = 0; i < 4; i++) { const b = p.locator('#muscu .mu-sh').nth(i); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); }
+  const tous = await p.textContent('#muscu .mu-seances');
+  ok(!/Squat à la barre|Soulevé de terre(?! sur)|Rowing à la barre|Développé militaire/.test(tous) && /Presse à cuisses/.test(tous), 'Muscu : gêne au bas du dos, ni squat à la barre ni soulevé de terre ni rowing barre (presse à la place)');
+  await scanM();
+  // séance guidée
+  await p.click('#msDemarrer'); await p.waitForSelector('.ms[role="dialog"]'); await scanM();
+  await p.click('#msGo'); await p.waitForSelector('#msFini');
+  await p.waitForFunction(() => (window.__voix || []).some((t) => /^Haut du corps A\. \d+ exercices/.test(t)) && (window.__voix || []).some((t) => /Premier exercice\. Développé couché/.test(t)), null, { timeout: 15000 });
+  ok(true, 'Muscu : la voix annonce la séance, le premier exercice, la série et la consigne');
+  await scanM(); await p.click('#msFini'); await p.waitForSelector('.ms-ressenti'); await scanM();
+  await p.click('.ms-r[data-rir="3"]'); await p.waitForSelector('.ms-anneau');
+  const r1 = await p.evaluate(() => ({ t: document.querySelector('.ms-temps').textContent, v: window.__voix.slice(-1)[0] }));
+  ok(/^[0-9]:[0-9]{2}$/.test(r1.t) && /Repos/.test(r1.v), `Muscu : série notée en un appui, repos lancé (${r1.t}), la voix dit « ${r1.v} »`);
+  await scanM();
+  await p.click('.ms-repos button:has-text("+30 s")'); const t30 = await p.textContent('.ms-temps');
+  await p.click('#msPasse'); await p.waitForSelector('#msFini');
+  await p.waitForFunction(() => (window.__voix || []).some((t) => /^C’est reparti\. Série 2 sur/.test(t)), null, { timeout: 5000 }).then(() => ok(true, `Muscu : +30 s (${t30}), repos passé, la voix annonce la série 2`), () => ok(false, 'Muscu : annonce de la série 2'));
+  // remplacer l'exercice, puis quitter et reprendre plus tard
+  await p.click('.ms-outils button:has-text("Remplacer")'); const alt = p.locator('.ms-alt .btn').first(); const altNom = (await alt.textContent()).trim(); await alt.click();
+  await p.waitForFunction((n) => document.querySelector('.ms-exo')?.textContent === n, altNom, { timeout: 3000 }).then(() => ok(true, `Muscu : exercice remplacé par « ${altNom} » (gardé pour les prochaines fois)`), () => ok(false, 'Muscu : remplacement'));
+  await p.click('#msFini'); await p.click('.ms-r[data-rir="2"]'); await p.waitForSelector('.ms-anneau');
+  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Reprendre plus tard")'); await p.waitForSelector('#msReprendre');
+  await p.click('#msReprendre'); await p.waitForSelector('.ms-anneau'); ok(true, 'Muscu : séance interrompue reprise au même endroit (repos en cours)');
+  // série d'un exercice au poids du corps ou suivant ; puis fin de séance et bilan à la voix
+  await p.click('#msPasse'); await p.waitForSelector('#msFini'); await p.click('.ms-outils button:has-text("Passer")'); await p.waitForTimeout(200);
+  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Terminer et enregistrer")'); await p.waitForSelector('#msFin');
+  await p.waitForFunction(() => (window.__voix || []).some((t) => /Séance terminée\. 2 séries/.test(t)), null, { timeout: 5000 }).then(() => ok(true, 'Muscu : bilan de fin de séance à la voix (2 séries)'), async () => ok(false, 'Muscu : bilan vocal ' + JSON.stringify(await p.evaluate(() => (window.__voix || []).slice(-3)))));
+  await scanM(); if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_muscu_fin.png' });
+  await p.click('#msFin'); await p.waitForSelector('#muscu .mu-hist li');
+  const apres = await p.evaluate(() => ({ hist: document.querySelectorAll('#muscu .mu-hist li').length, recs: document.querySelectorAll('#muscu .mu-recs li').length, next: document.querySelector('#msProchaine h3').textContent, choix: Object.keys(JSON.parse(localStorage.getItem('coach-muscu-choix') || '{}')).length }));
+  ok(apres.hist === 1 && apres.recs >= 1 && apres.next === 'Bas du corps A' && apres.choix === 1, `Muscu : séance dans l’historique, ${apres.recs} record(s), prochaine séance « ${apres.next} »`);
+  await scanM();
+  // téléphone : la séance guidée tient à 360 px
+  await p.setViewportSize({ width: 360, height: 740 }); await p.click('#msDemarrer'); await p.click('#msGo'); await p.waitForSelector('#msFini');
+  const debord = await p.evaluate(() => [...document.querySelectorAll('.ms *')].filter((e) => e.getBoundingClientRect().right > 361).map((e) => e.className).slice(0, 3));
+  const cibles = await p.evaluate(() => [...document.querySelectorAll('.ms button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()).slice(0, 3));
+  ok(!debord.length && !cibles.length, `Muscu : séance guidée à 360 px sans débordement, boutons ≥ 44 px ${JSON.stringify(debord)} ${JSON.stringify(cibles)}`);
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_muscu_serie.png' });
+  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Abandonner")'); await p.setViewportSize({ width: 1280, height: 900 });
+  for (const k of await p.evaluate(() => [...(window.__voixCles || [])])) mkeys.add(k);
+}
 
 await go(p, 'moi'); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
@@ -317,7 +374,7 @@ if (SHOTS) {
 // mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
 {
   await p.setViewportSize({ width: 360, height: 780 }); const over = [];
-  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'equipe', 'nutrition', 'moi', 'methode', 'sources']) {
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'muscu', 'equipe', 'nutrition', 'moi', 'methode', 'sources']) {
     await go(p, id); await p.waitForTimeout(400);
     over.push(...(await p.evaluate((id) => {
       const W = document.documentElement.clientWidth; const out = [];
@@ -627,6 +684,7 @@ const dkeys = new Set();
 const keys = new Set();
 for (const k of dkeys) keys.add(k);
 for (const k of pkeys) keys.add(k);
+for (const k of mkeys) keys.add(k);
 // débrief de la dernière sortie, douleur, altitude, séances en fichiers FIT
 {
   await go(p, 'forme'); await p.waitForTimeout(300);

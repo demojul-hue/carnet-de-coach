@@ -19,6 +19,7 @@ import './ui/i18n';
 import './ui/theme';
 import './ui/explain';
 import './ui/renfo';
+import './ui/muscu.svelte';
 import './ui/bilan-sheet.svelte';
 import './ui/weather';
 import './ui/nav';

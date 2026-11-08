@@ -167,6 +167,20 @@ Boutons sur la carte : position, **3D / 2D** (relief en volume, incline la carte
 
 Limites : sans réseau, pas de recherche de lieu par son nom ; l’écran reste allumé pendant le suivi et l’enregistrement (une appli web ne reçoit plus la position écran verrouillé ; iOS 18.4 ou plus récent pour une appli installée sur iPhone). Vérifie toujours sur place qu’un chemin est praticable.
 
+### Musculation : Plan › Muscu
+
+À part du renforcement pour coureurs, pour ceux qui vont en salle.
+- **8 questions** d’abord : ton objectif (muscle, force, les deux, forme), ton expérience, tes jours, la durée d’une séance, ton matériel (salle complète, salle de base, maison, poids du corps), les muscles à privilégier, tes gênes (épaule, bas du dos, genou, coude), et si tu cours aussi.
+- **Programme** : corps entier, haut/bas ou poussée/tirage/jambes selon tes jours, chaque muscle deux fois par semaine. C’est un cycle de 5 semaines : l’effort monte (de 3 à 1 répétition en réserve), puis vient une semaine de décharge. Si tes performances baissent deux séances de suite, la décharge t’est proposée plus tôt. Tu peux remplacer un exercice ; ton choix est gardé.
+- **Séance guidée à la voix** (« Démarrer avec la voix ») :
+  - la voix annonce l’exercice, la série, la charge et la consigne ;
+  - elle compte tes répétitions si tu veux ;
+  - elle lance le repos (alerte à 30 s, à 10 s, puis 3-2-1) ;
+  - elle annonce la nouvelle charge selon ton ressenti (Facile, Bien, Dur, Échec), puis les records et le bilan.
+- **Pendant la séance** : l’échauffement est calculé (40, 60 et 80 %), les disques sont indiqués côté par côté, et l’écran reste allumé. Une séance interrompue se reprend. Le bouton en haut à droite passe de la voix complète à la voix essentielle, puis aux bips seuls.
+- **Première fois sur un exercice** : choisis une charge que tu pourrais soulever environ 12 fois. Après la première série, l’appli calcule ta charge de travail.
+- **Suivi** : volume de la semaine par muscle face à ta cible, récupération estimée, records (1RM estimé) et historique. Tout reste sur le téléphone, et part dans le fichier de sauvegarde.
+
 ### Hors connexion et sauvegarde
 
 - **Sans réseau**, l’appli s’ouvre et fonctionne avec les données du téléphone ; un bandeau « Hors connexion » le rappelle. La synchro reprend d’elle-même au retour du réseau.
