@@ -4895,5 +4895,14 @@
 "Tiens le téléphone droit. Si les noms sont décalés, fais glisser l’image pour les aligner.": "Hold the phone upright. If the names are off, drag the image to line them up.",
 "Relief incomplet hors ligne : seule la zone téléchargée est dessinée.": "Terrain incomplete offline: only the downloaded area is drawn.",
 "Relief : Terrain Tiles · sommets © OpenStreetMap · courbure et réfraction comprises": "Terrain: Terrain Tiles · peaks © OpenStreetMap · curvature and refraction included",
-"Caméra indisponible : autorise-la pour Tempo dans les réglages du téléphone.": "Camera unavailable: allow it for Tempo in your phone settings."
+"Caméra indisponible : autorise-la pour Tempo dans les réglages du téléphone.": "Camera unavailable: allow it for Tempo in your phone settings.",
+"Tu regardes": "You're looking at",
+"Suivre le téléphone": "Follow the phone",
+"Activer l’orientation du téléphone": "Turn on phone orientation",
+"Orientation refusée : autorise « Mouvement et orientation » pour ce site dans les réglages.": "Orientation denied: allow “Motion & Orientation” for this site in your settings.",
+"Boussole imprécise : dessine un {0} dans l’air avec le téléphone.": "Compass inaccurate: draw a figure {0} in the air with your phone.",
+"Les noms suivent ton téléphone. S’ils sont décalés de quelques degrés, fais glisser l’image une fois pour corriger.": "Names follow your phone. If they're off by a few degrees, drag the image once to correct.",
+"Pas de boussole sur cet appareil : fais glisser pour tourner.": "No compass on this device: drag to turn.",
+"Pointe ton téléphone vers une montagne : son nom s’affiche.": "Point your phone at a mountain: its name appears.",
+"Panorama : pointe le téléphone vers une montagne, ou fais glisser pour tourner ; touche un nom pour le détail": "Panorama: point the phone at a mountain, or drag to turn; tap a name for details"
 }

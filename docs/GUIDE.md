@@ -188,8 +188,8 @@ Dans Parcours, le bouton en forme de montagne ouvre le panorama des sommets.
 - **Ce qui est dessiné** : la ligne d'horizon et les crêtes, en plans successifs, calculées sur le relief. La courbure de la Terre et la réfraction de l'air sont prises en compte.
 - **Les sommets** : ce sont ceux d'OpenStreetMap, avec leur nom et leur altitude. Le bouton « Cachés » montre aussi ceux masqués par une crête. Touche un nom pour voir la distance, la direction, et le retrouver sur la carte. La liste (☰) donne tous les sommets visibles.
 - **Le soleil** : sa course du jour, avec les heures, et sa position actuelle.
-- **Boussole** : le panorama suit la direction du téléphone.
-- **Caméra** : les noms se posent sur l'image. S'ils sont décalés, fais glisser l'image pour les aligner.
+- **Suivre le téléphone** (activé tout seul quand le téléphone a une boussole) : pointe-le vers une montagne, le panorama tourne avec lui et affiche « Tu regardes : nom, altitude, distance ». Sur iPhone, autorise « Mouvement et orientation » au premier lancement.
+- **Caméra** : les noms se posent sur l'image et suivent le téléphone, y compris quand tu le lèves ou le baisses. Si la boussole est décalée de quelques degrés, un glissement corrige.
 - **Hors ligne** : ça marche dans une zone téléchargée. Au-delà, il faut du réseau.
 
 Sur la carte, les sommets ont aussi leur triangle, leur nom et leur altitude dès le zoom 10.

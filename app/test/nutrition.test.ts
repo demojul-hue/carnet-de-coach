@@ -59,3 +59,13 @@ test('Liste de courses, hydratation, semaine de course', () => {
   const rw = raceWeek(210, 70); assert.equal(rw.days[0].offset, -2); assert.equal(rw.morning.carbs, 140); assert.ok(rw.during!.gPerH >= 60);
   assert.equal(raceWeek(25, 70).during, null); assert.equal(during(60, false), null);
 });
+
+test('« Autre idée » ne change que le repas demandé, sans doublon dans la journée', () => {
+  for (const date of ['2026-11-08', '2026-11-09', '2026-11-10', '2026-11-11', '2026-11-12']) for (const pref of [omni, vegan]) for (let k = 1; k <= 6; k++) {
+    const semaine = () => ({ key: '2026-W46', day: Number(date.slice(-2)) % 7, used: new Set<string>() });
+    const base = dayPlan(date, { k: 'E', km: 8, min: 45 }, 70, pref, { semaine: semaine() }).meals.map((m) => m.dish.id);
+    const autre = dayPlan(date, { k: 'E', km: 8, min: 45 }, 70, pref, { semaine: semaine(), swap: { pdj: k } }).meals.map((m) => m.dish.id);
+    assert.deepEqual(autre.slice(1), base.slice(1), `${date} k=${k} : les autres repas bougent`);
+    assert.equal(new Set(autre).size, autre.length, `${date} k=${k} : doublon ${autre}`);
+  }
+});

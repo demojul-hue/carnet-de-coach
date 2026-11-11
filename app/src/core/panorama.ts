@@ -141,5 +141,26 @@ export function courseSoleil(t0: number, lat: number, lon: number): { t: number;
   for (let k = 0; k <= 72; k++) { const t = debut + k * 20 * 60e3; const s = soleil(t, lat, lon); if (s.el > -3) out.push({ t, ...s }); }
   return out;
 }
+/* ---------------------------------------------------------------- orientation du téléphone */
+/** Où vise l'arrière du téléphone (la caméra) : cap (0 = nord, sens horaire) et hauteur au-dessus de l'horizon (degrés),
+ *  d'après l'orientation absolue W3C (alpha, beta, gamma). Vecteur arrière de l'appareil (0, 0, −1) tourné par
+ *  Rz(alpha)·Rx(beta)·Ry(gamma), dans le repère Est, Nord, Haut : juste quel que soit l'angle auquel on tient le téléphone. */
+export function visee(alpha: number, beta: number, gamma: number): { cap: number; haut: number } {
+  const a = alpha * rad, b = beta * rad, g = gamma * rad;
+  const est = -Math.cos(a) * Math.sin(g) - Math.sin(a) * Math.sin(b) * Math.cos(g);
+  const nord = -Math.sin(a) * Math.sin(g) + Math.cos(a) * Math.sin(b) * Math.cos(g);
+  const haut = -Math.cos(b) * Math.cos(g);
+  return { cap: (Math.atan2(est, nord) * deg + 360) % 360, haut: Math.asin(Math.max(-1, Math.min(1, haut))) * deg };
+}
+/** Hauteur visée seule (iPhone : le cap vient de webkitCompassHeading, alpha n'y est pas absolu). */
+export const hauteurVisee = (beta: number, gamma: number) => Math.asin(Math.max(-1, Math.min(1, -Math.cos(beta * rad) * Math.cos(gamma * rad)))) * deg;
+/** Moyenne glissante sur un cercle (pour lisser le cap sans sauter de 359° à 0°). */
+export const lisseCap = (avant: number | null, mesure: number, k = 0.2) => avant == null ? mesure : ((avant + (((mesure - avant) % 360 + 540) % 360 - 180) * k) + 360) % 360;
+/** Sommet visé : le plus proche du centre de l'écran, à moins de `tol` degrés. */
+export function vise1(vus: Vu[], cap: number, tol: number, caches = false): Vu | null {
+  let best: Vu | null = null, e = tol;
+  for (const v of vus) { if (!v.visible && !caches) continue; const d = Math.abs(((v.az - cap) % 360 + 540) % 360 - 180); if (d <= e) { e = d; best = v; } }
+  return best;
+}
 /** Points cardinaux et intermédiaires (pour l'échelle du panorama). */
 export const CARDINAUX: [number, string][] = [[0, 'N'], [45, 'NE'], [90, 'E'], [135, 'SE'], [180, 'S'], [225, 'SO'], [270, 'O'], [315, 'NO']];

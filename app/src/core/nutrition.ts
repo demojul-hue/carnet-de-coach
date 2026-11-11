@@ -115,29 +115,38 @@ export function dayPlan(date: string, d: DayIn | null, kg: number, p: Prefs, opt
   const PW: Record<Slot, number> = { pdj: 0.22, dej: 0.28, coll: 0.1, din: 0.28, avant: 0.02, recup: 0.2 };
   const sw = slots.reduce((s, x) => s + W[x], 0), pw = slots.reduce((s, x) => s + PW[x], 0);
   const all = dishes(p).filter((x) => !p.quick || x.min <= 20);
-  const used = new Set<string>(opts.avoid || []);
   const meals: Meal[] = [];
-  for (const slot of slots) {
-    const role: Role = load === 'recharge' && slot === 'din' ? 'veille' : SLOT_ROLE[slot];
-    const wk = opts.semaine; const k = Math.max(0, opts.swap?.[slot] || 0);
-    let pick: Dish | undefined;
+  // choix des plats en deux temps : d'abord le plat prévu de chaque repas (k = 0), puis « Autre idée » ne remplace que
+  // le repas demandé, sans reprendre un plat déjà servi ce jour-là : les autres repas ne bougent pas
+  const roleDe = (slot: Slot): Role => load === 'recharge' && slot === 'din' ? 'veille' : SLOT_ROLE[slot];
+  const wk = opts.semaine; const dejaSemaine = wk ? new Set(wk.used) : null;
+  const choisir = (slot: Slot, k: number, pris: Set<string>): Dish | undefined => {
+    const role = roleDe(slot);
     if (wk) {
       // ordre de la semaine : chaque jour part d'un endroit différent du mélange, puis saute les plats déjà servis
       const perm = melange(all.filter((x) => x.roles.includes(role)).sort((a, b) => a.id.localeCompare(b.id)), wk.key + role);
-      if (!perm.length) continue;
+      if (!perm.length) return undefined;
       const base = slot === 'din' ? wk.day * 2 + 1 : slot === 'dej' ? wk.day * 2 : wk.day;
-      const free = (x: Dish) => !used.has(x.id) && !wk.used.has(x.id);
+      const free = (x: Dish) => !pris.has(x.id) && !dejaSemaine!.has(x.id);
       const libres = [...perm.slice(base % perm.length), ...perm.slice(0, base % perm.length)].filter(free);
-      pick = libres.length ? libres[k % libres.length] : perm[(base + k) % perm.length];
-      wk.used.add(pick.id);
-    } else {
-      let cand = all.filter((x) => x.roles.includes(role) && !used.has(x.id));
-      if (!cand.length) cand = all.filter((x) => x.roles.includes(role));
-      if (!cand.length) continue;
-      cand.sort((a, b) => a.id.localeCompare(b.id));
-      pick = cand[(hash(date + slot) + k) % cand.length];
+      return libres.length ? libres[k % libres.length] : perm[(base + k) % perm.length];
     }
-    used.add(pick.id);
+    let cand = all.filter((x) => x.roles.includes(role) && !pris.has(x.id));
+    if (!cand.length) cand = all.filter((x) => x.roles.includes(role));
+    if (!cand.length) return undefined;
+    cand.sort((a, b) => a.id.localeCompare(b.id));
+    return cand[(hash(date + slot) + k) % cand.length];
+  };
+  const choix = new Map<Slot, Dish>(); const pris = new Set<string>(opts.avoid || []);
+  for (const slot of slots) { const d0 = choisir(slot, 0, pris); if (d0) { choix.set(slot, d0); pris.add(d0.id); } }
+  for (const slot of slots) {
+    const k = Math.max(0, opts.swap?.[slot] || 0); if (!k || !choix.has(slot)) continue;
+    const autres = new Set<string>(opts.avoid || []); for (const [s2, d2] of choix) if (s2 !== slot) autres.add(d2.id);
+    const d1 = choisir(slot, k, autres); if (d1 && !autres.has(d1.id)) choix.set(slot, d1);
+  }
+  if (wk) for (const d of choix.values()) wk.used.add(d.id);
+  for (const slot of slots) {
+    const pick = choix.get(slot); if (!pick) continue;
     const tC = (N.carbs * W[slot]) / sw, tP = (N.prot * PW[slot]) / pw;
     let f0 = pick.C >= 10 ? tC / pick.C : tP / Math.max(1, pick.P);
     // un plat très protéiné agrandi pour les glucides dépasserait de loin la part de protéines du repas : on modère

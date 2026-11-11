@@ -101,3 +101,19 @@ test('sommet arrondi : son épaule ne le cache pas', () => {
   assert.equal(v.find((x) => x.nom === 'Dôme')?.visible, true);
   assert.equal(v.find((x) => x.nom === 'Derrière')?.visible, false);
 });
+
+test('orientation : où vise la caméra du téléphone', async () => {
+  const { visee, hauteurVisee, lisseCap, vise1 } = await import('../src/core/panorama.ts');
+  const v0 = visee(0, 90, 0); proche(v0.cap, 0, 1e-9); proche(v0.haut, 0, 1e-9); // debout, écran vers soi, haut du téléphone au nord
+  proche(visee(90, 90, 0).cap, 270, 1e-9); // alpha tourne dans le sens inverse des aiguilles : on vise l'ouest
+  proche(visee(300, 90, 0).cap, 60, 1e-9);
+  proche(visee(0, 120, 0).haut, 30, 1e-9); // incliné vers le haut
+  proche(visee(0, 60, 0).haut, -30, 1e-9);
+  proche(visee(0, 90, 15).cap, 345, 1e-9); // debout, gamma tourne autour de l'axe vertical du téléphone : on vise 15° plus à gauche
+  proche(hauteurVisee(120, 0), 30, 1e-9);
+  proche(lisseCap(350, 10, 0.5), 0, 1e-9); proche(lisseCap(null, 42), 42, 0);
+  const pk = (nom: string, az: number, visible = true) => ({ nom, az, visible, lon: 0, lat: 0, ele: 0, d: 1000, ang: 1, h: 1000 });
+  assert.equal(vise1([pk('A', 10), pk('B', 355), pk('C', 2, false)], 0, 6)?.nom, 'B');
+  assert.equal(vise1([pk('A', 10)], 0, 6), null);
+  assert.equal(vise1([pk('C', 2, false)], 0, 6, true)?.nom, 'C');
+});

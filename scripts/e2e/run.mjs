@@ -810,6 +810,16 @@ for (const k of mkeys) keys.add(k);
   await p.waitForFunction(() => /Colline d’essai/.test(document.querySelector('.pk-liste')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
   const pk = await p.evaluate(() => ({ l: document.querySelector('.pk-liste')?.textContent.replace(/\s+/g, ' ') || '', err: document.querySelector('.pk-err')?.textContent || '', titre: document.querySelector('.pk-titre')?.textContent.replace(/\s+/g, ' ') }));
   ok(/1 sommet visible/.test(pk.l) && /1 cachés par le relief/.test(pk.l) && /Colline d’essai/.test(pk.l) && !/Derrière/.test(pk.l), `Sommets : horizon calculé, colline visible, sommet de derrière caché (${pk.l.slice(0, 90)}${pk.err})`);
+  // le téléphone tourné vers le sud (orientation absolue simulée) : le panorama le suit tout seul et nomme la colline
+  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
+  for (let i = 0; i < 12; i++) await p.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })));
+  const suit = await p.waitForFunction(() => /Tu regardes\s*Colline d’essai/.test(document.querySelector('.pk-regarde')?.textContent || '') && /cap 1(79|80|81)° S/.test(document.querySelector('.pk-titre')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false);
+  const ttl = await p.evaluate(() => document.querySelector('.pk-titre').textContent.replace(/\s+/g, ' '));
+  ok(suit && /cap 1(79|80|81)° S/.test(ttl) && await p.isVisible('#pkAuto[aria-pressed="true"]'), `Sommets : le panorama suit l’orientation du téléphone et nomme le sommet visé (${ttl.slice(-14)})`);
+  for (let i = 0; i < 12; i++) await p.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true })));
+  await p.waitForTimeout(600);
+  ok(!(await p.isVisible('.pk-regarde')), 'Sommets : tourné vers le nord (rien à nommer), plus de sommet visé');
+  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
   await p.click('.pk-liste li button'); await p.waitForSelector('.pk-fiche');
   const pkFiche = (await p.textContent('.pk-fiche')).replace(/\s+/g, ' ');
   const vue = await p.evaluate(() => document.querySelector('.pk-titre').textContent);
