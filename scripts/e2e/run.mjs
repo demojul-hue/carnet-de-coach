@@ -512,6 +512,7 @@ const pkeys = new Set();
   ok(await p.isVisible('#lvFin') && /Dans 10 secondes : récupération/.test(v2) && /Séance terminée\. \d+ minutes\. Toutes les étapes faites, bravo/.test(v2) && !dpx, `Course guidée : alerte avant la récup, enchaînement, bilan vocal, rien ne dépasse à 360 px`);
   await p.click('#lvFin'); await p.evaluate(() => { window.__liveAccel = 1; });
   await go(p, 'details'); await p.waitForSelector('#details .fo', { timeout: 5000 }).catch(() => {});
+  await p.evaluate(() => Promise.all(document.getAnimations().filter((x) => x.effect?.getTiming?.().iterations !== Infinity).map((x) => x.finished.catch(() => {})))); // l'onglet entre en glissant (.tab, 0,55 s)
   const fo = await p.evaluate(() => ({ n: document.querySelector('#details .fo-n b')?.textContent, ctl: document.querySelector('#details .fo-ctl')?.getAttribute('d')?.length || 0, ph: document.querySelector('#details .fo-phrase')?.textContent || '', t: document.querySelectorAll('#details .fo-t li').length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
   ok(+fo.n > 0 && fo.ctl > 200 && fo.ph.length > 20 && fo.t === 4 && fo.over <= 0, `Progrès › Forme : forme ${fo.n} sur 12 semaines, courbe, « ${fo.ph.slice(0, 40)}… », 4 temps estimés`);
   if (SHOTS) await p.screenshot({ path: SHOTS + '/m_forme12.png' });

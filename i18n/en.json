@@ -4977,5 +4977,8 @@
 "Repère de terrain des logiciels d’entraînement, pas une limite stricte.": "A rule of thumb from training software, not a strict limit.",
 "record": "record",
 "estimé": "estimated",
-"Temps estimés aujourd’hui à partir de ton niveau (Daniels).": "Times estimated today from your level (Daniels)."
+"Temps estimés aujourd’hui à partir de ton niveau (Daniels).": "Times estimated today from your level (Daniels).",
+"Orientation refusée : ferme le panorama, rouvre-le et accepte « Mouvement et orientation ».": "Orientation denied: close the panorama, reopen it and allow “Motion & Orientation”.",
+"Capteurs bloqués : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise ce site. Sinon, fais glisser pour tourner.": "Sensors blocked: in Chrome, menu ⋮ › Settings › Site settings › Motion sensors, allow this site. Otherwise, drag to turn.",
+"Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.": "No compass: face a peak you know and drag the image to line it up. The panorama then follows your phone."
 }

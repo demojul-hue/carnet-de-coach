@@ -9,6 +9,6 @@ let inst: ReturnType<typeof mount> | null = null;
 (HOOKS.render as Array<(A: unknown) => void>).push((A) => {
   if (inst) { try { unmount(inst); } catch { /* page déjà reconstruite */ } inst = null; }
   const th = document.querySelector('#details .tabhead'); if (!th || !A) return;
-  const hote = document.createElement('div'); hote.className = 'g12 fo-hote'; th.insertAdjacentElement('afterend', hote);
+  const hote = document.createElement('div'); hote.className = 'fo-hote'; th.insertAdjacentElement('afterend', hote);
   inst = mount(FormeCarte, { target: hote, props: { A: A as never, coureur: coureur() } });
 });

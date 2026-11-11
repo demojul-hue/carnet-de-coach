@@ -65,8 +65,14 @@ Dans l'ordre :
 
 Sans mesure (débutant sans montre), il n'y a pas d'anneau vide : la sortie du jour passe en premier.
 
+## Fait ensuite
+
+- Écran de séance commun `ui/live/Cadre.svelte` (barre du haut, segments, voix, quitter) : séance de muscu et course
+  guidée `ui/live/Course.svelte` (étapes de la séance du jour lues par `core/guide.ts` : annonce, alerte 10 s avant,
+  allure visée et actuelle au GPS, pause, bilan vocal). Lancée depuis Démarrer ou la carte du débutant.
+- Progrès › Forme : carte « Forme sur 12 semaines » (`ui/forme/FormeCarte.svelte`, `core/forme.ts`) : une courbe,
+  la tendance en une phrase, les temps estimés face aux records.
+
 ## Encore à faire
 
-- Écran de séance commun pour toutes les séances guidées (modèle « Séance en direct », déjà en place pour la muscu).
-- Écran Progrès › Forme sur le modèle de la maquette (courbe unique, records en liste).
 - Typer les modules hérités (`// @ts-nocheck`) au fil des écrans repris.

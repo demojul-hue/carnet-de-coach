@@ -202,7 +202,7 @@ Dans Démarrer › « Sommets autour de moi », ou dans la carte avec le bouton 
 - **Ce qui est dessiné** : la ligne d'horizon et les crêtes, en plans successifs, calculées sur le relief. La courbure de la Terre et la réfraction de l'air sont prises en compte.
 - **Les sommets** : ce sont ceux d'OpenStreetMap, avec leur nom et leur altitude. Le bouton « Cachés » montre aussi ceux masqués par une crête. Touche un nom pour voir la distance, la direction, et le retrouver sur la carte. La liste (☰) donne tous les sommets visibles.
 - **Le soleil** : sa course du jour, avec les heures, et sa position actuelle.
-- **Suivre le téléphone** (activé tout seul quand le téléphone a une boussole) : pointe-le vers une montagne, le panorama tourne avec lui et affiche « Tu regardes : nom, altitude, distance ». Sur iPhone, autorise « Mouvement et orientation » au premier lancement.
+- **Suivre le téléphone** (activé tout seul quand le téléphone a une boussole) : pointe-le vers une montagne, le panorama tourne avec lui et affiche « Tu regardes : nom, altitude, distance ». Sur iPhone, autorise « Mouvement et orientation » au premier lancement. Sur Android, si l’appli dit « Capteurs bloqués » : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise le site. Sans boussole, le panorama suit quand même le téléphone : tourne-toi vers un sommet connu et fais glisser l’image une fois pour le caler.
 - **Caméra** : les noms se posent sur l'image et suivent le téléphone, y compris quand tu le lèves ou le baisses. Si la boussole est décalée de quelques degrés, un glissement corrige.
 - **Hors ligne** : ça marche dans une zone téléchargée. Au-delà, il faut du réseau.
 
