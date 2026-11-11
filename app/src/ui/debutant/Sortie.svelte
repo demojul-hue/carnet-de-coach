@@ -1,16 +1,17 @@
 <script lang="ts">
   // Noter une sortie : la date, la durée, comment c'était.
+  import { untrack } from 'svelte';
   import { portal } from '../portail';
   import { addSortie, aujourdhui } from './store';
   import { fete } from '../fete';
 
   let box: HTMLElement | undefined = $state();
   $effect(() => { const prev = document.activeElement as HTMLElement | null; box?.focus({ preventScroll: true }); return () => prev?.focus?.({ preventScroll: true }); });
-  let { minutes = 20, close }: { minutes?: number; close: () => void } = $props();
+  let { minutes = 20, km: km0 = null, close }: { minutes?: number; km?: number | null; close: () => void } = $props();
   let date = $state(aujourdhui());
   let min = $state(minutes);
   let rpe: number | null = $state(null);
-  let km: number | null = $state(null);
+  let km: number | null = $state(untrack(() => km0));
   let err = $state('');
   const RESS: Array<[number, string]> = [[3, 'Facile'], [5, 'Correct'], [7, 'Dur'], [9, 'Très dur']];
   function enregistrer() {

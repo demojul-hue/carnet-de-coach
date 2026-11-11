@@ -117,3 +117,25 @@ test('orientation : où vise la caméra du téléphone', async () => {
   assert.equal(vise1([pk('A', 10)], 0, 6), null);
   assert.equal(vise1([pk('C', 2, false)], 0, 6, true)?.nom, 'C');
 });
+
+test('orientation par quaternion (Android) : même visée que par les angles', async () => {
+  const { visee, viseeQuat } = await import('../src/core/panorama.ts');
+  // quaternion Z-X-Y (alpha, beta, gamma) comme dans la spec W3C
+  const q = (a: number, b: number, g: number): [number, number, number, number] => {
+    const r = Math.PI / 360; const ca = Math.cos(a * r), sa = Math.sin(a * r), cb = Math.cos(b * r), sb = Math.sin(b * r), cg = Math.cos(g * r), sg = Math.sin(g * r);
+    // qz(a) * qx(b) * qy(g)
+    const m = (p: number[], s: number[]) => [p[3] * s[0] + p[0] * s[3] + p[1] * s[2] - p[2] * s[1], p[3] * s[1] - p[0] * s[2] + p[1] * s[3] + p[2] * s[0], p[3] * s[2] + p[0] * s[1] - p[1] * s[0] + p[2] * s[3], p[3] * s[3] - p[0] * s[0] - p[1] * s[1] - p[2] * s[2]];
+    return m(m([0, 0, sa, ca], [sb, 0, 0, cb]), [0, sg, 0, cg]) as [number, number, number, number];
+  };
+  for (const [a, b, g] of [[0, 90, 0], [90, 90, 0], [300, 100, 10], [45, 70, -20]]) {
+    const v1 = visee(a, b, g), v2 = viseeQuat(q(a, b, g));
+    proche(((v2.cap - v1.cap + 540) % 360) - 180, 0, 1e-6, `cap ${a},${b},${g}`); proche(v2.haut, v1.haut, 1e-6, `haut ${a},${b},${g}`);
+  }
+});
+
+test('échelle verticale : les très hauts sommets proches tiennent dans l’écran', async () => {
+  const { echelleVerticale } = await import('../src/core/panorama.ts');
+  const plat = echelleVerticale(-0.5, 2, 9, 600); proche(plat.pxv, 9 * 1.7, 1e-9); // relief bas : exagération 1,7
+  const himalaya = echelleVerticale(-3, 35, 9, 600); // face nord à 35° au-dessus de soi
+  assert.ok(himalaya.pxv < 9 * 1.7 && himalaya.base - 35 * himalaya.pxv >= 46 - 1e-9 && himalaya.base + 3 * himalaya.pxv <= 600 - 14 + 1e-9);
+});

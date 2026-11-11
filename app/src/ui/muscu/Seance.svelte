@@ -7,6 +7,7 @@
   import { cible, ajuste, echauffement, disques, estRecord, tonnage, nbSeries, type Prescrit, type Programme, type SerieFaite, type SeanceFaite, type ExoFait } from '../../core/muscu.ts';
   import { intro, exercice, serie, reposTxt, apres, record, ALERTES, fin, kg } from '../../core/muscuVoix.ts';
   import { dire, coupe, deverrouiller, bip, vibre, eveil, setMode, voixDispo, type Mode } from './voix';
+  import Cadre from '../live/Cadre.svelte';
   import { type Ex, type EtatSeance, lireLog, ajouterLog, ecrireEnCours, lireChoix, ecrireChoix, lireReglages, ecrireReglages } from './etat';
 
 
@@ -132,16 +133,24 @@
   function abandonner() { ecrireEnCours(null); fermer(); }
 
   /* ---------------- réglages de la voix */
+  // un segment par exercice : fait, en cours, à venir
+  const segs = $derived(S.ex.map((x, j) => ({ e: (S.phase === 'fin' || j < S.i ? 'fait' : j === S.i && S.phase !== 'intro' ? 'cur' : 'a') as 'fait' | 'cur' | 'a' })));
+  const optionsQuitter = [
+    { label: 'Terminer et enregistrer', primaire: true, fait: () => { quitter = false; terminer(); } },
+    { label: 'Reprendre plus tard', fait: () => { quitter = false; fermer(); } },
+    { label: 'Abandonner sans enregistrer', fait: () => abandonner() },
+    { label: 'Continuer', fait: () => { quitter = false; } },
+  ];
   const MODES: [Mode, string][] = [['complet', 'Voix complète'], ['essentiel', 'Voix essentielle'], ['bips', 'Bips seulement']];
   function modeSuivant() { const i = MODES.findIndex(([m]) => m === regl.voix); regl.voix = MODES[(i + 1) % MODES.length][0]; setMode(regl.voix); ecrireReglages({ ...regl }); }
 
   onMount(() => {
     timer = setInterval(tic, 250);
     const vis = () => { if (!document.hidden && S.phase !== 'intro' && S.phase !== 'fin') eveil(true); };
-    document.addEventListener('visibilitychange', vis); document.body.classList.add('ms-ouvert');
+    document.addEventListener('visibilitychange', vis); document.body.classList.add('live-ouvert');
     if (reprise && S.phase === 'repos') tic();
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.ms-go')?.focus());
-    return () => { if (timer) clearInterval(timer); arreteCompte(); document.removeEventListener('visibilitychange', vis); document.body.classList.remove('ms-ouvert'); };
+    return () => { if (timer) clearInterval(timer); arreteCompte(); document.removeEventListener('visibilitychange', vis); document.body.classList.remove('live-ouvert'); };
   });
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const pas = $derived(p.exo.inc || 2.5);
@@ -149,15 +158,9 @@
   const enRes = (r: number) => r === 0 ? 'à l’échec' : r === 1 ? '1 en réserve' : `${r} en réserve`;
 </script>
 
-<div class="ms" role="dialog" aria-modal="true" aria-label="Séance guidée">
-  <header class="ms-top">
-    <button type="button" class="ms-ico" aria-label="Quitter la séance" onclick={() => (S.phase === 'intro' || S.phase === 'fin' ? fermer() : (quitter = true))}>✕</button>
-    <div class="ms-titre"><b>{seance.nom}</b>{#if S.phase !== 'intro' && S.phase !== 'fin'}<span class="small">{S.i + 1}/{S.ex.length}</span>{/if}</div>
-    {#if voixDispo()}<button type="button" class="ms-ico ms-voix" aria-label={MODES.find(([m]) => m === regl.voix)?.[1]} data-mode={regl.voix} onclick={modeSuivant}>{regl.voix === 'bips' ? '🔕' : regl.voix === 'essentiel' ? '🔉' : '🔊'}</button>{:else}<span></span>{/if}
-  </header>
-  <div class="ms-barre" aria-hidden="true"><i style="width:{S.phase === 'fin' ? 100 : (S.i / S.ex.length) * 100}%"></i></div>
-
-  <main class="ms-corps">
+<Cadre pre="ms" titre={seance.nom} sous={S.phase !== 'intro' && S.phase !== 'fin' ? `${S.i + 1}/${S.ex.length}` : ''} segments={segs} mode={regl.voix} changeMode={modeSuivant}
+  quitte={() => (S.phase === 'intro' || S.phase === 'fin' ? fermer() : (quitter = true))} {quitter} options={optionsQuitter}>
+  {#snippet corps()}
     {#if S.phase === 'intro'}
       <div class="ms-bloc">
         <p class="ms-eyebrow">{prog.decharge ? 'Semaine de décharge' : `Semaine ${prog.semaine + 1} sur 5`}</p>
@@ -223,9 +226,8 @@
         <p class="small muted">Prends des protéines dans les deux heures (environ 0,3 g par kilo) et dors bien : c’est là que le muscle se construit.</p>
       </div>
     {/if}
-  </main>
-
-  <footer class="ms-bas">
+  {/snippet}
+  {#snippet bas()}
     {#if S.phase === 'intro'}
       <button type="button" class="btn ms-go" id="msGo" onclick={demarrer}>Démarrer la séance</button>
     {:else if S.phase === 'serie'}
@@ -241,42 +243,23 @@
     {:else if S.phase === 'fin'}
       <button type="button" class="btn ms-go" id="msFin" onclick={fermer}>Fermer</button>
     {/if}
-  </footer>
-
-  {#if quitter}
-    <div class="ms-quit" role="alertdialog" aria-modal="true" aria-label="Quitter la séance">
-      <p><b>Quitter la séance ?</b></p>
-      <button type="button" class="btn" onclick={() => { quitter = false; terminer(); }}>Terminer et enregistrer</button>
-      <button type="button" class="btn ghost" onclick={() => { quitter = false; fermer(); }}>Reprendre plus tard</button>
-      <button type="button" class="btn ghost" onclick={abandonner}>Abandonner sans enregistrer</button>
-      <button type="button" class="btn ghost" onclick={() => (quitter = false)}>Continuer</button>
-    </div>
-  {/if}
-</div>
+  {/snippet}
+</Cadre>
 
 <style>
-  .ms { position: fixed; inset: 0; z-index: 90; display: flex; flex-direction: column; background: var(--paper); color: var(--ink); padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
-  :global(body.ms-ouvert) { overflow: hidden; }
-  .ms-top { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: 6px 8px; }
-  .ms-titre { display: flex; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
-  .ms-titre b { font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
-  .ms-ico { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font-size: 18px; cursor: pointer; }
-  .ms-barre { height: 4px; background: var(--panel-2); margin: 0 16px; border-radius: 2px; overflow: hidden; }
-  .ms-barre i { display: block; height: 100%; background: var(--tartan); transition: width .3s; }
-  .ms-corps { flex: 1; overflow-y: auto; padding: 16px; }
   .ms-bloc { display: flex; flex-direction: column; gap: 12px; max-width: 560px; margin: 0 auto; }
   .ms-bloc h2 { margin: 0; font-size: 26px; line-height: 1.15; overflow-wrap: anywhere; }
-  .ms-eyebrow { margin: 0; font-weight: 700; font-size: 13.5px; color: var(--tartan); text-transform: uppercase; letter-spacing: .04em; }
+  .ms-eyebrow { margin: 0; font-weight: 600; font-size: 12px; color: var(--action); text-transform: uppercase; letter-spacing: .04em; }
   .ms-liste { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
-  .ms-pts { display: flex; gap: 6px; } .ms-pts i { width: 22px; height: 6px; border-radius: 3px; background: var(--line-2); } .ms-pts i.fait { background: var(--grass); } .ms-pts i.cur { background: var(--tartan); }
+  .ms-pts { display: flex; gap: 6px; } .ms-pts i { width: 22px; height: 6px; border-radius: 3px; background: var(--line-2); } .ms-pts i.fait { background: var(--grass); } .ms-pts i.cur { background: var(--action); }
   .ms-cible, .ms-bilan { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
   .ms-cible > div, .ms-bilan > div, .ms-st { display: flex; flex-direction: column; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 8px; gap: 2px; }
-  .ms-gros { font-family: var(--f-data); font-weight: 800; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ms-gros { font-family: var(--f-data); font-weight: 700; font-size: 40px; line-height: 1; font-variant-numeric: tabular-nums; }
   .ms-ajuste { display: flex; align-items: center; justify-content: center; gap: 12px; text-align: center; }
   .ms-ajuste .small { flex: 1; min-width: 0; }
   .ms-pm { width: 48px; height: 48px; flex: none; border-radius: 50%; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font-size: 24px; font-weight: 700; cursor: pointer; }
   .ms-cue { margin: 0; font-size: 15.5px; background: var(--tint); border-radius: 12px; padding: 10px 12px; }
-  .ms-compte { margin: 0; text-align: center; font-family: var(--f-data); font-weight: 800; font-size: 72px; color: var(--tartan); }
+  .ms-compte { margin: 0; text-align: center; font-family: var(--f-data); font-weight: 700; font-size: 72px; color: var(--action); }
   .ms-saisie { display: flex; flex-direction: column; gap: 12px; }
   .ms-q { margin: 4px 0 0; font-weight: 700; }
   .ms-ressenti { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -284,13 +267,10 @@
   .ms-r span { font-size: 12.5px; color: var(--ink-2); }
   .ms-r[data-rir='3'] { border-color: var(--grass); } .ms-r[data-rir='0'] { border-color: var(--bad); }
   .ms-repos { align-items: center; text-align: center; }
-  .ms-anneau { --p: 1; width: min(62vw, 240px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--tartan) calc(var(--p) * 360deg), var(--panel-2) 0); position: relative; }
+  .ms-anneau { --p: 1; width: min(62vw, 240px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--action) calc(var(--p) * 360deg), var(--panel-2) 0); position: relative; }
   .ms-anneau::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: var(--paper); }
   .ms-temps { position: relative; font-family: var(--f-data); font-weight: 800; font-size: 52px; font-variant-numeric: tabular-nums; }
-  .ms-bas { padding: 10px 16px 14px; display: flex; flex-direction: column; gap: 10px; max-width: 592px; width: 100%; margin: 0 auto; box-sizing: border-box; }
   .ms-go { align-self: stretch; min-height: 56px; font-size: 17px; }
   .ms-outils, .ms-alt { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
   .ms-outils .btn, .ms-alt .btn { min-height: 44px; }
-  .ms-quit { position: absolute; inset: auto 0 0 0; background: var(--panel); border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; box-shadow: 0 -10px 40px rgba(0,0,0,.25); }
-  .ms-quit .btn { align-self: stretch; min-height: 48px; }
 </style>

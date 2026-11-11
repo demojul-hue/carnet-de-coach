@@ -4,13 +4,22 @@
   // Chaque entrée ouvre la page qui fait le travail ; une entrée dont la page n'existe pas dans cette version est cachée.
   import { onMount } from 'svelte';
   import { selectTab } from '../render';
-  import { seanceDuJour } from '../today';
+  import { seanceDuJour, etapesDuJour } from '../today';
+  import { lancerCourse } from '../live/live';
+  import { depuisBlocs } from '../../core/guide';
+  import { getProg, planCourant, getSorties } from '../debutant/store';
+  import { suivi } from '../../core/suivi';
 
   let { ferme }: { ferme: () => void } = $props();
   const A = (window as unknown as { __A?: { plan?: unknown } & Record<string, unknown> }).__A;
   const existe = (id: string) => !!document.getElementById(id);
   const debutant = document.body.dataset.mode === 'debutant';
   const s = (() => { try { return A?.plan ? seanceDuJour(A as never) : null; } catch { return null; } })();
+  const guide = (() => { try { return A?.plan && s && !s.faite ? etapesDuJour(A as never) : null; } catch { return null; } })();
+  // mode débutant : la sortie course-marche du jour, guidée à la voix
+  const deb = (() => { try { const p = planCourant(); if (A?.plan || !getProg() || !p) return null; const x = suivi(p, getSorties(), Date.now()); return x.aujourdhui && !x.faiteAujourdhui ? x.aujourdhui : null; } catch { return null; } })();
+  const guider = () => { ferme(); if (guide) lancerCourse(guide.titre, guide.pas); };
+  const guiderDeb = () => { ferme(); if (deb) lancerCourse(deb.titre, depuisBlocs(deb.blocs), { debutant: true, fin: (r) => { if (r) window.dispatchEvent(new CustomEvent('debutant:noter', { detail: r })); } }); };
 
   type Ent = { id: string; go: string; titre: string; dit: string; icone: string; c: string; va: () => void };
   const parcours = (rub: 'mes' | 'suivre' | 'explorer', sommets = false) => () => {
@@ -46,7 +55,16 @@
     <div class="dm-jour" data-faite={s.faite}>
       <span class="dm-eb">{s.faite ? 'Séance du jour faite' : 'Séance du jour'}</span>
       <b class="dm-titre">{s.titre}</b>
-      <button type="button" class="btn dm-voir" onclick={page('plan')}>{s.faite ? 'Voir la semaine' : 'Voir la séance'}</button>
+      <div class="dm-row">
+        {#if guide}<button type="button" class="btn dm-voir" id="dmGuide" onclick={guider}>Guidée au téléphone</button>{/if}
+        <button type="button" class="btn dm-voir" class:ghost={!!guide} onclick={page('plan')}>{s.faite ? 'Voir la semaine' : 'Voir la séance'}</button>
+      </div>
+    </div>
+  {:else if deb}
+    <div class="dm-jour">
+      <span class="dm-eb">Ta sortie du jour</span>
+      <b class="dm-titre">{deb.titre}</b>
+      <button type="button" class="btn dm-voir" id="dmGuide" onclick={guiderDeb}>C’est parti, la voix te guide</button>
     </div>
   {/if}
 
@@ -84,7 +102,9 @@
   .dm-eb { font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--action); }
   .dm-jour[data-faite='true'] .dm-eb { color: var(--grass); }
   .dm-titre { font-size: 18px; }
-  .dm-voir { align-self: stretch; }
+  .dm-voir { flex: 1 1 140px; }
+  .dm-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dm-jour > .dm-voir { align-self: stretch; }
   .dm-grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .dm-e { min-height: 112px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel-2); color: var(--ink); padding: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 10px; text-align: left; font: inherit; cursor: pointer; }
   .dm-e:active, .dm-ligne:active { transform: scale(0.98); }

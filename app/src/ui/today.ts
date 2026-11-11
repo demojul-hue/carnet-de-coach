@@ -4,6 +4,9 @@ import { selectTab } from './render';
 import { joursRanges } from './agenda';
 import { sessType, detHtml } from './plan';
 import { famille, faitLeJour, type Sortie } from '../core/seances';
+import { sessionSteps } from './etapes';
+import { deroule, type Pas } from '../core/guide';
+import type { Etape } from '../core/fitwkt';
 
 type Day = { k: string; title: string; det: string; km: number; z: string; strength?: boolean; notes?: string[]; adj?: unknown[] };
 type A = { today: number; vdot: number; p: { name: string }; plan?: { W: { t: number; days: Day[] }[] } | null; pmc?: { ctl: number; tsb: number }[]; runs?: Sortie[]; other?: Sortie[] };
@@ -52,3 +55,9 @@ document.addEventListener('click', (e) => {
   if (t.closest('[data-td-plan]')) { selectTab('plan'); window.scrollTo({ top: 0 }); }
   if (t.closest('[data-td-goal]')) { selectTab('objectifs'); window.scrollTo({ top: 0 }); }
 });
+
+/** Étapes de la séance du jour, pour la course guidée à la voix (Démarrer › « Guidée au téléphone »), ou null. */
+export function etapesDuJour(A: A): { titre: string; pas: Pas[] } | null {
+  const x = dayAt(A, Math.floor(A.today / DAY) * DAY); if (!x || x.d.k === 'X' || !x.d.km) return null;
+  try { const pas = deroule(sessionSteps(x.d, A.plan!.W[x.w]) as unknown as Etape[]); return pas.length ? { titre: x.d.title, pas } : null; } catch { return null; }
+}

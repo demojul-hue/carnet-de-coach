@@ -152,6 +152,21 @@ export function visee(alpha: number, beta: number, gamma: number): { cap: number
   const haut = -Math.cos(b) * Math.cos(g);
   return { cap: (Math.atan2(est, nord) * deg + 360) % 360, haut: Math.asin(Math.max(-1, Math.min(1, haut))) * deg };
 }
+/** Même chose à partir d'un quaternion [x, y, z, w] appareil → Terre (Est, Nord, Haut), tel que le donne le capteur
+ *  AbsoluteOrientationSensor d'Android (Generic Sensor API) quand l'événement deviceorientationabsolute ne vient pas. */
+export function viseeQuat(q: [number, number, number, number]): { cap: number; haut: number } {
+  const [x, y, z, w] = q;
+  // troisième colonne de la matrice de rotation, changée de signe : vecteur arrière (0, 0, −1) dans le repère de la Terre
+  const est = -(2 * (x * z + w * y)), nord = -(2 * (y * z - w * x)), haut = -(1 - 2 * (x * x + y * y));
+  return { cap: (Math.atan2(est, nord) * deg + 360) % 360, haut: Math.asin(Math.max(-1, Math.min(1, haut))) * deg };
+}
+/** Échelle verticale du panorama : les angles visibles (du plus bas au plus haut) tiennent dans la hauteur disponible,
+ *  avec une exagération de 1,7 au plus (relief lisible) ; `haut` réservé en haut pour l'échelle des directions. */
+export function echelleVerticale(minA: number, maxA: number, kHoriz: number, h: number, haut = 46, bas = 14): { pxv: number; base: number } {
+  const span = Math.max(3, maxA - Math.min(0, minA) + 1.5);
+  const pxv = Math.max(0.5, Math.min(kHoriz * 1.7, (h - haut - bas) / span));
+  return { pxv, base: haut + (maxA + 0.8) * pxv };
+}
 /** Hauteur visée seule (iPhone : le cap vient de webkitCompassHeading, alpha n'y est pas absolu). */
 export const hauteurVisee = (beta: number, gamma: number) => Math.asin(Math.max(-1, Math.min(1, -Math.cos(beta * rad) * Math.cos(gamma * rad)))) * deg;
 /** Moyenne glissante sur un cercle (pour lisser le cap sans sauter de 359° à 0°). */

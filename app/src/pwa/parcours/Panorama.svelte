@@ -5,7 +5,7 @@
   // (« Tu regardes »). Sans capteur (ordinateur), on le tourne du doigt. En mode caméra, les noms se posent sur l'image.
   // Hors ligne dans une zone téléchargée (relief et carte), en ligne partout. Calculs : core/panorama.ts.
   import { onMount, untrack } from 'svelte';
-  import { horizon, vise, vise1, visee, hauteurVisee, lisseCap, echantillonneur, tuilesRelief, tuilesSommets, sommetsDe, dedoublonne, courseSoleil, soleil, CARDINAUX, YEUX, type Horizon, type Vu, type Sommet, type LL } from '../../core/panorama';
+  import { horizon, vise, vise1, visee, viseeQuat, echelleVerticale, hauteurVisee, lisseCap, echantillonneur, tuilesRelief, tuilesSommets, sommetsDe, dedoublonne, courseSoleil, soleil, CARDINAUX, YEUX, type Horizon, type Vu, type Sommet, type LL } from '../../core/panorama';
   import { lireRelief, tuileVectorielle } from '../cartes';
   import { P, maPosition } from './etat.svelte';
   import type { Grille } from '../../core/relief';
@@ -22,7 +22,8 @@
   let vue = $state(0), k = $state(9), caches = $state(false), mode: 'pano' | 'camera' = $state('pano');
   let decal = $state(0), fov = $state(55);
   // orientation du téléphone : cap et hauteur visés par la caméra (core/panorama.ts : visee)
-  let auto = $state(false), manuel = false, capteur: { cap: number; haut: number } | null = null, imprecis = $state(false);
+  let auto = $state(false), manuel = false, capteur: { cap: number; haut: number } | null = null, imprecis = $state(false), relatif = $state(false), absolu = false;
+  let capteurQ: { stop: () => void } | null = null;
   let orientation: 'attente' | 'ok' | 'demander' | 'absente' = $state('attente');
   let regarde: Vu | null = $state.raw(null);
   let choix: Vu | null = $state(null), liste = $state(false);
@@ -72,8 +73,15 @@
     if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(Hh * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hh * dpr); }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
     const cam = mode === 'camera'; const kk = cam ? W / fov : k; const ex = cam ? 1 : 1.7;
-    const base = cam ? Hh / 2 + (capteur?.haut ?? 0) * kk : Hh * 0.74; // en caméra, l'horizon descend quand on lève le téléphone
-    const y = (a: number) => base - a * kk * ex; const x = (az: number) => W / 2 + wrap(az - vue) * kk;
+    // panorama : l'échelle verticale s'adapte pour que tout le relief visible tienne (très hauts sommets proches compris) ;
+    // caméra : 1 degré = 1 degré, l'horizon descend quand on lève le téléphone
+    let base = Hh / 2 + (capteur?.haut ?? 0) * kk, pxv = kk * ex;
+    if (!cam && hz) {
+      let mn = 0, mx = 0; const demi = W / 2 / kk;
+      for (let d = -demi; d <= demi; d += hz.pas) { const a = hz.angles[Math.round(((((vue + d) % 360) + 360) % 360) / hz.pas) % hz.n]; if (a > -89) { mn = Math.min(mn, a); mx = Math.max(mx, a); } }
+      ({ pxv, base } = echelleVerticale(mn, mx, kk, Hh));
+    } else if (!cam) base = Hh * 0.74;
+    const y = (a: number) => base - a * pxv; const x = (az: number) => W / 2 + wrap(az - vue) * kk;
     if (!cam) { const g = ctx.createLinearGradient(0, 0, 0, base); g.addColorStop(0, '#8DB8E2'); g.addColorStop(1, '#E6F0F8'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, Hh); }
     if (hz) {
       const n = hz.plans.length;
@@ -128,11 +136,12 @@
 
   /* ---------------------------------------------------------------- gestes */
   let tire: { x: number; v: number; d: number; bouge: boolean } | null = null;
-  function bas(e: PointerEvent) { tire = { x: e.clientX, v: mode === 'camera' && auto ? decal : vue, d: 0, bouge: false }; canvas.setPointerCapture(e.pointerId); }
+  function bas(e: PointerEvent) { tire = { x: e.clientX, v: (mode === 'camera' || relatif) && auto ? decal : vue, d: 0, bouge: false }; canvas.setPointerCapture(e.pointerId); }
   function bouge(e: PointerEvent) {
     if (!tire) return; const dx = e.clientX - tire.x; if (Math.abs(dx) > 4) tire.bouge = true; if (!tire.bouge) return;
     const kk = mode === 'camera' ? W / fov : k;
     if (mode === 'camera' && auto) decal = tire.v - dx / kk; // en caméra : petit réglage si la boussole est décalée
+    else if (auto && relatif) decal = tire.v - dx / kk; // boussole absente : on cale le nord à la main, une fois
     else { if (auto) { auto = false; manuel = true; } vue = (tire.v - dx / kk + 360) % 360; }
   }
   function haut(e: PointerEvent) {
@@ -143,23 +152,37 @@
   const zoom = (f: number) => (k = Math.max(3, Math.min(60, k * f)));
   function vers(v: Vu) { auto = false; manuel = true; vue = v.az; choix = v; liste = false; }
 
-  /** iPhone : l'orientation demande une autorisation, donnée sur un appui. */
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  const MSG_REFUS = iphone ? 'Orientation refusée : ferme le panorama, rouvre-le et accepte « Mouvement et orientation ».'
+    : 'Capteurs bloqués : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise ce site. Sinon, fais glisser pour tourner.';
+  /** Demande l'accès aux capteurs (sur un appui) puis attend une mesure ; Android : essaie aussi le capteur d'orientation absolue. */
   async function demander() {
     const D = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
-    try { if (D?.requestPermission && (await D.requestPermission()) !== 'granted') { erreur = 'Orientation refusée : autorise « Mouvement et orientation » pour ce site dans les réglages.'; return; } } catch { /* déjà accordée ou indisponible */ }
-    orientation = 'attente'; manuel = false; setTimeout(() => { if (!capteur) orientation = 'absente'; }, 1500);
+    let refus = false; try { if (D?.requestPermission) refus = (await D.requestPermission()) !== 'granted'; } catch { /* déjà accordée ou indisponible */ }
+    essaieCapteur(); orientation = 'attente'; manuel = false; erreur = '';
+    // certains navigateurs disent « refusé » mais envoient quand même les mesures : on attend avant de conclure
+    setTimeout(() => { if (!capteur) { orientation = 'absente'; if (refus || D?.requestPermission) erreur = MSG_REFUS; } }, 2000);
   }
   async function basculeAuto() { if (auto) { auto = false; manuel = true; return; } decal = 0; manuel = false; if (capteur) auto = true; else await demander(); }
-  // Android : « deviceorientationabsolute » (alpha par rapport au nord) ; iPhone : webkitCompassHeading. L'orientation
-  // relative (alpha arbitraire) est ignorée : elle ferait tourner le panorama dans le vide.
-  const capte = (e: DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number }) => {
-    if (e.beta == null || e.gamma == null) return; let m: { cap: number; haut: number } | null = null;
-    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) { m = { cap: e.webkitCompassHeading, haut: hauteurVisee(e.beta, e.gamma) }; imprecis = (e.webkitCompassAccuracy ?? 0) > 25; }
-    else if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) m = visee(e.alpha, e.beta, e.gamma);
-    if (!m) return;
+  function mesure(m: { cap: number; haut: number }) {
     capteur = capteur ? { cap: lisseCap(capteur.cap, m.cap, 0.25), haut: capteur.haut * 0.75 + m.haut * 0.25 } : m;
-    if (orientation !== 'ok') { orientation = 'ok'; if (!manuel) auto = true; }
+    if (orientation !== 'ok') { orientation = 'ok'; erreur = ''; if (!manuel) auto = true; }
+  }
+  // Android : « deviceorientationabsolute » (alpha par rapport au nord), sinon le capteur AbsoluteOrientationSensor ;
+  // iPhone : webkitCompassHeading. Sans boussole (orientation seulement relative), le panorama suit quand même le
+  // téléphone : on cale le nord une fois en faisant glisser l'image.
+  let dernierRel: { cap: number; haut: number } | null = null;
+  const capte = (e: DeviceOrientationEvent & { webkitCompassHeading?: number; webkitCompassAccuracy?: number }) => {
+    if (e.beta == null || e.gamma == null) return;
+    if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) { absolu = true; relatif = false; imprecis = (e.webkitCompassAccuracy ?? 0) > 25; return mesure({ cap: e.webkitCompassHeading, haut: hauteurVisee(e.beta, e.gamma) }); }
+    if ((e.absolute || e.type === 'deviceorientationabsolute') && e.alpha != null) { absolu = true; relatif = false; return mesure(visee(e.alpha, e.beta, e.gamma)); }
+    if (e.alpha != null) { dernierRel = visee(e.alpha, e.beta, e.gamma); if (relatif) mesure(dernierRel); }
   };
+  function essaieCapteur() {
+    const S = (window as unknown as { AbsoluteOrientationSensor?: new (o: object) => { quaternion?: number[]; start: () => void; stop: () => void; addEventListener: (t: string, f: () => void) => void } }).AbsoluteOrientationSensor;
+    if (!S || capteurQ || absolu) return;
+    try { const c = new S({ frequency: 30 }); c.addEventListener('reading', () => { if (c.quaternion && c.quaternion.length === 4) { absolu = true; relatif = false; mesure(viseeQuat(c.quaternion as [number, number, number, number])); } }); c.addEventListener('error', () => {}); c.start(); capteurQ = c; } catch { /* capteur indisponible */ }
+  }
   async function basculeCamera() {
     if (mode === 'camera') { mode = 'pano'; flux?.getTracks().forEach((t) => t.stop()); flux = null; return; }
     try { flux = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); video.srcObject = flux; await video.play().catch(() => {}); mode = 'camera'; decal = 0; manuel = false; if (capteur) auto = true; else await demander(); }
@@ -170,7 +193,12 @@
     const ro = new ResizeObserver(() => { W = boite.clientWidth; Hh = boite.clientHeight; }); ro.observe(boite); W = boite.clientWidth; Hh = boite.clientHeight;
     addEventListener('deviceorientationabsolute', capte as EventListener, true); addEventListener('deviceorientation', capte as EventListener, true);
     const D = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => unknown } }).DeviceOrientationEvent;
-    setTimeout(() => { if (!capteur) orientation = D?.requestPermission ? 'demander' : 'absente'; }, 1500);
+    setTimeout(() => { if (!capteur) essaieCapteur(); }, 1200);
+    setTimeout(() => {
+      if (capteur) return;
+      if (dernierRel) { relatif = true; mesure(dernierRel); return; } // pas de boussole : orientation relative, nord calé à la main
+      orientation = D?.requestPermission ? 'demander' : 'absente';
+    }, 2200);
     let raf = 0; const boucle = () => {
       if (auto && capteur) vue = lisseCap(vue, capteur.cap + decal, 0.35);
       // sommet visé : le plus proche du centre (à 30 px près), annoncé sous le panorama
@@ -179,7 +207,7 @@
     }; raf = requestAnimationFrame(boucle);
     document.body.classList.add('pk-ouvert'); void calculer();
     requestAnimationFrame(() => document.querySelector<HTMLElement>('.pk-top .pk-ico')?.focus());
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('deviceorientationabsolute', capte as EventListener, true); removeEventListener('deviceorientation', capte as EventListener, true); flux?.getTracks().forEach((t) => t.stop()); document.body.classList.remove('pk-ouvert'); calcul++; };
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('deviceorientationabsolute', capte as EventListener, true); removeEventListener('deviceorientation', capte as EventListener, true); flux?.getTracks().forEach((t) => t.stop()); try { capteurQ?.stop(); } catch { /* déjà arrêté */ } document.body.classList.remove('pk-ouvert'); calcul++; };
   });
   const visibles = $derived(vus.filter((v) => v.visible));
   const km = (d: number) => (d < 10000 ? (d / 1000).toFixed(1) : Math.round(d / 1000).toString()).replace('.', ',');
@@ -236,6 +264,7 @@
     <button type="button" class="btn ghost" aria-pressed={mode === 'camera'} id="pkCamera" onclick={basculeCamera}>Caméra</button>
     <button type="button" class="btn ghost" aria-pressed={caches} onclick={() => (caches = !caches)}>Cachés</button>
   </footer>
+  {#if relatif && auto}<p class="pk-aide small">Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.</p>{/if}
   {#if imprecis}<p class="pk-aide small">Boussole imprécise : dessine un 8 dans l’air avec le téléphone.</p>{/if}
   {#if mode === 'camera'}<p class="pk-aide small">Les noms suivent ton téléphone. S’ils sont décalés de quelques degrés, fais glisser l’image une fois pour corriger.</p>{:else if orientation === 'absente'}<p class="pk-aide small">Pas de boussole sur cet appareil : fais glisser pour tourner.</p>{:else if auto}<p class="pk-aide small">Pointe ton téléphone vers une montagne : son nom s’affiche.</p>{/if}
   {#if incomplet}<p class="pk-aide small">Relief incomplet hors ligne : seule la zone téléchargée est dessinée.</p>{/if}

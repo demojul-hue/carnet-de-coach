@@ -490,6 +490,34 @@ const pkeys = new Set();
   ok(b.cap && b.n >= 4 && b.h >= 30, `Évolution : ${b.n} colonnes 3D, la plus haute fait ${Math.round(b.h)} px (3D bien déployée)`);
   await go(p, 'forme');
 }
+// Course guidée à la voix (cadre commun des séances en direct) : étapes, voix, pause, enchaînement, bilan ; le temps est
+// accéléré (×10) pour le test. Puis Progrès › Forme : la courbe sur 12 semaines en tête de page.
+{
+  await p.setViewportSize({ width: 360, height: 780 });
+  await p.evaluate(() => { window.__voix = []; window.__liveAccel = 10; window.__lancerCourse('Seuil d’essai', [{ genre: 'echauffement', label: 'Échauffement', dureeS: 20 }, { genre: 'effort', label: 'Seuil', dureeS: 40, allure: [274, 280], rep: [1, 2] }, { genre: 'recup', label: 'Récupération', dureeS: 10 }, { genre: 'effort', label: 'Seuil', dureeS: 40, allure: [274, 280], rep: [2, 2] }]); });
+  await p.waitForSelector('.lv[role="dialog"] #lvGo');
+  const intro = await p.evaluate(() => document.querySelectorAll('.lv .lv-liste li').length);
+  await p.click('#lvGo');
+  await p.waitForFunction(() => (window.__voix || []).some((t) => /^Seuil d’essai\. Échauffement\. 20 secondes/.test(t)), null, { timeout: 5000 }).catch(() => {});
+  await p.waitForFunction(() => (window.__voix || []).some((t) => /^Seuil 1 sur 2\. 40 secondes\. Allure 4:37 du kilomètre/.test(t)), null, { timeout: 8000 }).catch(() => {});
+  const v1 = await p.evaluate(() => window.__voix.join(' | '));
+  ok(intro === 4 && /Seuil 1 sur 2\. 40 secondes\. Allure 4:37/.test(v1), `Course guidée : 4 étapes, la voix annonce l’étape et l’allure (${v1.slice(0, 90)}…)`);
+  await p.click('#lvPause'); await p.waitForTimeout(150); const avant = await p.textContent('.lv-gros'); await p.waitForTimeout(1200); const apres = await p.textContent('.lv-gros');
+  ok(avant === apres && (await p.textContent('#lvPause')).trim() === 'Reprendre', `Course guidée : la pause arrête le chrono (${avant})`);
+  const dpx = await p.evaluate(() => [...document.querySelectorAll('.lv *')].filter((e) => e.getBoundingClientRect().right > 361).length);
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_course_guidee.png' });
+  await p.click('#lvPause');
+  await p.waitForSelector('#lvFin', { timeout: 20000 }).catch(() => {});
+  const v2 = await p.evaluate(() => window.__voix.join(' | '));
+  ok(await p.isVisible('#lvFin') && /Dans 10 secondes : récupération/.test(v2) && /Séance terminée\. \d+ minutes\. Toutes les étapes faites, bravo/.test(v2) && !dpx, `Course guidée : alerte avant la récup, enchaînement, bilan vocal, rien ne dépasse à 360 px`);
+  await p.click('#lvFin'); await p.evaluate(() => { window.__liveAccel = 1; });
+  await go(p, 'details'); await p.waitForSelector('#details .fo', { timeout: 5000 }).catch(() => {});
+  const fo = await p.evaluate(() => ({ n: document.querySelector('#details .fo-n b')?.textContent, ctl: document.querySelector('#details .fo-ctl')?.getAttribute('d')?.length || 0, ph: document.querySelector('#details .fo-phrase')?.textContent || '', t: document.querySelectorAll('#details .fo-t li').length, over: document.documentElement.scrollWidth - document.documentElement.clientWidth }));
+  ok(+fo.n > 0 && fo.ctl > 200 && fo.ph.length > 20 && fo.t === 4 && fo.over <= 0, `Progrès › Forme : forme ${fo.n} sur 12 semaines, courbe, « ${fo.ph.slice(0, 40)}… », 4 temps estimés`);
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_forme12.png' });
+  for (const k of await p.evaluate(() => window.__i18nScan())) mkeys.add(k);
+  await p.setViewportSize({ width: 1280, height: 900 });
+}
 // Objectifs : on arrive sur la ligne du temps, un bouton ajoute un objectif, le formulaire est caché au départ
 {
   await go(p, 'objectifs'); await p.waitForTimeout(500);
@@ -584,6 +612,14 @@ const dkeys = new Set();
   await scan();
   if (SHOTS) await d.screenshot({ path: SHOTS + '/d_forme.png' });
   ok((await d.evaluate(() => JSON.parse(localStorage.getItem('coach-prog')).jours.join())) === '1,3,5' && await d.isVisible('#dbBilan'), 'Débutant : jours enregistrés, bilan proposé');
+  // course-marche guidée à la voix, puis « Noter ma sortie » ouvre le formulaire déjà rempli
+  await d.evaluate(() => { window.__liveAccel = 30; window.__lancerCourse('Course-marche', [{ genre: 'marche', label: 'Marche', dureeS: 30 }, { genre: 'course', label: 'Course', dureeS: 60, rep: [1, 1] }, { genre: 'marche', label: 'Marche', dureeS: 30 }], { debutant: true, fin: (r) => { if (r) window.dispatchEvent(new CustomEvent('debutant:noter', { detail: r })); } }); });
+  await d.click('#lvGo'); await d.waitForSelector('#lvNoter', { timeout: 15000 }).catch(() => {});
+  const vd = await d.evaluate(() => (window.__voix || []).join(' | '));
+  await d.click('#lvNoter').catch(() => {}); await d.waitForSelector('#sMin', { timeout: 3000 }).catch(() => {});
+  const minN = await d.inputValue('#sMin').catch(() => '');
+  ok(/Course 1 sur 1|Course\. 1 minute, tranquille/.test(vd) && /Marche\. 30 secondes pour récupérer/.test(vd) && +minN >= 1, `Débutant : course-marche guidée à la voix, puis sortie à noter déjà remplie (${minN} min)`);
+  await d.keyboard.press('Escape'); await d.evaluate(() => { window.__liveAccel = 1; }); await d.waitForTimeout(300);
   await d.click('#jaiCouru'); await d.waitForSelector('.db-sheet'); await scan();
   await d.fill('#sKm', '3.2'); await d.click('#sSave'); await d.waitForTimeout(600);
   ok(await d.isVisible('#forme .db-ok'), 'Débutant : « J’ai couru » enregistre la sortie, la séance est faite');
