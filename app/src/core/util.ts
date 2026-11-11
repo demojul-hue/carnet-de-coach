@@ -4,7 +4,7 @@
    ===================================================================== */
 export const $=s=>document.querySelector(s);
 // Points d'accroche : les modules optionnels (synchro montre, équipes) s'y branchent au lieu de remplacer des fonctions.
-export const HOOKS={render:[],tab:[],plan:[],zip:[]};
+export const HOOKS={render:[],tab:[],plan:[],zip:[],demarrer:[]};
 export function runHooks(k,...a){for(const f of HOOKS[k]){try{f(...a)}catch(e){console.warn(e)}}}
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const fT=s=>{if(s==null||!isFinite(s))return'—';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`};

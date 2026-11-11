@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Page d'accueil : séance du jour, corps rempli selon la disponibilité du jour, six cases, météo en dernier.
+  // Page d'accueil (refonte Nuit) : anneau de disponibilité du jour, six indicateurs, la séance du jour, puis le coach,
+  // les dernières séances et la météo. Une décision par écran : que faire aujourd'hui.
   import { dispo, VERDICT_TXT } from '../../core/dispo';
   import { casesAccueil, entreesAccueil, seriesAccueil, type Case } from '../../core/accueil';
   import { spark } from './spark';
@@ -7,7 +8,7 @@
   import { readinessFrom } from '../../core/adapt';
   import { hrvAnalysis } from '../watch';
   import { fP, nf0, nf1 } from '../../core/util';
-  import { corpsSvg, teteSvg } from './corps';
+  import { teteSvg } from './corps';
   import { profil } from '../sport';
   import { msPrefs } from '../multiplan';
   import { wkg } from '../../core/profil.ts';
@@ -49,12 +50,7 @@
     });
   });
   const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
-  // le petit coureur : sans les points des cases (elles sont juste en dessous), habillé selon la météo du jour
   const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
-  const temp = (() => { try { const fc = forecast(); return fc && fc[0] ? fc[0].w.t : null; } catch { return null; } })();
-  const reposPlan = (() => { try { return !!seanceDuJour(A)?.repos; } catch { return false; } })();
-  const svg = $derived(corpsSvg('ac', D.score == null ? null : D.score / 100, [],
-    { bpm: A.hrRest, photo: getPhoto(), nom: A.p?.name, humeur: D.verdict, meteo: chaud || (temp != null && temp >= 25) ? 'chaud' : temp != null && temp <= 5 ? 'froid' : null, pose: reposPlan ? 'etire' : null }));
   const tete = $derived(teteSvg('ac', D.score == null ? null : D.score / 100, { photo: getPhoto(), nom: A.p?.name }));
   // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
   const joursSans = A.runs?.length ? Math.max(0, Math.floor((A.today - A.runs[A.runs.length - 1].date) / 86400000)) : null;
@@ -67,6 +63,9 @@
   const sDeb = (() => { try { const p = planCourant(); return !A.plan && getProg() && p ? suivi(p, getSorties(), Date.now()) : null; } catch { return null; } })();
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const dateTxt = new Date(A.today || Date.now()).toLocaleDateString(document.documentElement.lang || 'fr', { weekday: 'long', day: 'numeric', month: 'long' });
+  // anneau : la part du cercle remplie = la disponibilité du jour
+  const R_ANN = 46, TOUR = 2 * Math.PI * R_ANN;
   // la page est redessinée à chaque calcul (météo, synchro, plan) : la fiche ouverte est mémorisée hors du composant
   let selId: string | null = $state(sel0);
   // le verdict a sa propre fiche : le calcul et ses sources, sans encombrer la page
@@ -82,29 +81,29 @@
 
 <section class="ac">
   <div class="ac-hello">
+    <p class="ac-hi"><span class="ac-date" translate="no">{dateTxt}</span><span class="ac-nom"><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></span></p>
     <button type="button" class="ac-av" aria-label="Disponibilité du jour" onclick={() => open('verdict')}>{@html tete}</button>
-    <p><span>{hello}</span> <b translate="no">{A.p.name || ''}</b></p>
   </div>
-  {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
-  <div id="ac-debrief"></div>
-  <div id="ac-cycle"></div>
 
-  <Coach items={dits} />
-
-  <div class="card ac-corps ac-mini">
-    <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-    <div class="ac-fig ac-piste" data-run={D.verdict} onclick={(e) => { const s = (e.currentTarget as Element).querySelector('svg'); s?.classList.add('saut'); setTimeout(() => s?.classList.remove('saut'), 750); const p = (e.target as Element).closest('[data-case]'); open(p ? p.getAttribute('data-case')! : 'verdict'); }}>{@html svg}</div>
-    <div class="ac-verdict" data-verdict={D.verdict}>
-      <p class="ac-v">{VERDICT_TXT[D.verdict].titre}</p>
-      <p><span>{VERDICT_TXT[D.verdict].phrase}</span></p>
+  <!-- sans mesure (pas de montre, débutant) : pas d’anneau vide, la séance passe en premier -->
+  {#if D.score != null || !sDeb}
+  <div class="ac-dispo ac-verdict" data-verdict={D.verdict}>
+    <div class="ac-anneau" aria-hidden="true">
+      <svg viewBox="0 0 108 108"><circle class="fond" cx="54" cy="54" r={R_ANN} fill="none" stroke-width="10"></circle>{#if D.score != null}<circle class="val" cx="54" cy="54" r={R_ANN} fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray={TOUR} stroke-dashoffset={TOUR * (1 - D.score / 100)}></circle>{/if}</svg>
+      <b>{D.score == null ? '—' : D.score}</b>
+    </div>
+    <div class="ac-dt">
+      <span class="ac-etat ac-v">{VERDICT_TXT[D.verdict].titre}</span>
+      <span class="ac-phrase">{VERDICT_TXT[D.verdict].phrase}</span>
       {#if D.score != null}
-        <p class="small muted"><span>Estimation de Tempo.</span> <button type="button" class="ac-link" onclick={() => { selId = 'verdict'; onsel('verdict'); }}>Pourquoi ?</button></p>
-        {#if D.missing.length === 2}
-          <p class="small muted"><span>Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span></p>
-        {/if}
+        <span class="small muted"><span>Estimation de Tempo.</span> <button type="button" class="ac-link" onclick={() => open('verdict')}>Pourquoi ?</button></span>
+        {#if D.missing.length === 2}<span class="small muted">Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span>{/if}
       {/if}
     </div>
   </div>
+  {/if}
+
+  {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
 
   <div class="ac-cases">
     {#each cases as c (c.id)}
@@ -117,7 +116,11 @@
       </button>
     {/each}
   </div>
-  <p class="ac-hint"><span>Touche une case pour comprendre.</span></p>
+
+  <div id="ac-debrief"></div>
+  <div id="ac-cycle"></div>
+
+  <Coach items={dits} />
 
   <div id="ac-meteo"></div>
   {#if sel}<Fiche c={sel} serie={selId === 'verdict' ? series.fraicheur : series[sel.id]} {close} />{/if}

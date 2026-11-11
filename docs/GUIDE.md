@@ -1,3 +1,17 @@
+## Navigation (refonte « Tempo Nuit », novembre 2026)
+
+- **La barre du bas** : Aujourd’hui · Plan · Démarrer (le bouton orange au centre) · Progrès · Moi.
+- **Démarrer** lance une activité :
+  - la séance du jour ;
+  - suivre un parcours, c’est-à-dire la carte, hors ligne ;
+  - la muscu guidée ;
+  - le renfo coureur ;
+  - une sortie libre enregistrée au GPS ;
+  - les sommets autour de toi.
+- **Progrès** montre Forme, Stats et Projections. Les autres pages sont derrière « Plus ».
+- **Nutrition et Groupes** sont dans Moi.
+- **Affichage** : sombre en mode expert (montre connectée), clair en mode débutant. Ton choix dans Moi passe avant.
+
 # Mise en route
 
 ## Pour les coureurs : installer l’appli et connecter sa montre
@@ -183,7 +197,7 @@ Limites : sans réseau, pas de recherche de lieu par son nom ; l’écran reste 
 
 ### Sommets autour de toi (comme PeakFinder)
 
-Dans Parcours, le bouton en forme de montagne ouvre le panorama des sommets.
+Dans Démarrer › « Sommets autour de moi », ou dans la carte avec le bouton en forme de montagne, s’ouvre le panorama des sommets.
 - **Point de vue** : depuis ta position, depuis le centre de la carte, ou depuis un sommet (« Panorama depuis ce sommet »). Portée de 30, 60 ou 120 km.
 - **Ce qui est dessiné** : la ligne d'horizon et les crêtes, en plans successifs, calculées sur le relief. La courbure de la Terre et la réfraction de l'air sont prises en compte.
 - **Les sommets** : ce sont ceux d'OpenStreetMap, avec leur nom et leur altitude. Le bouton « Cachés » montre aussi ceux masqués par une crête. Touche un nom pour voir la distance, la direction, et le retrouver sur la carte. La liste (☰) donne tous les sommets visibles.

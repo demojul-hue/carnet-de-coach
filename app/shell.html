@@ -2,43 +2,49 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Instrument+Sans:wdth,wght@75..100,400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
-/* Design « Nuit de course » (sombre par défaut) : fond presque noir, une couleur vive par famille de séance, accent bleu piste.
-   En clair : fond glacier, encre bleu nuit. Or pour les records.
-   Typo : Archivo élargie (titres, chiffres) + Instrument Sans (texte). Un seul moment fort : la piste 3D de l’en-tête. */
+/* Design « Tempo Nuit » (refonte 2026-11, maquettes : docs/REFONTE.md). Sombre premium en mode expert, clair en mode
+   débutant ; le chiffre d'abord, une décision par écran, la couleur pour l'état. Typo : Space Grotesk (titres, chiffres)
+   + Inter (texte). Les surcharges de la refonte sont regroupées à la fin de cette feuille (« Refonte Nuit »). */
 @property --rz{syntax:'<angle>';inherits:true;initial-value:-22deg}
 @property --rx{syntax:'<angle>';inherits:true;initial-value:58deg}
+/* Tempo « Nuit » (refonte 2026-11) : sombre premium pour le mode expert, clair et calme pour le mode débutant.
+   Deux accents seulement : bleu (information, navigation) et orange « élan » (action, record, parcours).
+   Les états (bon, à surveiller, attention) ont des luminosités différentes et sont toujours doublés d'un mot. */
 :root{
-  --paper:#EEF2F5; --panel:#FFFFFF; --panel-2:#F5F7FA; --ink:#0E1B2C; --ink-2:#56677B; --line:#DDE3EA; --line-2:#C3CCD7;
-  --tartan:#2F52E0; --tartan-deep:#1E39B4; --tartan-ink:#FFFFFF; --tint:#E8EDFD; --lane:#FFFFFF; --gold:#B8892A;
-  --cobalt:#3B6FB6; --grass:#13855A; --amber:#B7791F; --bad:#C8372D;
+  --paper:#F4F5F7; --panel:#FFFFFF; --panel-2:#EEF0F3; --ink:#0E1116; --ink-2:#4E5768; --line:#E3E6EB; --line-2:#C9CED7;
+  --tartan:#2F5BEA; --tartan-deep:#1E40B8; --tartan-ink:#FFFFFF; --tint:#E8EEFE; --lane:#FFFFFF; --gold:#A8791A;
+  --action:#C2470F; --action-deep:#A33B0C; --action-ink:#FFFFFF;
+  --cobalt:#2F5BEA; --grass:#0F8A57; --amber:#A86A0C; --bad:#C62F3B;
   --z1:#A7BDD6; --z2:#5A8BCB; --z3:#DDA93F; --z4:#DE6F35; --z5:#C2333B;
-  --night:#0E1B2C; --night-2:#16263D; --night-ink:#EAF0F8; --night-dim:#9FB0C6; --trackc:#2F52E0;
+  --night:#0B0C0F; --night-2:#14161B; --night-ink:#F2F4F8; --night-dim:#A3AAB8; --trackc:#FF7A3D;
   /* une couleur par famille de séance (core/seances.ts), la même partout */
-  --s-facile:#0F8A5F; --s-longue:#7442D8; --s-seuil:#C2560C; --s-vo2:#C9302C; --s-course:#2F52E0; --s-renfo:#9A7410; --s-repos:#C3CBD7;
-  --ok-bg:#E2F4EC; --warn-bg:#FBEBDD; --bad-bg:#FADEDD; --hero-1:#DCE4FF;
-  --f-display:"Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-body:"Instrument Sans","Archivo",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --f-data:"Archivo",system-ui,sans-serif;
-  --r:16px; --r-s:10px; --ease:cubic-bezier(.2,.8,.2,1); color-scheme:light;
+  --s-facile:#0F8A57; --s-longue:#6B45D1; --s-seuil:#C2470F; --s-vo2:#C62F3B; --s-course:#2F5BEA; --s-renfo:#8E6A0E; --s-repos:#C9CED7;
+  --ok-bg:#E3F5EC; --warn-bg:#FBF0DC; --bad-bg:#FBE3E5; --hero-1:#E8EEFE;
+  --f-display:"Space Grotesk","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-data:"Space Grotesk","Inter",system-ui,sans-serif;
+  --r:20px; --r-s:12px; --ease:cubic-bezier(.2,.8,.2,1); color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --paper:#0B0F17; --panel:#151B26; --panel-2:#1B2230; --ink:#F2F4F8; --ink-2:#8B95A7; --line:#252D3B; --line-2:#323C4E;
-  --tartan:#6E8BFF; --tartan-deep:#9DAFFF; --tartan-ink:#0B0F17; --tint:#1A2547; --lane:#1B2230; --gold:#E5C056;
-  --cobalt:#82A9E2; --grass:#34D399; --amber:#FB923C; --bad:#F87171;
-  --s-facile:#34D399; --s-longue:#A78BFA; --s-seuil:#FB923C; --s-vo2:#F87171; --s-course:#6E8BFF; --s-renfo:#E5C056; --s-repos:#3A4352;
-  --ok-bg:rgba(52,211,153,.13); --warn-bg:rgba(251,146,60,.14); --bad-bg:rgba(248,113,113,.14); --hero-1:#1C2A55;
+  --paper:#0B0C0F; --panel:#14161B; --panel-2:#1C1F26; --ink:#F2F4F8; --ink-2:#A3AAB8; --line:#22262E; --line-2:#333844;
+  --tartan:#5B8CFF; --tartan-deep:#8FB0FF; --tartan-ink:#0B0C0F; --tint:#18213A; --lane:#1C1F26; --gold:#F2C14E;
+  --action:#FF7A3D; --action-deep:#FF9563; --action-ink:#14080A;
+  --cobalt:#8FB0FF; --grass:#2FD68B; --amber:#F2C14E; --bad:#FF5D6C;
+  --s-facile:#2FD68B; --s-longue:#B9A4FF; --s-seuil:#FF8F5E; --s-vo2:#FF5D6C; --s-course:#5B8CFF; --s-renfo:#F2C14E; --s-repos:#333844;
+  --ok-bg:rgba(47,214,139,.13); --warn-bg:rgba(242,193,78,.14); --bad-bg:rgba(255,93,108,.14); --hero-1:#18213A;
   --z1:#6F87A6; --z2:#4F86D6; --z3:#E3B24D; --z4:#EE8042; --z5:#E2525A;
-  --night:#05080D; --night-2:#151B26; --trackc:#3A5CF0; color-scheme:dark}}
+  --night:#050608; --night-2:#14161B; --trackc:#FF7A3D; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --paper:#0B0F17; --panel:#151B26; --panel-2:#1B2230; --ink:#F2F4F8; --ink-2:#8B95A7; --line:#252D3B; --line-2:#323C4E;
-  --tartan:#6E8BFF; --tartan-deep:#9DAFFF; --tartan-ink:#0B0F17; --tint:#1A2547; --lane:#1B2230; --gold:#E5C056;
-  --cobalt:#82A9E2; --grass:#34D399; --amber:#FB923C; --bad:#F87171;
-  --s-facile:#34D399; --s-longue:#A78BFA; --s-seuil:#FB923C; --s-vo2:#F87171; --s-course:#6E8BFF; --s-renfo:#E5C056; --s-repos:#3A4352;
-  --ok-bg:rgba(52,211,153,.13); --warn-bg:rgba(251,146,60,.14); --bad-bg:rgba(248,113,113,.14); --hero-1:#1C2A55;
+  --paper:#0B0C0F; --panel:#14161B; --panel-2:#1C1F26; --ink:#F2F4F8; --ink-2:#A3AAB8; --line:#22262E; --line-2:#333844;
+  --tartan:#5B8CFF; --tartan-deep:#8FB0FF; --tartan-ink:#0B0C0F; --tint:#18213A; --lane:#1C1F26; --gold:#F2C14E;
+  --action:#FF7A3D; --action-deep:#FF9563; --action-ink:#14080A;
+  --cobalt:#8FB0FF; --grass:#2FD68B; --amber:#F2C14E; --bad:#FF5D6C;
+  --s-facile:#2FD68B; --s-longue:#B9A4FF; --s-seuil:#FF8F5E; --s-vo2:#FF5D6C; --s-course:#5B8CFF; --s-renfo:#F2C14E; --s-repos:#333844;
+  --ok-bg:rgba(47,214,139,.13); --warn-bg:rgba(242,193,78,.14); --bad-bg:rgba(255,93,108,.14); --hero-1:#18213A;
   --z1:#6F87A6; --z2:#4F86D6; --z3:#E3B24D; --z4:#EE8042; --z5:#E2525A;
-  --night:#05080D; --night-2:#151B26; --trackc:#3A5CF0; color-scheme:dark}
+  --night:#050608; --night-2:#14161B; --trackc:#FF7A3D; color-scheme:dark}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 /* appli fixe : pas de zoom (pincer, double-toucher), pas de défilement horizontal */
@@ -777,6 +783,77 @@ body.app-ready .tabhead{padding-top:8px}
 #horsLigne{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;font-size:13.5px;box-shadow:0 4px 16px rgba(0,0,0,.2)}#horsLigne[hidden]{display:none}
 .moi-sauve>div{display:flex;flex-direction:column;gap:6px;padding:14px 16px}.sv-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.sv-btns .btn,#svOk{min-height:44px;display:inline-flex;align-items:center}#svEtat:empty{display:none}.sv-err{display:flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;font-weight:600}.sv-err input{width:20px;height:20px}
 .moi-profil{display:flex;flex-direction:column;gap:8px;padding:12px 0}.moi-profil>div:first-child{display:flex;flex-direction:column;gap:2px}.moi-seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.moi-seg button{min-height:44px;border-radius:12px;border:1px solid var(--line-2);background:var(--panel);color:var(--ink);font:600 14px var(--f-body);cursor:pointer}.moi-seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* ===================== Refonte Nuit (2026-11) ===================== */
+h2{font-family:var(--f-display);font-size:clamp(26px,3.6vw,40px);font-weight:600;letter-spacing:-.02em;line-height:1.08}
+h3{font-family:var(--f-body);font-size:18px;font-weight:600;letter-spacing:-.01em}
+.eyebrow,.tabhead .eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--action)}
+.tabhead{padding-top:14px;gap:8px}.tabhead[data-n]::before{display:none}
+.lede{font-size:16px}
+.card{border-radius:var(--r);padding:20px;border-color:var(--line)}
+.btn{background:var(--action);color:var(--action-ink);border-radius:14px;min-height:48px;padding:12px 22px;font-weight:600;font-size:15.5px}
+.btn:hover:not(:disabled){background:var(--action-deep)}
+.btn:focus-visible{outline:3px solid var(--tartan);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line-2);border-radius:14px;min-height:44px;padding:9px 18px}
+.btn.ghost:hover:not(:disabled){background:var(--panel-2);border-color:var(--ink-2)}
+.btn.sm{min-height:36px;border-radius:10px}
+.seg{border-radius:14px;padding:4px}.seg button{border-radius:10px;min-height:36px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--paper);box-shadow:none}
+.chip{font-size:12px}
+.mono,.ac-val{font-variant-numeric:tabular-nums}
+/* barre du haut : discrète, la marque en orange */
+.appbar{border-bottom-color:transparent;background:color-mix(in srgb,var(--paper) 90%,transparent)}
+.appbar .brand{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.appbar .brand i{border-color:var(--action)}.appbar .brand i::after{background:var(--action)}
+/* onglets d'une rubrique : pastilles ; les pages secondaires de Progrès sont rangées derrière « Plus » */
+body.app-ready .lanes{border:0;background:color-mix(in srgb,var(--paper) 92%,transparent);padding:4px 0;gap:6px;box-shadow:none}
+body.app-ready .lanes button{border-radius:12px;min-height:40px;padding:8px 14px;background:var(--panel);border:1px solid var(--line);color:var(--ink-2);font-size:14px}
+body.app-ready .lanes button .n{display:none}
+body.app-ready .lanes button[aria-selected="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+body.app-ready .lanes button.lane-plus:not([aria-selected="true"]){display:none}
+body.app-ready .lanes.plus-ouvert button.lane-plus{display:flex}
+.lanes .lanes-plus{flex:0 0 auto;display:none;align-items:center;gap:6px;border-radius:12px;min-height:40px;padding:8px 14px;background:transparent;border:1px dashed var(--line-2);color:var(--ink-2);font:600 14px var(--f-body);cursor:pointer}
+body.app-ready .lanes .lanes-plus{display:flex}
+body.app-ready .lanes.single{display:none}
+/* barre d'onglets : 4 rubriques et « Démarrer » au centre, flottante */
+.tabbar{left:max(10px,env(safe-area-inset-left,0px));right:max(10px,env(safe-area-inset-right,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:6px;border:1px solid var(--line);border-radius:26px;background:color-mix(in srgb,var(--panel) 94%,transparent);box-shadow:0 10px 30px rgba(0,0,0,.18);align-items:center}
+.tabbar button{max-width:96px;min-height:52px;font:600 11px/1.1 var(--f-body);color:var(--ink-2);border-radius:18px}
+.tabbar button[aria-current="true"]{color:var(--ink)}
+.tabbar button[aria-current="true"] .ti{background:none}
+.tabbar .ti{width:auto;height:26px}
+.tabbar .tb-go{flex:0 0 auto;width:58px;height:58px;min-height:58px;max-width:58px;border-radius:50%;background:var(--action);color:var(--action-ink);margin:0 4px;box-shadow:0 6px 18px color-mix(in srgb,var(--action) 40%,transparent)}
+.tabbar .tb-go .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.tabbar .tb-go:active{transform:scale(.96)}
+@media (max-width:400px){.tabbar button{font-size:10.5px;letter-spacing:0}.tabbar .tl{overflow:visible;text-overflow:clip}}
+body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+@media (min-width:1000px){
+  .tabbar{left:0;right:0;bottom:auto;border-radius:0;border:0;border-bottom:1px solid var(--line);box-shadow:none;background:color-mix(in srgb,var(--paper) 92%,transparent)}
+  .tabbar .tb-go{width:auto;height:44px;min-height:44px;max-width:none;border-radius:14px;padding:0 18px;box-shadow:none;flex-direction:row;gap:8px}
+  .tabbar .tb-go .tl{position:static;width:auto;height:auto;overflow:visible;clip:auto}
+  body.app-ready .wrap{padding-bottom:64px}
+}
+/* accueil : anneau de disponibilité, trois chiffres, séance du jour */
+.ac-hello{justify-content:space-between}
+.ac-hi{display:flex;flex-direction:column;gap:2px}
+.ac-date{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+.ac-nom{font-family:var(--f-display);font-size:24px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.ac-dispo{display:flex;align-items:center;gap:18px;width:100%;padding:18px;border:1px solid var(--line);border-radius:28px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ac-anneau{position:relative;flex:none;width:108px;height:108px}
+.ac-anneau svg{width:100%;height:100%;display:block;transform:rotate(-90deg)}
+.ac-anneau .fond{stroke:var(--panel-2)}.ac-anneau .val{stroke:var(--ac-c,var(--ink-2));transition:stroke-dashoffset .6s var(--ease)}
+.ac-anneau b{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-data);font-size:34px;font-weight:700;letter-spacing:-.02em}
+.ac-dispo[data-verdict="pret"]{--ac-c:var(--grass)}.ac-dispo[data-verdict="doucement"]{--ac-c:var(--amber)}.ac-dispo[data-verdict="repos"]{--ac-c:var(--bad)}
+.ac-dt{display:flex;flex-direction:column;gap:5px;min-width:0}
+.ac-etat{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ac-c,var(--ink-2))}
+.ac-etat::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.ac-phrase{font-size:16px;font-weight:600;line-height:1.3}
+.ac-cases{gap:8px}
+.ac-case{min-height:84px;border-radius:16px;align-items:flex-start;padding:12px;justify-content:flex-start;background:var(--panel)}
+.ac-case .ac-val{font-family:var(--f-data);font-size:20px;font-weight:700;white-space:nowrap;letter-spacing:-.01em}
+.ac-case .ac-t{text-align:left;font-size:12px}
+.ac-seance{border-radius:28px;background:var(--panel-2);border-color:transparent;padding:20px}
+.ac-seance .td-s.big .td-title{font-family:var(--f-display);font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
+.ac-plus{align-self:center}
 </style>
 
 <header class="hero" id="hero">

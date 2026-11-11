@@ -1,5 +1,8 @@
 // Navigation de l'appli, pensée pour le téléphone (comme Strava ou les applis de sport) :
-//  · barre d'onglets en bas : Accueil, Plan (dont Renfo et Muscu), Parcours (cartes, itinéraires, suivi), Progrès, Nutrition, Groupes, Moi ;
+//  · barre d'onglets en bas (refonte Nuit, 2026-11) : Aujourd'hui, Plan, « Démarrer » au centre, Progrès, Moi.
+//    « Démarrer » ouvre une feuille (ui/demarrer/) : séance du jour, parcours, muscu, renfo, sortie libre, sommets ;
+//    la carte (Parcours) n'a plus d'onglet à elle. Nutrition et Groupes sont rangés dans Moi ;
+//  · Progrès montre trois pages (Forme, Stats, Projections), les autres sont derrière « Plus » ;
 //  · dans une rubrique, ses pages en onglets défilants en haut (la barre #lanes, filtrée) ;
 //  · barre du haut compacte (titre de la rubrique, synchronisation) à la place du grand en-tête une fois l'analyse prête.
 // Les pages restent celles de toujours (#forme, #plan…) et selectTab(id) reste le seul moyen d'en changer.
@@ -8,17 +11,17 @@ import { PROFILS } from '../core/profil.ts';
 import { $, HOOKS, store } from '../core/util';
 import { render, selectTab } from './render';
 
-interface Sec { id: string; label: string; tabs: string[]; icon: string }
+interface Sec { id: string; label: string; tabs: string[]; icon: string; cache?: boolean; prems?: string[] }
 const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECS: Sec[] = [
-  { id: 'jour', label: 'Accueil', tabs: ['forme'], icon: I('<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/>') },
-  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo', 'muscu'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/>') },
-  { id: 'parcours', label: 'Parcours', tabs: ['parcours'], icon: I('<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>') },
-  { id: 'progres', label: 'Progrès', tabs: ['sport', 'reference', 'details', 'evolution', 'progresser', 'projections', 'stats', 'labo'], icon: I('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>') },
-  { id: 'nutrition', label: 'Nutrition', tabs: ['nutrition'], icon: I('<path d="M7 3v8a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V3M9 13v8"/><path d="M17 21V3c-2 1.5-3 4-3 7v3h3"/>') },
-  { id: 'groupes', label: 'Groupes', tabs: ['equipe'], icon: I('<circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.5 1.4 5 4.4"/>') },
-  { id: 'moi', label: 'Moi', tabs: ['moi', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
+  { id: 'jour', label: 'Aujourd’hui', tabs: ['forme'], icon: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo', 'muscu'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>') },
+  { id: 'progres', label: 'Progrès', tabs: ['details', 'stats', 'projections', 'evolution', 'progresser', 'sport', 'labo', 'reference'], prems: ['details', 'stats', 'projections'], icon: I('<path d="M4 20V11M10 20V5M16 20v-7M21.5 20h-19"/>') },
+  { id: 'moi', label: 'Moi', tabs: ['moi', 'nutrition', 'equipe', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
+  // la carte : ouverte depuis « Démarrer », sans bouton dans la barre
+  { id: 'parcours', label: 'Parcours', tabs: ['parcours'], cache: true, icon: '' },
 ];
+const GO = I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>');
 export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || SECS[0];
 const last: Record<string, string> = store.get('coach-nav-last') || {};
 
@@ -30,9 +33,12 @@ const present = (s: Sec) => { const no = cachees(); return s.tabs.filter((t) => 
 
 function buildTabbar() {
   const bar = $('#tabbar') as HTMLElement | null; if (!bar || bar.childElementCount) return;
-  bar.innerHTML = SECS.filter((s) => present(s).length).map((s) => `<button type="button" data-sec="${s.id}" aria-label="${s.label}"><span class="ti">${s.icon}</span><span class="tl">${s.label}</span></button>`).join('');
+  const btn = (s: Sec) => `<button type="button" data-sec="${s.id}" aria-label="${s.label}"><span class="ti">${s.icon}</span><span class="tl">${s.label}</span></button>`;
+  const vis = SECS.filter((s) => !s.cache && present(s).length);
+  bar.innerHTML = vis.slice(0, 2).map(btn).join('') + `<button type="button" class="tb-go" data-sec="demarrer" aria-label="Démarrer" aria-haspopup="dialog"><span class="ti">${GO}</span><span class="tl">Démarrer</span></button>` + vis.slice(2).map(btn).join('');
   bar.addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('[data-sec]') as HTMLElement | null; if (!b) return;
+    if (b.dataset.sec === 'demarrer') { for (const f of HOOKS.demarrer as Array<() => void>) f(); return; }
     const s = SECS.find((x) => x.id === b.dataset.sec)!; const cur = document.body.dataset.sec;
     const tabs = present(s);
     // deuxième appui sur la rubrique active : retour à sa première page, en haut
@@ -45,8 +51,17 @@ function buildTabbar() {
 export function syncNav(tab: string) {
   const s = secOf(tab); document.body.dataset.sec = s.id; last[s.id] = tab; store.set('coach-nav-last', last);
   document.querySelectorAll('#tabbar [data-sec]').forEach((b) => b.setAttribute('aria-current', String((b as HTMLElement).dataset.sec === s.id)));
-  const vis = present(s); document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const id = b.getAttribute('aria-controls') || ''; const i = s.tabs.indexOf(id); (b as HTMLElement).hidden = i < 0 || !vis.includes(id); (b as HTMLElement).style.order = String(i); });
-  const lanes = $('#lanes') as HTMLElement | null; if (lanes) lanes.classList.toggle('single', present(s).length < 2);
+  const vis = present(s);
+  // Progrès : trois pages en tête, les autres derrière « Plus » (sauf s'il n'y a aucune des trois, en mode débutant)
+  const prems = (s.prems || []).filter((t) => vis.includes(t)); const plus = prems.length ? vis.filter((t) => !prems.includes(t)) : [];
+  document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const id = b.getAttribute('aria-controls') || ''; const i = s.tabs.indexOf(id); (b as HTMLElement).hidden = i < 0 || !vis.includes(id); (b as HTMLElement).style.order = String(i); b.classList.toggle('lane-plus', plus.includes(id)); });
+  const lanes = $('#lanes') as HTMLElement | null;
+  if (lanes) {
+    lanes.classList.toggle('single', present(s).length < 2); lanes.classList.remove('plus-ouvert');
+    let pb = lanes.querySelector('.lanes-plus') as HTMLButtonElement | null;
+    if (!pb) { lanes.insertAdjacentHTML('beforeend', '<button type="button" class="lanes-plus" id="lanesPlus" aria-expanded="false"><span>Plus</span> <span aria-hidden="true">▾</span></button>'); pb = lanes.querySelector('.lanes-plus'); pb!.addEventListener('click', () => { const o = lanes.classList.toggle('plus-ouvert'); pb!.setAttribute('aria-expanded', String(o)); }); }
+    pb!.hidden = !plus.length; pb!.style.order = '99'; pb!.setAttribute('aria-expanded', 'false');
+  }
   const t = $('#appTitle'); if (t) t.textContent = s.label;
 }
 /** Passe en mode appli : barre du haut et barre d'onglets, grand en-tête masqué. */

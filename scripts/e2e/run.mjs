@@ -34,12 +34,14 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', muscu: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'groupes', nutrition: 'nutrition', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', muscu: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'moi', nutrition: 'moi', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
+  // la carte n'a plus d'onglet : elle s'ouvre par « Démarrer » (refonte Nuit)
+  if (id === 'parcours') { await page.click('#tabbar [data-sec="demarrer"]'); await page.click('.dm [data-go="parcours"]'); await page.evaluate(() => { if (window.__parcours) window.__parcours.rubrique = 'explorer'; }); return; }
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
   const b = page.locator(`#lanes button[aria-controls="${id}"]`);
-  if ((await b.getAttribute('aria-selected')) !== 'true') await b.click();
+  if ((await b.getAttribute('aria-selected')) !== 'true') { if (!(await b.isVisible()) && await page.isVisible('#lanesPlus')) await page.click('#lanesPlus'); await b.click(); }
 };
 // Connexion COROS comme sur un vrai téléphone : bouton, page COROS (simulée), retour à l'appli.
 const connectCoros = async (page) => {
@@ -391,12 +393,12 @@ if (SHOTS) {
 {
   await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'forme'); await p.waitForTimeout(500);
   const h = await p.evaluate(() => ({
-    corps: !!document.querySelector('#forme svg.corps'), n: document.querySelectorAll('#forme .ac-case').length,
+    anneau: !!document.querySelector('#forme .ac-dispo .ac-anneau svg'), n: document.querySelectorAll('#forme .ac-case').length,
     min: Math.min(...[...document.querySelectorAll('#forme .ac-case')].map((b) => b.getBoundingClientRect().height)),
     table: !!document.querySelector('#forme table'), last: document.querySelector('#forme .ac')?.lastElementChild?.id,
     meteo: !!document.querySelector('#ac-meteo .wxcard'),
   }));
-  ok(h.corps && h.n === 6 && h.min >= 44, `Accueil : corps en jauge et ${h.n} cases (plus petite ${Math.round(h.min)} px)`);
+  ok(h.anneau && h.n === 6 && h.min >= 44, `Accueil : anneau de disponibilité et ${h.n} cases (plus petite ${Math.round(h.min)} px)`);
   ok(!h.table && h.last === 'ac-meteo' && h.meteo, 'Accueil : météo en dernier, aucun tableau');
   await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche', { timeout: 5000 });
   ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
@@ -464,28 +466,23 @@ const pkeys = new Set();
   ok(r.l >= 0 && r.r <= r.w + 1 && r.t >= 0 && r.b <= r.h + 1, 'Agenda : à 360 px la carte retournée tient dans l’écran');
   await p.keyboard.press('Escape'); await p.waitForTimeout(900); await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
-// Le bonhomme : un bonhomme en allumettes qui court, avec la photo de profil pour tête
+// Accueil (refonte Nuit) : la photo de profil en avatar, l'anneau de disponibilité rempli selon le score
 {
   await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'forme'); await p.waitForTimeout(600);
   await p.evaluate(() => { localStorage.setItem('coach-photo', JSON.stringify('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')); window.dispatchEvent(new CustomEvent('profil:change')); });
-  await p.waitForSelector('#forme svg.corps image', { timeout: 5000 });
-  ok(true, 'Bonhomme : la photo de profil devient sa tête');
-  ok(await p.isVisible('#forme .ac-hello .ac-av svg.tete-av image'), 'Accueil : ta tête en avatar à côté du bonjour, anneau de disponibilité');
-  ok(await p.evaluate(() => { const r = document.querySelector('#forme .ac-corps').getBoundingClientRect(); return r.height < 240; }), 'Accueil : le petit coureur tient dans une carte basse');
-  const an = await p.evaluate(() => document.querySelector('#forme svg.corps').getAnimations({ subtree: true }).length);
-  ok(an >= 6, `Bonhomme : il court (${an} animations : bras, jambes, tête, rebond)`);
-  if (SHOTS) { await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_1.png' }); await p.waitForTimeout(220); await p.locator('#forme .ac-corps').screenshot({ path: SHOTS + '/bonhomme_2.png' }); }
-  await p.locator('#forme svg.corps').click({ position: { x: 20, y: 20 } }); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => document.querySelector('#forme svg.corps').classList.contains('saut')), 'Bonhomme : un appui le fait sauter');
-  await p.keyboard.press('Escape'); await p.waitForTimeout(500);
+  await p.waitForSelector('#forme .ac-hello .ac-av svg.tete-av image', { timeout: 5000 }).catch(() => {});
+  ok(await p.isVisible('#forme .ac-hello .ac-av svg.tete-av image'), 'Accueil : ta photo en avatar à côté du bonjour');
+  const an = await p.evaluate(() => { const c = document.querySelector('#forme .ac-anneau .val'); const sc = +document.querySelector('#forme .ac-anneau b')?.textContent; if (!c) return { sc, ok: false }; const L = +c.getAttribute('stroke-dasharray'), o = +c.getAttribute('stroke-dashoffset'); return { sc, ok: Math.abs((1 - o / L) * 100 - sc) < 1.5, h: document.querySelector('#forme .ac-dispo').getBoundingClientRect().height }; });
+  ok(an.ok && an.h < 220, `Accueil : anneau rempli à ${an.sc} %, carte basse (${Math.round(an.h)} px)`);
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_accueil.png' });
   await p.evaluate(() => { localStorage.removeItem('coach-photo'); window.dispatchEvent(new CustomEvent('profil:change')); }); await p.waitForTimeout(400);
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 // Le coach parle, le corps vit, les colonnes 3D de l'Évolution
 {
   await go(p, 'forme'); await p.waitForTimeout(500);
-  const c = await p.evaluate(() => ({ txt: (document.querySelector('#forme .ac-coach .ac-bt')?.textContent || '').trim(), orb: !!document.querySelector('#forme .ac-orb .core'), wave: !!document.querySelector('#forme .corps-wave') }));
-  ok(c.txt.length > 20 && c.orb && c.wave && !/NaN|undefined/.test(c.txt), `Coach : « ${c.txt.slice(0, 60)}… », orbe et corps animés`);
+  const c = await p.evaluate(() => ({ txt: (document.querySelector('#forme .ac-coach .ac-bt')?.textContent || '').trim(), orb: !!document.querySelector('#forme .ac-orb .core') }));
+  ok(c.txt.length > 20 && c.orb && !/NaN|undefined/.test(c.txt), `Coach : « ${c.txt.slice(0, 60)}… », orbe animé`);
   const t0 = c.txt; const autre = await p.locator('#forme .ac-coach .ac-link').first();
   if (await autre.count()) { await autre.click(); await p.waitForTimeout(500); }
   await go(p, 'evolution'); await p.waitForTimeout(1700);
@@ -554,7 +551,21 @@ const pkeys = new Set();
   ok(await p.evaluate(() => document.getElementById('mt-meteo').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
-ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 7 && !(await p.isVisible('.hero')), 'navigation : barre d’onglets à 7 rubriques, grand en-tête remplacé par la barre du haut');
+ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count()) === 5 && await p.isVisible('#tabbar .tb-go') && !(await p.isVisible('.hero')), 'navigation : 4 rubriques et « Démarrer » au centre, grand en-tête remplacé par la barre du haut');
+// « Démarrer » : une feuille pour lancer une activité ; Progrès : trois pages, le reste derrière « Plus »
+{
+  await p.click('#tabbar [data-sec="demarrer"]'); await p.waitForSelector('.dm[role="dialog"]');
+  const dm = await p.evaluate(() => [...document.querySelectorAll('.dm [data-go]')].map((b) => b.dataset.go));
+  ok(dm.includes('parcours') && dm.includes('muscu') && dm.includes('renfo') && dm.includes('libre') && dm.includes('sommets'), `Démarrer : ${dm.join(', ')}`);
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(!(await p.isVisible('.dm')), 'Démarrer : Échap ferme la feuille');
+  await p.click('#tabbar [data-sec="demarrer"]'); await p.click('.dm [data-go="muscu"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.getElementById('muscu').hidden && document.body.dataset.sec === 'plan'), 'Démarrer › Muscu guidée ouvre Plan › Muscu');
+  await p.click('#tabbar [data-sec="progres"]'); await p.waitForTimeout(300);
+  const pr = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent && !b.classList.contains('lane-plus')).sort((a, b) => +a.style.order - +b.style.order).map((b) => b.getAttribute('aria-controls')));
+  await p.click('#lanesPlus'); const pr2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent).length);
+  ok(pr.join() === 'details,stats,projections' && pr2 > 3, `Progrès : ${pr.join(', ')} en tête, ${pr2 - 3} page(s) derrière « Plus »`);
+  await p.click('#tabbar [data-sec="jour"]'); await p.waitForTimeout(200);
+}
 // Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
 const dkeys = new Set();
 {
@@ -876,6 +887,7 @@ for (const lang of ['en', 'pt']) {
     const trop = [];
     for (const sec of await m.$$eval('#tabbar [data-sec]', (bs) => bs.map((x) => x.dataset.sec))) {
       await m.tap(`#tabbar [data-sec="${sec}"]`); await m.waitForTimeout(500);
+      if (sec === 'demarrer') { const o = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (o > 0) trop.push(`${sec} +${o} px`); await m.tap('.dm-x'); await m.waitForTimeout(300); continue; }
       const o = await m.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (o > 0) trop.push(`${sec} +${o} px`);
     }
     const petits = await m.$$eval('#tabbar [data-sec]', (bs) => bs.filter((x) => { const r = x.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).length);
