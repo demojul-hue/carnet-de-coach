@@ -4981,5 +4981,7 @@
 "Orientation refusée : ferme le panorama, rouvre-le et accepte « Mouvement et orientation ».": "Orientation denied: close the panorama, reopen it and allow “Motion & Orientation”.",
 "Capteurs bloqués : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise ce site. Sinon, fais glisser pour tourner.": "Sensors blocked: in Chrome, menu ⋮ › Settings › Site settings › Motion sensors, allow this site. Otherwise, drag to turn.",
 "Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.": "No compass: face a peak you know and drag the image to line it up. The panorama then follows your phone.",
-"Retirer cet objectif": "Remove this goal"
+"Retirer cet objectif": "Remove this goal",
+"Dénivelé estimé sur un modèle de relief lissé : il peut différer de celui d’autres applis ou de la montre.": "Elevation gain estimated on a smoothed terrain model: it may differ from other apps or your watch.",
+"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Route altitudes offline (about {0} to {1} m per pixel depending on the region). Profile smoothing (median ± {2} m, mean ± {3} m, {4} m threshold) is a field rule tuned on tests: it removes the model’s “steps” on steep slopes and the dips under bridges, at the cost of underestimating small bumps."
 }

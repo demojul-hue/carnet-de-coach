@@ -4981,5 +4981,7 @@
 "Orientation refusée : ferme le panorama, rouvre-le et accepte « Mouvement et orientation ».": "Orientação recusada: fecha o panorama, volta a abri-lo e aceita «Movimento e orientação».",
 "Capteurs bloqués : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise ce site. Sinon, fais glisser pour tourner.": "Sensores bloqueados: no Chrome, menu ⋮ › Definições › Definições de sites › Sensores de movimento, autoriza este site. Caso contrário, arrasta para rodar.",
 "Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.": "Sem bússola: vira-te para um cume que conheces e arrasta a imagem para o alinhar. Depois o panorama segue o teu telemóvel.",
-"Retirer cet objectif": "Remover este objetivo"
+"Retirer cet objectif": "Remover este objetivo",
+"Dénivelé estimé sur un modèle de relief lissé : il peut différer de celui d’autres applis ou de la montre.": "Desnível estimado num modelo de relevo suavizado: pode diferir do de outras apps ou do relógio.",
+"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Altitudes dos percursos offline (cerca de {0} a {1} m por píxel conforme a região). A suavização do perfil (mediana ± {2} m, média ± {3} m, limiar {4} m) é uma regra prática afinada em testes: remove os «degraus» do modelo nas encostas íngremes e as quedas sob as pontes, à custa de subestimar pequenas lombas."
 }

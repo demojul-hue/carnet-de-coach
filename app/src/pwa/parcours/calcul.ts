@@ -1,7 +1,7 @@
 // Calculs de l'onglet Parcours : itinéraire par points et boucle, sur le téléphone quand la zone est téléchargée
 // (core/routage.ts), sinon en ligne par BRouter ; profil d'altitude par le relief (local d'abord, réseau sinon).
 import { itineraire, boucle, decale, dist, type LonLat } from '../../core/routage';
-import { profil, denivele } from '../../core/relief';
+import { profil, profilDe } from '../../core/relief';
 import { cartePour, grapheZone, lireRelief } from '../cartes';
 import { srvBase, authH } from '../sync';
 import type { Sport } from './etat.svelte';
@@ -61,7 +61,7 @@ export async function avecRelief(pts: LonLat[], alt: (number | null)[] | null, l
   const cum = [0]; for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + dist(pts[i - 1], pts[i])); const km = cum[cum.length - 1] / 1000;
   if (alt && alt.filter((x) => x != null).length >= pts.length * 0.8) {
     const d: number[] = [], h: number[] = []; alt.forEach((a, i) => { if (a != null) { d.push(cum[i]); h.push(a); } });
-    const dn = denivele(h); return { pts, km, dplus: dn.plus, dmoins: dn.moins, prof: { d, h }, local };
+    const pr = profilDe(d, h); return { pts, km, dplus: pr.dplus, dmoins: pr.dmoins, prof: { d: pr.d, h: pr.h }, local };
   }
   const ech = pts.length > 2000 ? pts.filter((_, i) => i % Math.ceil(pts.length / 2000) === 0 || i === pts.length - 1) : pts;
   const p = await profil(lireRelief, ech).catch(() => null);

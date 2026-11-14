@@ -32,3 +32,18 @@ test('Ombrage : versant nord-ouest éclairé, sud-est à l’ombre, plat neutre'
   assert.ok(versOuest > plat && plat > versEst, `${versOuest} ${plat} ${versEst}`);
   assert.ok(Math.abs(metresParPixel(12, 0) - 38.2) < 0.1);
 });
+
+test('dénivelé d’un profil de relief : le bruit d’un versant raide et le creux d’un pont ne comptent pas', async () => {
+  const { profilDe, denivele } = await import('../src/core/relief.ts');
+  // sentier à flanc de versant, à peu près à plat (3600 m), un point tous les 30 m sur 6 km ;
+  // le modèle de relief ajoute ± 20 m (marches de pixels sur une pente raide) et un pont fait plonger le profil de 60 m
+  let g = 7; const bruit = () => { g = (g * 16807) % 2147483647; return (g / 2147483647 - 0.5) * 40; };
+  const d: number[] = [], h: number[] = [];
+  for (let i = 0; i <= 200; i++) { d.push(i * 30); h.push(3600 + bruit() - (i === 30 ? 60 : 0)); }
+  const brut = denivele(h); assert.ok(brut.plus > 400, `brut : ${brut.plus}`); // ce que l'appli affichait
+  const p = profilDe(d, h); assert.ok(p.dplus < 0.25 * brut.plus && p.dmoins < 0.25 * brut.moins, `lissé : +${p.dplus} −${p.dmoins}`);
+  assert.ok(p.min > 3570, 'le creux du pont disparaît');
+  // une vraie montée de 1000 m sur 5 km, même bruit : gardée à 5 % près
+  const d2: number[] = [], h2: number[] = []; for (let i = 0; i <= 166; i++) { d2.push(i * 30); h2.push(3000 + (i * 30) / 5 + bruit() * 0.5); }
+  const m = profilDe(d2, h2); assert.ok(Math.abs(m.dplus - 1000) < 50 && m.dmoins < 30, `montée : +${m.dplus} −${m.dmoins}`);
+});

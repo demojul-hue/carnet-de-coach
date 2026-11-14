@@ -1,6 +1,7 @@
 <script lang="ts">
   // Fiche d'un parcours (tracé, boucle, importé, enregistré ou balisé) : chiffres, profil, et ce qu'on peut en faire.
   import { nf0, nf1 } from '../../core/util';
+  import { cite } from '../../core/sources';
   import { dureeEstimee, fDuree } from '../../core/boucle';
   import { ecrireGpx } from '../../core/gpx';
   import Profil from './Profil.svelte';
@@ -47,6 +48,7 @@
   </div>
   {#if edite}<div class="ft-act"><button type="button" class="btn" data-confirmer onclick={sauver}>{garde ? 'Renommer' : 'Enregistrer sous ce nom'}</button><button type="button" class="btn ghost" onclick={() => { edite = false; nom = t.nom; }}>Annuler</button></div>{/if}
   {#if t.source !== 'enregistrement'}<p class="small muted"><span>Calculé sur les chemins d’OpenStreetMap : vérifie sur place qu’ils sont praticables (propriétés privées, chantiers, sentiers effacés).</span></p>{/if}
+  {#if t.prof && t.source !== 'enregistrement'}<p class="small muted"><span>Dénivelé estimé sur un modèle de relief lissé : il peut différer de celui d’autres applis ou de la montre.</span> {@html cite('reliefDem')}</p>{/if}
 </div>
 
 <style>

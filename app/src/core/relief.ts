@@ -48,9 +48,39 @@ export async function profil(lire: Lire, pts: LonLat[], pas = 30): Promise<Profi
     for (let k = 1; k <= n; k++) { const t = (k * pas) / L; if (!(await ajoute([pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t], cum + k * pas))) return null; }
     cum += L; if (cum - d[d.length - 1] > 1 && !(await ajoute(pts[i], cum))) return null;
   }
-  const { plus, moins } = denivele(h);
+  return profilDe(d, h);
+}
+
+/** Profil lissé et dénivelé d'altitudes déjà connues (relief, BRouter ou GPX) le long d'un tracé (d en mètres). */
+export function profilDe(d: number[], h0: number[]): Profil {
+  const h = lisse(d, h0); const { plus, moins } = denivele(h, SEUIL);
   return { d, h, dplus: plus, dmoins: moins, min: Math.min(...h), max: Math.max(...h) };
 }
+
+/**
+ * Lissage d'un profil tiré d'un modèle de relief (≈ 30 à 90 m par pixel). Le long d'un versant raide, quelques mètres
+ * d'écart à l'horizontale donnent des dizaines de mètres d'écart d'altitude : le D+ et le D− se gonflent à chaque
+ * « marche » du modèle, et un pont au-dessus d'une gorge fait plonger le profil au fond du ravin. On applique donc
+ * une médiane glissante sur ± 60 m (retire les creux et pics étroits) puis une moyenne glissante sur ± 30 m, avant de compter
+ * le dénivelé avec un seuil de 8 m. Essais : versant bruité de ± 25 m, 828 m de montée réelle → 2178 m brut, 867 m lissé ;
+ * vraies ondulations de 30 m gardées à 56 % (tous les 300 m) jusqu'à 83 % (tous les 1000 m). Fenêtre et seuil sont des règles de terrain (cite('reliefDem')), pas une norme.
+ */
+export function lisse(d: ArrayLike<number>, h: ArrayLike<number>, demiMed = LISSAGE[0], demiMoy = LISSAGE[1]): number[] {
+  const n = h.length; if (n < 3) return Array.from(h);
+  const fen = (f: (a: number[]) => number, src: ArrayLike<number>, demi: number) => {
+    const out: number[] = new Array(n); let a = 0, b = 0;
+    for (let i = 0; i < n; i++) {
+      while (d[i] - d[a] > demi) a++; while (b + 1 < n && d[b + 1] - d[i] <= demi) b++;
+      const w: number[] = []; for (let j = a; j <= b; j++) w.push(src[j]); out[i] = f(w);
+    }
+    return out;
+  };
+  const med = (w: number[]) => { const t = w.slice().sort((x, y) => x - y); const m = t.length >> 1; return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
+  const moy = (w: number[]) => w.reduce((x, y) => x + y, 0) / w.length;
+  return fen(moy, fen(med, h, demiMed), demiMoy);
+}
+export const LISSAGE: [number, number] = [60, 30]; // ± 60 m de médiane (5 points à 30 m), ± 30 m de moyenne
+export const SEUIL = 8; // hystérésis après lissage
 
 /** D+ et D− d'une suite d'altitudes, avec hystérésis (un mouvement est compté une fois franchis `seuil` mètres). */
 export function denivele(h: ArrayLike<number | null>, seuil = 3) {
