@@ -895,7 +895,17 @@ for (const k of mkeys) keys.add(k);
   const surCarte = await p.evaluate(() => window.__carte.getBounds().contains([5.58, 50.578]) && window.__carte.getZoom() > 13);
   ok(!(await p.isVisible('.pk')) && surCarte, 'Sommets : « Voir sur la carte » ferme le panorama et centre la carte sur le sommet');
   // téléphone : rien ne dépasse, cibles tactiles assez grandes, feuille dépliée
-  await p.setViewportSize({ width: 360, height: 780 }); await p.click('[data-rub="cartes"]'); await p.waitForTimeout(600);
+  // le volet se fait glisser par sa tête : vers le bas il se replie, vers le haut il s'ouvre ; un appui sur la poignée le replie
+  {
+    await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(400);
+    const hF = () => p.evaluate(() => Math.round(document.querySelector('.pt-feuille').getBoundingClientRect().height));
+    const glisse = async (dy) => { const b = await p.locator('.pt-poignee').boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(x, y + dy * i / 8); await p.waitForTimeout(16); } await p.mouse.up(); await p.waitForTimeout(450); };
+    const h0 = await hF(); await glisse(260); const hBas = await hF(); const rub = await p.evaluate(() => document.querySelector('.pt-rub [aria-selected="true"]')?.dataset.rub);
+    await glisse(-480); const hHaut = await hF();
+    await p.click('.pt-poignee'); await p.waitForTimeout(450); const hTap = await hF();
+    ok(hBas <= 120 && h0 > hBas && hHaut > h0 && hTap <= 120 && rub, `Parcours : le volet glisse vers le bas (${h0} → ${hBas} px), vers le haut (${hHaut} px), un appui le replie (${hTap} px)`);
+  }
+  await p.click('[data-rub="cartes"]'); await p.waitForTimeout(600);
   const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   const petits = await p.$$eval('#parcours button, #parcours .btn', (b) => b.filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40; }).map((x) => x.textContent.trim().slice(0, 20) || x.className));
   if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_parcours.png' });

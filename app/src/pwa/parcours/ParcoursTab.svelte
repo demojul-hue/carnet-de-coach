@@ -51,12 +51,41 @@
   }
   async function moi() { P.erreur = ''; activerBoussole(); try { const p = await maPosition(); api?.centre(p.lon, p.lat, Math.max(api.zoom(), 15)); suivrePosition(true); } catch (e) { P.erreur = (e as Error).message; } }
   $effect(() => { try { localStorage.setItem('coach-pa-relief', String(relief)); localStorage.setItem('coach-pa-3d', String(en3d)); } catch { /* stockage indisponible */ } });
-  const H = $derived(P.feuille === 'bas' ? 112 : P.feuille === 'mi' ? Math.round(haut * 0.5) : Math.round(haut * 0.88));
+  const crans = $derived({ bas: 112, mi: Math.round(haut * 0.5), haut: Math.round(haut * 0.88) });
+  const H = $derived(crans[P.feuille]);
+  // le volet suit le doigt : on le fait glisser par sa tête (poignée + rubriques), il se pose sur le cran le plus proche
+  // en tenant compte de l'élan ; un simple appui sur la poignée le replie (ou le rouvre à mi-hauteur s'il est replié)
+  // le doigt est capturé dès l'appui (volet replié = petite zone : sinon le doigt en sort avant le seuil et la carte le prend) ;
+  // un appui sans glisser est donc relayé à la main au bouton touché, et le clic natif qui suit est avalé
+  let tire: { y: number; h: number; t: number; v: number; parti: boolean; id: number; cible: EventTarget | null } | null = null;
+  let hDoigt: number | null = $state(null), avaler = false;
+  const Hvu = $derived(hDoigt ?? H);
+  function teteBas(e: PointerEvent) {
+    if (e.button > 0) return; tire = { y: e.clientY, h: H, t: e.timeStamp, v: 0, parti: false, id: e.pointerId, cible: e.target };
+    try { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); } catch { /* pas de capture */ }
+  }
+  function teteBouge(e: PointerEvent) {
+    if (!tire || e.pointerId !== tire.id) return;
+    const dy = e.clientY - tire.y;
+    if (!tire.parti) { if (Math.abs(dy) < 8) return; tire.parti = true; }
+    const dt = Math.max(1, e.timeStamp - tire.t); const h = Math.max(80, Math.min(Math.round(haut * 0.94), tire.h - dy));
+    tire.v = ((hDoigt ?? tire.h) - h) / dt * -1; tire.t = e.timeStamp; hDoigt = h; // v : px/ms, positif quand on monte
+  }
+  function teteHaut(e: PointerEvent) {
+    if (!tire || e.pointerId !== tire.id) return;
+    const t = tire; tire = null;
+    if (!t.parti || hDoigt == null) { hDoigt = null; if (e.type === 'pointerup') ((t.cible as Element | null)?.closest('button') as HTMLButtonElement | null)?.click(); }
+    avaler = true; setTimeout(() => (avaler = false), 0); // le clic natif qui suit le relâché est avalé (déjà relayé, ou c'était un glisser)
+    if (!t.parti || hDoigt == null) return;
+    const vise = hDoigt + Math.max(-1.5, Math.min(1.5, t.v)) * 180;
+    P.feuille = (['bas', 'mi', 'haut'] as const).reduce((a, k) => (Math.abs(crans[k] - vise) < Math.abs(crans[a] - vise) ? k : a), 'bas' as 'bas' | 'mi' | 'haut');
+    hDoigt = null;
+  }
 </script>
 
 <div class="pt" bind:this={racine} style="top:{top}px;bottom:{bas}px">
   <Carte bind:api bind:horsZone bind:erreur={P.erreur} {balises} {choisi} {relief} {en3d} basPx={H} onChoisir={(id) => { choisi = id; P.rubrique = 'explorer'; if (P.feuille === 'bas') P.feuille = 'mi'; }} onClic={clic} />
-  <div class="pt-fabs" style="bottom:{H + 12}px">
+  <div class="pt-fabs" class:pt-glisse={hDoigt != null} style="bottom:{Hvu + 12}px">
     <button type="button" class="pt-fab" id="paLocate" aria-label="Ma position" onclick={moi}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4 4 11l7 2 2 7z" /></svg></button>
     <button type="button" class="pt-fab pt-3d" id="pa3d" aria-pressed={en3d} aria-label={en3d ? 'Vue 2D' : 'Vue 3D'} onclick={() => (en3d = !en3d)}><b>{en3d ? '2D' : '3D'}</b></button>
     <button type="button" class="pt-fab" id="paSommets" aria-label="Sommets autour de toi" onclick={sommets}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 20 7-12 3 5 2-3 8 10z" /><circle cx="17" cy="5" r="2" /></svg></button>
@@ -69,10 +98,13 @@
   {/if}
   {#if P.erreur}<p class="pt-err" role="alert"><span>{P.erreur}</span> <button type="button" aria-label="Fermer" onclick={() => (P.erreur = '')}>×</button></p>{/if}
 
-  <section class="pt-feuille" style="height:{H}px" aria-label="Parcours">
-    <button type="button" class="pt-poignee" aria-label={P.feuille === 'haut' ? 'Réduire' : 'Agrandir'} onclick={() => (P.feuille = P.feuille === 'bas' ? 'mi' : P.feuille === 'mi' ? 'haut' : 'bas')}><i></i></button>
+  <section class="pt-feuille" class:pt-glisse={hDoigt != null} style="height:{Hvu}px" aria-label="Parcours">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="pt-tete" onpointerdown={teteBas} onpointermove={teteBouge} onpointerup={teteHaut} onpointercancel={teteHaut} onclickcapture={(e) => { if (avaler) { e.stopPropagation(); e.preventDefault(); } }}>
+    <button type="button" class="pt-poignee" aria-label={P.feuille === 'bas' ? 'Agrandir' : 'Réduire'} onclick={() => (P.feuille = P.feuille === 'bas' ? 'mi' : 'bas')}><i></i></button>
     <div class="pt-rub" role="tablist" aria-label="Rubriques">
       {#each RUB as [id, l, ic] (id)}<button type="button" role="tab" data-rub={id} aria-selected={P.rubrique === id} onclick={() => rubrique(id)}><svg viewBox="0 0 24 24" aria-hidden="true">{@html ic}</svg><span>{l}</span>{#if id === 'suivre' && (P.suivi || P.enreg)}<i class="pt-pt" aria-hidden="true"></i>{/if}</button>{/each}
+    </div>
     </div>
     <div class="pt-corps" hidden={P.feuille === 'bas'} bind:this={corps}>
       {#if P.rubrique === 'explorer' || P.rubrique === 'itin'}
@@ -106,7 +138,9 @@
   .pt-err { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 700; margin: 0; display: flex; align-items: center; gap: 8px; background: var(--bad); color: #fff; border-radius: 12px; padding: 6px 6px 6px 12px; font-size: 14px; }
   .pt-err button { margin-left: auto; width: 40px; height: 40px; border: 0; background: none; color: #fff; font-size: 22px; flex: none; }
   .pt-feuille { position: absolute; left: 0; right: 0; bottom: 0; z-index: 650; background: var(--paper); border-radius: 18px 18px 0 0; box-shadow: 0 -4px 18px rgb(0 0 0 / .18); display: flex; flex-direction: column; transition: height .25s; }
-  .pt-poignee { flex: none; height: 40px; margin-bottom: -12px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .pt-poignee i { width: 44px; height: 5px; border-radius: 3px; background: var(--line-2); }
+  .pt-tete { flex: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .pt-glisse { transition: none !important; }
+  .pt-poignee { flex: none; width: 100%; height: 40px; margin-bottom: -12px; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .pt-poignee i { width: 44px; height: 5px; border-radius: 3px; background: var(--line-2); }
   .pt-rub { flex: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; padding: 0 6px 6px; border-bottom: 1px solid var(--line); }
   .pt-rub button { position: relative; min-height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; border-radius: 12px; background: none; color: var(--ink-2); font: 600 11.5px/1.1 var(--f-body); padding: 4px 2px; text-align: center; }
   .pt-rub svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
