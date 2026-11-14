@@ -6,7 +6,7 @@ const q = (sel: string) => document.querySelector(sel) as HTMLElement | null; //
 import { modeDebutant, getProg, setMode, setProg } from './debutant/store';
 import { HOOKS } from '../core/util';
 import { enterAppli } from './nav';
-import { selectTab } from './render';
+import { selectTab, render } from './render';
 import JourDebutant from './debutant/JourDebutant.svelte';
 import PlanVue from './debutant/PlanVue.svelte';
 import Objectif from './debutant/Objectif.svelte';
@@ -59,6 +59,11 @@ const sansCourse = (A: unknown) => {
   if (vide) { vide.innerHTML = ''; vide.classList.remove('obj-empty'); insts.objectifsBare && unmount(insts.objectifsBare); insts.objectifsBare = mount(Objectif, { target: vide, props: { bare: true } }); }
 };
 (HOOKS.render as Array<(A: unknown) => void>).push(sansCourse);
+// objectif sans course retiré (avec une montre) : on reconstruit les pages Plan et Objectifs sans lui
+document.addEventListener('debutant:retire', () => {
+  for (const k of ['plan', 'objectifsBare']) if (insts[k]) { try { unmount(insts[k]); } catch { /* déjà démonté */ } delete insts[k]; }
+  const A = (window as unknown as { __A?: unknown }).__A; if (A) { render(A); selectTab('objectifs'); }
+});
 (HOOKS.plan as Array<(A: unknown) => void>).push(sansCourse);
 
 // page Moi : quitter le mode débutant pour connecter une montre ou importer Strava

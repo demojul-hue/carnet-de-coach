@@ -22,7 +22,9 @@
     <div class="tabhead"><span class="eyebrow">Ta préparation</span><h2>Objectifs</h2></div>
     <div class="obj-bar"><button type="button" class="btn" id="goalOpen" onclick={() => { choisir = true; }}>Changer d’objectif</button></div>
   {:else}
-    <div class="obj-bar"><button type="button" class="btn ghost" onclick={() => { choisir = true; }}>Changer d’objectif</button></div>
+    <!-- avec une montre, cet objectif sans course est facultatif : on peut le retirer et revenir au plan vers une course -->
+    <div class="obj-bar"><button type="button" class="btn ghost" onclick={() => { choisir = true; }}>Changer d’objectif</button>
+      <button type="button" class="btn ghost" id="progRetire" onclick={() => { setProg(null); document.dispatchEvent(new CustomEvent('debutant:retire')); }}>Retirer cet objectif</button></div>
   {/if}
   <div class="card db-obj">
     <p class="db-t"><span>{OBJECTIFS[prog.kind].titre}</span></p>

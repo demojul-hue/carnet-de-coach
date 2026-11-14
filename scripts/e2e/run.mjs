@@ -11,6 +11,7 @@ const MOCK = process.env.MOCK_URL || 'http://127.0.0.1:8790';
 const SHOTS = process.argv[2];
 // sur GitHub, chaque contrôle en échec devient une annotation lisible sans télécharger les journaux
 let failed = 0; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e::${String(m).replace(/\r?\n/g, ' ').slice(0, 400)}`); } };
+let progMontre = null; // objectif de progression créé en mode débutant, réutilisé avec une montre
 
 const b = await chromium.launch();
 const errs = [];
@@ -654,6 +655,19 @@ const dkeys = new Set();
   ok(true, 'Débutant : au rechargement, le plan est toujours là (rien n’a quitté le téléphone)');
   await go(d, 'moi'); await d.evaluate(() => { document.querySelector('[data-go-montre]').click(); }); await d.waitForSelector('#debutGo', { state: 'attached', timeout: 15000 });
   ok(await d.evaluate(() => !document.body.dataset.mode), 'Débutant : « Passer en mode montre » rend la main au parcours montre');
+  progMontre = await d.evaluate(() => localStorage.getItem('coach-prog'));
+}
+// avec une montre, sans course : l'objectif de progression donne le plan, et on peut le retirer
+if (progMontre) {
+  const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));
+  await p.evaluate((g) => { localStorage.setItem('coach-goals', '[]'); localStorage.setItem('coach-prog', g); }, progMontre);
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1200);
+  await go(p, 'objectifs'); await p.waitForSelector('#progRetire', { timeout: 5000 }).catch(() => {});
+  const avant = await p.evaluate(() => document.querySelectorAll('#plan .db-w').length);
+  await p.click('#progRetire'); await p.waitForTimeout(600);
+  const apres = await p.evaluate(() => ({ w: document.querySelectorAll('#plan .db-w').length, prog: localStorage.getItem('coach-prog'), btn: !!document.querySelector('#progRetire'), choix: !!document.querySelector('#objectifs #goalCourse, #objectifs #gDist') }));
+  ok(avant > 0 && apres.w === 0 && (apres.prog === null || apres.prog === 'null') && !apres.btn && apres.choix, `Objectifs avec montre : l’objectif de progression (${avant} semaines) se retire, le plan de course-marche disparaît`);
+  await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-prog'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
 // demi-fond sur piste : un objectif 1500 m donne des séances à l'allure du 1500 m et de la vitesse pure
 {
