@@ -550,7 +550,8 @@ ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count(
   ok(await p.evaluate(() => !document.getElementById('renfo').hidden && document.body.dataset.sec === 'plan'), 'Démarrer › Renfo coureur ouvre Plan › Renfo');
   await p.click('#tabbar [data-sec="progres"]'); await p.waitForTimeout(300);
   const pr = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent && !b.classList.contains('lane-plus')).sort((a, b) => +a.style.order - +b.style.order).map((b) => b.getAttribute('aria-controls')));
-  ok(pr.join() === 'details,reference' && !(await p.isVisible('#lanesPlus')), `Progrès épuré : ${pr.join(', ')}, plus de « Plus »`);
+  await p.click('#lanesPlus'); const pr2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent).length);
+  ok(pr.join() === 'details,stats,projections' && pr2 > 3, `Progrès : ${pr.join(', ')} en tête, ${pr2 - 3} page(s) derrière « Plus »`);
   await p.evaluate(() => { const s = document.getElementById('details'); if (!s.classList.contains('pi-simple')) s.querySelector('.fo-toutes').click(); });
   const fo = await p.evaluate(() => ({ vol: document.querySelectorAll('#details .fo-b').length, cache: [...document.querySelectorAll('#details > *')].filter((e) => !e.matches('.tabhead,.fo-hote') && e.offsetParent).length }));
   ok(fo.vol >= 2 && fo.cache === 0, `Progrès › Forme : forme, temps et volume (${fo.vol} semaines), le détail d’origine masqué`);

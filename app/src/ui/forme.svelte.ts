@@ -1,6 +1,6 @@
 // Progrès, style « Piste » : on repart de l'essentiel. Forme (« details ») : la forme sur 12 semaines, les temps estimés
 // et le volume (ui/forme/FormeCarte.svelte) ; Allures (« reference ») : allures et zones (ui/forme/Allures.svelte).
-// Le contenu détaillé d'origine (construit en HTML par ui/tabs.ts) est replié sous les cartes ; « Afficher le détail » le montre.
+// Le contenu détaillé d'origine (construit en HTML par ui/tabs.ts) suit les cartes ; « Masquer le détail » le replie.
 import { mount, unmount } from 'svelte';
 import FormeCarte from './forme/FormeCarte.svelte';
 import Allures from './forme/Allures.svelte';
@@ -8,7 +8,8 @@ import { HOOKS } from '../core/util';
 import { coureur } from './sport';
 
 const insts: Record<string, ReturnType<typeof mount> | null> = {};
-const ouverts = new Set<string>(); // détail déplié, gardé d'un rendu à l'autre
+// détail déplié, gardé d'un rendu à l'autre ; déplié par défaut (Julien garde toutes les statistiques sous les cartes)
+const ouverts = new Set<string>(['details', 'reference']);
 /** Montre ou cache le détail d'origine d'une page ; renvoie le nouvel état. */
 export function basculer(tab: string): boolean {
   if (ouverts.has(tab)) ouverts.delete(tab); else ouverts.add(tab);

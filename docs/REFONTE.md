@@ -89,3 +89,6 @@ Retour de Julien : pas assez premium, trop d'informations. Maquettes : planche �
 - Plan : Plan et Objectifs ; le renfo s'ouvre par Démarrer. Moi : « Comment ça marche » regroupe méthode et sources.
 - Retirés : cartes et parcours, Sommets, musculation en salle.
 - Premier lancement en six questions (maquettes Accueil 1 à 6) : `ui/premier/Premier.svelte`, `core/premier.ts`.
+
+- 18 novembre : Julien remet toutes les statistiques. Progrès retrouve ses pages (Forme, Stats, Projections en tête, le reste
+  derrière « Plus ») et le détail d'origine sous les nouvelles cartes, déplié par défaut. Cartes, rando et Sommets restent retirés.
