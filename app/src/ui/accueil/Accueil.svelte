@@ -1,6 +1,11 @@
+<script lang="ts" module>
+  // « Plus de détails » reste ouvert d'un rendu à l'autre (la page est redessinée à chaque calcul)
+  let plusOuvert = false;
+</script>
+
 <script lang="ts">
-  // Page d'accueil (refonte Nuit) : anneau de disponibilité du jour, six indicateurs, la séance du jour, puis le coach,
-  // les dernières séances et la météo. Une décision par écran : que faire aujourd'hui.
+  // Page d'accueil (style « Piste ») : la séance du jour, une ligne d'état (disponibilité), 
+  // le coach, les six indicateurs, les dernières séances et la météo sont repliés derrière « Plus de détails ».
   import { dispo, VERDICT_TXT } from '../../core/dispo';
   import { casesAccueil, entreesAccueil, seriesAccueil, type Case } from '../../core/accueil';
   import { spark } from './spark';
@@ -85,43 +90,34 @@
     <button type="button" class="ac-av" aria-label="Disponibilité du jour" onclick={() => open('verdict')}>{@html tete}</button>
   </div>
 
-  <!-- sans mesure (pas de montre, débutant) : pas d’anneau vide, la séance passe en premier -->
-  {#if D.score != null || !sDeb}
-  <div class="ac-dispo ac-verdict" data-verdict={D.verdict}>
-    <div class="ac-anneau" aria-hidden="true">
-      <svg viewBox="0 0 108 108"><circle class="fond" cx="54" cy="54" r={R_ANN} fill="none" stroke-width="10"></circle>{#if D.score != null}<circle class="val" cx="54" cy="54" r={R_ANN} fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray={TOUR} stroke-dashoffset={TOUR * (1 - D.score / 100)}></circle>{/if}</svg>
-      <b>{D.score == null ? '—' : D.score}</b>
-    </div>
-    <div class="ac-dt">
-      <span class="ac-etat ac-v">{VERDICT_TXT[D.verdict].titre}</span>
-      <span class="ac-phrase">{VERDICT_TXT[D.verdict].phrase}</span>
-      {#if D.score != null}
-        <span class="small muted"><span>Estimation de Tempo.</span> <button type="button" class="ac-link" onclick={() => open('verdict')}>Pourquoi ?</button></span>
-        {#if D.missing.length === 2}<span class="small muted">Sans la variabilité cardiaque ni le cœur au repos de ta montre, l’estimation ne repose que sur ta fraîcheur et ta charge.</span>{/if}
-      {/if}
-    </div>
-  </div>
-  {/if}
-
+  <!-- style « Piste » : la séance d'abord, une ligne d'état, puis le reste replié derrière « Plus de détails » -->
   {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
-
-  <div class="ac-cases">
-    {#each cases as c (c.id)}
-      <button type="button" class="ac-case" data-case={c.id} onclick={() => open(c.id)}>
-        <span class="ac-dot" data-etat={c.etat} aria-hidden="true"></span>
-        <span class="sr-only">{ETAT_LBL[c.etat]}</span>
-        <b class="ac-val">{c.valeur}</b>
-        <span class="ac-t">{c.titre}</span>
-        {@html spark(series[c.id], c.etat)}
-      </button>
-    {/each}
-  </div>
-
-  <div id="ac-debrief"></div>
+  {#if D.score != null || !sDeb}
+    <button type="button" class="ac-ligne ac-verdict" data-verdict={D.verdict} onclick={() => open('verdict')} aria-label="Disponibilité du jour : pourquoi ?">
+      <b>{D.score == null ? '—' : D.score}</b>
+      <span class="ac-lt"><span class="ac-v">{VERDICT_TXT[D.verdict].titre}</span><span>{VERDICT_TXT[D.verdict].phrase}</span></span>
+      <span class="ac-chev" aria-hidden="true">›</span>
+    </button>
+  {/if}
   <div id="ac-cycle"></div>
-
-  <Coach items={dits} />
-
-  <div id="ac-meteo"></div>
+  <details class="ac-plusd" open={plusOuvert} ontoggle={(e) => (plusOuvert = (e.currentTarget as HTMLDetailsElement).open)}>
+    <summary><span>Plus de détails</span></summary>
+    <div class="ac-pd">
+      <div class="ac-cases">
+        {#each cases as c (c.id)}
+          <button type="button" class="ac-case" data-case={c.id} onclick={() => open(c.id)}>
+            <span class="ac-dot" data-etat={c.etat} aria-hidden="true"></span>
+            <span class="sr-only">{ETAT_LBL[c.etat]}</span>
+            <b class="ac-val">{c.valeur}</b>
+            <span class="ac-t">{c.titre}</span>
+            {@html spark(series[c.id], c.etat)}
+          </button>
+        {/each}
+      </div>
+      <Coach items={dits} />
+      <div id="ac-debrief"></div>
+      <div id="ac-meteo"></div>
+    </div>
+  </details>
   {#if sel}<Fiche c={sel} serie={selId === 'verdict' ? series.fraicheur : series[sel.id]} {close} />{/if}
 </section>

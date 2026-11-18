@@ -11,13 +11,15 @@ import { PROFILS } from '../core/profil.ts';
 import { $, HOOKS, store } from '../core/util';
 import { render, selectTab } from './render';
 
-interface Sec { id: string; label: string; tabs: string[]; icon: string; cache?: boolean; prems?: string[] }
+// discret : pages sans pastille dans la rubrique (style « Piste », moins de choix) ; elles restent ouvertes par un lien
+// (Démarrer › Renfo, « Comment ça marche », une source citée…)
+interface Sec { id: string; label: string; tabs: string[]; icon: string; cache?: boolean; prems?: string[]; discret?: string[] }
 const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECS: Sec[] = [
   { id: 'jour', label: 'Aujourd’hui', tabs: ['forme'], icon: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>') },
-  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>') },
-  { id: 'progres', label: 'Progrès', tabs: ['details', 'stats', 'projections', 'evolution', 'progresser', 'sport', 'labo', 'reference'], prems: ['details', 'stats', 'projections'], icon: I('<path d="M4 20V11M10 20V5M16 20v-7M21.5 20h-19"/>') },
-  { id: 'moi', label: 'Moi', tabs: ['moi', 'nutrition', 'equipe', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], discret: ['renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>') },
+  { id: 'progres', label: 'Progrès', tabs: ['details', 'stats', 'projections', 'evolution', 'progresser', 'sport', 'labo', 'reference'], discret: ['stats', 'evolution', 'progresser', 'projections', 'labo'], icon: I('<path d="M4 20V11M10 20V5M16 20v-7M21.5 20h-19"/>') },
+  { id: 'moi', label: 'Moi', tabs: ['moi', 'nutrition', 'equipe', 'methode', 'sources'], discret: ['methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
 ];
 const GO = I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>');
 export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || SECS[0];
@@ -49,13 +51,13 @@ function buildTabbar() {
 export function syncNav(tab: string) {
   const s = secOf(tab); document.body.dataset.sec = s.id; last[s.id] = tab; store.set('coach-nav-last', last);
   document.querySelectorAll('#tabbar [data-sec]').forEach((b) => b.setAttribute('aria-current', String((b as HTMLElement).dataset.sec === s.id)));
-  const vis = present(s);
+  const vis = present(s).filter((t) => !s.discret?.includes(t) || t === tab);
   // Progrès : trois pages en tête, les autres derrière « Plus » (sauf s'il n'y a aucune des trois, en mode débutant)
   const prems = (s.prems || []).filter((t) => vis.includes(t)); const plus = prems.length ? vis.filter((t) => !prems.includes(t)) : [];
   document.querySelectorAll('#lanes button[aria-controls]').forEach((b) => { const id = b.getAttribute('aria-controls') || ''; const i = s.tabs.indexOf(id); (b as HTMLElement).hidden = i < 0 || !vis.includes(id); (b as HTMLElement).style.order = String(i); b.classList.toggle('lane-plus', plus.includes(id)); });
   const lanes = $('#lanes') as HTMLElement | null;
   if (lanes) {
-    lanes.classList.toggle('single', present(s).length < 2); lanes.classList.remove('plus-ouvert');
+    lanes.classList.toggle('single', vis.length < 2); lanes.classList.remove('plus-ouvert');
     let pb = lanes.querySelector('.lanes-plus') as HTMLButtonElement | null;
     if (!pb) { lanes.insertAdjacentHTML('beforeend', '<button type="button" class="lanes-plus" id="lanesPlus" aria-expanded="false"><span>Plus</span> <span aria-hidden="true">▾</span></button>'); pb = lanes.querySelector('.lanes-plus'); pb!.addEventListener('click', () => { const o = lanes.classList.toggle('plus-ouvert'); pb!.setAttribute('aria-expanded', String(o)); }); }
     pb!.hidden = !plus.length; pb!.style.order = '99'; pb!.setAttribute('aria-expanded', 'false');
@@ -86,9 +88,8 @@ function buildMoi() {
         <li class="moi-profil"><div><b>Mon sport principal</b><span class="small muted">Adapte les statistiques : VDOT et allures pour la course, FTP pour le vélo, CSS pour la natation</span></div><div class="moi-seg" role="group" aria-label="Mon sport principal">${PROFILS.map(([p, l]) => `<button type="button" data-profil="${p}" aria-pressed="${profil() === p}">${l}</button>`).join('')}</div></li>
         <li><button type="button" data-gobilan><b>Mon bilan d’athlète</b><span class="small muted">Santé, blessures, emploi du temps, sommeil : ce qui adapte ton plan</span></button></li>
         <li class="moi-acct" hidden><button type="button" data-gotab="equipe"><b>Mon compte</b><span class="small muted">Photo, nom d’utilisateur, passkeys, amis</span></button></li>
-        <li><button type="button" data-gotab="methode"><b>Comment ça marche</b><span class="small muted">Du carnet de sorties à ton plan, étape par étape</span></button></li>
-        <li><button type="button" data-gotab="sources"><b>Sources scientifiques</b><span class="small muted">Chaque calcul renvoie à l’étude dont il vient</span></button></li>
-        <li class="moi-prefs"><div><b>Langue et thème</b></div></li>
+        <li><button type="button" data-gotab="methode"><b>Comment ça marche</b><span class="small muted">La méthode, et l’étude derrière chaque calcul</span></button></li>
+        <li class="moi-prefs"><div><b>Langue</b></div></li>
         ${install ? '<li class="moi-install" hidden><button type="button" data-install><b>Installer l’appli</b><span class="small muted">Sur l’écran d’accueil, comme une vraie appli</span></button></li>' : ''}
       </ul>
       <h3 class="moi-h">Ma montre, mon profil, mes fichiers</h3>
@@ -143,3 +144,6 @@ onProfil(() => {
   const A = (window as unknown as { __A?: unknown }).__A; const y = window.scrollY;
   if (A) { const w = window as unknown as { __quiet?: boolean }; w.__quiet = true; try { render(A); selectTab(cur); } finally { w.__quiet = false; } requestAnimationFrame(() => window.scrollTo(0, y)); } else syncNav(cur);
 });
+
+// parcours e2e : ouvrir une page discrète (sans pastille) comme le ferait un lien
+(window as unknown as { __ouvrir?: (id: string) => void }).__ouvrir = (id: string) => { selectTab(id); window.scrollTo({ top: 0 }); };

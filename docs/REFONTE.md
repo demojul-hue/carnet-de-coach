@@ -76,3 +76,16 @@ Sans mesure (débutant sans montre), il n'y a pas d'anneau vide : la sortie du j
 ## Encore à faire
 
 - Typer les modules hérités (`// @ts-nocheck`) au fil des écrans repris.
+
+## Style « Piste » et simplification (novembre 2026, deuxième passe)
+
+Retour de Julien : pas assez premium, trop d'informations. Maquettes : planche « Tempo — refonte UX/UI », sections 4 et 5.
+- Un seul thème sombre (fond #070708), un seul accent orange pour l'action ; titres condensés en capitales (Barlow
+  Condensed), chiffres à chasse fixe (JetBrains Mono). Le choix clair/sombre disparaît.
+- Aujourd'hui : la séance, une ligne d'état (disponibilité, touchée = son calcul et ses sources). Le coach, les six
+  indicateurs, les dernières séances et la météo sont repliés derrière « Plus de détails ».
+- Progrès : deux pages. Forme (forme sur 12 semaines, temps estimés face aux records, volume par semaine) et Allures
+  (cinq allures de Daniels, cinq zones cardiaques). Le détail d'origine reste sous « Afficher le détail ».
+- Plan : Plan et Objectifs ; le renfo s'ouvre par Démarrer. Moi : « Comment ça marche » regroupe méthode et sources.
+- Retirés : cartes et parcours, Sommets, musculation en salle.
+- À venir : premier lancement en six questions (maquettes Accueil 1 à 6).

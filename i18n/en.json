@@ -4983,5 +4983,22 @@
 "Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.": "No compass: face a peak you know and drag the image to line it up. The panorama then follows your phone.",
 "Retirer cet objectif": "Remove this goal",
 "Dénivelé estimé sur un modèle de relief lissé : il peut différer de celui d’autres applis ou de la montre.": "Elevation gain estimated on a smoothed terrain model: it may differ from other apps or your watch.",
-"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Route altitudes offline (about {0} to {1} m per pixel depending on the region). Profile smoothing (median ± {2} m, mean ± {3} m, {4} m threshold) is a field rule tuned on tests: it removes the model’s “steps” on steep slopes and the dips under bridges, at the cost of underestimating small bumps."
+"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Route altitudes offline (about {0} to {1} m per pixel depending on the region). Profile smoothing (median ± {2} m, mean ± {3} m, {4} m threshold) is a field rule tuned on tests: it removes the model’s “steps” on steep slopes and the dips under bridges, at the cost of underestimating small bumps.",
+"Allures": "Paces",
+"La méthode, et l’étude derrière chaque calcul": "The method, and the study behind each calculation",
+"Plus de détails": "More details",
+"moyenne": "average",
+"Masquer le détail": "Hide details",
+"Afficher le détail": "Show details",
+"Tes allures": "Your paces",
+"Footings et sortie longue": "Easy runs and long run",
+"Blocs longs à allure course": "Long blocks at race pace",
+"Tempo, fractions de {0} à {1} min": "Tempo, {0} to {1} min reps",
+"Fractions de {0} à {1} min": "{0} to {1} min reps",
+"{0} à {1} m, récup complète": "{0} to {1} m, full recovery",
+"Calculées à partir de ton niveau (VDOT).": "Calculated from your level (VDOT).",
+"Tes zones cardiaques": "Your heart rate zones",
+"En pourcentage de ta FC max.": "As a percentage of your max HR.",
+"Disponibilité du jour : pourquoi ?": "Today’s readiness: why?",
+"Kilomètres par semaine sur {0} semaines": "Kilometres per week over {0} weeks"
 }

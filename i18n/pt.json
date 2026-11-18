@@ -4983,5 +4983,22 @@
 "Pas de boussole : tourne-toi vers un sommet que tu connais et fais glisser l’image pour le caler. Le panorama suit ensuite ton téléphone.": "Sem bússola: vira-te para um cume que conheces e arrasta a imagem para o alinhar. Depois o panorama segue o teu telemóvel.",
 "Retirer cet objectif": "Remover este objetivo",
 "Dénivelé estimé sur un modèle de relief lissé : il peut différer de celui d’autres applis ou de la montre.": "Desnível estimado num modelo de relevo suavizado: pode diferir do de outras apps ou do relógio.",
-"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Altitudes dos percursos offline (cerca de {0} a {1} m por píxel conforme a região). A suavização do perfil (mediana ± {2} m, média ± {3} m, limiar {4} m) é uma regra prática afinada em testes: remove os «degraus» do modelo nas encostas íngremes e as quedas sob as pontes, à custa de subestimar pequenas lombas."
+"Altitudes des parcours hors ligne (environ {0} à {1} m par pixel selon les régions). Le lissage du profil (médiane ± {2} m, moyenne ± {3} m, seuil {4} m) est une règle de terrain réglée sur des essais : il retire les « marches » du modèle sur les versants raides et les creux sous les ponts, au prix d’une sous-estimation des petites bosses.": "Altitudes dos percursos offline (cerca de {0} a {1} m por píxel conforme a região). A suavização do perfil (mediana ± {2} m, média ± {3} m, limiar {4} m) é uma regra prática afinada em testes: remove os «degraus» do modelo nas encostas íngremes e as quedas sob as pontes, à custa de subestimar pequenas lombas.",
+"Allures": "Ritmos",
+"La méthode, et l’étude derrière chaque calcul": "O método, e o estudo por trás de cada cálculo",
+"Plus de détails": "Mais detalhes",
+"moyenne": "média",
+"Masquer le détail": "Ocultar detalhes",
+"Afficher le détail": "Mostrar detalhes",
+"Tes allures": "Os teus ritmos",
+"Footings et sortie longue": "Corridas leves e longão",
+"Blocs longs à allure course": "Blocos longos a ritmo de prova",
+"Tempo, fractions de {0} à {1} min": "Tempo, frações de {0} a {1} min",
+"Fractions de {0} à {1} min": "Frações de {0} a {1} min",
+"{0} à {1} m, récup complète": "{0} a {1} m, recuperação completa",
+"Calculées à partir de ton niveau (VDOT).": "Calculados a partir do teu nível (VDOT).",
+"Tes zones cardiaques": "As tuas zonas cardíacas",
+"En pourcentage de ta FC max.": "Em percentagem da tua FC máx.",
+"Disponibilité du jour : pourquoi ?": "Disponibilidade do dia: porquê?",
+"Kilomètres par semaine sur {0} semaines": "Quilómetros por semana em {0} semanas"
 }

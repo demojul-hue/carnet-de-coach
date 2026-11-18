@@ -40,7 +40,15 @@ const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
   const b = page.locator(`#lanes button[aria-controls="${id}"]`);
-  if ((await b.getAttribute('aria-selected')) !== 'true') { if (!(await b.isVisible()) && await page.isVisible('#lanesPlus')) await page.click('#lanesPlus'); await b.click(); }
+  if ((await b.getAttribute('aria-selected')) !== 'true') {
+    if (!(await b.isVisible()) && await page.isVisible('#lanesPlus')) await page.click('#lanesPlus');
+    // page discrète (style « Piste ») : sans pastille, ouverte comme par un lien
+    if (await b.isVisible()) await b.click(); else await page.evaluate((id) => window.__ouvrir(id), id);
+  }
+  // Progrès épuré : le détail d'origine est replié sous les cartes ; les contrôles qui le visent le déplient
+  await page.evaluate((id) => { const s = document.getElementById(id); if (s?.classList.contains('pi-simple')) s.querySelector('.fo-toutes, .al-toutes')?.click(); }, id);
+  // Aujourd'hui épuré : indicateurs, dernières séances et météo sont repliés derrière « Plus de détails »
+  if (id === 'forme') await page.evaluate(() => { const d = document.querySelector('#forme .ac-plusd'); if (d && !d.open) d.querySelector('summary').click(); });
 };
 // Connexion COROS comme sur un vrai téléphone : bouton, page COROS (simulée), retour à l'appli.
 const connectCoros = async (page) => {
@@ -336,19 +344,23 @@ if (SHOTS) {
 // Accueil : le corps en jauge, six cases, la météo en dernier sans tableau, une fiche courte, le détail dans Progrès
 {
   await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'forme'); await p.waitForTimeout(500);
+  await p.evaluate(() => { const d = document.querySelector('#forme .ac-plusd'); if (d?.open) d.querySelector('summary').click(); }); await p.waitForTimeout(150);
+  const ordre = await p.evaluate(() => [...document.querySelector('#forme .ac').children].map((e) => e.className.split(' ')[0] || e.id).slice(0, 4).join(','));
+  ok(/ac-hello,card,ac-ligne/.test(ordre) && !(await p.isVisible('#forme .ac-case')), `Accueil épuré : bonjour, séance, ligne d’état, le reste replié (${ordre})`);
+  await p.click('#forme .ac-plusd summary'); await p.waitForTimeout(200);
   const h = await p.evaluate(() => ({
-    anneau: !!document.querySelector('#forme .ac-dispo .ac-anneau svg'), n: document.querySelectorAll('#forme .ac-case').length,
+    anneau: !!document.querySelector('#forme .ac-ligne.ac-verdict b'), n: document.querySelectorAll('#forme .ac-case').length,
     min: Math.min(...[...document.querySelectorAll('#forme .ac-case')].map((b) => b.getBoundingClientRect().height)),
-    table: !!document.querySelector('#forme table'), last: document.querySelector('#forme .ac')?.lastElementChild?.id,
+    table: !!document.querySelector('#forme table'), last: document.querySelector('#forme .ac-pd')?.lastElementChild?.id,
     meteo: !!document.querySelector('#ac-meteo .wxcard'),
   }));
-  ok(h.anneau && h.n === 6 && h.min >= 44, `Accueil : anneau de disponibilité et ${h.n} cases (plus petite ${Math.round(h.min)} px)`);
-  ok(!h.table && h.last === 'ac-meteo' && h.meteo, 'Accueil : météo en dernier, aucun tableau');
+  ok(h.anneau && h.n === 6 && h.min >= 44, `Accueil : ligne de disponibilité et ${h.n} cases dépliées (plus petite ${Math.round(h.min)} px)`);
+  ok(!h.table && h.last === 'ac-meteo' && h.meteo, 'Accueil : météo en dernier dans « Plus de détails », aucun tableau');
   await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche', { timeout: 5000 });
   ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   ok((await p.locator('.ac-fiche').count()) === 0, 'Accueil : Échap ferme la fiche');
-  await p.locator('#forme .ac-verdict .ac-link').click(); await p.waitForSelector('.ac-fiche');
+  await p.locator('#forme .ac-verdict').click(); await p.waitForSelector('.ac-fiche');
   ok(/Disponibilité|Readiness/.test(await p.textContent('.ac-fiche')) && /\[\d+\]/.test(await p.textContent('.ac-fiche')), 'Accueil : « Pourquoi ? » ouvre le calcul du verdict avec ses sources');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   // la fiche ouverte survit à un changement de langue (la page est redessinée)
@@ -416,8 +428,8 @@ const pkeys = new Set();
   await p.evaluate(() => { localStorage.setItem('coach-photo', JSON.stringify('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==')); window.dispatchEvent(new CustomEvent('profil:change')); });
   await p.waitForSelector('#forme .ac-hello .ac-av svg.tete-av image', { timeout: 5000 }).catch(() => {});
   ok(await p.isVisible('#forme .ac-hello .ac-av svg.tete-av image'), 'Accueil : ta photo en avatar à côté du bonjour');
-  const an = await p.evaluate(() => { const c = document.querySelector('#forme .ac-anneau .val'); const sc = +document.querySelector('#forme .ac-anneau b')?.textContent; if (!c) return { sc, ok: false }; const L = +c.getAttribute('stroke-dasharray'), o = +c.getAttribute('stroke-dashoffset'); return { sc, ok: Math.abs((1 - o / L) * 100 - sc) < 1.5, h: document.querySelector('#forme .ac-dispo').getBoundingClientRect().height }; });
-  ok(an.ok && an.h < 220, `Accueil : anneau rempli à ${an.sc} %, carte basse (${Math.round(an.h)} px)`);
+  const an = await p.evaluate(() => { const l = document.querySelector('#forme .ac-ligne'); return { sc: +l?.querySelector('b')?.textContent, h: l?.getBoundingClientRect().height || 0 }; });
+  ok(an.sc > 0 && an.h >= 44 && an.h < 90, `Accueil : disponibilité ${an.sc} sur une ligne (${Math.round(an.h)} px)`);
   if (SHOTS) await p.screenshot({ path: SHOTS + '/m_accueil.png' });
   await p.evaluate(() => { localStorage.removeItem('coach-photo'); window.dispatchEvent(new CustomEvent('profil:change')); }); await p.waitForTimeout(400);
   await p.setViewportSize({ width: 1280, height: 900 });
@@ -479,7 +491,10 @@ const pkeys = new Set();
   await p.click('#goalCourse'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalForm'), 'Objectifs : « Une course » ouvre le formulaire');
   // un temps visé est compris d'après sa distance : « 32:00:00 » sur 10 km = 32 min, un temps impossible est refusé
-  await p.selectOption('#gDist', '10000'); await p.fill('#gTarget', '32:00:00'); await p.locator('#gTarget').blur(); await p.waitForFunction(() => document.querySelector('#gTarget')?.value === '32:00', null, { timeout: 3000 }).catch(() => {});
+  // deux essais : un rendu (météo, synchro) peut redessiner le formulaire entre la saisie et la sortie du champ
+  for (let k = 0; k < 2 && (await p.inputValue('#gTarget').catch(() => '')) !== '32:00'; k++) {
+    await p.selectOption('#gDist', '10000'); await p.fill('#gTarget', '32:00:00'); await p.locator('#gTarget').blur(); await p.waitForFunction(() => document.querySelector('#gTarget')?.value === '32:00', null, { timeout: 3000 }).catch(() => {});
+  }
   ok((await p.inputValue('#gTarget')) === '32:00', 'Objectifs : « 32:00:00 » sur un 10 km est compris comme 32 minutes');
   await p.fill('#gTarget', '2:00:00'); await p.selectOption('#gDist', '5000'); await p.fill('#gDate', goal); await p.click('#gAdd'); await p.waitForTimeout(300);
   ok(await p.isVisible('#gErr') && /impossible/.test(await p.textContent('#gErr')), 'Objectifs : un temps visé impossible pour la distance est refusé avec un message');
@@ -535,8 +550,15 @@ ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count(
   ok(await p.evaluate(() => !document.getElementById('renfo').hidden && document.body.dataset.sec === 'plan'), 'Démarrer › Renfo coureur ouvre Plan › Renfo');
   await p.click('#tabbar [data-sec="progres"]'); await p.waitForTimeout(300);
   const pr = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent && !b.classList.contains('lane-plus')).sort((a, b) => +a.style.order - +b.style.order).map((b) => b.getAttribute('aria-controls')));
-  await p.click('#lanesPlus'); const pr2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent).length);
-  ok(pr.join() === 'details,stats,projections' && pr2 > 3, `Progrès : ${pr.join(', ')} en tête, ${pr2 - 3} page(s) derrière « Plus »`);
+  ok(pr.join() === 'details,reference' && !(await p.isVisible('#lanesPlus')), `Progrès épuré : ${pr.join(', ')}, plus de « Plus »`);
+  await p.evaluate(() => { const s = document.getElementById('details'); if (!s.classList.contains('pi-simple')) s.querySelector('.fo-toutes').click(); });
+  const fo = await p.evaluate(() => ({ vol: document.querySelectorAll('#details .fo-b').length, cache: [...document.querySelectorAll('#details > *')].filter((e) => !e.matches('.tabhead,.fo-hote') && e.offsetParent).length }));
+  ok(fo.vol >= 2 && fo.cache === 0, `Progrès › Forme : forme, temps et volume (${fo.vol} semaines), le détail d’origine masqué`);
+  await p.click('#lanes button[aria-controls="reference"]'); await p.waitForTimeout(300);
+  const al = await p.evaluate(() => ({ a: document.querySelectorAll('#reference .al-l li').length, t: document.querySelector('#reference .al')?.textContent || '' }));
+  ok(al.a === 10 && /Facile/.test(al.t) && /Seuil/.test(al.t), `Progrès › Allures : 5 allures et 5 zones (${al.a} lignes)`);
+  await p.click('#lanes button[aria-controls="details"]'); await p.waitForTimeout(200); await p.click('#details .fo-toutes'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#details > *')].some((e) => !e.matches('.tabhead,.fo-hote') && e.offsetParent)), 'Progrès : « Afficher le détail » déplie le détail d’origine');
   await p.click('#tabbar [data-sec="jour"]'); await p.waitForTimeout(200);
 }
 // Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
@@ -681,7 +703,7 @@ if (progMontre) {
   await go(p, 'moi'); await p.click('#moi [data-profil="coureur"]'); await p.waitForTimeout(600);
   await p.evaluate(() => document.querySelector('#tabbar [data-sec="progres"]').click()); await p.waitForTimeout(300);
   const vis2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => !b.hidden).map((b) => b.getAttribute('aria-controls')));
-  ok(!vis2.includes('sport') && vis2.includes('projections'), 'coureur : retour des pages de course, pas de page Mon sport');
+  ok(!vis2.includes('sport') && vis2.includes('reference'), 'coureur : retour des pages de course, pas de page Mon sport');
   await p.evaluate(() => { localStorage.removeItem('coach-ms'); });
   void lanes;
 }
@@ -700,8 +722,10 @@ for (const k of mkeys) keys.add(k);
   await go(p, 'stats'); await p.evaluate(() => document.querySelectorAll('#stats .low').forEach((x) => x.classList.remove('low')));
   const bs = await p.locator('#stats .bulle').count(); if (SHOTS) await p.locator('#stats .bl-row').first().screenshot({ path: SHOTS + '/e2e_bulles.png' });
   ok(bp === 4 && bs >= 2, `Performances en bulles : ${bp} records, ${bs} meilleurs temps (plus de tableaux)`);
-  await go(p, 'forme');
-  await p.click('#ac-debrief .dbf-list > li:nth-child(2) summary'); ok(await p.evaluate(() => document.querySelector('#ac-debrief .dbf-list > li:nth-child(2) details').open), 'Dernières séances : toucher une séance déplie la critique');
+  await go(p, 'forme'); await p.evaluate(() => { const d = document.querySelector('#forme .ac-plusd'); if (d && !d.open) d.querySelector('summary').click(); }); await p.waitForTimeout(150);
+  // l'accueil peut être redessiné juste après (synchro, météo) : on retouche si la critique s'est refermée
+  for (let k = 0; k < 3 && !(await p.evaluate(() => document.querySelector('#ac-debrief .dbf-list > li:nth-child(2) details')?.open)); k++) { await p.click('#ac-debrief .dbf-list > li:nth-child(2) summary'); await p.waitForTimeout(400); }
+  ok(await p.evaluate(() => document.querySelector('#ac-debrief .dbf-list > li:nth-child(2) details').open), 'Dernières séances : toucher une séance déplie la critique');
   // suivi du cycle : activé dans Moi, règles notées, symptômes forts
   await go(p, 'moi'); await p.click('[data-cycle-toggle]'); await p.waitForSelector('.cy-fiche');
   ok(!(await p.isVisible('.cy-fiche #cyCard')), 'Cycle : Moi ouvre la fiche, rien n’est activé tant qu’on ne bascule pas');

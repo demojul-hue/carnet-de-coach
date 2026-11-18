@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
 /* Design « Tempo Nuit » (refonte 2026-11, maquettes : docs/REFONTE.md). Sombre premium en mode expert, clair en mode
    débutant ; le chiffre d'abord, une décision par écran, la couleur pour l'état. Typo : Space Grotesk (titres, chiffres)
@@ -854,6 +854,54 @@ body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px)
 .ac-seance{border-radius:28px;background:var(--panel-2);border-color:transparent;padding:20px}
 .ac-seance .td-s.big .td-title{font-family:var(--f-display);font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
 .ac-plus{align-self:center}
+
+/* ===================== Piste (2026-11) : une seule ambiance sombre, premium et épurée =====================
+   Noir profond, panneaux anthracite, un seul accent orange pour l'action ; titres condensés en capitales
+   (Barlow Condensed), chiffres à chasse fixe (JetBrains Mono). Maquettes : planche « Tempo — refonte UX/UI », section 4-5. */
+:root:not(#_){
+  --paper:#070708; --panel:#111214; --panel-2:#18191D; --ink:#F5F5F7; --ink-2:#B8BCC4; --line:#1E1F23; --line-2:#2A2B30;
+  --tartan:#6FA0FF; --tartan-deep:#9DBEFF; --tartan-ink:#070708; --tint:#121A2A; --lane:#18191D; --gold:#F0CF73;
+  --action:#FF6A2B; --action-deep:#FF8A4C; --action-ink:#1A0A02;
+  --cobalt:#9DBEFF; --grass:#57E39F; --amber:#F5B547; --bad:#FF5D6C;
+  --ok-bg:rgba(87,227,159,.12); --warn-bg:rgba(245,181,71,.13); --bad-bg:rgba(255,93,108,.13); --hero-1:#121A2A;
+  --night:#050506; --night-2:#111214; --trackc:#FF6A2B;
+  --f-data:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --f-cond:"Barlow Condensed","Arial Narrow","Inter",sans-serif;
+  --muted:#8A8F98; color-scheme:dark}
+body{background:radial-gradient(120% 40% at 50% -8%,#24110A 0%,var(--paper) 55%) fixed,var(--paper)}
+h2,.tabhead h2{font-family:var(--f-cond);font-stretch:normal;text-transform:uppercase;font-weight:700;letter-spacing:.005em;line-height:.95;font-size:clamp(32px,7vw,46px)}
+.eyebrow,.tabhead .eyebrow,.ac-date{font-family:var(--f-data);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:24px}
+.btn{border-radius:999px;font-family:var(--f-cond);text-transform:uppercase;letter-spacing:.06em;font-size:18px;font-weight:700;min-height:52px;box-shadow:0 10px 28px -12px color-mix(in srgb,var(--action) 80%,transparent)}
+.btn.ghost{border-radius:999px;font-family:var(--f-body);text-transform:none;letter-spacing:0;font-size:15px;font-weight:600;box-shadow:none}
+.btn.sm{border-radius:999px;font-size:15px;min-height:40px}
+.kpi .v,.hero-stats .v,.ac-anneau b,.ac-case .ac-val,td.m,td.n{font-family:var(--f-data);letter-spacing:-.02em}
+.appbar .brand{font-family:var(--f-cond);text-transform:uppercase;font-weight:700;letter-spacing:.02em;font-size:24px}
+body.app-ready .lanes button{border-radius:999px;background:transparent;border-color:var(--line-2)}
+body.app-ready .lanes button[aria-selected="true"]{background:var(--ink);color:var(--paper)}
+.tabbar{background:color-mix(in srgb,var(--panel) 94%,transparent);border-color:var(--line-2);border-radius:28px}
+.tabbar .tb-go{box-shadow:0 8px 24px -6px color-mix(in srgb,var(--action) 85%,transparent)}
+/* Aujourd'hui : un nom, la séance, une ligne d'état ; le reste derrière « Plus de détails » */
+.ac-nom{font-family:var(--f-cond);text-transform:uppercase;font-weight:700;font-size:30px;line-height:1;letter-spacing:.005em}
+.ac-seance{background:var(--panel);border:1px solid var(--line);border-radius:30px;box-shadow:0 30px 70px -40px color-mix(in srgb,var(--action) 70%,transparent);
+  background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px);background-size:7px 7px}
+.ac-seance .td-s.big .td-title{font-family:var(--f-cond);text-transform:uppercase;font-weight:700;font-size:44px;line-height:.92;letter-spacing:.005em}
+.ac-ligne{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ac-ligne b{font-family:var(--f-data);font-size:26px;font-weight:700;color:var(--ac-c,var(--ink-2));min-width:2.4ch}
+.ac-ligne[data-verdict="pret"]{--ac-c:var(--grass)}.ac-ligne[data-verdict="doucement"]{--ac-c:var(--amber)}.ac-ligne[data-verdict="repos"]{--ac-c:var(--bad)}
+.ac-ligne .ac-lt{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ac-ligne .ac-lt span:first-child{font-size:15px;font-weight:600}.ac-ligne .ac-lt span+span{font-size:13px;color:var(--muted)}
+.ac-ligne .ac-chev{color:var(--muted);font-size:20px}
+.ac-plusd{border:1px solid var(--line);border-radius:22px;background:var(--panel)}
+.ac-plusd>summary{min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;cursor:pointer;list-style:none;font-weight:600;color:var(--ink-2)}
+.ac-plusd>summary::-webkit-details-marker{display:none}
+.ac-plusd>summary::after{content:"＋";color:var(--muted)}.ac-plusd[open]>summary::after{content:"−"}
+.theme-btn,#themeBtn{display:none!important}
+/* Progrès épuré : seules les cartes « Piste » sont montrées ; le détail d'origine reste dans « Toutes les statistiques » */
+.pi-simple>:not(.tabhead):not(.fo-hote){display:none!important}
+.fo-hote{display:flex;flex-direction:column;gap:14px}
+.pi-simple .tabhead p{display:none}
+.ac-plusd>.ac-pd{display:flex;flex-direction:column;gap:14px;padding:0 12px 14px}
 </style>
 
 <header class="hero" id="hero">
@@ -954,7 +1002,7 @@ body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px)
     <button role="tab" id="t-moi" aria-controls="moi" aria-selected="false"><span class="n">11</span>Profil</button>
     <button role="tab" id="t-sport" aria-controls="sport" aria-selected="false"><span class="n">15</span>Mon sport</button>
     <button role="tab" id="t-details" aria-controls="details" aria-selected="false"><span class="n">13</span>Forme</button>
-    <button role="tab" id="t-reference" aria-controls="reference" aria-selected="false"><span class="n">14</span>Référence</button>
+    <button role="tab" id="t-reference" aria-controls="reference" aria-selected="false"><span class="n">14</span>Allures</button>
     <button role="tab" id="t-methode" aria-controls="methode" aria-selected="false"><span class="n">12</span>Comment ça marche</button>
     <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false"><span class="n">10</span>Sources</button>
   </nav>

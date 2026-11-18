@@ -1,17 +1,24 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   // En tête de Progrès › Forme (refonte Nuit, maquette « Progrès ») : une seule courbe, la forme sur 12 semaines (CTL)
   // et la charge récente (ATL), une phrase, puis les temps estimés aujourd'hui face aux records. Calcul : core/forme.ts.
   import { resumeForme, chemin } from '../../core/forme';
   import { cite } from '../../core/sources';
-  import { fT, timeFor, nf1 } from '../../core/util';
+  import { fT, timeFor, nf1, nf0 } from '../../core/util';
 
-  type A = { today: number; vdot?: number | null; vdotSrc?: string | null; pmc?: { t: number; ctl: number; atl: number }[]; pb?: Record<string, { t: number } | null> };
-  let { A, coureur }: { A: A; coureur: boolean } = $props();
+  type A = { today: number; vdot?: number | null; vdotSrc?: string | null; pmc?: { t: number; ctl: number; atl: number }[]; pb?: Record<string, { t: number } | null>; weeks?: { t: number; km: number }[] };
+  let { A, coureur, detail = false, basculer = () => false }: { A: A; coureur: boolean; detail?: boolean; basculer?: () => boolean } = $props();
   const r = $derived(resumeForme(A.pmc, A.today));
   const W = 340, H = 120;
   const ctl = $derived(r ? chemin(r.courbe.map((p) => p.ctl), W, H, r.max * 1.08) : '');
   const atl = $derived(r ? chemin(r.courbe.map((p) => p.atl), W, H, r.max * 1.08) : '');
   const EV: [number, string][] = [[5000, '5 km'], [10000, '10 km'], [21097.5, 'Semi'], [42195, 'Marathon']];
+  // volume : kilomètres des 12 dernières semaines, la semaine en cours en orange, repère = moyenne des 4 précédentes
+  const sem = $derived((A.weeks || []).slice(-12));
+  const semMax = $derived(Math.max(1, ...sem.map((w) => w.km)));
+  const moy4 = $derived.by(() => { const p = sem.slice(-5, -1); return p.length ? p.reduce((x, w) => x + w.km, 0) / p.length : null; });
+  let ouvert = $state(untrack(() => detail));
+  const toutes = () => { ouvert = basculer(); };
   const temps = $derived(coureur && A.vdot && A.vdotSrc !== 'defaut' ? EV.map(([d, l]) => ({ l, t: timeFor(A.vdot!, d), pb: A.pb?.[String(d)]?.t ?? null })) : []);
 </script>
 
@@ -39,6 +46,19 @@
     {/if}
   </div>
 {/if}
+{#if sem.length >= 2}
+  <div class="card s12 fo fo-vol">
+    <div class="fo-tete">
+      <div class="fo-v"><span class="small muted">Volume par semaine</span>
+        <span class="fo-n"><b>{nf0.format(sem[sem.length - 1].km)}</b> <span class="fo-u">km</span></span></div>
+      {#if moy4 != null}<span class="small muted"><span>moyenne</span> <b translate="no">{nf0.format(moy4)} km</b></span>{/if}
+    </div>
+    <div class="fo-barres" role="img" aria-label="Kilomètres par semaine sur 12 semaines">
+      {#each sem as w, i (w.t)}<span class="fo-b" class:fo-now={i === sem.length - 1} style="height:{Math.max(4, (w.km / semMax) * 100)}%"></span>{/each}
+    </div>
+  </div>
+{/if}
+<button type="button" class="fo-toutes" aria-expanded={ouvert} onclick={toutes}>{ouvert ? 'Masquer le détail' : 'Afficher le détail'}</button>
 
 <style>
   .fo { min-width: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -65,5 +85,10 @@
   .fo-t li { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, max-content); align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line); }
   .fo-t li > span:last-child { text-align: right; line-height: 1.25; }
   .fo-t li:last-child { border-bottom: 0; }
+  .fo-u { font-family: var(--f-data); font-size: 16px; color: var(--ink-2); }
+  .fo-barres { display: flex; align-items: flex-end; gap: 5px; height: 96px; }
+  .fo-b { flex: 1; border-radius: 4px 4px 2px 2px; background: var(--line-2); min-height: 4px; }
+  .fo-b.fo-now { background: var(--action); box-shadow: 0 0 12px color-mix(in srgb, var(--action) 70%, transparent); }
+  .fo-toutes { align-self: center; min-height: 44px; padding: 0 12px; border: 0; background: none; color: var(--muted, var(--ink-2)); font: 500 14px var(--f-body); cursor: pointer; }
   .fo-t b { font-family: var(--f-data); font-size: 18px; font-variant-numeric: tabular-nums; }
 </style>
