@@ -1,9 +1,6 @@
 // Tempo : fonctionnement hors connexion
 // Change ce numéro à chaque mise à jour de l’appli pour forcer le rafraîchissement.
 const VERSION = 'carnet-dev';
-// Moteur de carte, polices et icônes de la carte : cache à part, gardé d'une version à l'autre (la carte doit s'afficher hors
-// ligne même juste après une mise à jour de l'appli). Rempli à la première ouverture de l'onglet Parcours.
-const CARTO = 'tempo-carto-1';
 const SHELL = [
   './',
   './index.html',
@@ -23,7 +20,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k !== CARTO).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -36,17 +33,6 @@ self.addEventListener('fetch', (event) => {
   if (req.headers.has('Authorization')) return;
   // Fichiers de l’appli (racine ou nom avec extension) et polices Google : cache d’abord, mise à jour en arrière-plan.
   // Les autres adresses de la même origine (/coros/login, /ping…) appartiennent au serveur : jamais en cache.
-  // Cartes hors ligne (centaines de Mo) : rangées par l'appli elle-même dans sa base de cartes, jamais dans ce cache.
-  if (url.origin === self.location.origin && url.pathname.includes('/cartes/')) return;
-  if (url.origin === self.location.origin && (url.pathname.includes('/carto/') || /\/vendor\/maplibre-gl\.(js|css)$/.test(url.pathname))) {
-    event.respondWith(caches.open(CARTO).then(async (cache) => {
-      const vu = await cache.match(req, { ignoreSearch: true });
-      const net = fetch(req).then((res) => { if (res && res.ok) cache.put(req, res.clone()); return res; });
-      if (vu) { net.catch(() => {}); return vu; }
-      return net;
-    }));
-    return;
-  }
   const root = new URL('./', self.location).pathname;
   const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
   const cacheable = appFile || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');

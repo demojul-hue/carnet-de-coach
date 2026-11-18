@@ -1,6 +1,6 @@
 // La voix de la séance guidée : synthèse vocale du téléphone (aucun serveur), dans la langue de l'appli.
 // Chaque morceau de phrase est traduit (i18n) puis lu ; bips et vibrations pour le minuteur ; écran gardé allumé.
-import { LANG } from '../../core/util';
+import { LANG, store } from '../../core/util';
 import { trStr, i18nMask } from '../i18n';
 
 const LANGS: Record<string, string> = { fr: 'fr-FR', en: 'en-GB', pt: 'pt-PT' };
@@ -57,3 +57,9 @@ export async function eveil(on: boolean) {
   if (on && wl && !verrou) { try { verrou = await wl.request('screen'); } catch { /* refusé : l'écran peut s'éteindre */ } }
   if (!on && verrou) { await verrou.release().catch(() => {}); verrou = null; }
 }
+
+// Réglages de la voix pendant une séance guidée (gardés sur le téléphone ; clé reprise de l'ancienne muscu pour ne rien perdre).
+export interface Reglages { voix: Mode; compter: boolean }
+const KR = 'coach-muscu-voix';
+export const lireReglages = (): Reglages => ({ voix: 'complet', compter: false, ...(store.get(KR) || {}) });
+export const ecrireReglages = (r: Reglages) => store.set(KR, r);

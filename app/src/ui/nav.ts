@@ -1,6 +1,6 @@
 // Navigation de l'appli, pensée pour le téléphone (comme Strava ou les applis de sport) :
 //  · barre d'onglets en bas (refonte Nuit, 2026-11) : Aujourd'hui, Plan, « Démarrer » au centre, Progrès, Moi.
-//    « Démarrer » ouvre une feuille (ui/demarrer/) : séance du jour, parcours, muscu, renfo, sortie libre, sommets ;
+//    « Démarrer » ouvre une feuille (ui/demarrer/) : séance du jour, renfo ;
 //    la carte (Parcours) n'a plus d'onglet à elle. Nutrition et Groupes sont rangés dans Moi ;
 //  · Progrès montre trois pages (Forme, Stats, Projections), les autres sont derrière « Plus » ;
 //  · dans une rubrique, ses pages en onglets défilants en haut (la barre #lanes, filtrée) ;
@@ -15,11 +15,9 @@ interface Sec { id: string; label: string; tabs: string[]; icon: string; cache?:
 const I = (d: string) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 export const SECS: Sec[] = [
   { id: 'jour', label: 'Aujourd’hui', tabs: ['forme'], icon: I('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>') },
-  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo', 'muscu'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>') },
+  { id: 'plan', label: 'Plan', tabs: ['plan', 'objectifs', 'renfo'], icon: I('<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>') },
   { id: 'progres', label: 'Progrès', tabs: ['details', 'stats', 'projections', 'evolution', 'progresser', 'sport', 'labo', 'reference'], prems: ['details', 'stats', 'projections'], icon: I('<path d="M4 20V11M10 20V5M16 20v-7M21.5 20h-19"/>') },
   { id: 'moi', label: 'Moi', tabs: ['moi', 'nutrition', 'equipe', 'methode', 'sources'], icon: I('<circle cx="12" cy="8" r="4"/><path d="M4 21c.8-4 4-6.5 8-6.5s7.2 2.5 8 6.5"/>') },
-  // la carte : ouverte depuis « Démarrer », sans bouton dans la barre
-  { id: 'parcours', label: 'Parcours', tabs: ['parcours'], cache: true, icon: '' },
 ];
 const GO = I('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>');
 export const secOf = (tab: string) => SECS.find((s) => s.tabs.includes(tab)) || SECS[0];

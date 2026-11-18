@@ -6,8 +6,8 @@
   import { onMount } from 'svelte';
   import Cadre from './Cadre.svelte';
   import { annonce, alerte, bilan, estime, allure, pasGps, type Pas, type Point } from '../../core/guide';
-  import { dire, coupe, deverrouiller, bip, vibre, eveil, setMode, type Mode } from '../muscu/voix';
-  import { lireReglages, ecrireReglages } from '../muscu/etat';
+  import { dire, coupe, deverrouiller, bip, vibre, eveil, setMode, type Mode } from './voix';
+  import { lireReglages, ecrireReglages } from './voix';
 
   let { titre, pas, debutant = false, ferme }: { titre: string; pas: Pas[]; debutant?: boolean; ferme: (r: { min: number; km: number | null } | null) => void } = $props();
 

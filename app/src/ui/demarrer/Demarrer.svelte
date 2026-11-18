@@ -1,6 +1,6 @@
 <script lang="ts">
   // Feuille « Démarrer » (bouton central de la barre d'onglets) : un seul endroit pour lancer une activité.
-  // Séance du jour, suivre un parcours, muscu guidée, renfo coureur, sortie libre enregistrée au GPS, sommets autour de moi.
+  // Séance du jour (guidée à la voix au téléphone) et renfo coureur.
   // Chaque entrée ouvre la page qui fait le travail ; une entrée dont la page n'existe pas dans cette version est cachée.
   import { onMount } from 'svelte';
   import { selectTab } from '../render';
@@ -22,19 +22,10 @@
   const guiderDeb = () => { ferme(); if (deb) lancerCourse(deb.titre, depuisBlocs(deb.blocs), { debutant: true, fin: (r) => { if (r) window.dispatchEvent(new CustomEvent('debutant:noter', { detail: r })); } }); };
 
   type Ent = { id: string; go: string; titre: string; dit: string; icone: string; c: string; va: () => void };
-  const parcours = (rub: 'mes' | 'suivre' | 'explorer', sommets = false) => () => {
-    ferme(); selectTab('parcours'); window.scrollTo({ top: 0 });
-    const P = (window as unknown as { __parcours?: { rubrique: string; feuille: string } }).__parcours; if (P) { P.rubrique = rub; P.feuille = 'mi'; }
-    if (sommets) { let n = 0; const t = setInterval(() => { const b = document.getElementById('paSommets'); if (b || ++n > 40) { clearInterval(t); b?.click(); } }, 150); }
-  };
   const page = (id: string) => () => { ferme(); selectTab(id); window.scrollTo({ top: 0 }); };
   const E: Ent[] = [
-    { id: 'parcours', go: 'parcours', titre: 'Suivre un parcours', dit: 'Carte hors ligne, alerte si tu t’écartes', c: 'var(--action)', icone: '<path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>', va: parcours('mes') },
-    { id: 'muscu', go: 'muscu', titre: 'Muscu guidée', dit: 'La voix te guide à chaque série', c: 'var(--s-renfo)', icone: '<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>', va: page('muscu') },
     { id: 'renfo', go: 'renfo', titre: 'Renfo coureur', dit: 'Gainage et force, sans matériel', c: 'var(--s-longue)', icone: '<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-4 7M12 13l4 7M7 10h10"/>', va: page('renfo') },
-    { id: 'parcours', go: 'libre', titre: 'Sortie libre', dit: 'Enregistrer au GPS du téléphone', c: 'var(--grass)', icone: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor"/>', va: parcours('suivre') },
   ].filter((e) => existe(e.id) && !(debutant && e.id === 'renfo'));
-  const sommets = existe('parcours');
 
   let boite: HTMLElement;
   onMount(() => {
@@ -76,12 +67,6 @@
       </button>
     {/each}
   </div>
-  {#if sommets}
-    <button type="button" class="dm-ligne" data-go="sommets" onclick={parcours('explorer', true)}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="var(--tartan)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 20 7-12 3 5 2-3 8 10z" /></svg>
-      <span><b>Sommets autour de moi</b> <span class="muted">· panorama</span></span><span class="muted" aria-hidden="true">›</span>
-    </button>
-  {/if}
 </div>
 
 <style>

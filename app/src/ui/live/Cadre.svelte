@@ -1,9 +1,9 @@
 <script lang="ts">
   // Cadre commun des séances guidées en plein écran (refonte Nuit, maquette « Séance en direct ») : barre du haut
   // (quitter, titre, réglage de la voix), segments de progression, contenu, bas d'écran pour l'action principale,
-  // feuille « Quitter la séance ». Utilisé par la muscu (ui/muscu/Seance.svelte) et la course guidée (live/Course.svelte).
+  // feuille « Quitter la séance ». Utilisé par la course guidée (live/Course.svelte).
   import type { Snippet } from 'svelte';
-  import { voixDispo, type Mode } from '../muscu/voix';
+  import { voixDispo, type Mode } from './voix';
 
   interface Option { label: string; primaire?: boolean; fait: () => void }
   let { pre = 'live', titre, sous = '', segments = [], mode = null, changeMode = () => {}, quitte, quitter = false, options = [], corps, bas, aria = 'Séance guidée' }: {

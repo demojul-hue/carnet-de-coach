@@ -19,7 +19,6 @@ import './ui/i18n';
 import './ui/theme';
 import './ui/explain';
 import './ui/renfo';
-import './ui/muscu.svelte';
 import './ui/demarrer.svelte';
 import './ui/forme.svelte';
 import './ui/live/live';

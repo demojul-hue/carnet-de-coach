@@ -24,8 +24,6 @@ import { garminActivities, garminFit, garminWellness, garminProfile, garminToken
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
-import { source as carteSource, planete, relief } from './cartes.js';
-import { routesNear, routeGeometry, routeDetails, geocode, toGpx, thin, loopRoute, toRoute } from './routes.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
 import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
@@ -133,27 +131,6 @@ export default {
       }
 
       // --- routes protégées
-      // parcours OpenStreetMap (course, vélo, randonnée) : ouverts aussi sans montre (mode débutant)
-      if (P === '/routes') {
-        const q = url.searchParams; const sport = ['run', 'bike', 'hike'].includes(q.get('sport')) ? q.get('sport') : 'run';
-        return json({ routes: await routesNear(env, +q.get('lat'), +q.get('lon'), Math.max(1, Math.min(50, +q.get('km') || 10)), sport), attribution: '© OpenStreetMap' });
-      }
-      if (P === '/geocode') return json(await geocode(env, url.searchParams.get('q') || ''));
-      // cartes hors ligne : relais des plages d'octets de la carte du monde et du relief (rien n'est stocké)
-      if (P === '/cartes/source') return json(await carteSource(env));
-      let cm = P.match(/^\/cartes\/planete\/(\w{1,12})$/);
-      if (cm) { const r = await planete(env, cm[1], request.headers.get('Range')); return reply(r.body, r.status, r.headers); }
-      cm = P.match(/^\/cartes\/relief\/(\d{1,2})\/(\d{1,6})\/(\d{1,6})\.png$/);
-      if (cm) { const r = await relief(env, +cm[1], +cm[2], +cm[3]); return reply(r.body, 200, r.headers); }
-      if (P === '/routes/to') { const q = url.searchParams; const sp = ['run', 'bike', 'hike'].includes(q.get('sport')) ? q.get('sport') : 'run'; return json(await toRoute(env, +q.get('lat'), +q.get('lon'), +q.get('lat2'), +q.get('lon2'), sp)); }
-      if (P === '/routes/loop') { const q = url.searchParams; const sp = ['run', 'bike', 'hike'].includes(q.get('sport')) ? q.get('sport') : 'run'; return json(await loopRoute(env, +q.get('lat'), +q.get('lon'), +q.get('km') || 10, sp, +q.get('cap') || 0)); }
-      if (P === '/routes/details') { const sp = ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run'; const cl = +url.searchParams.get('lat'), co = +url.searchParams.get('lon'); return json({ routes: await routeDetails(env, String(url.searchParams.get('ids') || '').split(',').slice(0, 8), sp, Number.isFinite(cl) && Number.isFinite(co) && (cl || co) ? [cl, co] : null) }); }
-      let rm = P.match(/^\/routes\/(\d{1,12})(\.gpx)?$/);
-      if (rm) {
-        const g = await routeGeometry(env, rm[1], ['run', 'bike', 'hike'].includes(url.searchParams.get('sport')) ? url.searchParams.get('sport') : 'run');
-        if (rm[2]) { const name = (url.searchParams.get('name') || `Parcours ${g.id}`).slice(0, 80); return reply(toGpx(name, g.segs, g.id), 200, { 'Content-Type': 'application/gpx+xml; charset=utf-8', 'Content-Disposition': `attachment; filename="${name.replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') || 'parcours'}.gpx"` }); }
-        return json({ id: g.id, km: g.km, segs: thin(g.segs) });
-      }
       if (!who) return reply('Connecte ta montre depuis l’appli (ou vérifie ton code d’accès).', 401);
       const E = who.env; const hasKV = !!env.KV;
       const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY;

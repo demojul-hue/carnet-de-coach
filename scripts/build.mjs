@@ -69,19 +69,14 @@ pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>
 pwa = replaceOnce(pwa, '<summary>Options avancées</summary>', `<summary>Options avancées</summary>\n        <p class="small muted"><span>Version de l’appli :</span> <span class="mono" translate="no">${version}-${stamp}</span></p>`, 'version affichée');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
 pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
-// onglets « Groupes » (compte, amis, défis) et « Parcours » (OpenStreetMap, GPX) : seulement dans l'appli installable, qui a un serveur
+// onglet « Groupes » (compte, amis, défis) : seulement dans l'appli installable, qui a un serveur
 pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
-  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-parcours" aria-controls="parcours" aria-selected="false"><span class="n">16</span>Parcours</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
-pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab" id="parcours" role="tabpanel" aria-labelledby="t-parcours" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
+  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
+pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
 pwa = withApp(pwa, pwaJs);
 pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
 writeFileSync(join(DIST, 'app', 'index.html'), pwa);
 cpSync(join(ROOT, 'app/static'), join(DIST, 'app'), { recursive: true });
-// moteur de carte 3D (MapLibre, chargé seulement par l'onglet Parcours) et liste des fichiers de la carte (polices, icônes)
-cpSync(join(ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.js'), join(DIST, 'app/vendor/maplibre-gl.js'));
-cpSync(join(ROOT, 'node_modules/maplibre-gl/dist/maplibre-gl.css'), join(DIST, 'app/vendor/maplibre-gl.css'));
-{ const fichiers = []; const tour = (d, r) => { for (const f of readdirSync(d, { withFileTypes: true })) { if (f.isDirectory()) tour(join(d, f.name), `${r}${f.name}/`); else if (!/\.txt$/.test(f.name)) fichiers.push(`${r}${f.name}`); } }; tour(join(ROOT, 'app/static/carto'), 'carto/');
-  writeFileSync(join(DIST, 'app/carto/index.json'), JSON.stringify(fichiers)); }
 const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'carnet-${version}-${stamp}';`);
 writeFileSync(join(DIST, 'app', 'sw.js'), sw);
 

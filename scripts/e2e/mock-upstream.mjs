@@ -72,17 +72,6 @@ function corosTool(name, args, who = 1) {
   return { isError: true, content: [{ type: 'text', text: 'unknown tool' }] };
 }
 
-import fs from 'node:fs';
-const PLANETE = fs.readFileSync(new URL('../../app/test/fixtures/sart-tilman.pmtiles', import.meta.url)); let PLAGES = 0;
-// PNG Terrarium : altitude = R×256 + G + B/256 − 32768 ; colline de 300 m centrée sur Sart-Tilman
-function crc32(b) { let c, t = crc32.t; if (!t) { t = crc32.t = new Int32Array(256); for (let n = 0; n < 256; n++) { c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c; } } c = -1; for (const x of b) c = t[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; }
-function chunk(type, data) { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc32(td)); return Buffer.concat([l, td, c]); }
-function reliefPng(z, x, y) {
-  const raw = Buffer.alloc(256 * (256 * 3 + 1)); const n = 256 * 2 ** z; const cx = ((5.58 + 180) / 360) * n, la = 50.578 * Math.PI / 180, cy = (0.5 - Math.log(Math.tan(Math.PI / 4 + la / 2)) / (2 * Math.PI)) * n; const sg = 6e-5 * n; // écart-type ≈ 1,5 km : une vraie colline (ombrage et courbes visibles)
-  for (let j = 0; j < 256; j++) { raw[j * 769] = 0; for (let i = 0; i < 256; i++) { const X = x * 256 + i, Y = y * 256 + j; const h = 150 + 300 * Math.exp(-(((X - cx) ** 2 + (Y - cy) ** 2) / (2 * sg ** 2))) + 32768; const o = j * 769 + 1 + i * 3; raw[o] = Math.floor(h / 256); raw[o + 1] = Math.floor(h) % 256; raw[o + 2] = Math.floor((h % 1) * 256); } }
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(256, 0); ihdr.writeUInt32BE(256, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
-}
 http.createServer(async (req, res) => {
   const u = new URL(req.url, BASE); const p = u.pathname; const body = req.method === 'POST' ? await readBody(req) : '';
   try {
@@ -119,67 +108,6 @@ http.createServer(async (req, res) => {
       return send(res, 200, `event: message\ndata: ${JSON.stringify({ jsonrpc: '2.0', id: msg.id, result })}\n\n`, 'text/event-stream');
     }
     m = p.match(/^\/coros\/fit\/(\d{18}|C\d+)\.zip$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
-    // ---------- OpenStreetMap : Overpass (parcours) et Nominatim (lieux)
-    if (p === '/overpass') {
-      const q = decodeURIComponent(new URLSearchParams(body).get('data') || '');
-      if (/out tags bb/.test(q)) {
-        const bike = /bicycle/.test(q);
-        return send(res, 200, { elements: [
-          { type: 'relation', id: bike ? 9001 : 7001, tags: { type: 'route', route: bike ? 'bicycle' : 'hiking', name: bike ? 'Boucle cyclable des Fagnes' : 'Promenade du Bois de Kinkempois', network: 'lwn', distance: '7.4', roundtrip: 'yes' }, bounds: { minlat: 50.60, minlon: 5.56, maxlat: 50.62, maxlon: 5.59 } },
-          { type: 'relation', id: 7002, tags: { type: 'route', route: 'hiking', name: 'GR 5', network: 'iwn' }, bounds: { minlat: 45, minlon: 5, maxlat: 52, maxlon: 7 } },
-        ] });
-      }
-      // tracé : trois chemins dans le désordre, dont un à l'envers
-      const way = (pts) => ({ type: 'way', geometry: pts.map(([lat, lon]) => ({ lat, lon })) });
-      const ways3 = [way([[50.61, 5.57], [50.615, 5.575]]), way([[50.62, 5.58], [50.615, 5.575]]), way([[50.605, 5.565], [50.61, 5.57]])];
-      const many = q.match(/relation\(id:([\d,]+)\)/);
-      if (many) return send(res, 200, { elements: many[1].split(',').map((id) => ({ type: 'relation', id: +id, members: ways3.map((w) => ({ type: 'way', ...w })) })) });
-      return send(res, 200, { elements: [way([[50.61, 5.57], [50.615, 5.575]]), way([[50.62, 5.58], [50.615, 5.575]]), way([[50.605, 5.565], [50.61, 5.57]])] });
-    }
-    // ---------- Waymarked Trails (liste par zone en Web Mercator, détails avec tracé)
-    m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/list\/by_area$/);
-    if (m) {
-      const site = m[1]; if (site === 'mtb') return send(res, 200, { results: [] });
-      // autour de Spa : une trentaine de parcours (boucles une fois sur deux, longueurs variées), pour éprouver les filtres
-      const bb = (u.searchParams.get('bbox') || '').split(',').map(Number);
-      if (site === 'hiking' && bb[0] > 625000) return send(res, 200, { results: Array.from({ length: 30 }, (_, i) => ({ type: 'relation', id: 8000 + i, name: `Promenade de Spa ${i + 1}`, group: i % 7 === 0 ? 'REG' : 'LOC' })) });
-      return send(res, 200, { results: site === 'cycling' ? [{ type: 'relation', id: 9001, name: 'Boucle cyclable des Fagnes', group: 'LOC' }] : [{ type: 'relation', id: 7002, ref: 'GR 5', name: 'GR 5', group: 'INT' }, { type: 'relation', id: 7001, name: 'Promenade du Bois de Kinkempois', group: 'LOC' }] });
-    }
-    m = p.match(/^\/wmt\/(hiking|cycling|mtb)\/api\/v1\/details\/relation\/(\d+)$/);
-    if (m) {
-      const R = 6378137; const merc = ([lat, lon]) => [lon * Math.PI * R / 180, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * R];
-      const line = (pts) => ({ geometry: { type: 'LineString', coordinates: pts.map(merc) } });
-      const id = +m[2];
-      if (id >= 8000 && id < 8100) {
-        // boucle (id pair) ou aller simple, de 0,3 à 40 km ; réponse un peu lente comme le vrai service
-        const i = id - 8000; const km = i === 5 ? 0.3 : 1 + ((i * 7) % 40); const r = km / 6.3 / 111; const c = [50.49 + (i % 5) * 0.01, 5.86 + (i % 6) * 0.01];
-        const pts = Array.from({ length: 13 }, (_, k) => { const a = (k / 12) * (i % 2 === 0 ? 2 * Math.PI : Math.PI); return [c[0] + r * Math.sin(a), c[1] + (r / 0.64) * Math.cos(a)]; });
-        await new Promise((ok) => setTimeout(ok, 150 + (i % 4) * 100));
-        return send(res, 200, { type: 'relation', id, name: `Promenade de Spa ${i + 1}`, route: { length: km * 1000, main: [{ ways: [line(pts)] }] } });
-      }
-      const ways = [line([[50.61, 5.57], [50.615, 5.575]]), line([[50.62, 5.58], [50.615, 5.575]]), line([[50.605, 5.565], [50.61, 5.57]])];
-      return send(res, 200, { type: 'relation', id: +m[2], name: 'Parcours', bbox: [...merc([50.605, 5.565]), ...merc([50.62, 5.58])], route: { length: 2010, main: [{ ways }] } });
-    }
-    // BRouter : relie les points de passage en ligne droite (8 points par côté), longueur = 1,35 × vol d'oiseau
-    if (p === '/brouter') {
-      const ll = (u.searchParams.get('lonlats') || '').split('|').map((x) => x.split(',').map(Number));
-      const hv = (a, b) => { const r = Math.PI / 180, dp = (b[1] - a[1]) * r, dl = (b[0] - a[0]) * r; const h = Math.sin(dp / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dl / 2) ** 2; return 2 * 6371 * Math.asin(Math.sqrt(h)); };
-      let km = 0; const co = [];
-      for (let i = 1; i < ll.length; i++) { km += hv(ll[i - 1], ll[i]); for (let k = 0; k < 8; k++) { const f = k / 8; co.push([ll[i - 1][0] + (ll[i][0] - ll[i - 1][0]) * f, ll[i - 1][1] + (ll[i][1] - ll[i - 1][1]) * f, 300 + 20 * Math.sin(co.length / 3)]); } }
-      co.push([...ll[ll.length - 1], 300]);
-      return send(res, 200, { type: 'FeatureCollection', features: [{ type: 'Feature', properties: { 'track-length': String(Math.round(km * 1.35 * 1000)), 'filtered ascend': '85' }, geometry: { type: 'LineString', coordinates: co } }] });
-    }
-    if (p === '/elevation') { const n = (u.searchParams.get('latitude') || '').split(',').length; return send(res, 200, { elevation: Array.from({ length: n }, (_, i) => 200 + Math.round(60 * Math.sin((i / Math.max(1, n - 1)) * Math.PI))) }); }
-    if (p === '/nominatim') return send(res, 200, /introuvable/i.test(u.searchParams.get('q') || '') ? [] : /^spa$/i.test(u.searchParams.get('q') || '') ? [{ lat: '50.4920', lon: '5.8640', display_name: 'Spa, Liège, Belgique' }] : [{ lat: '50.6326', lon: '5.5797', display_name: 'Liège, Wallonie, Belgique' }]);
-    // carte du monde (l'échantillon de Sart-Tilman) lue par plages d'octets, et relief synthétique (colline de 300 m)
-    if (p.startsWith('/planete/')) {
-      const m2 = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range || ''); if (!m2) return send(res, 416, '');
-      const a = +m2[1], b = Math.min(+m2[2], PLANETE.length - 1); PLAGES++;
-      res.writeHead(206, { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${a}-${b}/${PLANETE.length}`, 'Content-Length': b - a + 1 }); return res.end(PLANETE.subarray(a, b + 1));
-    }
-    m = p.match(/^\/relief\/(\d+)\/(\d+)\/(\d+)\.png$/);
-    if (m) return send(res, 200, reliefPng(+m[1], +m[2], +m[3]), 'image/png');
-    if (p === '/_plages') return send(res, 200, { n: PLAGES });
     if (p === '/_created') return send(res, 200, created);
     send(res, 404, 'mock: ' + p, 'text/plain');
   } catch (e) { send(res, 500, String(e), 'text/plain'); }

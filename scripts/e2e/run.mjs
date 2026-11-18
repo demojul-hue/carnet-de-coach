@@ -35,11 +35,9 @@ const newPhone = async () => {
   return page;
 };
 // navigation comme sur le téléphone : rubrique dans la barre du bas, puis page dans les onglets du haut
-const SEC = { parcours: 'parcours', sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', muscu: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'moi', nutrition: 'moi', moi: 'moi', methode: 'moi', sources: 'moi' };
+const SEC = { sport: 'progres', forme: 'jour', plan: 'plan', objectifs: 'plan', renfo: 'plan', evolution: 'progres', progresser: 'progres', projections: 'progres', stats: 'progres', labo: 'progres', details: 'progres', reference: 'progres', equipe: 'moi', nutrition: 'moi', moi: 'moi', methode: 'moi', sources: 'moi' };
 const go = async (page, id) => {
   if (await page.isVisible(`#lanes button[aria-controls="${id}"][aria-selected="true"]`) || (await page.evaluate((id) => document.querySelector(`#lanes button[aria-controls="${id}"]`)?.getAttribute('aria-selected') === 'true' && !document.getElementById(id).hidden, id))) return;
-  // la carte n'a plus d'onglet : elle s'ouvre par « Démarrer » (refonte Nuit)
-  if (id === 'parcours') { await page.click('#tabbar [data-sec="demarrer"]'); await page.click('.dm [data-go="parcours"]'); await page.evaluate(() => { if (window.__parcours) window.__parcours.rubrique = 'explorer'; }); return; }
   await page.click(`#tabbar [data-sec="${SEC[id]}"]`);
   const b = page.locator(`#lanes button[aria-controls="${id}"]`);
   if ((await b.getAttribute('aria-selected')) !== 'true') { if (!(await b.isVisible()) && await page.isVisible('#lanesPlus')) await page.click('#lanesPlus'); await b.click(); }
@@ -159,62 +157,7 @@ if (SHOTS) await p.locator('#renfo').screenshot({ path: SHOTS + '/e2e_renfo.png'
 await go(p, 'plan'); const rfTile = p.locator('#plan .tile:has(.tl-rf)').first();
 if (await rfTile.count()) { await rfTile.click(); await p.waitForSelector('.cf-dos', { timeout: 3000 }); await p.waitForTimeout(800); ok(await p.isVisible('.cf-dos .renfo-day'), 'plan : séance de renforcement détaillée au dos de la carte'); await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
 
-// musculation (voir docs/AUDIT-MUSCU.md) : 8 questions, programme, séance guidée à la voix, saisie en un appui, repos,
-// reprise d'une séance interrompue, historique et records ; la voix est lue par la synthèse du navigateur (journal __voix)
-const mkeys = new Set();
-{
-  const scanM = async () => { for (const k of await p.evaluate(() => window.__i18nScan())) mkeys.add(k); };
-  await go(p, 'muscu'); await p.waitForSelector('#muscu .mq'); await scanM();
-  await p.click('#muscu .mq-o:has-text("Prendre du muscle")'); await p.click('#muscu .mq-o:has-text("Intermédiaire")');
-  await p.click('#muscu .mq-j[aria-label="Mardi"]'); await p.click('#mqSuite');
-  await p.click('#muscu .mq-o:has-text("60 min")'); await p.click('#muscu .mq-o:has-text("Salle complète")');
-  await p.click('#muscu .mq-c:has-text("Pectoraux")'); await scanM(); await p.click('#mqSuite');
-  await p.click('#muscu .mq-c:has-text("Bas du dos")'); await p.click('#mqSuite');
-  await p.click('#muscu .mq-o:has-text("Un peu")'); await scanM(); await p.click('#mqSuite');
-  await p.waitForSelector('#msProchaine');
-  const prog = await p.evaluate(() => { const m = JSON.parse(localStorage.getItem('coach-muscu')); return { jours: m.rep.jours, n: document.querySelectorAll('#muscu .mu-s').length, next: document.querySelector('#msProchaine h3').textContent, exos: document.querySelectorAll('#msProchaine .mu-exos li').length }; });
-  ok(prog.jours.length === 4 && prog.n === 4 && prog.next === 'Haut du corps A' && prog.exos >= 5, `Muscu : 8 questions, programme haut/bas sur 4 jours, prochaine séance « ${prog.next} » (${prog.exos} exercices)`);
-  for (let i = 0; i < 4; i++) { const b = p.locator('#muscu .mu-sh').nth(i); if ((await b.getAttribute('aria-expanded')) !== 'true') await b.click(); }
-  const tous = await p.textContent('#muscu .mu-seances');
-  ok(!/Squat à la barre|Soulevé de terre(?! sur)|Rowing à la barre|Développé militaire/.test(tous) && /Presse à cuisses/.test(tous), 'Muscu : gêne au bas du dos, ni squat à la barre ni soulevé de terre ni rowing barre (presse à la place)');
-  await scanM();
-  // séance guidée
-  await p.click('#msDemarrer'); await p.waitForSelector('.ms[role="dialog"]'); await scanM();
-  await p.click('#msGo'); await p.waitForSelector('#msFini');
-  await p.waitForFunction(() => (window.__voix || []).some((t) => /^Haut du corps A\. \d+ exercices/.test(t)) && (window.__voix || []).some((t) => /Premier exercice\. Développé couché/.test(t)), null, { timeout: 15000 });
-  ok(true, 'Muscu : la voix annonce la séance, le premier exercice, la série et la consigne');
-  await scanM(); await p.click('#msFini'); await p.waitForSelector('.ms-ressenti'); await scanM();
-  await p.click('.ms-r[data-rir="3"]'); await p.waitForSelector('.ms-anneau');
-  const r1 = await p.evaluate(() => ({ t: document.querySelector('.ms-temps').textContent, v: window.__voix.slice(-1)[0] }));
-  ok(/^[0-9]:[0-9]{2}$/.test(r1.t) && /Repos/.test(r1.v), `Muscu : série notée en un appui, repos lancé (${r1.t}), la voix dit « ${r1.v} »`);
-  await scanM();
-  await p.click('.ms-repos button:has-text("+30 s")'); const t30 = await p.textContent('.ms-temps');
-  await p.click('#msPasse'); await p.waitForSelector('#msFini');
-  await p.waitForFunction(() => (window.__voix || []).some((t) => /^C’est reparti\. Série 2 sur/.test(t)), null, { timeout: 5000 }).then(() => ok(true, `Muscu : +30 s (${t30}), repos passé, la voix annonce la série 2`), () => ok(false, 'Muscu : annonce de la série 2'));
-  // remplacer l'exercice, puis quitter et reprendre plus tard
-  await p.click('.ms-outils button:has-text("Remplacer")'); const alt = p.locator('.ms-alt .btn').first(); const altNom = (await alt.textContent()).trim(); await alt.click();
-  await p.waitForFunction((n) => document.querySelector('.ms-exo')?.textContent === n, altNom, { timeout: 3000 }).then(() => ok(true, `Muscu : exercice remplacé par « ${altNom} » (gardé pour les prochaines fois)`), () => ok(false, 'Muscu : remplacement'));
-  await p.click('#msFini'); await p.click('.ms-r[data-rir="2"]'); await p.waitForSelector('.ms-anneau');
-  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Reprendre plus tard")'); await p.waitForSelector('#msReprendre');
-  await p.click('#msReprendre'); await p.waitForSelector('.ms-anneau'); ok(true, 'Muscu : séance interrompue reprise au même endroit (repos en cours)');
-  // série d'un exercice au poids du corps ou suivant ; puis fin de séance et bilan à la voix
-  await p.click('#msPasse'); await p.waitForSelector('#msFini'); await p.click('.ms-outils button:has-text("Passer")'); await p.waitForTimeout(200);
-  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Terminer et enregistrer")'); await p.waitForSelector('#msFin');
-  await p.waitForFunction(() => (window.__voix || []).some((t) => /Séance terminée\. 2 séries/.test(t)), null, { timeout: 5000 }).then(() => ok(true, 'Muscu : bilan de fin de séance à la voix (2 séries)'), async () => ok(false, 'Muscu : bilan vocal ' + JSON.stringify(await p.evaluate(() => (window.__voix || []).slice(-3)))));
-  await scanM(); if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_muscu_fin.png' });
-  await p.click('#msFin'); await p.waitForSelector('#muscu .mu-hist li');
-  const apres = await p.evaluate(() => ({ hist: document.querySelectorAll('#muscu .mu-hist li').length, recs: document.querySelectorAll('#muscu .mu-recs li').length, next: document.querySelector('#msProchaine h3').textContent, choix: Object.keys(JSON.parse(localStorage.getItem('coach-muscu-choix') || '{}')).length }));
-  ok(apres.hist === 1 && apres.recs >= 1 && apres.next === 'Bas du corps A' && apres.choix === 1, `Muscu : séance dans l’historique, ${apres.recs} record(s), prochaine séance « ${apres.next} »`);
-  await scanM();
-  // téléphone : la séance guidée tient à 360 px
-  await p.setViewportSize({ width: 360, height: 740 }); await p.click('#msDemarrer'); await p.click('#msGo'); await p.waitForSelector('#msFini');
-  const debord = await p.evaluate(() => [...document.querySelectorAll('.ms *')].filter((e) => e.getBoundingClientRect().right > 361).map((e) => e.className).slice(0, 3));
-  const cibles = await p.evaluate(() => [...document.querySelectorAll('.ms button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.textContent.trim()).slice(0, 3));
-  ok(!debord.length && !cibles.length, `Muscu : séance guidée à 360 px sans débordement, boutons ≥ 44 px ${JSON.stringify(debord)} ${JSON.stringify(cibles)}`);
-  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_muscu_serie.png' });
-  await p.click('.ms-top .ms-ico'); await p.click('.ms-quit button:has-text("Abandonner")'); await p.setViewportSize({ width: 1280, height: 900 });
-  for (const k of await p.evaluate(() => [...(window.__voixCles || [])])) mkeys.add(k);
-}
+const mkeys = new Set(); // phrases dites par la voix (course guidée), ajoutées au contrôle des traductions
 
 await go(p, 'moi'); await p.evaluate(() => { document.querySelector('#advBox').open = true; });
 await p.click('#diagBtn'); await p.waitForTimeout(1500);
@@ -377,7 +320,7 @@ if (SHOTS) {
 // mise en page sur téléphone : aucun élément ne dépasse de l'écran (hors zones prévues pour défiler)
 {
   await p.setViewportSize({ width: 360, height: 780 }); const over = [];
-  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'muscu', 'equipe', 'nutrition', 'moi', 'methode', 'sources']) {
+  for (const id of ['forme', 'evolution', 'progresser', 'projections', 'stats', 'labo', 'details', 'reference', 'objectifs', 'plan', 'renfo', 'equipe', 'nutrition', 'moi', 'methode', 'sources']) {
     await go(p, id); await p.waitForTimeout(400);
     over.push(...(await p.evaluate((id) => {
       const W = document.documentElement.clientWidth; const out = [];
@@ -586,10 +529,10 @@ ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count(
 {
   await p.click('#tabbar [data-sec="demarrer"]'); await p.waitForSelector('.dm[role="dialog"]');
   const dm = await p.evaluate(() => [...document.querySelectorAll('.dm [data-go]')].map((b) => b.dataset.go));
-  ok(dm.includes('parcours') && dm.includes('muscu') && dm.includes('renfo') && dm.includes('libre') && dm.includes('sommets'), `Démarrer : ${dm.join(', ')}`);
+  ok(dm.join() === 'renfo', `Démarrer : séance du jour et renfo seulement (${dm.join(', ')})`);
   await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(!(await p.isVisible('.dm')), 'Démarrer : Échap ferme la feuille');
-  await p.click('#tabbar [data-sec="demarrer"]'); await p.click('.dm [data-go="muscu"]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !document.getElementById('muscu').hidden && document.body.dataset.sec === 'plan'), 'Démarrer › Muscu guidée ouvre Plan › Muscu');
+  await p.click('#tabbar [data-sec="demarrer"]'); await p.click('.dm [data-go="renfo"]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !document.getElementById('renfo').hidden && document.body.dataset.sec === 'plan'), 'Démarrer › Renfo coureur ouvre Plan › Renfo');
   await p.click('#tabbar [data-sec="progres"]'); await p.waitForTimeout(300);
   const pr = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent && !b.classList.contains('lane-plus')).sort((a, b) => +a.style.order - +b.style.order).map((b) => b.getAttribute('aria-controls')));
   await p.click('#lanesPlus'); const pr2 = await p.evaluate(() => [...document.querySelectorAll('#lanes button[aria-controls]')].filter((b) => b.offsetParent).length);
@@ -787,132 +730,6 @@ for (const k of mkeys) keys.add(k);
   const zip = await (async () => { const st = await fit.createReadStream(); const ch = []; for await (const c of st) ch.push(c); return Buffer.concat(ch); })();
   ok(/^seances-tempo-.*\.zip$/.test(fit.suggestedFilename()) && zip.readUInt32LE(0) === 0x04034b50 && zip.includes(Buffer.from('.FIT')), `Montre : séances exportées en fichiers FIT (${fit.suggestedFilename()}, ${zip.length} octets)`);
   await p.click('#pushBtn');
-}
-// onglet Parcours (carte 3D, voir docs/AUDIT-CARTES.md) : parcours balisés, zone hors ligne autour de ma position, carte et
-// relief 3D sans réseau, itinéraire par points et boucle sur le téléphone, suivi avec alerte hors parcours, enregistrement, GPX
-{
-  await p.setViewportSize({ width: 390, height: 844 });
-  await p.context().grantPermissions(['geolocation'], { origin: 'http://localhost:8787' }); await p.context().setGeolocation({ latitude: 50.578, longitude: 5.58, accuracy: 8 });
-  await go(p, 'parcours'); await p.waitForSelector('.pt-rub [data-rub="explorer"]', { timeout: 15000 });
-  await p.waitForFunction(() => window.__carte && window.__carte.loaded(), null, { timeout: 30000 });
-  ok(await p.evaluate(() => !!document.querySelector('#parcours .maplibregl-canvas')), 'Parcours : onglet dans la barre du bas, carte (moteur 3D) chargée');
-  // parcours balisés (en ligne)
-  await p.fill('#paLieu', 'Liège'); await p.click('#paCherche'); await p.waitForSelector('#parcours [data-route="7001"]', { timeout: 15000 });
-  await p.waitForFunction(() => /D\+ \d+ m/.test(document.querySelector('#parcours [data-route="7001"]')?.textContent || ''), null, { timeout: 15000 });
-  const lst = await p.$$eval('#parcours [data-route] .ex-corps > b', (b) => b.map((x) => x.textContent));
-  await p.click('#paFiltresBtn'); await p.click('#parcours [data-fdist="5"]'); const f1 = await p.$$eval('#parcours [data-route]', (b) => b.map((x) => x.dataset.route)); await p.click('#parcours [data-fdist="tous"]'); await p.click('#paFiltresBtn');
-  await p.click('#parcours [data-route="7001"]'); await p.waitForSelector('#parcours .ft [data-gpx]', { timeout: 10000 });
-  const fiche = (await p.textContent('#parcours .ft')).replace(/\s+/g, ' ');
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#parcours .ft [data-gpx]')]); const gpx = (await import('node:fs')).readFileSync(await dl.path(), 'utf8');
-  ok(lst[0] === 'Promenade du Bois de Kinkempois' && f1.join() === '7001' && /2,0 km/.test(fiche) && /<trkpt/.test(gpx), `Parcours : balisés trouvés (${lst.length}), filtre < 5 km, fiche « ${fiche.slice(0, 70)} », GPX`);
-  await p.click('#parcours .ft .ft-x');
-  // zone hors ligne autour de ma position (5 km) : taille annoncée, téléchargement, carte installée
-  await p.click('[data-rub="cartes"]'); await p.click('[data-rayon="5"]'); await p.click('#paCEstimer'); await p.waitForSelector('#paCTaille, #paCErr', { timeout: 30000 });
-  const taille = await p.textContent('#paCTaille').catch(async () => 'erreur ' + await p.textContent('#paCErr'));
-  await p.click('#paCGo'); await p.waitForFunction(() => !document.querySelector('#paCGo') && !document.querySelector('.mc-prog'), null, { timeout: 60000 });
-  const zone = await p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('tempo-cartes'); r.onsuccess = () => { const q = r.result.transaction('zones').objectStore('zones').getAll(); q.onsuccess = () => ok(q.result); }; }));
-  ok(/≈ \d+ Mo/.test(taille || '') && zone.length === 1 && zone[0].complete && zone[0].reliefOk > 0, `Parcours : zone autour de ma position téléchargée (${(taille || '').replace(/\s+/g, ' ')}, ${zone[0]?.blocs?.length} bloc(s), ${zone[0]?.reliefOk} tuiles de relief)`);
-  // sans réseau : la carte se dessine depuis la zone, relief en 3D
-  await p.context().setOffline(true); await p.evaluate(() => window.__carte.jumpTo({ center: [5.58, 50.578], zoom: 14, pitch: 0 })); await p.waitForTimeout(2500);
-  const feats = await p.evaluate(() => window.__carte.queryRenderedFeatures().filter((f) => f.source === 'protomaps').length);
-  const courbes = await p.evaluate(() => window.__carte.queryRenderedFeatures().filter((f) => f.source === 'courbes').length);
-  ok(courbes > 0, `Parcours hors ligne : courbes de niveau calculées depuis le relief de la zone (${courbes} éléments)`);
-  await p.click('#pa3d'); await p.waitForFunction(() => window.__carte.getPitch() > 30, null, { timeout: 10000 }).catch(() => {}); // rendu 3D logiciel lent sur la CI
-  const d3 = await p.evaluate(() => ({ t: !!window.__carte.getTerrain(), pitch: window.__carte.getPitch() }));
-  ok(feats > 20 && d3.t && d3.pitch > 30, `Parcours hors ligne : carte dessinée depuis la zone (${feats} éléments), relief 3D (inclinaison ${Math.round(d3.pitch)}°)`);
-  await p.click('#pa3d'); await p.waitForTimeout(800);
-  // itinéraire par points, sur le téléphone, avec profil
-  await p.click('[data-rub="itin"]'); await p.click('[data-imode="points"]');
-  // la feuille couvre le bas de la carte : on touche la partie haute, carte centrée sur la zone
-  await p.evaluate(() => window.__carte.jumpTo({ center: [5.58, 50.574], zoom: 14 })); await p.waitForTimeout(600);
-  { const r = await p.locator('#parcours .pa-carte').boundingBox(); for (const [fx, y] of [[0.25, 110], [0.7, 230]]) { await p.mouse.click(r.x + r.width * fx, r.y + y); await p.waitForTimeout(300); } }
-  await p.waitForSelector('#parcours .it-res, #paIErr', { timeout: 30000 });
-  const itin = (await p.textContent('#parcours .it-res').catch(async () => 'erreur ' + await p.textContent('#paIErr'))).replace(/\s+/g, ' ');
-  ok(/Itinéraire de \d+,\d km/.test(itin) && /calculé sur le téléphone/.test(itin) && /D\+\s*\d+ m/.test(itin) && await p.isVisible('#parcours .it-res .pf'), `Parcours hors ligne : itinéraire par points « ${itin.slice(0, 90)} »`);
-  // garder, puis suivre : alerte quand on s'écarte de plus de 50 m
-  await p.click('#parcours .it-res [data-garder]'); await p.click('#parcours .it-res [data-confirmer]'); await p.waitForTimeout(300);
-  await p.click('#parcours .it-res [data-suivre]'); await p.waitForSelector('#paSuivi', { timeout: 5000 });
-  const route = await p.evaluate(() => JSON.parse(JSON.stringify(window.__parcours.suivi.t.pts)));
-  const mil = route[Math.floor(route.length / 2)];
-  await p.context().setGeolocation({ latitude: mil[1], longitude: mil[0], accuracy: 8 }); await p.waitForTimeout(1500);
-  const fait = await p.textContent('#paFait');
-  for (let k = 0; k < 3; k++) { await p.context().setGeolocation({ latitude: mil[1] + 0.0012 + k * 1e-5, longitude: mil[0], accuracy: 8 }); await p.waitForTimeout(1200); }
-  const hors = await p.isVisible('#paHors');
-  ok(/\d/.test(fait || '') && hors, `Parcours : suivi (fait ${fait}), « Hors du parcours » à plus de 50 m`);
-  await p.click('#paSuiviStop');
-  // enregistrement : quelques positions (marche rapide), puis « Terminer et garder »
-  await p.click('#paEGo'); let lat = 50.576;
-  for (let k = 0; k < 8; k++) { lat += 0.0003; await p.context().setGeolocation({ latitude: lat, longitude: 5.58, accuracy: 6 }); await p.waitForTimeout(1300); }
-  const dist = await p.textContent('#paEDist'); await p.click('#paEStop'); await p.waitForSelector('#paEFini', { timeout: 10000 });
-  ok(/0,[1-3] km/.test(dist || ''), `Parcours : enregistrement (${dist}), sortie gardée`);
-  // boucle sur le téléphone
-  await p.click('[data-rub="itin"]'); await p.click('[data-imode="boucle"]'); await p.evaluate(() => { const r = document.querySelector('#paBKm'); r.value = '3'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.click('#paBGo');
-  await p.waitForSelector('#parcours .it-res, #paIErr', { timeout: 30000 }); const bcl = (await p.textContent('#parcours .it-res').catch(async () => 'erreur ' + await p.textContent('#paIErr'))).replace(/\s+/g, ' ');
-  ok(/Boucle de \d+,\d km/.test(bcl) && /calculé sur le téléphone/.test(bcl), `Parcours hors ligne : boucle « ${bcl.slice(0, 50)} »`);
-  // import GPX, Mes parcours
-  await p.click('[data-rub="mes"]'); const fs = await import('node:fs'); const gf = '/tmp/e2e-import.gpx';
-  fs.writeFileSync(gf, '<?xml version="1.0"?><gpx><trk><name>Tour importé</name><trkseg><trkpt lat="50.575" lon="5.575"><ele>200</ele></trkpt><trkpt lat="50.58" lon="5.58"><ele>260</ele></trkpt><trkpt lat="50.585" lon="5.575"><ele>210</ele></trkpt></trkseg></trk></gpx>');
-  await p.setInputFiles('#paImport input', gf); await p.waitForSelector('#parcours .ft', { timeout: 10000 });
-  const imp = (await p.textContent('#parcours .ft')).replace(/\s+/g, ' '); await p.click('#parcours .ft .ft-x');
-  const nb = await p.locator('#parcours [data-biblio]').count();
-  ok(/Tour importé/.test(imp) && /GPX importé/.test(imp) && /D\+\s*60 m/.test(imp) && nb === 3, `Parcours : GPX importé (« ${imp.slice(0, 60)} »), ${nb} dans Mes parcours`);
-  // hors de la zone, sans réseau : la carte le dit
-  await p.evaluate(() => window.__carte.jumpTo({ center: [6.5, 50.3], zoom: 12 })); await p.waitForTimeout(800);
-  const hz = await p.isVisible('#parcours .pt-hz [data-voir-zone]');
-  if (hz) { await p.click('#parcours .pt-hz [data-voir-zone]'); await p.waitForTimeout(1200); }
-  ok(hz && !(await p.isVisible('#parcours .pt-hz')), 'Parcours hors ligne : hors de la zone, « Pas de carte téléchargée ici » et retour sur la zone');
-  await p.context().setOffline(false);
-  // panorama des sommets (façon PeakFinder) : horizon calculé sur le relief d'essai (colline de 450 m au Sart-Tilman),
-  // un sommet devant (visible) et un derrière la colline (caché) ; la carte d'essai n'a pas de sommets OSM, on les injecte
-  await p.setViewportSize({ width: 360, height: 780 });
-  await p.evaluate(() => { window.__sommetsEssai = [{ nom: 'Colline d’essai', lon: 5.58, lat: 50.578, ele: null }, { nom: 'Derrière la colline', lon: 5.58, lat: 50.54, ele: 420 }]; window.__carte.jumpTo({ center: [5.58, 50.6], zoom: 13 }); });
-  await p.waitForTimeout(500); await p.click('#paSommets'); await p.waitForSelector('.pk[role="dialog"]');
-  await p.click('.pk-opts button:has-text("Centre de la carte")');
-  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
-  await p.waitForFunction(() => /Colline d’essai/.test(document.querySelector('.pk-liste')?.textContent || ''), null, { timeout: 20000 }).catch(() => {});
-  const pk = await p.evaluate(() => ({ l: document.querySelector('.pk-liste')?.textContent.replace(/\s+/g, ' ') || '', err: document.querySelector('.pk-err')?.textContent || '', titre: document.querySelector('.pk-titre')?.textContent.replace(/\s+/g, ' ') }));
-  ok(/1 sommet visible/.test(pk.l) && /1 cachés par le relief/.test(pk.l) && /Colline d’essai/.test(pk.l) && !/Derrière/.test(pk.l), `Sommets : horizon calculé, colline visible, sommet de derrière caché (${pk.l.slice(0, 90)}${pk.err})`);
-  // le téléphone tourné vers le sud (orientation absolue simulée) : le panorama le suit tout seul et nomme la colline
-  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
-  for (let i = 0; i < 12; i++) await p.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 180, beta: 90, gamma: 0, absolute: true })));
-  const suit = await p.waitForFunction(() => /Tu regardes\s*Colline d’essai/.test(document.querySelector('.pk-regarde')?.textContent || '') && /cap 1(79|80|81)° S/.test(document.querySelector('.pk-titre')?.textContent || ''), null, { timeout: 5000 }).then(() => true, () => false);
-  const ttl = await p.evaluate(() => document.querySelector('.pk-titre').textContent.replace(/\s+/g, ' '));
-  ok(suit && /cap 1(79|80|81)° S/.test(ttl) && await p.isVisible('#pkAuto[aria-pressed="true"]'), `Sommets : le panorama suit l’orientation du téléphone et nomme le sommet visé (${ttl.slice(-14)})`);
-  for (let i = 0; i < 12; i++) await p.evaluate(() => window.dispatchEvent(new DeviceOrientationEvent('deviceorientationabsolute', { alpha: 0, beta: 90, gamma: 0, absolute: true })));
-  await p.waitForTimeout(600);
-  ok(!(await p.isVisible('.pk-regarde')), 'Sommets : tourné vers le nord (rien à nommer), plus de sommet visé');
-  await p.click('.pk-top [aria-label="Liste des sommets visibles"]');
-  await p.click('.pk-liste li button'); await p.waitForSelector('.pk-fiche');
-  const pkFiche = (await p.textContent('.pk-fiche')).replace(/\s+/g, ' ');
-  const vue = await p.evaluate(() => document.querySelector('.pk-titre').textContent);
-  ok(/Colline d’essai/.test(pkFiche) && /visible d’ici/.test(pkFiche) && /cap 180° S/.test(vue), `Sommets : fiche du sommet et panorama tourné vers lui (${pkFiche.slice(0, 70)} · ${vue.replace(/\s+/g, ' ').slice(-16)})`);
-  for (const k of await p.evaluate(() => window.__i18nScan())) mkeys.add(k);
-  const pkOver = await p.evaluate(() => [...document.querySelectorAll('.pk *')].filter((e) => e.getBoundingClientRect().right > 361).length);
-  const pkPetits = await p.$$eval('.pk button', (b) => b.filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height < 43.5; }).map((x) => x.textContent.trim()));
-  if (SHOTS) await p.screenshot({ path: SHOTS + '/m_sommets.png' });
-  ok(!pkOver && !pkPetits.length, `Sommets à 360 px : rien ne dépasse, boutons ≥ 44 px ${JSON.stringify(pkPetits)}`);
-  await p.click('.pk-fiche button:has-text("Voir sur la carte")'); await p.waitForTimeout(1500);
-  const surCarte = await p.evaluate(() => window.__carte.getBounds().contains([5.58, 50.578]) && window.__carte.getZoom() > 13);
-  ok(!(await p.isVisible('.pk')) && surCarte, 'Sommets : « Voir sur la carte » ferme le panorama et centre la carte sur le sommet');
-  // téléphone : rien ne dépasse, cibles tactiles assez grandes, feuille dépliée
-  // le volet se fait glisser par sa tête : vers le bas il se replie, vers le haut il s'ouvre ; un appui sur la poignée le replie
-  {
-    await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(400);
-    const hF = () => p.evaluate(() => Math.round(document.querySelector('.pt-feuille').getBoundingClientRect().height));
-    const glisse = async (dy) => { const b = await p.locator('.pt-poignee').boundingBox(); const x = b.x + b.width / 2, y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); for (let i = 1; i <= 8; i++) { await p.mouse.move(x, y + dy * i / 8); await p.waitForTimeout(16); } await p.mouse.up(); await p.waitForTimeout(450); };
-    const h0 = await hF(); await glisse(260); const hBas = await hF(); const rub = await p.evaluate(() => document.querySelector('.pt-rub [aria-selected="true"]')?.dataset.rub);
-    await glisse(-480); const hHaut = await hF();
-    await p.click('.pt-poignee'); await p.waitForTimeout(450); const hTap = await hF();
-    ok(hBas <= 120 && h0 > hBas && hHaut > h0 && hTap <= 120 && rub, `Parcours : le volet glisse vers le bas (${h0} → ${hBas} px), vers le haut (${hHaut} px), un appui le replie (${hTap} px)`);
-  }
-  await p.click('[data-rub="cartes"]'); await p.waitForTimeout(600);
-  const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  const petits = await p.$$eval('#parcours button, #parcours .btn', (b) => b.filter((x) => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 40; }).map((x) => x.textContent.trim().slice(0, 20) || x.className));
-  if (SHOTS) await p.screenshot({ path: SHOTS + '/e2e_parcours.png' });
-  ok(over <= 0 && petits.length === 0, `Parcours à 360 px : rien ne dépasse (${over} px), boutons ≥ 40 px (${petits.join(', ') || 'tous'})`);
-  await p.click('#parcours [data-suppr]'); await p.waitForTimeout(500);
-  ok(!(await p.isVisible('#parcours [data-suppr]')), 'Parcours : carte supprimée');
-  await p.setViewportSize({ width: 1280, height: 900 }); await go(p, 'forme');
 }
 // profil triathlète : toutes les pages sont présentes (course et « Mon sport »)
 await go(p, 'moi'); await p.click('#moi [data-profil="triathlete"]'); await p.waitForTimeout(600);

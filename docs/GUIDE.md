@@ -3,8 +3,6 @@
 - **La barre du bas** : Aujourd’hui · Plan · Démarrer (le bouton orange au centre) · Progrès · Moi.
 - **Démarrer** lance une activité :
   - la séance du jour ;
-  - suivre un parcours, c’est-à-dire la carte, hors ligne ;
-  - la muscu guidée ;
   - le renfo coureur ;
   - une sortie libre enregistrée au GPS ;
   - les sommets autour de toi.
@@ -123,9 +121,6 @@ Coureur, triathlète, rouleur ou nageur. Il choisit les statistiques : le VDOT, 
 
 **Autres sports :** les sorties de vélo, de natation et de randonnée de la montre sont lues (pas la marche simple). Elles comptent dans la charge d’entraînement, jamais dans les chiffres de course à pied. Carte « Autres sports » dans Progrès › Forme.
 
-**Parcours (Plan › Parcours, appli installée) :**
-Une grande carte OpenStreetMap avec tous les parcours balisés (course, vélo, randonnée, servis par Waymarked Trails) tracés en couleur et numérotés, autour de toi (« Autour de moi ») ou d’un lieu cherché. En bas, un carrousel de fiches (miniature du tracé, distance, dénivelé positif, durée estimée, difficulté) : faire défiler choisit le parcours sur la carte, toucher la fiche choisie ouvre son détail (profil d’altitude, **Aller au départ**, **Exporter en GPX**). L’icône entonnoir ouvre les filtres (rayon, distance, dénivelé, difficulté, boucles seulement ; la pastille donne le nombre de filtres actifs), l’icône flèches le tri, **Vue liste** la liste détaillée avec une petite carte par parcours. **Boucle** calcule une boucle sur mesure de la distance choisie depuis ta position (arrondie à 100 m) ou le lieu cherché, sur les chemins d’OpenStreetMap (BRouter) ; **Autre direction** en propose une autre. Durée estimée : ton allure facile + 1 min par 10 m de montée en course, 4,5 km/h + 1 h par 600 m en randonnée, 20 km/h à vélo (règles de terrain). Le GPX s’importe dans l’appli COROS ou dans Garmin Connect, qui l’envoient à la montre. Position de recherche arrondie à 1 km. Données © les contributeurs d’OpenStreetMap (ODbL).
-
 **Tes dernières séances (Aujourd’hui) :** les 7 dernières séances (course, vélo, natation, randonnée), jugées sur leur qualité propre, pas sur le respect du plan. Le type de séance est déduit des données (footing, sortie longue, fractionné, tempo / seuil, course) ; le coach dit ce que la séance a apporté et ce qui l’a rendue moins utile (temps par zone cardiaque, « zone grise », découplage cardio/allure, gestion des deux moitiés, temps près de la VO2max, récupération cardiaque, régularité au seuil, efficacité), avec un conseil pour mieux la faire. Verdict : productive, correcte ou peu productive. Pour le fractionné (piste compris), il retrouve les répétitions dans les tours de la montre ou, à défaut, dans la vitesse seconde par seconde : nombre et longueur, allure par rapport à ton allure de vitesse ou de VO2max, régularité, baisse en fin de séance, volume de travail et récupérations ; sur des répétitions de moins de 2 min, il juge à l’allure, pas aux zones cardiaques. Les séances des 3 dernières semaines sont relues une fois pour cela. Sans fichier détaillé de la montre, il juge sur les moyennes et le dit.
 
 **Performances en bulles (Progrès) :** records actuels, meilleurs temps par distance et par année, performances de pointe et gestion d’allure s’affichent en bulles (temps, année) au lieu de tableaux.
@@ -168,46 +163,6 @@ Défis d’un groupe :
 
 Le serveur calcule tout à partir des montres. Tes amis ne voient que ton nom, ta photo et tes résultats aux défis, jamais tes sorties.
 
-### Parcours : carte outdoor avec relief, itinéraires, suivi et cartes hors ligne
-
-L’onglet **Parcours** (barre du bas) : une carte plein écran et une feuille en bas, en cinq rubriques.
-- **Explorer** : parcours balisés d’OpenStreetMap (GR, promenades, VTT) autour d’un lieu ou de ta position, filtres, fiche avec profil et GPX (réseau nécessaire).
-- **Itinéraire** : touche la carte pour placer le départ, les étapes et l’arrivée (points déplaçables), ou choisis « Boucle » et une distance. Profil d’altitude, D+, durée selon ton allure.
-- **Suivre** : suis un parcours (distance faite et restante ; le téléphone vibre et sonne à plus de 50 m du tracé) et enregistre ta sortie (distance, temps, D+), gardée dans Mes parcours.
-- **Cartes** : télécharge la carte **autour de ta position** (5 à 40 km) ou **la zone affichée**, n’importe où dans le monde : la taille est annoncée avant. La carte, les chemins et le relief restent sur le téléphone ; ensuite tout marche sans réseau (carte, 3D, itinéraires, boucles, suivi). Reprise après coupure, mise à jour, suppression.
-- **Mes parcours** : itinéraires gardés, sorties enregistrées, GPX importés (de Wikiloc, Komoot, d’un ami).
-
-Boutons sur la carte : position, **3D / 2D** (relief en volume, incline la carte à deux doigts, tourne-la ; la boussole remet le nord), relief : ombrage et courbes de niveau cotées (tous les 10 à 200 m selon le zoom), calculées sur le téléphone, donc aussi hors ligne. La carte est claire, façon Strava : forêts en vert, sentiers en orange pointillé, ton parcours en orange vif.
-
-Limites : sans réseau, pas de recherche de lieu par son nom ; l’écran reste allumé pendant le suivi et l’enregistrement (une appli web ne reçoit plus la position écran verrouillé ; iOS 18.4 ou plus récent pour une appli installée sur iPhone). Vérifie toujours sur place qu’un chemin est praticable.
-
-### Musculation : Plan › Muscu
-
-À part du renforcement pour coureurs, pour ceux qui vont en salle.
-- **8 questions** d’abord : ton objectif (muscle, force, les deux, forme), ton expérience, tes jours, la durée d’une séance, ton matériel (salle complète, salle de base, maison, poids du corps), les muscles à privilégier, tes gênes (épaule, bas du dos, genou, coude), et si tu cours aussi.
-- **Programme** : corps entier, haut/bas ou poussée/tirage/jambes selon tes jours, chaque muscle deux fois par semaine. C’est un cycle de 5 semaines : l’effort monte (de 3 à 1 répétition en réserve), puis vient une semaine de décharge. Si tes performances baissent deux séances de suite, la décharge t’est proposée plus tôt. Tu peux remplacer un exercice ; ton choix est gardé.
-- **Séance guidée à la voix** (« Démarrer avec la voix ») :
-  - la voix annonce l’exercice, la série, la charge et la consigne ;
-  - elle compte tes répétitions si tu veux ;
-  - elle lance le repos (alerte à 30 s, à 10 s, puis 3-2-1) ;
-  - elle annonce la nouvelle charge selon ton ressenti (Facile, Bien, Dur, Échec), puis les records et le bilan.
-- **Pendant la séance** : l’échauffement est calculé (40, 60 et 80 %), les disques sont indiqués côté par côté, et l’écran reste allumé. Une séance interrompue se reprend. Le bouton en haut à droite passe de la voix complète à la voix essentielle, puis aux bips seuls.
-- **Première fois sur un exercice** : choisis une charge que tu pourrais soulever environ 12 fois. Après la première série, l’appli calcule ta charge de travail.
-- **Suivi** : volume de la semaine par muscle face à ta cible, récupération estimée, records (1RM estimé) et historique. Tout reste sur le téléphone, et part dans le fichier de sauvegarde.
-
-### Sommets autour de toi (comme PeakFinder)
-
-Dans Démarrer › « Sommets autour de moi », ou dans la carte avec le bouton en forme de montagne, s’ouvre le panorama des sommets.
-- **Point de vue** : depuis ta position, depuis le centre de la carte, ou depuis un sommet (« Panorama depuis ce sommet »). Portée de 30, 60 ou 120 km.
-- **Ce qui est dessiné** : la ligne d'horizon et les crêtes, en plans successifs, calculées sur le relief. La courbure de la Terre et la réfraction de l'air sont prises en compte.
-- **Les sommets** : ce sont ceux d'OpenStreetMap, avec leur nom et leur altitude. Le bouton « Cachés » montre aussi ceux masqués par une crête. Touche un nom pour voir la distance, la direction, et le retrouver sur la carte. La liste (☰) donne tous les sommets visibles.
-- **Le soleil** : sa course du jour, avec les heures, et sa position actuelle.
-- **Suivre le téléphone** (activé tout seul quand le téléphone a une boussole) : pointe-le vers une montagne, le panorama tourne avec lui et affiche « Tu regardes : nom, altitude, distance ». Sur iPhone, autorise « Mouvement et orientation » au premier lancement. Sur Android, si l’appli dit « Capteurs bloqués » : dans Chrome, menu ⋮ › Paramètres › Paramètres des sites › Capteurs de mouvement, autorise le site. Sans boussole, le panorama suit quand même le téléphone : tourne-toi vers un sommet connu et fais glisser l’image une fois pour le caler.
-- **Caméra** : les noms se posent sur l'image et suivent le téléphone, y compris quand tu le lèves ou le baisses. Si la boussole est décalée de quelques degrés, un glissement corrige.
-- **Hors ligne** : ça marche dans une zone téléchargée. Au-delà, il faut du réseau.
-
-Sur la carte, les sommets ont aussi leur triangle, leur nom et leur altitude dès le zoom 10.
-
 ### Hors connexion et sauvegarde
 
 - **Sans réseau**, l’appli s’ouvre et fonctionne avec les données du téléphone ; un bandeau « Hors connexion » le rappelle. La synchro reprend d’elle-même au retour du réseau.
@@ -242,8 +197,6 @@ Le serveur est un petit programme sur un compte Cloudflare gratuit. Il sert l’
 C’est largement assez pour quelques coureurs. Une première synchronisation COROS de 50 fichiers consomme environ 50 écritures.
 
 Si la limite d’écritures du jour est atteinte, le serveur saute les copies de cache (parcours, altitudes) et refuse les vraies écritures avec un message clair (« réessaie demain ») ; les données restent sur les téléphones. Ces événements, et les erreurs signalées par l’appli, sont dans *Cloudflare › Workers › carnet-sync › Logs*.
-
-**Cartes :** le téléphone copie les morceaux de la carte du monde de Protomaps (données OpenStreetMap, ODbL) par le serveur, qui ne fait que relayer des plages d’octets (`/cartes/planete`) et les tuiles de relief Terrain Tiles (`/cartes/relief`) : rien n’est stocké côté Cloudflare. Sans réseau, seules les zones téléchargées s’affichent.
 
 **Veille de nuit :** `.github/workflows/veille.yml` interroge chaque nuit l’appli, Open-Meteo, Waymarked Trails, BRouter et Nominatim. Si l’un ne répond pas, le travail échoue et GitHub envoie un avis au propriétaire du dépôt. On peut aussi le lancer à la main (*Actions › Veille › Run workflow*).
 

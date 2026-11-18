@@ -30,7 +30,7 @@ export function renderDebutant() {
   put('forme', JourDebutant); put('plan', PlanVue); put('objectifs', Objectif); put('evolution', Sorties);
   enterAppli();
   const cur = document.querySelector('#lanes button[aria-selected="true"]')?.getAttribute('aria-controls');
-  const ok = ['forme', 'plan', 'objectifs', 'evolution', 'moi', 'methode', 'sources', 'equipe', 'parcours', 'muscu'];
+  const ok = ['forme', 'plan', 'objectifs', 'evolution', 'moi', 'methode', 'sources', 'equipe'];
   selectTab(cur && ok.includes(cur) ? cur : 'forme');
 }
 window.addEventListener('debutant:change', () => { if (modeDebutant()) { const y = window.scrollY; renderDebutant(); requestAnimationFrame(() => window.scrollTo(0, y)); } });
