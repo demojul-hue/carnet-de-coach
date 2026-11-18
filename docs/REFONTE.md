@@ -88,4 +88,4 @@ Retour de Julien : pas assez premium, trop d'informations. Maquettes : planche �
   (cinq allures de Daniels, cinq zones cardiaques). Le détail d'origine reste sous « Afficher le détail ».
 - Plan : Plan et Objectifs ; le renfo s'ouvre par Démarrer. Moi : « Comment ça marche » regroupe méthode et sources.
 - Retirés : cartes et parcours, Sommets, musculation en salle.
-- À venir : premier lancement en six questions (maquettes Accueil 1 à 6).
+- Premier lancement en six questions (maquettes Accueil 1 à 6) : `ui/premier/Premier.svelte`, `core/premier.ts`.

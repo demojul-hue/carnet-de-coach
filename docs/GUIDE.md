@@ -10,6 +10,14 @@
 - **Nutrition et Groupes** sont dans Moi.
 - **Affichage** : sombre en mode expert (montre connectée), clair en mode débutant. Ton choix dans Moi passe avant.
 
+## Premier lancement
+
+À la toute première ouverture, ton coach te pose six questions, une par écran : ton prénom, ton âge et ton sexe (pour
+estimer tes zones cardiaques, rien ne quitte le téléphone), combien tu cours, un temps récent sur une distance (ton
+niveau de départ, « VDOT » de Daniels), ton objectif et sa date, puis ta montre. Il construit ensuite ton plan sous tes
+yeux et te le propose. Avec une montre, la connexion COROS ou Garmin s'ouvre ; sans montre, tu passes au plan
+course-marche où tu notes tes sorties à la main. Dès que ta montre a mesuré ton niveau, il remplace celui que tu as déclaré.
+
 # Mise en route
 
 ## Pour les coureurs : installer l’appli et connecter sa montre

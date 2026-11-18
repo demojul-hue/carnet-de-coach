@@ -561,6 +561,34 @@ ok(await p.isVisible('#tabbar') && (await p.locator('#tabbar [data-sec]').count(
   ok(await p.evaluate(() => [...document.querySelectorAll('#details > *')].some((e) => !e.matches('.tabhead,.fo-hote') && e.offsetParent)), 'Progrès : « Afficher le détail » déplie le détail d’origine');
   await p.click('#tabbar [data-sec="jour"]'); await p.waitForTimeout(200);
 }
+// Premier lancement : six questions, le plan qui se construit, puis le plan proposé (maquettes « Accueil 1 à 6 »)
+{
+  const q = await newPhone(); await q.setViewportSize({ width: 360, height: 780 });
+  await q.addInitScript(() => { try { localStorage.setItem('coach-premier-essai', '1'); } catch (e) {} });
+  const scanQ = async () => { for (const k of await q.evaluate(() => window.__i18nScan())) mkeys.add(k); };
+  const verif = async (nom) => {
+    const r = await q.evaluate(() => ({ o: document.documentElement.scrollWidth - document.documentElement.clientWidth, p: [...document.querySelectorAll('.pl button, .pl input')].filter((e) => e.offsetParent && e.type !== 'range').map((e) => e.getBoundingClientRect()).filter((x) => x.height < 44 || x.width < 44).length }));
+    if (r.o > 0 || r.p) ok(false, `Premier lancement (${nom}) à 360 px : débord ${r.o} px, ${r.p} cible(s) < 44 px`);
+    await scanQ();
+  };
+  await q.goto(APP); await q.waitForSelector('.pl', { timeout: 20000 });
+  ok(await q.isDisabled('#plSuite'), 'Premier lancement : le coach se présente, « Continuer » attend le prénom');
+  await verif('profil'); await q.fill('#plPrenom', 'Léa'); await q.click('.pl-seg button:has-text("Femme")'); await q.click('#plSuite');
+  await q.waitForSelector('.pl-range'); await verif('rythme'); await q.locator('.pl-range').nth(1).fill('35'); await q.click('#plSuite');
+  await q.waitForSelector('#plTemps'); await q.click('.pl-4 button:has-text("10 km")'); for (let i = 0; i < 6; i++) await q.click('[aria-label="Moins une minute"]');
+  const niv = await q.textContent('.pl-vdot'); await verif('niveau'); await q.click('#plSuite');
+  await q.waitForSelector('.pl-medailles'); await q.click('.pl-medailles [data-d="21097.5"]'); await verif('objectif');
+  const sem = await q.textContent('.pl-vert'); await q.click('#plSuite');
+  await q.waitForSelector('.pl-montres'); await q.click('.pl-montres button:has-text("Pas de montre")'); await verif('montre'); await q.click('#plSuite');
+  await q.waitForSelector('.pl-etapes'); await scanQ(); await q.waitForSelector('#plFin', { timeout: 8000 }); await verif('plan');
+  const cible = await q.textContent('#plCible'); if (SHOTS) await q.screenshot({ path: SHOTS + '/m_premier_plan.png' });
+  ok(/VDOT 4[0-9]/.test(niv) && +sem >= 14 && /^1:\d{2}:\d{2}$/.test(cible), `Premier lancement : ${niv} (46:00 au 10 km), ${sem} semaines, semi estimé ${cible}`);
+  await q.click('#plFin'); await q.waitForSelector('.db-sheet', { timeout: 8000 }).catch(() => {});
+  const st = await q.evaluate(() => ({ p: JSON.parse(localStorage.getItem('coach-profile') || '{}'), g: JSON.parse(localStorage.getItem('coach-goals') || '[]'), n: JSON.parse(localStorage.getItem('coach-niveau-declare') || 'null'), sheet: !!document.querySelector('.db-sheet'), pl: !!document.querySelector('.pl') }));
+  ok(st.p.pName === 'Léa' && st.p.pSex === 'F' && st.g.length === 1 && st.g[0].dist === 21097.5 && st.n?.d === 10000 && st.sheet && !st.pl, `Premier lancement : profil, objectif semi et niveau rangés ; sans montre, la suite passe au mode débutant`);
+  await q.reload(); await q.waitForTimeout(1500); ok(!(await q.isVisible('.pl')), 'Premier lancement : ne revient pas une fois fait');
+  await q.context().close();
+}
 // Mode débutant : sans montre ni compte, un plan de course-marche, des sorties notées à la main
 const dkeys = new Set();
 {

@@ -33,6 +33,7 @@ import './ui/cycle.svelte';
 import './ui/classement';
 import './ui/barres3d';
 import './ui/debutant.svelte';
+import './ui/premier.svelte';
 import './ui/nutrition';
 import './ui/sport';
 import { HOOKS, store } from './core/util';

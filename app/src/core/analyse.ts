@@ -101,6 +101,8 @@ export function analyse(D,p){
    // FC max estimée (formule d'âge) : estimation cardio décotée de 3 % par prudence
    if(vc&&!fort){const v=A.hrMaxSrc==='estimée'?vc.vdot*0.97:vc.vdot;if(!A.vdot||v>A.vdot){A.vdot=Math.round(v*10)/10;A.vdotSrc='cardio';A.vdotCardioN=vc.n;A.vdotWindow=null;A.vdotDecote=0}}}
   if(!A.vdot){const all=lvPool.slice().sort((a,b)=>b.date-a.date);A.vdot=all[0]?.vd||null;A.vdotWindow=null;A.vdotSrc=A.vdot?'perf':null}
+  // niveau déclaré au premier lancement (un temps sur une distance), tant qu'aucune sortie ne le mesure
+  if(!A.vdot&&p.decl&&p.decl.d>0&&p.decl.t>0){A.vdot=Math.round(vdotOf(p.decl.d,p.decl.t)*10)/10;A.vdotSrc='declare'}
   if(!A.vdot){A.vdot=35;A.vdotSrc='defaut'}
   // ---- vitesse critique
   const effs=[];for(const L of [1500,3000,5000])for(const r of since(120))if(r.best&&r.best[L]){const t=r.best[L];if(t>=120&&t<=1200&&vdotOf(L,t)<=A.vdot+2.5)effs.push({L,t,r})}
