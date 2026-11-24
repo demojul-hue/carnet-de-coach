@@ -1,8 +1,9 @@
 <script lang="ts">
-  // Aujourd'hui, sans montre : la séance du jour, le coach, la semaine, et « J'ai couru ».
+  // Aujourd'hui, sans montre : même présentation que le mode montre (style « Piste ») : la séance et Démarrer,
+  // une ligne pour la semaine, une ligne pour le bilan ; le coach replié derrière « Plus de détails ».
   import { suivi } from '../../core/suivi';
   import { parolesDebutant } from '../../core/coach';
-  import { store } from '../../core/util';
+  import { store, LANG, LOCS } from '../../core/util';
   import Coach from '../accueil/Coach.svelte';
   import CarteSeance from './CarteSeance.svelte';
   import { getProg, getSorties, planCourant, refaire, changed } from './store';
@@ -15,6 +16,7 @@
   const dits = parolesDebutant(prop ? s : { ...s, proposition: null });
   const hour = new Date().getHours();
   const hello = hour < 5 ? 'Bonne nuit' : hour < 12 ? 'Bonjour' : hour < 18 ? 'Bon après-midi' : 'Bonsoir';
+  const dateTxt = new Date().toLocaleDateString(LOCS[LANG], { weekday: 'short', day: 'numeric', month: 'short' });
   const refais = () => { const prev = s.index != null && s.index > 0 ? plan.semaines[s.index - 1] : null; if (prev) refaire(prev.base); };
   const continuer = () => { store.set('coach-prop-ignore', s.index); changed(); };
   const bilanVu = store.get('coach-db-bilan-vu') === true;
@@ -22,33 +24,43 @@
   const pct = s.index == null ? (s.fini ? 100 : 0) : Math.round((s.index / s.nSemaines) * 100);
 </script>
 
-<section class="db">
-  <p class="ac-hello"><span>{hello}</span> <b translate="no">{prog.prenom ?? ''}</b></p>
-  <Coach items={dits} />
+<section class="db ac">
+  <div class="ac-hello"><p class="ac-hi"><span class="ac-date" translate="no">{dateTxt}</span><span class="ac-nom"><span>{hello}</span> <b translate="no">{prog.prenom ?? ''}</b></span></p></div>
 
   <CarteSeance {s} />
 
   {#if s.semaine}
-    <div class="card db-sem">
-      <p><span>Semaine {s.index! + 1} sur {s.nSemaines}</span></p>
-      <div class="db-bar" role="img" aria-label="Avancement du plan"><i style="width:{pct}%"></i></div>
-      <p class="small muted"><span>Séances de la semaine : {s.faites} sur {s.prevues}</span></p>
-      <div class="db-dots" aria-hidden="true">{#each Array(s.prevues) as _, k}<i class:on={k < s.faites}></i>{/each}</div>
-    </div>
-  {/if}
-
-  {#if montrerBilan}
-    <div class="card db-bilan" id="dbBilan">
-      <p><b>Ton bilan en 5 minutes</b></p>
-      <p class="small"><span>Blessures passées, sommeil, emploi du temps : quelques questions pour adapter ton plan. Les réponses restent chiffrées sur ton téléphone.</span></p>
-      <div class="db-acts"><button type="button" class="btn" data-gobilan>Faire mon bilan</button><button type="button" class="btn ghost" onclick={() => { store.set('coach-db-bilan-vu', true); montrerBilan = false; }}>Plus tard</button></div>
+    <div class="ac-ligne db-sem" role="group" aria-label="Avancement du plan">
+      <b>{s.faites}/{s.prevues}</b>
+      <span class="ac-lt"><span>Semaine {s.index! + 1} sur {s.nSemaines}</span><span class="db-dots" aria-hidden="true">{#each Array(s.prevues) as _, k}<i class:on={k < s.faites}></i>{/each}</span></span>
+      <span class="db-pct" aria-hidden="true"><i style="width:{pct}%"></i></span>
     </div>
   {/if}
 
   {#if prop}
-    <div class="card db-prop">
-      <p><span>Refaire la semaine précédente ?</span></p>
-      <div class="db-acts"><button type="button" class="btn" id="refaire" onclick={refais}>Refaire la semaine</button><button type="button" class="btn ghost" onclick={continuer}>Continuer</button></div>
+    <div class="ac-ligne db-prop">
+      <span class="ac-lt"><span>Refaire la semaine précédente ?</span></span>
+      <button type="button" class="btn sm" id="refaire" onclick={refais}>Refaire</button><button type="button" class="btn ghost sm" onclick={continuer}>Non</button>
     </div>
   {/if}
+
+  {#if montrerBilan}
+    <div class="ac-ligne db-bilan" id="dbBilan">
+      <span class="ac-lt"><span>Ton bilan</span><span>5 min</span></span>
+      <button type="button" class="btn sm" data-gobilan>Faire</button>
+      <button type="button" class="db-x" aria-label="Plus tard" onclick={() => { store.set('coach-db-bilan-vu', true); montrerBilan = false; }}>×</button>
+    </div>
+  {/if}
+
+  <details class="ac-plusd"><summary><span>Plus de détails</span></summary><div class="ac-pd"><Coach items={dits} /></div></details>
 </section>
+
+<style>
+  .db-sem .db-dots { display: flex; gap: 5px; margin-top: 4px; }
+  .db-sem .db-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-2); }
+  .db-sem .db-dots i.on { background: var(--action); }
+  .db-pct { width: 54px; height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+  .db-pct i { display: block; height: 100%; background: var(--action); }
+  .ac-ligne :global(.btn.sm) { min-height: 44px; }
+  .db-x { width: 44px; height: 44px; border: 0; background: none; color: var(--muted, var(--ink-2)); font-size: 22px; cursor: pointer; }
+</style>

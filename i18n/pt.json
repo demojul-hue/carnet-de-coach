@@ -5048,5 +5048,11 @@
 "semaines": "semanas",
 "séances / sem.": "sessões / sem.",
 "km / sem. au départ": "km / sem. no início",
-"Ajuster l’objectif": "Ajustar o objetivo"
+"Ajuster l’objectif": "Ajustar o objetivo",
+"Afficher les explications": "Mostrar as explicações",
+"Plan terminé": "Plano terminado",
+"Pas d’autre séance cette semaine": "Nenhuma outra sessão esta semana",
+"Refaire": "Refazer",
+"Faire": "Fazer",
+"Semaine {{0}} sur {{1}}": "Semana {0} de {1}"
 }

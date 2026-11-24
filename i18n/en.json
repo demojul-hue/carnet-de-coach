@@ -5048,5 +5048,11 @@
 "semaines": "weeks",
 "séances / sem.": "sessions / wk",
 "km / sem. au départ": "km / wk to start",
-"Ajuster l’objectif": "Adjust the goal"
+"Ajuster l’objectif": "Adjust the goal",
+"Afficher les explications": "Show explanations",
+"Plan terminé": "Plan finished",
+"Pas d’autre séance cette semaine": "No other session this week",
+"Refaire": "Redo",
+"Faire": "Start",
+"Semaine {{0}} sur {{1}}": "Week {0} of {1}"
 }
