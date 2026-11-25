@@ -5054,5 +5054,10 @@
 "Pas d’autre séance cette semaine": "Nenhuma outra sessão esta semana",
 "Refaire": "Refazer",
 "Faire": "Fazer",
-"Semaine {{0}} sur {{1}}": "Semana {0} de {1}"
+"Semaine {{0}} sur {{1}}": "Semana {0} de {1}",
+"Autre distance": "Outra distância",
+"Autre distance…": "Outra distância…",
+"Distance en km": "Distância em km",
+"Indique la distance en km, par exemple {0} ou {1}.": "Indica a distância em km, por exemplo {0} ou {1}.",
+"Finir un {{0}} km": "Terminar uns {0} km"
 }

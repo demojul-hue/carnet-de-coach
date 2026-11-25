@@ -27,9 +27,13 @@
   import { getProg, getSorties, planCourant } from '../debutant/store';
   import { suivi } from '../../core/suivi';
   import Fiche from './Fiche.svelte';
+  import { etapesDuJour } from '../today';
+  import { lancerCourse } from '../live/live';
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let { A, sel0 = null, onsel = () => {}, vu = null }: { A: any; sel0?: string | null; onsel?: (id: string | null) => void; vu?: number | null } = $props();
+  // séance du jour guidée à la voix (remplace l'ancien bouton « Démarrer » de la barre du bas)
+  const guide = $derived.by(() => { try { const x = A?.plan ? seanceDuJour(A as never) : null; return x && !(x as { faite?: boolean }).faite ? etapesDuJour(A as never) : null; } catch { return null; } });
   const R = $derived(readinessFrom(A.pmc, hrvAnalysis(A)));
   // fraîcheur de la veille (comme la page Détails) ; sans 42 jours de charge, ni verdict ni cases de charge
   const E = $derived(entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R));
@@ -91,7 +95,7 @@
   </div>
 
   <!-- style « Piste » : la séance d'abord, une ligne d'état, puis le reste replié derrière « Plus de détails » -->
-  {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}</div>{/if}
+  {#if sDeb}<CarteSeance s={sDeb} />{:else}<div class="card ac-seance">{@html seanceHtml(A)}{#if guide}<button type="button" class="btn ac-go" id="acGuide" onclick={() => guide && lancerCourse(guide.titre, guide.pas)}>Démarrer</button>{/if}</div>{/if}
   {#if D.score != null || !sDeb}
     <button type="button" class="ac-ligne ac-verdict" data-verdict={D.verdict} onclick={() => open('verdict')} aria-label="Disponibilité du jour : pourquoi ?">
       <b>{D.score == null ? '—' : D.score}</b>

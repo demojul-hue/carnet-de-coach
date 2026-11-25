@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { DISTANCES, TEMPS_DEFAUT, niveauDeclare, semaines, phraseSemaines, estimation, type Dist, type Fin } from '../../core/premier';
   import { fT, fP, nf1, store } from '../../core/util';
+  import { distanceLibre, libelleDistance } from '../../core/distances';
 
   let { fin, today = Date.now() }: { fin: (r: Fin) => void; today?: number } = $props();
 
@@ -12,7 +13,9 @@
   let prenom = $state(p0.pName || ''), age = $state(+(p0.pAge || 0) || 35), sexe: 'M' | 'F' = $state(p0.pSex === 'F' ? 'F' : 'M');
   let sorties = $state(3), km = $state(25);
   let debutant = $state(false), dN: Dist = $state(10000), t = $state(TEMPS_DEFAUT[10000]);
-  let dO: Dist | null = $state(21097.5);
+  let dO: number | null = $state(21097.5);
+  let autre = $state(false), kmLibre = $state('15'); // objectif sur une distance libre (15 km, 20 km…)
+  const dLibre = $derived(distanceLibre(kmLibre));
   const dateMin = new Date(today + 21 * 86400000).toISOString().slice(0, 10);
   let date = $state(new Date(today + 16 * 7 * 86400000).toISOString().slice(0, 10));
   let montre: Fin['montre'] = $state('coros');
@@ -21,9 +24,12 @@
   const vdot = $derived(debutant ? null : niveauDeclare(dN, t));
   const nSem = $derived(semaines(date, today));
   const est = $derived(vdot && dO ? estimation(vdot, dO) : null);
-  const NOM: Record<number, string> = { 5000: '5 km', 10000: '10 km', 21097.5: 'Semi', 42195: 'Marathon' };
-  const MED: Record<number, string> = { 5000: 'bronze', 10000: 'argent', 21097.5: 'or', 42195: 'or' };
-  const KM: Record<number, string> = { 5000: '5', 10000: '10', 21097.5: '21,1', 42195: '42,2' };
+  const NOM0: Record<number, string> = { 5000: '5 km', 10000: '10 km', 21097.5: 'Semi', 42195: 'Marathon' };
+  const nom = (d: number) => NOM0[d] ?? libelleDistance(d);
+  const med = (d: number) => MED0[d] ?? (d < 7500 ? 'bronze' : d < 15000 ? 'argent' : 'or');
+  const kmTxt = (d: number) => KM0[d] ?? String(Math.round(d / 100) / 10).replace('.', ',');
+  const MED0: Record<number, string> = { 5000: 'bronze', 10000: 'argent', 21097.5: 'or', 42195: 'or' };
+  const KM0: Record<number, string> = { 5000: '5', 10000: '10', 21097.5: '21,1', 42195: '42,2' };
   const choisirN = (d: Dist) => { dN = d; t = TEMPS_DEFAUT[d]; };
   const pas = (s: number) => { t = Math.max(60, t + s); };
   const suite = () => { etape += 1; if (etape === 5) construire(); };
@@ -40,10 +46,10 @@
 </script>
 
 {#snippet medaille(d: number, grand = false)}
-  <svg class="pl-med" class:pl-grand={grand} data-m={MED[d]} width={grand ? 220 : 76} height={grand ? 128 : 44} viewBox="0 0 76 44" aria-hidden="true">
+  <svg class="pl-med" class:pl-grand={grand} data-m={med(d)} width={grand ? 220 : 76} height={grand ? 128 : 44} viewBox="0 0 76 44" aria-hidden="true">
     <rect x="2" y="2" width="72" height="40" rx="20" class="pl-med-f"></rect>
     {#if d === 42195}<rect x="8" y="8" width="60" height="28" rx="14" fill="none" class="pl-med-i"></rect>{/if}
-    <text x="38" y="28" text-anchor="middle">{KM[d]}</text>
+    <text x="38" y="28" text-anchor="middle">{kmTxt(d)}</text>
   </svg>
 {/snippet}
 
@@ -82,7 +88,7 @@
     <div class="pl-c">
       <span class="pl-titre"><span>Une course</span><br><span>aujourd’hui ?</span></span>
       <p class="pl-sous">Ton temps, à peu près. On affine chaque semaine.</p>
-      <div class="pl-4" role="group" aria-label="Distance">{#each DISTANCES as d (d)}<button type="button" class="pl-mono" aria-pressed={dN === d} onclick={() => choisirN(d)}>{NOM[d]}</button>{/each}</div>
+      <div class="pl-4" role="group" aria-label="Distance">{#each DISTANCES as d (d)}<button type="button" class="pl-mono" aria-pressed={dN === d} onclick={() => choisirN(d)}>{nom(d)}</button>{/each}</div>
       <div class="pl-carte pl-temps">
         <div class="pl-chrono">
           <button type="button" aria-label="Moins une minute" onclick={() => pas(-60)}>−</button>
@@ -100,15 +106,19 @@
   {:else if etape === 3}
     <div class="pl-c">
       <span class="pl-titre"><span>Ton</span><br><span>objectif ?</span></span>
-      <div class="pl-medailles">{#each DISTANCES as d (d)}<button type="button" aria-pressed={dO === d} data-d={d} onclick={() => (dO = d)}>{@render medaille(d)}<span>{NOM[d]}</span></button>{/each}</div>
-      <button type="button" class="pl-autre" aria-pressed={dO === null} onclick={() => (dO = null)}>Juste progresser, sans course</button>
+      <div class="pl-medailles">{#each DISTANCES as d (d)}<button type="button" aria-pressed={!autre && dO === d} data-d={d} onclick={() => { autre = false; dO = d; }}>{@render medaille(d)}<span>{nom(d)}</span></button>{/each}</div>
+      <div class="pl-libre" class:on={autre}>
+        <button type="button" class="pl-autre" id="plAutre" aria-pressed={autre} onclick={() => { autre = true; dO = dLibre; }}>Autre distance</button>
+        {#if autre}<label class="pl-km"><input id="plKm" class="pl-in pl-mono" inputmode="decimal" bind:value={kmLibre} oninput={() => (dO = distanceLibre(kmLibre))} aria-label="Distance en km"><span>km</span></label>{/if}
+      </div>
+      <button type="button" class="pl-autre" aria-pressed={!autre && dO === null} onclick={() => { autre = false; dO = null; }}>Juste progresser, sans course</button>
       {#if dO}
         <label class="pl-lbl" for="plDate">Le jour J</label>
         <input id="plDate" class="pl-in" type="date" min={dateMin} bind:value={date}>
         <p class="pl-sous"><b class="pl-mono pl-vert">{nSem}</b> <span>semaines pour te préparer.</span> <span>{phraseSemaines(nSem, dO)}</span></p>
       {/if}
     </div>
-    <button type="button" class="pl-go" id="plSuite" disabled={!!dO && nSem < 3} onclick={suite}>Continuer</button>
+    <button type="button" class="pl-go" id="plSuite" disabled={(autre && !dLibre) || (!!dO && nSem < 3)} onclick={suite}>Continuer</button>
   {:else if etape === 4}
     <div class="pl-c">
       <span class="pl-titre"><span>Ta</span><br><span>montre ?</span></span>
@@ -140,7 +150,7 @@
       <span class="pl-lbl pl-or">Ton plan est prêt</span>
       {#if dO}
         {@render medaille(dO, true)}
-        <span class="pl-titre pl-centre"><span>{NOM[dO]}</span> · <span translate="no">{new Date(date + 'T12:00:00').toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'long' })}</span></span>
+        <span class="pl-titre pl-centre"><span>{nom(dO)}</span> · <span translate="no">{new Date(date + 'T12:00:00').toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'long' })}</span></span>
         {#if est}<b class="pl-mono pl-cible" id="plCible">{fT(est.temps)}</b><span class="pl-sous pl-centre">Ton temps estimé aujourd’hui ; il baissera avec le plan.</span>{/if}
       {:else}
         <span class="pl-titre pl-centre"><span>Progresser</span></span>
@@ -213,6 +223,10 @@
   .pl-med[data-m='or'] text { fill: #FFE7A3; }
   .pl-autre { min-height: 48px; border-radius: 16px; border: 1px dashed var(--line-2); background: transparent; color: var(--ink-2); font: 500 15px var(--f-body); cursor: pointer; }
   .pl-autre[aria-pressed='true'] { border-style: solid; border-color: var(--ink-2); color: var(--ink); }
+  .pl-libre { display: flex; gap: 8px; align-items: stretch; }
+  .pl-libre .pl-autre { flex: 1; }
+  .pl-km { display: flex; align-items: center; gap: 6px; color: var(--ink-2); }
+  .pl-km input { width: 92px; height: 48px; font-size: 18px; text-align: center; padding: 0 8px; }
   .pl-vert { color: var(--grass); font-size: 18px; }
   .pl-montres { display: flex; flex-direction: column; gap: 10px; }
   .pl-montres button { min-height: 72px; border-radius: 20px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 3px; padding: 0 18px; text-align: left; cursor: pointer; font-family: var(--f-body); }

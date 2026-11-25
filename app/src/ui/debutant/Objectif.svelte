@@ -1,6 +1,6 @@
 <script lang="ts">
   // Mon objectif, sans course : ma ligne du temps (une case par semaine) et le moyen d'en changer.
-  import { OBJECTIFS } from '../../core/beginner';
+  import { OBJECTIFS, objectifDe } from '../../core/beginner';
   import { suivi } from '../../core/suivi';
   import { getProg, getSorties, planCourant, setProg } from './store';
   import Debuter from './Debuter.svelte';
@@ -27,7 +27,7 @@
       <button type="button" class="btn ghost" id="progRetire" onclick={() => { setProg(null); document.dispatchEvent(new CustomEvent('debutant:retire')); }}>Retirer cet objectif</button></div>
   {/if}
   <div class="card db-obj">
-    <p class="db-t"><span>{OBJECTIFS[prog.kind].titre}</span></p>
+    <p class="db-t"><span>{objectifDe(prog).titre}</span></p>
     <div class="road" style="--rows:{rows}" role="img" aria-label="Ton chemin jusqu’à l’objectif, une case par semaine">
       <div class="road-sc">
         {#each cases as c (c.i)}<i class="rd {c.etat}" class:allegee={c.allegee} class:test={c.test} style="--c:{c.c};--r:{c.r}"></i>{/each}

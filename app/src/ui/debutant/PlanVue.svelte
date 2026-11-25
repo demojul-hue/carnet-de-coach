@@ -1,6 +1,6 @@
 <script lang="ts">
   // Plan débutant, semaine par semaine : la semaine en cours est ouverte, les autres se déplient d'un appui.
-  import { consigne, OBJECTIFS } from '../../core/beginner';
+  import { consigne, objectifDe } from '../../core/beginner';
   import { suivi } from '../../core/suivi';
   import { LANG, LOCS, dFmt } from '../../core/util';
   import { barreSeance } from './barre';
@@ -14,7 +14,7 @@
 </script>
 
 <section class="db">
-  <div class="tabhead"><span class="eyebrow">Ton plan</span><h2>{OBJECTIFS[prog.kind].titre}</h2>
+  <div class="tabhead"><span class="eyebrow">Ton plan</span><h2>{objectifDe(prog).titre}</h2>
     <p class="lede"><span>Touche une semaine pour voir ses séances.</span></p></div>
   {#each plan.semaines as w (w.i)}
     {@const passee = s.index != null ? w.i < s.index : s.fini}

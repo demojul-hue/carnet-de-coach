@@ -4,23 +4,26 @@
   import { cite } from '../../core/sources';
   import { portal } from '../portail';
   import { aujourdhui } from './store';
+  import { distanceLibre } from '../../core/distances';
 
   let box: HTMLElement | undefined = $state();
   $effect(() => { const prev = document.activeElement as HTMLElement | null; box?.focus({ preventScroll: true }); return () => prev?.focus?.({ preventScroll: true }); });
   let { prog = null, close, save }: { prog?: Prog | null; close: () => void; save: (p: Prog) => void } = $props();
   let kind: Kind = $state(prog?.kind ?? '30min');
+  let kmTxt = $state(prog?.km ? String(prog.km).replace('.', ',') : '15'); // objectif sur une distance libre
+  const kmV = $derived(distanceLibre(kmTxt) ? distanceLibre(kmTxt)! / 1000 : null);
   let niveau: Niveau = $state(prog?.niveau ?? 0);
   let par: 2 | 3 = $state(prog?.parSemaine ?? 3);
   let prenom = $state(prog?.prenom ?? '');
   let jours: number[] = $state(prog?.jours ? [...prog.jours] : [...JOURS[prog?.parSemaine ?? 3]]);
   const NOMS = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
-  const ok = $derived(joursValides(jours, par));
+  const ok = $derived(kind === 'dist' && !kmV ? null : joursValides(jours, par));
   function basculer(j: number) { jours = jours.includes(j) ? jours.filter((x) => x !== j) : [...jours, j].sort((a, b) => a - b); }
   $effect(() => { if (jours.length > par) jours = jours.slice(-par).sort((a, b) => a - b); });
   const NIV: Array<[Niveau, string]> = [[0, 'Moins d’1 minute'], [1, 'De 1 à 5 minutes'], [2, 'De 5 à 15 minutes'], [3, 'De 15 à 30 minutes'], [4, 'Plus de 30 minutes']];
-  const KINDS = Object.keys(OBJECTIFS) as Kind[];
+  const KINDS = (Object.keys(OBJECTIFS) as Kind[]).filter((k) => k !== 'dist');
   const duree = (k: Kind) => planDebutant({ kind: k, niveau, parSemaine: par, debut: aujourdhui() }).semaines.length;
-  const go = () => { if (!ok) return; save({ kind, niveau, parSemaine: par, debut: aujourdhui(), repetes: [], jours: ok, ...(prenom.trim() ? { prenom: prenom.trim() } : {}) }); };
+  const go = () => { if (!ok) return; save({ kind, ...(kind === 'dist' ? { km: kmV! } : {}), niveau, parSemaine: par, debut: aujourdhui(), repetes: [], jours: ok, ...(prenom.trim() ? { prenom: prenom.trim() } : {}) }); };
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape') close(); }} />
@@ -36,6 +39,10 @@
           <span class="small muted">{k === 'forme' || k === 'regul' ? `Environ ${duree(k)} semaines, sans pression` : `Environ ${duree(k)} semaines`}</span>
         </button>
       {/each}
+      <div class="db-tile db-libre" class:on={kind === 'dist'}>
+        <button type="button" role="radio" aria-checked={kind === 'dist'} id="dbAutre" onclick={() => { kind = 'dist'; }}><b>Autre distance</b></button>
+        {#if kind === 'dist'}<label class="db-km"><input id="dbKm" inputmode="decimal" bind:value={kmTxt} aria-label="Distance en km"><span>km</span></label>{/if}
+      </div>
     </div>
     <h3>Aujourd’hui, je peux courir sans m’arrêter…</h3>
     <div class="db-grp" role="radiogroup" aria-label="Ce que je sais courir">
@@ -66,4 +73,8 @@
   .db-jour { min-height: 44px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: 600 13px var(--f-body); padding: 0; cursor: pointer; touch-action: manipulation; }
   .db-jour[aria-pressed='true'] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
   .err-soft { color: var(--amber); margin: 0; }
+  .db-libre { display: flex; align-items: center; gap: 10px; }
+  .db-libre > button { flex: 1; min-height: 44px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 0; }
+  .db-km { display: flex; align-items: center; gap: 6px; }
+  .db-km input { width: 84px; min-height: 44px; border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); text-align: center; font: 700 17px var(--f-data); }
 </style>

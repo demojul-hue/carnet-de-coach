@@ -1,16 +1,17 @@
 // Purification (style « Piste ») : à l'écran, rien que l'essentiel. Les explications longues (chapeaux de page,
 // paragraphes « pourquoi », notes) sont masquées ; un seul interrupteur dans Moi, « Afficher les explications »,
 // éteint par défaut, les ramène. Les alertes, les consignes de séance, les formulaires et ce que la personne a
-// ouvert elle-même (fiche, détail déplié, feuille) ne sont jamais masqués. La méthode et ses sources ne changent pas.
+// ouvert elle-même (fiche, feuille) ne sont jamais masqués. La méthode et ses sources ne changent pas.
 import { store } from '../core/util';
 
 const CLE = 'coach-explications';
-const LONG = 90; // au-delà, une phrase est une explication : elle attend qu'on la demande
-const CIBLES = 'p, .hint, .note, .lede, .expl, .why, small, .small';
+const LONG = 60; // au-delà, une phrase est une explication : elle attend qu'on la demande
+const CIBLES = 'p, .hint, .note, .lede, .expl, .why, small, .small, .muted, .sub, .desc';
 const JAMAIS = [
-  'details', 'dialog', '[role="dialog"]', '[role="alert"]', '.fiche', '.db-sheet', '.sheet', '.pl', '.dm', '.live',
+  'dialog', '[role="dialog"]', '[role="alert"]', '.fiche', '.db-sheet', '.sheet', '.pl', '.dm', '.live',
   '.alert', '.warn', '.bad', '.danger', '.td-s', '.db-c', '.db-seance', 'form', 'label', 'button', 'a', 'table', 'li.moi-prefs',
   '.ac-ligne', '.fo-phrase', '.moi-setup', '.hero', '#setup', '.prefs', '.chip', '.coach', '.ac-bulle', '#sources', '#methode',
+  '.rf-card', '.renfo-day', '.ms', '.mu-exos', '.nu-meal', '.cf-dos',
 ].join(',');
 
 export const explications = (): boolean => store.get(CLE) === true;

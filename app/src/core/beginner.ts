@@ -7,10 +7,10 @@
 //  - semaine manquée ou trop dure : on propose de la refaire (`repetes`), jamais de décision automatique.
 // Module pur : ni stockage ni date réelle.
 
-export type Kind = '30min' | '5k' | '10k' | 'forme' | 'regul';
+export type Kind = '30min' | '5k' | '10k' | 'forme' | 'regul' | 'dist';
 /** Ce que je sais courir sans m'arrêter : 0 moins d'1 min, 1 de 1 à 5 min, 2 de 5 à 15, 3 de 15 à 30, 4 plus de 30 min. */
 export type Niveau = 0 | 1 | 2 | 3 | 4;
-export interface Pref { kind: Kind; niveau: Niveau; parSemaine: 2 | 3; /** date de début, AAAA-MM-JJ : le plan commence le lundi de cette semaine. */ debut: string; /** indices (dans le plan de base) des semaines refaites. */ repetes?: number[]; /** jours choisis (0 = lundi), autant que de séances, jamais deux jours de suite. */ jours?: number[] }
+export interface Pref { kind: Kind; /** distance libre de l'objectif « dist », en km. */ km?: number; niveau: Niveau; parSemaine: 2 | 3; /** date de début, AAAA-MM-JJ : le plan commence le lundi de cette semaine. */ debut: string; /** indices (dans le plan de base) des semaines refaites. */ repetes?: number[]; /** jours choisis (0 = lundi), autant que de séances, jamais deux jours de suite. */ jours?: number[] }
 export interface Bloc { type: 'marche' | 'course' | 'libre'; min: number }
 export interface Seance { /** 0 = lundi. */ jour: number; titre: string; blocs: Bloc[]; minutes: number; test?: boolean }
 export interface Semaine { i: number; /** indice dans le plan de base : une semaine refaite garde celui de la semaine d'origine. */ base: number; /** lundi 00:00 UTC. */ t: number; etage: number; type: 'normale' | 'allegee' | 'repetee'; seances: Seance[]; minutes: number }
@@ -27,7 +27,20 @@ export const OBJECTIFS: Record<Kind, { titre: string; cible: number; semainesMin
   '10k': { titre: 'Finir un 10 km', cible: 12, semainesMin: 4 },
   forme: { titre: 'Me mettre en forme', cible: 7, semainesMin: 12 },
   regul: { titre: 'Courir régulièrement', cible: 5, semainesMin: 8 },
+  dist: { titre: 'Finir une course', cible: 8, semainesMin: 4 },
 };
+/**
+ * Objectif d'un plan, distance libre comprise (15 km, 20 km…) : on vise la durée de course continue qu'il faut pour la
+ * finir à une allure de débutant (≈ 7:30/km), plafonnée au haut de l'échelle (60 min). Règle de terrain : au-delà
+ * d'une heure, la suite se prépare avec un plan avec montre.
+ */
+export function objectifDe(p: { kind: Kind; km?: number }): { titre: string; cible: number; semainesMin: number } {
+  if (p.kind !== 'dist' || !(p.km && p.km > 0)) return OBJECTIFS[p.kind];
+  const min = p.km * 7.5; let cible = ECHELLE.findIndex((e, i) => i >= 5 && e.course >= min);
+  if (cible < 0) cible = ECHELLE.length - 1;
+  const km = String(Math.round(p.km * 10) / 10).replace('.', ',');
+  return { titre: `Finir un ${km} km`, cible: Math.max(5, cible), semainesMin: 4 };
+}
 export const RESSENTI = 'Tu dois pouvoir parler en courant : 3 à 4 sur 10.';
 export const JOURS: Record<2 | 3, number[]> = { 2: [1, 5], 3: [0, 2, 5] };
 /** Jours choisis valables : le bon nombre, distincts, et au moins un jour de repos entre deux séances (dimanche → lundi compris). */
@@ -66,7 +79,7 @@ function seance(jour: number, etage: number, allegee: boolean, test: boolean): S
 }
 
 export function planDebutant(p: Pref): Plan {
-  const depart = etageDepart(p.niveau); const { cible, semainesMin } = OBJECTIFS[p.kind];
+  const depart = etageDepart(p.niveau); const { cible, semainesMin } = objectifDe(p);
   const atteint = depart >= cible; const t0 = lundiDe(p.debut);
   const base: Semaine[] = [];
   let etage = depart, monte = false;
@@ -104,7 +117,7 @@ export function consigne(s: Seance): string {
 }
 
 export interface Prog extends Pref { repetes: number[]; prenom?: string }
-const KINDS: Kind[] = ['30min', '5k', '10k', 'forme', 'regul'];
+const KINDS: Kind[] = ['30min', '5k', '10k', 'forme', 'regul', 'dist'];
 /** Vérifie une préférence relue du stockage ; null si elle est inutilisable. */
 export function normaliserProg(x: unknown): Prog | null {
   if (!x || typeof x !== 'object') return null;
@@ -114,5 +127,7 @@ export function normaliserProg(x: unknown): Prog | null {
   const repetes = [...new Set(Array.isArray(o.repetes) ? (o.repetes as unknown[]).filter((v): v is number => Number.isInteger(v) && (v as number) >= 0) : [])].sort((a, b) => a - b);
   const prenom = typeof o.prenom === 'string' && o.prenom.trim() ? o.prenom.trim().slice(0, 40) : undefined;
   const jours = joursValides(o.jours, o.parSemaine as 2 | 3);
-  return { kind: o.kind as Kind, niveau: o.niveau as Niveau, parSemaine: o.parSemaine as 2 | 3, debut: o.debut, repetes, ...(prenom ? { prenom } : {}), ...(jours ? { jours } : {}) };
+  const km = typeof o.km === 'number' && o.km >= 1 && o.km <= 200 ? o.km : undefined;
+  if (o.kind === 'dist' && !km) return null;
+  return { kind: o.kind as Kind, ...(o.kind === 'dist' ? { km } : {}), niveau: o.niveau as Niveau, parSemaine: o.parSemaine as 2 | 3, debut: o.debut, repetes, ...(prenom ? { prenom } : {}), ...(jours ? { jours } : {}) };
 }

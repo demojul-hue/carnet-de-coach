@@ -22,15 +22,19 @@ import { applyWeather } from '../core/weather';
 import { forecast } from './weather';
 import { CHARTS } from './explain';
 import { EVENTS, isMulti } from '../core/multisport.ts';
+import { distanceLibre, libelleDistance, paramsProches } from '../core/distances';
 import { buildMultiPlan, msEstimate, msPrefs, MS_KEY, applyMix, mainSport } from './multiplan';
 
 /* =====================================================================
    OBJECTIFS & PLAN
    ===================================================================== */
-export const DIST_LBL={800:'800 m',1500:'1500 m',3000:'3000 m',5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
+const DIST_LBL0={800:'800 m',1500:'1500 m',3000:'3000 m',5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
 // affûtage (semaines, course incluse), bloc spécifique, semaines de récupération, facteur de volume au pic
 // demi-fond sur piste : bloc spécifique de 6 semaines, volume au pic proche du volume actuel (l'intensité prime)
-export const RP={800:{taper:1,spec:6,rec:1,peak:1.0},1500:{taper:1,spec:6,rec:1,peak:1.05},3000:{taper:1,spec:6,rec:1,peak:1.05},5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
+const RP0={800:{taper:1,spec:6,rec:1,peak:1.0},1500:{taper:1,spec:6,rec:1,peak:1.05},3000:{taper:1,spec:6,rec:1,peak:1.05},5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
+// distance libre (15 km, 20 km…) : libellé « 15 km » et paramètres de la distance connue la plus proche (core/distances.ts)
+export const DIST_LBL=new Proxy(DIST_LBL0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&+k>0?libelleDistance(+k):undefined)});
+export const RP=new Proxy(RP0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&+k>0?paramsProches(+k,t):undefined)});
 // triathlon, vélo, natation : mêmes phases, temps de préparation propres à chaque épreuve (core/multisport.ts)
 for(const [k,e] of Object.entries(EVENTS)){DIST_LBL[k]=e.lbl;RP[k]={taper:e.taper,spec:e.spec,rec:e.rec,peak:1}}
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
@@ -200,7 +204,7 @@ export function buildStaticPlan(A){
 }
 
 export let EDIT_G=null;
-export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;$('#gDist').value=String(g.dist);$('#gDist').dispatchEvent(new Event('change'));$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
+export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;{const conn=[...$('#gDist').options].some(o=>o.value===String(g.dist));$('#gDist').value=conn?String(g.dist):'autre';if(!conn)$('#gKm').value=String(+g.dist/1000).replace('.',',')}$('#gDist').dispatchEvent(new Event('change'));$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
 export function renderObjectifs(A){
   const P=A.plan;const today=new Date(A.today).toISOString().slice(0,10);
   const ev=GOALS.map((g,i)=>({g,i,e:goalEval(A,g)})).sort((a,b)=>a.e.t-b.e.t);
@@ -221,7 +225,8 @@ export function renderObjectifs(A){
   <form class="panel${EDIT_G!=null?' editing':''}" id="goalForm" novalidate${EDIT_G!=null?'':' hidden'}>
     <div class="fields">
       <div class="field"><label for="gDate">Date</label><input id="gDate" type="date" min="${today}" required></div>
-      <div class="field"><label for="gDist">Distance</label><select id="gDist"><optgroup label="Course à pied"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option></optgroup><optgroup label="Piste"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option></optgroup>${[['tri','Triathlon'],['bike','Vélo'],['swim','Natation']].map(([k,l])=>`<optgroup label="${l}">${Object.entries(EVENTS).filter(([,e])=>e.kind===k).map(([v,e])=>`<option value="${v}">${e.lbl}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="field"><label for="gDist">Distance</label><select id="gDist"><optgroup label="Course à pied"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option><option value="autre">Autre distance…</option></optgroup><optgroup label="Piste"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option></optgroup>${[['tri','Triathlon'],['bike','Vélo'],['swim','Natation']].map(([k,l])=>`<optgroup label="${l}">${Object.entries(EVENTS).filter(([,e])=>e.kind===k).map(([v,e])=>`<option value="${v}">${e.lbl}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="field" id="gKmF" hidden><label for="gKm">Distance en km</label><input id="gKm" type="text" inputmode="decimal" placeholder="ex. 15" autocomplete="off"></div>
       <div class="field ms-only"><label for="gFtp">Puissance seuil à vélo (FTP, option)</label><input id="gFtp" type="number" inputmode="numeric" min="80" max="500" placeholder="ex. 230" value="${msPrefs().ftp||''}"><span class="hint">en watts ; sinon les séances sont en % de ta FTP et en ressenti</span></div>
       <div class="field ms-only"><label for="gCss">Allure seuil en natation (CSS, option)</label><input id="gCss" type="text" inputmode="decimal" placeholder="ex. 1:45" value="${msPrefs().css?fP(msPrefs().css):''}"><span class="hint">par 100 m : temps moyen tenu sur 400 m puis 200 m à fond</span></div>
 ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la natation'],['run','gMixRun','Ajouter de la course à pied']].map(([sp,id,l])=>`<div class="field mix-f" data-sport="${sp}"><label for="${id}">${l}</label><select id="${id}">${[[0,'Non'],[1,'1 séance par semaine'],[2,'2 séances par semaine']].map(([v,t])=>`<option value="${v}" ${(msPrefs().mix||{})[sp]===v?'selected':''}>${t}</option>`).join('')}</select><span class="hint">à la place d’une séance facile, jamais des séances clés</span></div>`).join('')}
@@ -238,18 +243,21 @@ ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la nata
     ${ev.map(({g,i,e})=>`<tr><td>${dFmt(e.t)}</td><td><b>${DIST_LBL[g.dist]}</b>${g.name?' · '+nm(g.name):''}${e.t<=A.today?' <span class="muted small">(passée)</span>':''}</td><td>${g.prio}</td><td class="n">${e.pb?fT(e.pb.t):'—'}</td><td class="n">${e.target?fT(e.target):'—'}</td><td class="n">${fT(e.tPru)}</td><td class="n">${fT(e.tReal)}</td><td class="n">${fT(e.tAmb)}</td><td>${e.target?stChip(e.status):'<span class="small muted">Objectif proposé : '+fT(e.tReal)+'</span>'}</td><td><button type="button" class="btn ghost" data-del="${i}" style="padding:4px 10px;font-size:13px" aria-label="Supprimer">Retirer</button><button type="button" class="btn ghost" data-edit="${i}" style="padding:4px 10px;font-size:13px;margin-left:6px">Modifier</button></td></tr>`).join('')}
   </tbody></table></div><p class="cap">Temps estimés à la date de course selon les 3 scénarios de l’onglet 4 ${cite('daniels')}. « Hors de portée » : le temps visé demande une progression plus rapide que le scénario ambitieux ; le plan utilise alors l’allure réaliste.</p></div>`:''}
   ${levelBlock(A)}`;
+  // distance choisie : une distance de la liste, ou une distance libre en km (« Autre distance… »)
+  const distLue=()=>{const dv=$('#gDist').value;if(dv==='autre')return distanceLibre($('#gKm').value);return isMulti(dv)?dv:+dv};
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
+    if(distLue()==null){err.textContent='Indique la distance en km, par exemple 15 ou 20.';err.hidden=false;return}
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
-    const tg0=$('#gTarget').value.trim();const tgS=tg0?(isMulti($('#gDist').value)?parseHMS(tg0):lireCible(tg0,+$('#gDist').value)):null;if(tg0&&!tgS){err.textContent='Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
+    const tg0=$('#gTarget').value.trim();const tgS=tg0?(isMulti($('#gDist').value)?parseHMS(tg0):lireCible(tg0,+distLue())):null;if(tg0&&!tgS){err.textContent='Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     {const f=+$('#gFtp').value;const c=parseHMS($('#gCss').value);const mix={bike:+$('#gMixBike').value||0,swim:+$('#gMixSwim').value||0,run:+$('#gMixRun').value||0};store.set(MS_KEY,{...msPrefs(),ftp:f>=80&&f<=500?f:null,css:c&&c>=50&&c<=240?c:null,mix})}
-    const dv=$('#gDist').value;const G1={date:d,dist:isMulti(dv)?dv:+dv,name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
+    const G1={date:d,dist:distLue(),name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
   $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
   $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir'))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
-  {const sync=()=>{const dv=$('#gDist').value;const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',sync);sync()}
-  $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+$('#gDist').value);if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
+  {const sync=()=>{const dv=$('#gDist').value;$('#gKmF').hidden=dv!=='autre';const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:dv==='autre'?10000:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',sync);sync()}
+  $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+(distLue()||0));if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});
   document.querySelectorAll('#objectifs [data-del]').forEach(b=>b.addEventListener('click',()=>{GOALS.splice(+b.dataset.del,1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A)}));

@@ -5054,5 +5054,10 @@
 "Pas d’autre séance cette semaine": "No other session this week",
 "Refaire": "Redo",
 "Faire": "Start",
-"Semaine {{0}} sur {{1}}": "Week {0} of {1}"
+"Semaine {{0}} sur {{1}}": "Week {0} of {1}",
+"Autre distance": "Other distance",
+"Autre distance…": "Other distance…",
+"Distance en km": "Distance in km",
+"Indique la distance en km, par exemple {0} ou {1}.": "Enter the distance in km, for example {0} or {1}.",
+"Finir un {{0}} km": "Finish a {0} km"
 }

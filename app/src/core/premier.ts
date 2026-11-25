@@ -12,7 +12,7 @@ function timeFor(vdot: number, d: number) { let lo = (d / 400) * 60, hi = (d / 5
 export const DISTANCES = [5000, 10000, 21097.5, 42195] as const;
 export type Dist = (typeof DISTANCES)[number];
 /** Réponses du premier lancement. */
-export type Fin = { prenom: string; age: number; sexe: 'M' | 'F'; sorties: number; km: number; niveau: { d: number; t: number } | null; objectif: { d: Dist; date: string } | null; montre: 'coros' | 'garmin' | 'aucune' };
+export type Fin = { prenom: string; age: number; sexe: 'M' | 'F'; sorties: number; km: number; niveau: { d: number; t: number } | null; objectif: { d: number; date: string } | null; montre: 'coros' | 'garmin' | 'aucune' };
 /** Temps proposé au départ pour chaque distance (coureur loisir), en secondes. */
 export const TEMPS_DEFAUT: Record<Dist, number> = { 5000: 1500, 10000: 3120, 21097.5: 6900, 42195: 14400 };
 

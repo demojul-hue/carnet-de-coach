@@ -37,6 +37,8 @@ window.addEventListener('debutant:change', () => { if (modeDebutant()) { const y
 
 // première utilisation : choisir un objectif sans course
 let sheet: ReturnType<typeof mount> | null = null;
+/** Entre en mode débutant avec un plan déjà choisi (premier lancement sans montre). */
+export function demarrerDebutant(p: Prog) { setProg(p); setMode('debutant'); renderDebutant(); }
 function ouvrirDebut() {
   if (sheet) return;
   const host = document.createElement('div'); document.body.appendChild(host);

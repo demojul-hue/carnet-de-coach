@@ -1,13 +1,12 @@
 ## Navigation (refonte « Tempo Nuit », novembre 2026)
 
-- **La barre du bas** : Aujourd’hui · Plan · Démarrer (le bouton orange au centre) · Progrès · Moi.
-- **Démarrer** lance une activité :
-  - la séance du jour ;
-  - le renfo coureur ;
-  - une sortie libre enregistrée au GPS ;
-  - les sommets autour de toi.
+- **La barre du bas** : Aujourd’hui · Plan · Muscu · Nutrition · Progrès · Moi.
+- **Démarrer**, sur la carte de la séance du jour, la lance guidée à la voix.
+- **Plan** contient aussi le renfo coureur.
+- **Muscu** : programme de salle en quelques questions, séance guidée à la voix.
 - **Progrès** montre Forme, Stats et Projections. Les autres pages sont derrière « Plus ».
-- **Nutrition et Groupes** sont dans Moi.
+- **Groupes** est dans Moi.
+- **Objectif** : 5 km, 10 km, semi, marathon… ou « Autre distance » en km (15, 20…).
 - **Affichage** : sombre en mode expert (montre connectée), clair en mode débutant. Ton choix dans Moi passe avant.
 
 ## Premier lancement

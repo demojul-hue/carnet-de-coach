@@ -116,3 +116,14 @@ test('Débutant : jours choisis, jamais deux jours de suite', async () => {
   assert.deepEqual(normaliserProg({ kind: '5k', niveau: 1, parSemaine: 2, debut: '2026-11-02', jours: [2, 6] })!.jours, [2, 6]);
   assert.equal(normaliserProg({ kind: '5k', niveau: 1, parSemaine: 2, debut: '2026-11-02', jours: [2, 3] })!.jours, undefined);
 });
+
+test('débutant : objectif sur une distance libre (15 km, 20 km)', async () => {
+  const { objectifDe, planDebutant, normaliserProg } = await import('../src/core/beginner.ts');
+  assert.equal(objectifDe({ kind: '5k' }).titre, 'Finir mon premier 5 km');
+  const o15 = objectifDe({ kind: 'dist', km: 15 }); assert.equal(o15.titre, 'Finir un 15 km'); assert.equal(o15.cible, 12); // ≈ 112 min, plafonné à 60 min
+  assert.equal(objectifDe({ kind: 'dist', km: 4 }).cible, 7); // 30 min de course continue
+  const p = planDebutant({ kind: 'dist', km: 20, niveau: 1, parSemaine: 3, debut: '2026-11-23' });
+  assert.ok(p.semaines.length >= 10 && p.cible === 12);
+  assert.equal(normaliserProg({ kind: 'dist', niveau: 1, parSemaine: 3, debut: '2026-11-23', repetes: [] }), null);
+  assert.equal(normaliserProg({ kind: 'dist', km: 20, niveau: 1, parSemaine: 3, debut: '2026-11-23', repetes: [] })?.km, 20);
+});

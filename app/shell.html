@@ -824,6 +824,7 @@ body.app-ready .lanes.single{display:none}
 .tabbar .tb-go{flex:0 0 auto;width:58px;height:58px;min-height:58px;max-width:58px;border-radius:50%;background:var(--action);color:var(--action-ink);margin:0 4px;box-shadow:0 6px 18px color-mix(in srgb,var(--action) 40%,transparent)}
 .tabbar .tb-go .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .tabbar .tb-go:active{transform:scale(.96)}
+.ac-seance .ac-go{display:flex;align-items:center;justify-content:center;width:100%;margin-top:14px;min-height:52px;background:var(--action);color:var(--action-ink);border:0}
 @media (max-width:400px){.tabbar button{font-size:10.5px;letter-spacing:0}.tabbar .tl{overflow:visible;text-overflow:clip}}
 body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 @media (min-width:1000px){
@@ -1004,6 +1005,7 @@ body:not(.expl) .tabhead p,body:not(.expl) .lede,body:not(.expl) [data-pur="long
     <button role="tab" id="t-objectifs" aria-controls="objectifs" aria-selected="false"><span class="n">7</span>Objectifs</button>
     <button role="tab" id="t-plan" aria-controls="plan" aria-selected="false"><span class="n">8</span>Plan</button>
     <button role="tab" id="t-renfo" aria-controls="renfo" aria-selected="false"><span class="n">9</span>Renfo</button>
+    <button role="tab" id="t-muscu" aria-controls="muscu" aria-selected="false"><span class="n">17</span>Muscu</button>
     <button role="tab" id="t-nutrition" aria-controls="nutrition" aria-selected="false"><span class="n">12</span>Nutrition</button>
     <button role="tab" id="t-moi" aria-controls="moi" aria-selected="false"><span class="n">11</span>Profil</button>
     <button role="tab" id="t-sport" aria-controls="sport" aria-selected="false"><span class="n">15</span>Mon sport</button>
@@ -1023,6 +1025,7 @@ body:not(.expl) .tabhead p,body:not(.expl) .lede,body:not(.expl) [data-pur="long
     <section class="tab" id="objectifs" role="tabpanel" aria-labelledby="t-objectifs" hidden></section>
     <section class="tab" id="plan" role="tabpanel" aria-labelledby="t-plan" hidden></section>
     <section class="tab" id="renfo" role="tabpanel" aria-labelledby="t-renfo" hidden></section>
+    <section class="tab" id="muscu" role="tabpanel" aria-labelledby="t-muscu" hidden></section>
     <section class="tab" id="nutrition" role="tabpanel" aria-labelledby="t-nutrition" hidden></section>
     <section class="tab" id="sport" role="tabpanel" aria-labelledby="t-sport" hidden></section>
     <section class="tab" id="moi" role="tabpanel" aria-labelledby="t-moi" hidden></section>
