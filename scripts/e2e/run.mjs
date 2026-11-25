@@ -705,6 +705,20 @@ const dkeys = new Set();
   ok(await d.evaluate(() => !document.body.dataset.mode), 'Débutant : « Passer en mode montre » rend la main au parcours montre');
   progMontre = await d.evaluate(() => localStorage.getItem('coach-prog'));
 }
+// avec une montre et des courses au plan : « Un objectif de progression » › « Créer mon plan » remplace le plan tout de suite,
+// les courses sont mises de côté et reviennent quand on retire l'objectif
+{
+  const avantG = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals') || '[]').length);
+  await go(p, 'objectifs'); for (let i = 0; i < 3 && !(await p.isVisible('#goalProg')); i++) { await p.click('#goalOpen'); await p.waitForTimeout(200); } await p.click('#goalProg'); await p.waitForSelector('#dbGo');
+  const avis = await p.isVisible('.db-remplace');
+  await p.click('#dbAutre'); await p.fill('#dbKm', '20'); await p.click('#dbGo'); await p.waitForTimeout(800);
+  const r = await p.evaluate(() => ({ feuille: !!document.querySelector('#dbGo'), w: document.querySelectorAll('#plan .db-w').length, plan: !document.getElementById('plan').hidden, g: JSON.parse(localStorage.getItem('coach-goals') || '[]').length, mis: JSON.parse(localStorage.getItem('coach-goals-avant-prog') || '[]').length, km: JSON.parse(localStorage.getItem('coach-prog') || 'null')?.km }));
+  ok(avantG > 0 && avis && !r.feuille && r.plan && r.w > 0 && r.g === 0 && r.mis === avantG && r.km === 20, `Objectifs avec montre : « Créer mon plan » affiche tout de suite le plan de course-marche (${r.w} semaines, 20 km), ${r.mis} course(s) mise(s) de côté`);
+  await go(p, 'objectifs'); await p.click('#progRetire'); await p.waitForTimeout(800);
+  const r2 = await p.evaluate(() => ({ g: JSON.parse(localStorage.getItem('coach-goals') || '[]').length, prog: JSON.parse(localStorage.getItem('coach-prog') || 'null') }));
+  ok(r2.g === avantG && !r2.prog, `Objectifs avec montre : retirer l’objectif de progression ramène les ${r2.g} course(s)`);
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+}
 // avec une montre, sans course : l'objectif de progression donne le plan, et on peut le retirer
 if (progMontre) {
   const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));

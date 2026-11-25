@@ -5059,5 +5059,6 @@
 "Autre distance…": "Other distance…",
 "Distance en km": "Distance in km",
 "Indique la distance en km, par exemple {0} ou {1}.": "Enter the distance in km, for example {0} or {1}.",
-"Finir un {{0}} km": "Finish a {0} km"
+"Finir un {{0}} km": "Finish a {0} km",
+"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "This plan replaces your race plan. It comes back if you remove this goal."
 }

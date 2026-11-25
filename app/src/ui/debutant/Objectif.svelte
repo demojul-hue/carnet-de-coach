@@ -37,5 +37,5 @@
     </div>
     <p class="small muted"><span>{s.fini ? 'Ton plan est terminé : bravo !' : s.avant ? 'Ton plan commence bientôt.' : `Semaine ${s.index! + 1} sur ${s.nSemaines}`}</span></p>
   </div>
-  {#if choisir}<Debuter {prog} close={() => { choisir = false; }} save={(p) => { setProg(p); }} />{/if}
+  {#if choisir}<Debuter {prog} close={() => { choisir = false; }} save={(p) => { choisir = false; setProg(p); if (bare) document.dispatchEvent(new CustomEvent('debutant:redessine')); }} />{/if}
 </section>

@@ -8,7 +8,7 @@
 
   let box: HTMLElement | undefined = $state();
   $effect(() => { const prev = document.activeElement as HTMLElement | null; box?.focus({ preventScroll: true }); return () => prev?.focus?.({ preventScroll: true }); });
-  let { prog = null, close, save }: { prog?: Prog | null; close: () => void; save: (p: Prog) => void } = $props();
+  let { prog = null, remplace = false, close, save }: { prog?: Prog | null; remplace?: boolean; close: () => void; save: (p: Prog) => void } = $props();
   let kind: Kind = $state(prog?.kind ?? '30min');
   let kmTxt = $state(prog?.km ? String(prog.km).replace('.', ',') : '15'); // objectif sur une distance libre
   const kmV = $derived(distanceLibre(kmTxt) ? distanceLibre(kmTxt)! / 1000 : null);
@@ -63,6 +63,7 @@
     {#if !prog}
       <label class="db-name"><span class="small muted">Ton prénom (facultatif)</span><input type="text" bind:value={prenom} maxlength="40" autocomplete="given-name"></label>
     {/if}
+    {#if remplace}<p class="small db-remplace"><span>Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.</span></p>{/if}
     <button type="button" class="btn" id="dbGo" disabled={!ok} onclick={go}>Créer mon plan</button>
     <p class="small muted"><span>Tu alternes marche et course, et tu avances d’un cran par semaine, avec une semaine plus légère toutes les quatre.</span> {@html cite('ooms2013', 'buist2008', 'nielsen2014')} <span>Le rythme exact (un cran par semaine) reste une règle de terrain. Rien n’est décidé à ta place : tu peux refaire une semaine quand tu veux.</span></p>
    </div>

@@ -7,6 +7,7 @@ import { modeDebutant, getProg, setMode, setProg } from './debutant/store';
 import { HOOKS } from '../core/util';
 import { enterAppli } from './nav';
 import { selectTab, render } from './render';
+import { GOALS } from './objectifs';
 import JourDebutant from './debutant/JourDebutant.svelte';
 import PlanVue from './debutant/PlanVue.svelte';
 import Objectif from './debutant/Objectif.svelte';
@@ -51,8 +52,16 @@ document.addEventListener('debutant:ouvrir', () => {
   if (sheet) return;
   const host = document.createElement('div'); document.body.appendChild(host);
   const fin = () => { if (sheet) { unmount(sheet); sheet = null; } host.remove(); };
-  sheet = mount(Debuter, { target: host, props: { prog: getProg(), close: fin, save: (p: Prog) => { fin(); setProg(p); } } });
+  sheet = mount(Debuter, { target: host, props: { prog: getProg(), remplace: GOALS.length > 0, close: fin, save: (p: Prog) => {
+    fin();
+    // le plan de course-marche remplace les courses au plan : elles sont mises de côté et reviennent si on retire cet objectif
+    if (GOALS.length) { store.set(MIS, [...GOALS]); GOALS.length = 0; store.set('coach-goals', []); }
+    setProg(p); redessiner('plan');
+  } } });
 });
+const MIS = 'coach-goals-avant-prog';
+document.addEventListener('debutant:redessine', () => { for (const k of ['plan', 'objectifsBare']) if (insts[k]) { try { unmount(insts[k]); } catch { /* déjà démonté */ } delete insts[k]; } redessiner('objectifs'); });
+const redessiner = (id: string) => { const A = (window as unknown as { __A?: unknown }).__A; if (A) { render(A); selectTab(id); window.scrollTo({ top: 0 }); } };
 // avec une montre mais sans course au plan : le plan débutant remplace l'invitation à ajouter une course
 const sansCourse = (A: unknown) => {
   if (modeDebutant() || !getProg() || (A as { plan?: unknown } | null)?.plan) return;
@@ -64,7 +73,10 @@ const sansCourse = (A: unknown) => {
 // objectif sans course retiré (avec une montre) : on reconstruit les pages Plan et Objectifs sans lui
 document.addEventListener('debutant:retire', () => {
   for (const k of ['plan', 'objectifsBare']) if (insts[k]) { try { unmount(insts[k]); } catch { /* déjà démonté */ } delete insts[k]; }
-  const A = (window as unknown as { __A?: unknown }).__A; if (A) { render(A); selectTab('objectifs'); }
+  // les courses mises de côté reviennent
+  const mis = store.get(MIS); if (Array.isArray(mis) && mis.length && !GOALS.length) { GOALS.push(...mis); store.set('coach-goals', mis); }
+  store.set(MIS, null);
+  redessiner('objectifs');
 });
 (HOOKS.plan as Array<(A: unknown) => void>).push(sansCourse);
 

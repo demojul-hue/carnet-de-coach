@@ -5059,5 +5059,6 @@
 "Autre distance…": "Outra distância…",
 "Distance en km": "Distância em km",
 "Indique la distance en km, par exemple {0} ou {1}.": "Indica a distância em km, por exemplo {0} ou {1}.",
-"Finir un {{0}} km": "Terminar uns {0} km"
+"Finir un {{0}} km": "Terminar uns {0} km",
+"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "Este plano substitui a tua corrida no plano. Ela volta se retirares este objetivo."
 }
