@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeKV, mockFetch, json } from './helpers.mjs';
-import { nolioActivities, nolioPush, versWorkout, versSortie, cleValide, NOLIO_BASE } from '../src/nolio.js';
+import { nolioActivities, nolioPush, nolioPlan, versWorkout, versSortie, cleValide, NOLIO_BASE } from '../src/nolio.js';
 
 const B = NOLIO_BASE;
 const SPORTS = { data: [{ id: 'spt_run', name: 'Course à pied' }, { id: 'spt_trail', name: 'Trail' }, { id: 'spt_bike', name: 'Vélo de route' }, { id: 'spt_yoga', name: 'Yoga' }], has_more: false };
@@ -71,4 +71,25 @@ test('Nolio : 403 → abonnement payant demandé', async () => {
 
 test('Nolio : séance sans sport connu ignorée', () => {
   assert.equal(versSortie({ id: 'trn_x', sport: 'spt_?' }, {}), null);
+});
+
+test('Nolio : plan prévu (séances + courses), détail des séances structurées proches', async () => {
+  const env = { NOLIO_KEY: 'nolio_sk_test1234', KV: fakeKV() };
+  const d1 = new Date(Date.now() + 2 * 86400e3).toISOString().slice(0, 10), d2 = new Date(Date.now() + 40 * 86400e3).toISOString().slice(0, 10);
+  const f = mockFetch([
+    ['GET', B + '/sports/', () => json(SPORTS)],
+    ['GET', B + '/planned/trainings/ptrn_1/', () => json({ id: 'ptrn_1', workout: [{ kind: 'step', intensity: 'work', duration: { value: 600, unit: 's' }, targets: [{ type: 'no_target' }] }] })],
+    ['GET', B + '/planned/trainings/', () => json({ data: [
+      { id: 'ptrn_1', name: 'Seuil 3 × 10 min', sport: 'spt_run', date_start: d1, duration: { value: 4200, unit: 's' }, has_structured_workout: true, description: 'Au seuil' },
+      { id: 'ptrn_2', name: 'Vélo', sport: 'spt_bike', date_start: d2, duration: { value: 3600, unit: 's' }, distance: { value: 30, unit: 'km' } },
+    ], has_more: false })],
+    ['GET', B + '/planned/competitions/', () => json({ data: [{ id: 'pcmp_1', name: 'Trail des Fagnes', sport: 'spt_trail', date_start: d2, distance: { value: 42, unit: 'km' } }], has_more: false })],
+  ]);
+  try {
+    const p = await nolioPlan(env, d1, d2);
+    assert.equal(p.rows.length, 3);
+    const s = p.rows.find((r) => r.id === 'ptrn_1'); assert.equal(s.min, 70); assert.equal(s.sport, 'run'); assert.equal(s.desc, 'Au seuil'); assert.equal(s.workout.length, 1);
+    assert.equal(p.rows.find((r) => r.id === 'ptrn_2').km, 30);
+    const c = p.rows.find((r) => r.comp); assert.equal(c.name, 'Trail des Fagnes'); assert.equal(c.sport, 'run'); assert.equal(c.km, 42);
+  } finally { f.restore(); }
 });

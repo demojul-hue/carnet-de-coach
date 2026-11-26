@@ -98,3 +98,38 @@ export async function nolioPush(env, sessions, dryRun) {
   if (!dryRun) await kvPut(env, 'nolio_planned', faits);
   return { results };
 }
+
+/** Liste paginée d'un calendrier Nolio (planned/trainings/, planned/competitions/…). */
+async function liste(env, path, oldest, newest) {
+  const out = []; let after = null;
+  for (let i = 0; i < 10; i++) {
+    const j = await nolioFetch(env, path, { params: { date_from: oldest, date_to: newest, limit: 100, starting_after: after } });
+    const rows = (j && j.data) || []; out.push(...rows);
+    if (!j || !j.has_more || !rows.length) break;
+    after = rows[rows.length - 1].id;
+  }
+  return out;
+}
+/** Séance prévue de Nolio → forme commune pour l'appli (core/nolioplan.ts la place dans les semaines). */
+export function versPrevue(t, sports, comp = false) {
+  const s = sports[t.sport]; const sp = sportDe(s) || 'other';
+  const dist = qte(t.distance, 'km'), dur = qte(t.duration, 's');
+  return {
+    id: t.id, date: t.date_start, name: String(t.name || (comp ? 'Course' : 'Séance')).slice(0, 120), sport: sp, sportNom: s ? s.name : null,
+    km: dist ? Math.round(dist / 100) / 10 : null, min: dur ? Math.round(dur / 60) : null,
+    desc: String(t.description ?? t.comment ?? '').slice(0, 600) || null, comp, ...(Array.isArray(t.workout) ? { workout: t.workout } : {}),
+  };
+}
+/** Plan Nolio entre deux dates : séances et courses prévues ; séances structurées des 10 prochains jours lues en détail. */
+export async function nolioPlan(env, oldest, newest) {
+  const sports = await nolioSports(env);
+  const tr = await liste(env, '/planned/trainings/', oldest, newest);
+  let cp = []; try { cp = await liste(env, '/planned/competitions/', oldest, newest); } catch (e) { /* courses : facultatif */ }
+  const soon = iso(Date.now() + 10 * DAY), today = iso(Date.now() - DAY);
+  let n = 0;
+  for (const t of tr) {
+    if (n >= 8 || !t.has_structured_workout || t.workout || t.date_start < today || t.date_start > soon) continue;
+    n++; try { const d = await nolioFetch(env, `/planned/trainings/${encodeURIComponent(t.id)}/`); if (d && Array.isArray(d.workout)) t.workout = d.workout; } catch (e) { /* détail facultatif */ }
+  }
+  return { at: Date.now(), rows: [...tr.map((t) => versPrevue(t, sports)), ...cp.map((c) => versPrevue(c, sports, true))].sort((a, b) => String(a.date).localeCompare(String(b.date))) };
+}

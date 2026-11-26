@@ -6,7 +6,8 @@ import { sessType } from './plan';
 
 export const paceOf=s=>{const m=String(s||'').match(/(\d+):(\d{2})\/km/);return m?+m[1]*60+ +m[2]:null};
 export const nb=x=>parseFloat(String(x).replace(',','.'));
-export function sessionSteps(d,w){const t=sessType(d);const det=d.det||'';const pc=w.pc;const E=[Math.round(pc.E[0]),Math.round(pc.E[1])];
+export function sessionSteps(d,w){if(d.steps&&d.steps.length)return d.steps; // plan Nolio : la séance structurée telle quelle
+  const t=sessType(d);const det=d.det||'';const pc=w.pc;const E=[Math.round(pc.E[0]),Math.round(pc.E[1])];
   const band=p=>p?{paceLow:Math.round(p)-3,paceHigh:Math.round(p)+3}:{};
   const wu=nb((det.match(/^([\d.,]+) km d’éch/)||[])[1]||0);const half=wu?Math.round(wu*500):0;
   const warm=half?[{kind:'warmup',label:'Échauffement',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];const cool=half?[{kind:'cooldown',label:'Retour au calme',distanceM:half,paceLow:E[0],paceHigh:E[1]}]:[];

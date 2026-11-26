@@ -21,6 +21,8 @@ import { bilanEffects } from './bilan';
 import { CHARTS } from './explain';
 import { EVENTS, isMulti } from '../core/multisport.ts';
 import { distanceLibre, libelleDistance, paramsProches } from '../core/distances';
+import { planNolio } from '../core/nolioplan';
+import { FORMATS as TRAILS, adapterSemaine, distanceEffort, libelleTrail, longueMax, trailValide } from '../core/trail';
 import { buildMultiPlan, msEstimate, msPrefs, MS_KEY, applyMix, mainSport } from './multiplan';
 
 /* =====================================================================
@@ -35,6 +37,8 @@ export const DIST_LBL=new Proxy(DIST_LBL0,{get:(t,k)=>k in t?t[k]:(typeof k==='s
 export const RP=new Proxy(RP0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&+k>0?paramsProches(+k,t):undefined)});
 // triathlon, vélo, natation : mêmes phases, temps de préparation propres à chaque épreuve (core/multisport.ts)
 for(const [k,e] of Object.entries(EVENTS)){DIST_LBL[k]=e.lbl;RP[k]={taper:e.taper,spec:e.spec,rec:e.rec,peak:1}}
+/** Libellé d'un objectif : « Trail 42 km · 2000 m D+ » pour un trail, sinon celui de la distance. */
+export const lblGoal=g=>g&&g.trail?libelleTrail(g.trail):DIST_LBL[g&&g.dist];
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
 export let RUNS_PREF=store.get('coach-runs')||'auto';
 export let PHILO=store.get('coach-philo')||'equilibre';
@@ -49,7 +53,8 @@ export const PH={
   'affûtage':{c:'--z3',d:'Affûtage : volume réduit, intensité gardée.'},
   'course':{c:'--tartan',d:'Semaine de course.'},
   'récup':{c:'--z1',d:'Récupération : footings uniquement.'},
-  'entretien':{c:'--line-2',d:'Entretien.'}
+  'entretien':{c:'--line-2',d:'Entretien.'},
+  'nolio':{c:'--z2',d:'Plan Nolio.'}
 };
 export function goalEval(A,g){
   const t=Date.parse(g.date+'T00:00:00Z');const months=Math.max(0,(t-A.today)/(30.44*DAY));
@@ -65,7 +70,11 @@ export function goalEval(A,g){
 /** Mode du plan choisi par le coureur : statique (par défaut) ou dynamique. */
 export const planMode=()=>store.get('coach-plan-mode')==='dynamic'?'dynamic':'static';
 /** Plan affiché : le plan statique, ajusté par le moteur dynamique si ce mode est choisi (core/adapt.ts). */
-export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
+/** Nolio connecté avec des séances prévues : son calendrier est le plan, à l'identique (core/nolioplan.ts). */
+export function planNolioActif(A){const c=store.get('coach-nolio-plan');if(!c||!Array.isArray(c.rows))return null;
+  const pc=A.paces?{E:A.paces.E,M:A.paces.M,T:A.paces.T,I:A.paces.I,R:A.paces.R}:{E:[330,360],M:300,T:280,I:255,R:240};
+  const P=planNolio(c.rows,{today:A.today,easyPace:(pc.E[0]+pc.E[1])/2});if(!P)return null;P.W.forEach(w=>{w.pc=pc});return{...P,mains:[],at:c.at}}
+export function buildPlan(A){{const N=planNolioActif(A);if(N)return N}let P=buildStaticPlan(A);if(!P)return P;
   // sports mélangés (vélo, natation, course) choisis à la création de l'objectif
   try{P=applyMix(A,P)}catch(e){console.error(e)}
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
@@ -161,7 +170,7 @@ export function buildStaticPlan(A){
     const isRaceWeek=w.phase==='course';const minor=w.minor;
     if(w.phase==='récup'){const n=Math.max(2,nRuns-2);const km=w.km/n;[1,3,5,6].slice(0,n).forEach(d=>w.days[d]={k:'E',title:'Footing de récupération',det:`${nf1.format(km)} km très facile, ${easyTxt}`,km,z:'Z1'})}
     else if(isRaceWeek){const rd=(new Date(w.goal.t).getUTCDay()+6)%7;
-      w.days[rd]={k:'R',title:`Course · ${DIST_LBL[D]}`,det:`${nm(w.goal.name||DIST_LBL[D])} · objectif ${fT(w.goal.goalT)} (${fP(goalPace)}/km)${D<=3000?' · 3 km d’échauffement, gammes et 4 accélérations, sur piste':D<=10000?' · 3 km d’échauffement avec 3 accélérations':''}`,km:D/1000+(D<=10000?3:1),z:'Course'};
+      w.days[rd]={k:'R',title:`Course · ${lblGoal(w.goal)}`,det:`${nm(w.goal.name||lblGoal(w.goal))} · objectif ${fT(w.goal.goalT)} (${fP(goalPace)}/km)${D<=3000?' · 3 km d’échauffement, gammes et 4 accélérations, sur piste':D<=10000?' · 3 km d’échauffement avec 3 accélérations':''}`,km:D/1000+(D<=10000?3:1),z:'Course'};
       if(rd>=3)w.days[rd-3]=S.opener();
       if(rd>=1)w.days[rd-1]={k:'E',title:'Repos ou 20 min très facile',det:'Avec 3–4 lignes droites',km:3,z:'Z1'};
       const used=d3.sum(w.days.filter(Boolean),x=>x.km);const free=[0,1,2,3,4,5,6].filter(d=>!w.days[d]&&d<rd-1&&d!==rd-2);const n=Math.min(free.length,Math.max(0,nRuns-3));const ek=Math.max(4,(w.km-used)/Math.max(1,n));
@@ -170,8 +179,8 @@ export function buildStaticPlan(A){
     else{
       // sortie longue (Daniels : ≤ 25–30 % du volume et ≤ 150 min ; Frandsen 2025 : ≤ +10 % vs plus longue des 30 j)
       const share=partLongue(nRuns,w.phase,D);
-      const tmax=(w.phase==='spécifique'&&D===42195?180:150)*60/eMid;
-      const l30=longest30(w.t+6*DAY);let L=Math.min(Wk*share,tmax,D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.4));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
+      const tmax=(w.goal.trail?longueMax(w.goal.trail):w.phase==='spécifique'&&D===42195?180:150)*60/eMid;
+      const l30=longest30(w.t+6*DAY);let L=Math.min(w.goal.trail?Wk*Math.max(share,0.33):Wk*share,tmax,w.goal.trail?Math.max(22,Math.min(45,w.goal.trail.km*0.7)):D===42195?35:D===21097.5?26:22);if(['développement','spécifique','entretien'].includes(w.phase))L=Math.max(L,Math.min((A.long8w||0)*0.9,Wk*0.4));if(l30>0)L=Math.min(L,l30*1.10);L=Math.max(L,Math.min(Wk*0.2,l30||Wk*0.2));
       // demi-fond : la sortie longue reste une sortie d'endurance d'une heure à 1 h 15, pas plus
       if(D<=3000)L=Math.min(L,75*60/eMid);
       if(w.deload)L*=0.8;
@@ -179,7 +188,7 @@ export function buildStaticPlan(A){
       if(w.phase==='spécifique'&&D===42195&&w.specK>=2&&w.specK%2===0&&!w.deload){const mk=Math.min(14,4+w.specK*1.5);ltitle='Sortie longue avec allure marathon';ltxt=`${nf1.format(L)} km dont les ${nf1.format(mk)} derniers à ${fP(Math.max(goalPace,pc.T*1.04))}/km`;lz='Z2 → Z3'}
       if(w.phase==='spécifique'&&D===21097.5&&w.specK>=w.specN-3&&!w.deload){ltitle='Sortie longue progressive';ltxt=`${nf1.format(L)} km, les 20 dernières minutes à ${fP(pc.M)}/km`;lz='Z2 → Z3'}
       longs.push({t:w.t+6*DAY,km:L});
-      if(minor){const rd=(new Date(minor.t).getUTCDay()+6)%7;w.days[rd]={k:'R',title:`Course ${minor.prio||'B'} · ${DIST_LBL[minor.dist]}`,det:`${nm(minor.name||'')} · ${minor.prio==='C'?'à faire comme une séance':'objectif '+fT(goalEval(A,minor).goalT)}`,km:minor.dist/1000+3,z:'Course'};if(rd!==6)w.days[6]={k:'L',title:ltitle,det:ltxt,km:L*0.8,z:lz};if(rd!==1&&q1&&rd>2)w.days[1]=q1;}
+      if(minor){const rd=(new Date(minor.t).getUTCDay()+6)%7;w.days[rd]={k:'R',title:`Course ${minor.prio||'B'} · ${lblGoal(minor)}`,det:`${nm(minor.name||'')} · ${minor.prio==='C'?'à faire comme une séance':'objectif '+fT(goalEval(A,minor).goalT)}`,km:minor.dist/1000+3,z:'Course'};if(rd!==6)w.days[6]={k:'L',title:ltitle,det:ltxt,km:L*0.8,z:lz};if(rd!==1&&q1&&rd>2)w.days[1]=q1;}
       else{w.days[6]={k:'L',title:ltitle,det:ltxt,km:L,z:lz};if(q1)w.days[1]=q1;const q2d=q2&&q2.title==='Sortie moyenne-longue'?2:3;if(q2&&nRuns>=4)w.days[q2d]=q2;else if(q2&&nRuns===3&&!q1)w.days[q2d]=q2}
       if(w.days[6]&&w.days[6].title==='Sortie longue'&&w.phase!=='spécifique'&&!w.deload&&w.i%3===2&&D>=21097.5&&nRuns<=4)w.days[6].det+=' (dernières 15 min un peu plus vite si les sensations sont bonnes)';
       const dblK=VOL&&Wk>=100&&!w.deload?Math.min(10,Wk*0.06):0;
@@ -191,6 +200,8 @@ export function buildStaticPlan(A){
       if(dblK){let n=0;[1,4,0,5].forEach(d=>{if(n<2&&w.days[d]&&['Q','E'].includes(w.days[d].k)){w.days[d].dbl=dblK;n++}})}
     }
     for(let d=0;d<7;d++)if(!w.days[d])w.days[d]={k:'X',title:'Repos',det:'',km:0,z:''};
+    // trail : côtes, sortie longue avec du dénivelé, descentes, effort au ressenti (core/trail.ts)
+    if(w.goal&&w.goal.trail)adapterSemaine(w.days,{t:w.goal.trail,phase:w.phase,deload:!!w.deload,prog,i:w.i});
     // renforcement : 2 × / semaine les jours de qualité (Blagrove 2018), sauf affûtage/course/récup
     if(['développement','spécifique','entretien'].includes(w.phase)){[1,3].forEach(d=>{if(w.days[d].k==='Q'||w.days[d].k==='E')w.days[d].strength=true})}
     // affûtage : une séance d'entretien de la force, au moins 4 jours avant la course (Rønnestad & Mujika 2014)
@@ -201,7 +212,7 @@ export function buildStaticPlan(A){
 }
 
 export let EDIT_G=null;
-export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;{const conn=[...$('#gDist').options].some(o=>o.value===String(g.dist));$('#gDist').value=conn?String(g.dist):'autre';if(!conn)$('#gKm').value=String(+g.dist/1000).replace('.',',')}$('#gDist').dispatchEvent(new Event('change'));$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
+export function editGoal(A,i){const g=GOALS[i];if(!g)return;EDIT_G=i;refreshPlan(A,false);$('#gDate').value=g.date;if(g.trail){$('#gDist').value='trail';$('#gTkm').value=String(g.trail.km).replace('.',',');$('#gTdp').value=String(g.trail.dplus)}else{const conn=[...$('#gDist').options].some(o=>o.value===String(g.dist));$('#gDist').value=conn?String(g.dist):'autre';if(!conn)$('#gKm').value=String(+g.dist/1000).replace('.',',')}$('#gDist').dispatchEvent(new Event('change'));$('#gName').value=g.name||'';$('#gTarget').value=g.target||'';$('#gPrio').value=g.prio||'A';selectTab('objectifs');const f=$('#goalForm');f.classList.add('editing');f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),400)}
 export function renderObjectifs(A){
   const P=A.plan;const today=new Date(A.today).toISOString().slice(0,10);
   const ev=GOALS.map((g,i)=>({g,i,e:goalEval(A,g)})).sort((a,b)=>a.e.t-b.e.t);
@@ -209,25 +220,28 @@ export function renderObjectifs(A){
   $('#objectifs').innerHTML=`
   <div class="tabhead"><span class="eyebrow">Ta préparation</span><h2>Objectifs</h2>
   <p class="lede">Ta ligne du temps, de aujourd’hui au jour J.</p></div>
+  ${P&&P.nolio?`<div class="card obj-nolio"><b><span>Plan Nolio actif</span></b><p class="small"><span>Ton plan suit ton calendrier Nolio. Tes objectifs Tempo reprennent la main si tu déconnectes Nolio.</span></p></div>`:''}
   <div class="obj-bar"><button type="button" class="btn" id="goalOpen">Ajouter un objectif</button></div>
   <div class="db-grp two obj-choice" id="goalChoice" hidden>
     <button type="button" class="db-tile" id="goalCourse"><b>Une course</b><span class="small muted">Date, distance, temps visé</span></button>
     <button type="button" class="db-tile" id="goalProg"><b>Remise en forme</b><span class="small muted">Courir 30 min, reprendre</span></button>
   </div>
   ${ev.length?`<div class="obj-list">${ev.map(({g,i,e})=>{const j=Math.ceil((e.t-A.today)/DAY);return`<div class="card obj-item${e.t<=A.today?' passee':''}">
-    <div class="oi-h"><span class="bib" aria-hidden="true">${isMulti(g.dist)?esc(String(g.dist).split('-')[1].toUpperCase()):nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span><div><b><span>${DIST_LBL[g.dist]}</span>${g.name?' · <span translate="no">'+nm(g.name)+'</span>':''}</b>
+    <div class="oi-h"><span class="bib" aria-hidden="true">${g.trail?'TR':isMulti(g.dist)?esc(String(g.dist).split('-')[1].toUpperCase()):nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span><div><b><span>${lblGoal(g)}</span>${g.name?' · <span translate="no">'+nm(g.name)+'</span>':''}</b>
       <div class="small"><span>${dFmt(e.t)}</span> · ${e.t<=A.today?'<span>passée</span>':`<span>dans ${j} jours</span>`} · <span>priorité ${g.prio}</span></div>
       <div class="small"><span>${e.target?'visé '+fT(e.target):'réaliste '+fT(e.tReal)}</span> ${e.target?stChip(e.status):''}</div></div></div>
     <div class="oi-act"><button type="button" class="btn ghost" data-edit="${i}">Modifier</button><button type="button" class="btn ghost oi-del" data-del="${i}">Supprimer</button></div></div>`}).join('')}</div>`:''}
-  ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
+  ${P&&!P.nolio?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
     <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
     <div class="chart" id="chTimeline" style="min-height:300px"></div>
-    <div class="g12">${P.mains.map(g=>{const p=RP[g.dist];return`<div class="card s4" style="background:var(--paper)"><span class="eyebrow">Objectif A</span><h3>${DIST_LBL[g.dist]} · ${dFmt(g.t)}</h3><p class="small">${nm(g.name||'')} ${p.spec} semaines spécifiques, ${p.taper===1?'7 à 10 jours':'2 semaines'} d’affûtage, ${p.rec} semaine${p.rec>1?'s':''} de récupération. Allure visée : <b>${fP(g.goalT/(g.dist/1000))}/km</b> (${fT(g.goalT)}).</p></div>`}).join('')}</div></div>`
-   :`<div class="card obj-empty"><p><span>${ev.length?'Toutes tes échéances sont passées ou à plus de 13 mois.':'Aucun objectif pour le moment.'}</span></p><p class="small muted"><span>Ajoute une course : la ligne du temps et le plan se construisent à partir de sa date.</span></p></div>`}
+    <div class="g12">${P.mains.map(g=>{const p=RP[g.dist];return`<div class="card s4" style="background:var(--paper)"><span class="eyebrow">Objectif A</span><h3>${lblGoal(g)} · ${dFmt(g.t)}</h3><p class="small">${nm(g.name||'')} ${p.spec} semaines spécifiques, ${p.taper===1?'7 à 10 jours':'2 semaines'} d’affûtage, ${p.rec} semaine${p.rec>1?'s':''} de récupération. Allure visée : <b>${fP(g.goalT/(g.dist/1000))}/km</b> (${fT(g.goalT)}).</p></div>`}).join('')}</div></div>`
+   :P&&P.nolio?'':`<div class="card obj-empty"><p><span>${ev.length?'Toutes tes échéances sont passées ou à plus de 13 mois.':'Aucun objectif pour le moment.'}</span></p><p class="small muted"><span>Ajoute une course : la ligne du temps et le plan se construisent à partir de sa date.</span></p></div>`}
   <form class="panel${EDIT_G!=null?' editing':''}" id="goalForm" novalidate${EDIT_G!=null?'':' hidden'}>
     <div class="fields">
       <div class="field"><label for="gDate">Date</label><input id="gDate" type="date" min="${today}" required></div>
-      <div class="field"><label for="gDist">Distance</label><select id="gDist"><optgroup label="Course à pied"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option><option value="autre">Autre distance…</option></optgroup><optgroup label="Piste"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option></optgroup>${[['tri','Triathlon'],['bike','Vélo'],['swim','Natation']].map(([k,l])=>`<optgroup label="${l}">${Object.entries(EVENTS).filter(([,e])=>e.kind===k).map(([v,e])=>`<option value="${v}">${e.lbl}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="field"><label for="gDist">Distance</label><select id="gDist"><optgroup label="Course à pied"><option value="5000">5 km</option><option value="10000">10 km</option><option value="21097.5" selected>Semi-marathon</option><option value="42195">Marathon</option><option value="autre">Autre distance…</option></optgroup><optgroup label="Trail">${TRAILS.map(f=>`<option value="${f.id}">${f.nom} (${f.km} km · ${f.dplus} m D+)</option>`).join('')}<option value="trail">Trail sur mesure…</option></optgroup><optgroup label="Piste"><option value="800">800 m (piste)</option><option value="1500">1500 m (piste)</option><option value="3000">3000 m (piste)</option></optgroup>${[['tri','Triathlon'],['bike','Vélo'],['swim','Natation']].map(([k,l])=>`<optgroup label="${l}">${Object.entries(EVENTS).filter(([,e])=>e.kind===k).map(([v,e])=>`<option value="${v}">${e.lbl}</option>`).join('')}</optgroup>`).join('')}</select></div>
+      <div class="field" id="gTrailF" hidden><label for="gTkm">Distance (km)</label><input id="gTkm" type="text" inputmode="decimal" placeholder="ex. 42" autocomplete="off"></div>
+      <div class="field" id="gTrailD" hidden><label for="gTdp">Dénivelé positif (m D+)</label><input id="gTdp" type="text" inputmode="numeric" placeholder="ex. 2000" autocomplete="off"></div>
       <div class="field" id="gKmF" hidden><label for="gKm">Distance en km</label><input id="gKm" type="text" inputmode="decimal" placeholder="ex. 15" autocomplete="off"></div>
       <div class="field ms-only"><label for="gFtp">Puissance seuil à vélo (FTP, option)</label><input id="gFtp" type="number" inputmode="numeric" min="80" max="500" placeholder="ex. 230" value="${msPrefs().ftp||''}"><span class="hint">en watts ; sinon les séances sont en % de ta FTP et en ressenti</span></div>
       <div class="field ms-only"><label for="gCss">Allure seuil en natation (CSS, option)</label><input id="gCss" type="text" inputmode="decimal" placeholder="ex. 1:45" value="${msPrefs().css?fP(msPrefs().css):''}"><span class="hint">par 100 m : temps moyen tenu sur 400 m puis 200 m à fond</span></div>
@@ -243,19 +257,20 @@ ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la nata
   </form>
   ${levelBlock(A)}`;
   // distance choisie : une distance de la liste, ou une distance libre en km (« Autre distance… »)
-  const distLue=()=>{const dv=$('#gDist').value;if(dv==='autre')return distanceLibre($('#gKm').value);return isMulti(dv)?dv:+dv};
+  const estTrail=dv=>dv==='trail'||/^trail-/.test(dv);const trailLu=()=>trailValide({km:$('#gTkm').value,dplus:$('#gTdp').value});
+  const distLue=()=>{const dv=$('#gDist').value;if(estTrail(dv)){const t=trailLu();return t?distanceEffort(t):null}if(dv==='autre')return distanceLibre($('#gKm').value);return isMulti(dv)?dv:+dv};
   const addGoal=e=>{if(e)e.preventDefault();const d=$('#gDate').value;const err=$('#gErr');
-    if(distLue()==null){err.textContent='Indique la distance en km, par exemple 15 ou 20.';err.hidden=false;return}
+    if(distLue()==null){err.textContent=estTrail($('#gDist').value)?'Indique la distance (5 à 400 km) et le dénivelé positif du trail.':'Indique la distance en km, par exemple 15 ou 20.';err.hidden=false;return}
     if(!d||(EDIT_G==null&&Date.parse(d+'T00:00:00Z')<=A.today)){err.textContent='Choisis une date à venir.';err.hidden=false;return}
     const tg0=$('#gTarget').value.trim();const tgS=tg0?(isMulti($('#gDist').value)?parseHMS(tg0):lireCible(tg0,+distLue())):null;if(tg0&&!tgS){err.textContent='Temps visé impossible pour cette distance : écris par exemple 32:00 pour un 10 km, ou 1:12:00 pour un semi.';err.hidden=false;return}const tg=tgS?fmtHMS(tgS):'';
     {const f=+$('#gFtp').value;const c=parseHMS($('#gCss').value);const mix={bike:+$('#gMixBike').value||0,swim:+$('#gMixSwim').value||0,run:+$('#gMixRun').value||0};store.set(MS_KEY,{...msPrefs(),ftp:f>=80&&f<=500?f:null,css:c&&c>=50&&c<=240?c:null,mix})}
-    const G1={date:d,dist:distLue(),name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
+    const G1={date:d,dist:distLue(),name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value,...(estTrail($('#gDist').value)?{trail:trailLu()}:{})};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
   $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
   $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir',{detail:{type:'forme'}}))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
-  {const sync=()=>{const dv=$('#gDist').value;$('#gKmF').hidden=dv!=='autre';const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:dv==='autre'?10000:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',sync);sync()}
+  {const sync=()=>{const dv=$('#gDist').value;$('#gKmF').hidden=dv!=='autre';const tr=estTrail(dv);$('#gTrailF').hidden=!tr;$('#gTrailD').hidden=!tr;const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:dv==='autre'?10000:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',()=>{const f=TRAILS.find(x=>x.id===$('#gDist').value);if(f){$('#gTkm').value=String(f.km);$('#gTdp').value=String(f.dplus)}sync()});sync()}
   $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+(distLue()||0));if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});

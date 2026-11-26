@@ -5,7 +5,7 @@ import { axisStyle, frame, showTip } from './charts';
 import { chip, insertClair, selectTab } from './render';
 import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps } from './extras';
 import { fuelSvg } from './illustrations';
-import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
+import { DIST_LBL, DOW, GOALS, lblGoal, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
 import { CHARTS } from './explain';
 import { strengthDayHtml, strengthForDay, renfoDansPlan, setRenfoDansPlan } from './renfo';
 import { IDENTITE, dursVoisins, echanger, estIdentite } from '../core/agenda';
@@ -73,6 +73,8 @@ const PHXM={
 export function detHtml(d){const P=d.parts||[];if(P.length<2)return d.det?`<p class="det">${d.det}</p>`:'';
   return `<ul class="det ms-parts">${P.map(x=>`<li><b>${x.title}</b> <span>(${nf0.format(x.min)} min)</span> <span>${x.det}</span></li>`).join('')}</ul>`}
 export function sessType(d){const t=d.title||'';
+  if(d.sport==='autre')return'X'; // plan Nolio : renfo, yoga… affichés avec leur nom, sans profil de course
+  if(d.nolio&&d.k==='Q'&&(!d.sport||d.sport==='run'))return/côte|cote|hill/i.test(t)?'cotes':/seuil|tempo|threshold|allure/i.test(t)?'T':'I';
   if(d.sport&&d.sport!=='run'&&d.k!=='R'&&d.k!=='X'){const s=d.sport==='brick'?'brick':d.sport;return s==='brick'?'brick':s+(d.k==='Q'?'Q':d.k==='L'?'L':'E')}
   if(/^Course · /.test(t)&&d.k!=='R'){if(/seuil/.test(t))return'T';if(/VO2max/.test(t))return'I';if(/sortie longue/.test(t))return'L';if(/allure de course/.test(t))return'K10';return'E'}
   if(d.k==='R')return'race';if(d.k==='X'||/^Repos$/.test(t))return'X';if(/récupération/i.test(t))return'rec';if(/côtes/i.test(t))return'cotes';
@@ -130,6 +132,7 @@ export function raceDay(A,g){
 export function renderPlan(A){renderPlan0(A);runHooks('plan',A)}
 export function renderPlan0(A){
   const P=A.plan;
+  if(P&&P.nolio)return renderPlanNolio(A);
   if(!P){$('#plan').innerHTML=`<div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2></div><div class="card"><p>Ajoute au moins une course à venir dans l’onglet 7 · Objectifs : le plan se construit à partir de ta date et de ta distance.</p><button class="btn" type="button" id="goObj">Ajouter une échéance</button></div>`;$('#goObj').addEventListener('click',()=>selectTab('objectifs'));return}
   if(PLAN_W>=P.W.length)PLAN_W=0;
   const g=P.mains[0];const daysLeft=Math.ceil((g.t-A.today)/DAY);const done=doneSet();
@@ -143,9 +146,9 @@ export function renderPlan0(A){
   <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
 </div>
   <div class="planhero phead">
-    <div class="ph-row"><div class="ph-id"><span class="eyebrow">Objectif principal</span><div class="ph-name"><span translate="no">${nm(g.name||'')||DIST_LBL[g.dist]}</span></div>
-      <div class="small"><span>${dFmt(g.t)}</span> · <span>dans ${daysLeft} jours</span> · <span>objectif ${fT(g.goalT)}</span>${P.multi?'':` · <span>${fP(g.goalT/(g.dist/1000))}/km</span>`}</div></div>
-      <span class="bib" aria-hidden="true">${P.multi?esc(String(g.dist).split('-')[1].toUpperCase()):nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span></div>
+    <div class="ph-row"><div class="ph-id"><span class="eyebrow">Objectif principal</span><div class="ph-name"><span translate="no">${nm(g.name||'')||lblGoal(g)}</span></div>${g.trail&&g.name?`<div class="small"><span>${lblGoal(g)}</span></div>`:''}
+      <div class="small"><span>${dFmt(g.t)}</span> · <span>dans ${daysLeft} jours</span> · <span>objectif ${fT(g.goalT)}</span>${P.multi||g.trail?'':` · <span>${fP(g.goalT/(g.dist/1000))}/km</span>`}</div></div>
+      <span class="bib" aria-hidden="true">${g.trail?nf1.format(g.trail.km):P.multi?esc(String(g.dist).split('-')[1].toUpperCase()):nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span></div>
     <div class="ph-segs" role="img" aria-label="Semaines du plan">${P.W.map((w,k)=>`<i class="${k<wNow?'d':k===wNow?'c':''}${w.deload?' dl':''}"></i>`).join('')}</div>
     <div class="ph-kv"><div><small>Semaines</small><b class="mono">${Math.min(wNow+1,P.W.length)} / ${P.W.length}</b></div>${P.multi?`<div><small>Heures prévues</small><b class="mono">${nf0.format(d3.sum(P.W,w=>w.hours))} h</b></div>`:`<div><small>Km faits</small><b class="mono">${nf0.format(kmFait)} / ${nf0.format(kmTot)}</b></div>`}<div><small>Estimé</small><b class="mono">${est}</b></div></div>
     <div class="ph-foot">${e.target?chip(e.status==='hors de portée'?'bad':e.status==='ambitieux'?'warn':'ok',e.status==='hors de portée'?'temps visé hors de portée : plan sur '+fT(e.tReal):'temps visé '+e.status):chip('info','temps conseillé, réaliste')}
@@ -165,17 +168,33 @@ export function renderPlan0(A){
   document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
   const cks=new Set(store.get('coach-ck')||[]);document.querySelectorAll('#plan [data-ck]').forEach(c=>{c.checked=cks.has(c.dataset.ck);c.addEventListener('change',()=>{c.checked?cks.add(c.dataset.ck):cks.delete(c.dataset.ck);store.set('coach-ck',[...cks])})});
 }
+/** Plan venu de Nolio : même présentation (en-tête, semaine par semaine en cartes), rien n'est recalculé ni déplacé. */
+function renderPlanNolio(A){const P=A.plan;if(PLAN_W>=P.W.length)PLAN_W=0;const done=doneSet();
+  const all=P.W.flatMap(w=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.nolio&&x.d.nolio.length);const n=all.filter(x=>done.has(x.key)).length;
+  const wNow=Math.max(0,P.W.findIndex(w=>A.today<w.t+7*DAY));const c=P.course;
+  $('#plan').innerHTML=`<div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2></div>
+  <div class="planhero phead nolio-head"><div class="ph-row"><div class="ph-id"><span class="eyebrow" translate="no">Nolio</span><div class="ph-name"><span>${c?esc(c.name):'Plan Nolio'}</span></div>
+    <div class="small">${c?`<span>${dFmt(Date.parse(c.date+'T00:00:00Z'))}</span> · `:''}<span>suit ton calendrier Nolio</span>${P.at?` · <span>mis à jour le</span> <span translate="no">${dFmt(P.at)}</span>`:''}</div></div></div>
+    <div class="ph-segs" role="img" aria-label="Semaines du plan">${P.W.map((w,k)=>`<i class="${k<wNow?'d':k===wNow?'c':''}"></i>`).join('')}</div>
+    <div class="ph-kv"><div><small>Semaines</small><b class="mono">${Math.min(wNow+1,P.W.length)} / ${P.W.length}</b></div><div><small>Séances faites</small><b class="mono">${n} / ${all.length}</b></div></div></div>
+  <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(--z2)">S${i+1}</button>`).join('')}</div></div>
+    <div id="wkView"></div></div>
+  <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter à mon agenda</button><span class="small muted" id="icsMsg"></span></div>`;
+  renderWeek(A);
+  $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-nolio.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le.':'Téléchargement bloqué ici.'});
+  document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(x=>x.classList.toggle('on',x===b));renderWeek(A)}));
+}
 const jourNom=k=>new Date(Date.UTC(2024,0,1+k)).toLocaleDateString(LOCS[LANG],{weekday:'long',timeZone:'UTC'});
 /** Face visible de la carte avant qu'elle ne se retourne : le jour, la séance et son profil, en grand. */
-function faceAvant(s,w){return`<div class="cf-front"><div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div><div class="cf-ft">${s.t==='X'?'Repos':SESS[s.t].n}</div><div class="cf-fk">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>${profileSvg(sessProfile(s.d,s.t,w),64)}</div>`}
+function faceAvant(s,w){return`<div class="cf-front"><div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${ico(s.t)}</div><div class="cf-ft">${s.d.nolio&&s.d.nolio.length?esc(s.d.title):s.t==='X'?'Repos':SESS[s.t].n}</div><div class="cf-fk">${s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.km?' km':''}</small></div>${profileSvg(sessProfile(s.d,s.t,w),64)}</div>`}
 /** Dos de la carte : le détail de la séance, et de quoi changer de jour. */
-function dosCarte(s,w,ord){const mobile=s.d0.k!=='R';return`<div class="libh">${ico(s.t)}<h3>${DOW[s.k]} · ${esc(s.d.title)}</h3></div>
+function dosCarte(s,w,ord){const mobile=s.d0.k!=='R'&&!s.d.nolio;return`<div class="libh">${ico(s.t)}<h3>${DOW[s.k]} · ${esc(s.d.title)}</h3></div>
      ${s.d.adj?adjBoxHtml(s.d.adj):''}${detHtml(s.d)}${s.d.piste?'<p class="small muted"><span>Sur la piste, un tour fait 400 m (couloir 1). Le temps au tour te sert de repère : vise la régularité plutôt qu’un premier tour trop rapide.</span></p>':''}${(s.d.notes||[]).length?`<p class="det">${s.d.notes.map(n=>`<span>${esc(n)}</span>`).join(' ')}</p>`:''}${s.d.dbl?`<p><b>+ footing du matin</b> ${nf1.format(s.d.dbl)} km très facile.</p>`:''}${s.d.strength?strengthDayHtml(w,s.src):''}
      ${profileSvg(sessProfile(s.d,s.t,w),56)}
-     <div class="dgrid"><div><b>Pourquoi</b><p>${SESS[s.t].pq}</p></div><div><b>Comment</b><p>${SESS[s.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[s.t].rs}</p></div><div><b>Conseil</b><p>${SESS[s.t].cs}</p></div></div>
-     <span class="small muted">Sources ${cite(...SESS[s.t].src)}</span>
+     ${s.d.nolio?'':`<div class="dgrid"><div><b>Pourquoi</b><p>${SESS[s.t].pq}</p></div><div><b>Comment</b><p>${SESS[s.t].cm}</p></div><div><b>Ressenti</b><p>${SESS[s.t].rs}</p></div><div><b>Conseil</b><p>${SESS[s.t].cs}</p></div></div>
+     <span class="small muted">Sources ${cite(...SESS[s.t].src)}</span>`}
      ${mobile?`<div class="mvbar"><span class="small"><b>Changer de jour</b></span><div class="mvdays">${DOW.map((n,k)=>`<button type="button" class="mv" data-mv="${k}" ${k===s.k||w.days[ord[k]].k==='R'?'disabled':''}>${n}</button>`).join('')}</div></div>`:''}
-     ${s.d0.k!=='R'&&s.d0.k!=='X'?`<div class="swapbar">${s.d.swap?`<span class="small"><b>Séance adaptée.</b></span><button type="button" class="btn ghost sm" data-swap="">Rétablir la séance prévue</button>`:`<span class="small"><b>Pas en forme aujourd’hui ?</b></span>${Object.entries(SWAP).map(([k,o])=>`<button type="button" class="btn ghost sm" data-swap="${k}">${o.l}</button>`).join('')}`}</div>`:''}`}
+     ${s.d0.k!=='R'&&s.d0.k!=='X'&&!s.d.nolio?`<div class="swapbar">${s.d.swap?`<span class="small"><b>Séance adaptée.</b></span><button type="button" class="btn ghost sm" data-swap="">Rétablir la séance prévue</button>`:`<span class="small"><b>Pas en forme aujourd’hui ?</b></span>${Object.entries(SWAP).map(([k,o])=>`<button type="button" class="btn ghost sm" data-swap="${k}">${o.l}</button>`).join('')}`}</div>`:''}`}
 /** Échange deux jours de la semaine ; les cartes glissent vers leur nouvelle place. */
 function deplacer(A,w,de,vers){const avant=new Map([...document.querySelectorAll('#wkView .tile')].map(t=>[t.dataset.src,t.getBoundingClientRect()]));
   fixerOrdre(w,echanger(ordreDe(w),de,vers));renderWeek(A);
@@ -202,16 +221,16 @@ export function renderWeek(A){
   const ST={conforme:'✓ Faite comme prévu','a-cote':'≈ À côté du plan',manquee:'✗ Manquée'};
   $('#wkView').innerHTML=`
    <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>
-     <div class="wk-title"><span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${w.hours!=null?`${nf1.format(w.hours)} h`:`${nf0.format(w.total)} km`}</b></div>
+     <div class="wk-title">${P.nolio?'<span class="chip info" translate="no">Nolio</span>':`<span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>`}${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${w.hours!=null?`${nf1.format(w.hours)} h`:`${nf0.format(w.total)} km`}</b></div>
           <div class="split"><i style="flex:${(P.multi?emin:ekm).toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,P.multi?qmin:qkm).toFixed(1)};background:var(--z4)"></i></div>
      <div class="small muted">${P.multi?`<span>${nf0.format(emin)} min faciles</span> · <span>${nf0.format(qmin)} min intenses</span>`:`${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité`}</div></div>
      <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
    <div class="wstrip">${sess.map(s=>`<button type="button" class="ws-d${jourDe(s)===auj?' now':''}" data-ws="${s.k}"><span>${DOW[s.k]}</span><b class="mono">${new Date(w.t+s.k*DAY).getUTCDate()}</b><i class="f-${s.f}"></i></button>`).join('')}</div>
    <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t} f-${s.f} cf-${s.c}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
-      ${s.d0.k!=='R'?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
+      ${s.d0.k!=='R'&&!P.nolio?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
       <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
-      <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}${ST[s.c]?`<span class="tl-st"><span>${ST[s.c]}</span></span>`:''}
-      <div class="tl-km">${s.d.sport&&s.d.sport!=='run'&&s.d.min?nf0.format(s.d.min):s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.sport&&s.d.sport!=='run'&&s.d.min?' min':s.d.km?' km':''}</small></div>
+      <div class="tl-t">${P.nolio&&s.d.nolio&&s.d.nolio.length?esc(s.d.title):s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}${ST[s.c]?`<span class="tl-st"><span>${ST[s.c]}</span></span>`:''}
+      <div class="tl-km">${(s.d.sport&&s.d.sport!=='run'||s.d.minSeul)&&s.d.min?nf0.format(s.d.min):s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${(s.d.sport&&s.d.sport!=='run'||s.d.minSeul)&&s.d.min?' min':s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
       ${(()=>{const rf=strengthForDay(w,s.src);return rf?`<div class="tl-renfo"><b><span>+ Renfo</span></b><span class="mono">${rf.minutes} min</span></div>`:''})()}
       <div class="tl-z">${s.d.z||''}</div>
@@ -248,7 +267,7 @@ export function timeline(el,A){
   P.G.forEach(g=>{const x=xs(g.t);row=x-lastX<90?(row+1)%2:0;lastX=x;const y=14+row*18;
     svg.append('line').attr('x1',x).attr('x2',x).attr('y1',y+4).attr('y2',h-m.b).attr('stroke',css(g.prio==='A'?'--tartan':'--ink-2')).attr('stroke-width',g.prio==='A'?2:1).attr('stroke-dasharray',g.prio==='A'?null:'3 3');
     // un objectif près du bord droit : le drapeau regarde à gauche et le nom s'écrit avant la ligne, pour ne pas être coupé
-    const lbl=`${DIST_LBL[g.dist]} · ${g.prio}`;const gauche=x+11+lbl.length*8.4>W-4;
+    const lbl=`${lblGoal(g)} · ${g.prio}`;const gauche=x+11+lbl.length*8.4>W-4;
     svg.append('path').attr('d',gauche?`M${x},${y-6}l-9,4l9,4z`:`M${x},${y-6}l9,4l-9,4z`).attr('fill',css(g.prio==='A'?'--tartan':'--ink-2'));
     svg.append('text').attr('x',gauche?x-11:x+11).attr('y',y+3).attr('text-anchor',gauche?'end':'start').style('font-family','var(--f-display)').style('font-weight',700).style('font-size','13px').style('fill','var(--ink)').text(lbl)});
 }

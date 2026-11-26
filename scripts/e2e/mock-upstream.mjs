@@ -72,7 +72,7 @@ function corosTool(name, args, who = 1) {
   return { isError: true, content: [{ type: 'text', text: 'unknown tool' }] };
 }
 
-const nolio = [];
+const nolio = []; let nolioPlanOn = false;
 http.createServer(async (req, res) => {
   const u = new URL(req.url, BASE); const p = u.pathname; const body = req.method === 'POST' ? await readBody(req) : '';
   try {
@@ -114,6 +114,19 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/nolio/') && req.headers.authorization !== 'Bearer nolio_sk_e2etest1234') return send(res, 401, { error: { code: 'authentication_failed' } });
     if (p === '/nolio/sports/') return send(res, 200, { data: [{ id: 'spt_run', name: 'Course à pied' }, { id: 'spt_bike', name: 'Vélo' }], has_more: false });
     if (p === '/nolio/real/trainings/') return send(res, 200, { data: [], has_more: false });
+    if (p === '/_nolio/plan' && req.method === 'POST') { nolioPlanOn = body === '1'; return send(res, 200, { ok: true }); }
+    if (p === '/nolio/planned/trainings/ptrn_s/') return send(res, 200, { id: 'ptrn_s', workout: [{ kind: 'step', intensity: 'warmup', duration: { value: 900, unit: 's' }, targets: [{ type: 'no_target' }] }, { kind: 'repeat', times: 6, steps: [{ kind: 'step', intensity: 'work', distance: { value: 1000, unit: 'm' }, targets: [{ type: 'raw', value: '3:50', value_max: '3:55', unit: '/km' }] }, { kind: 'step', intensity: 'rest', duration: { value: 90, unit: 's' }, targets: [{ type: 'no_target' }] }] }] });
+    if (p === '/nolio/planned/trainings/' && req.method === 'GET') {
+      if (!nolioPlanOn) return send(res, 200, { data: [], has_more: false });
+      const d = (n) => iso(Date.now() + n * DAY);
+      return send(res, 200, { data: [
+        { id: 'ptrn_f', name: 'Footing du coach', sport: 'spt_run', date_start: d(0), duration: { value: 2700, unit: 's' }, has_structured_workout: false },
+        { id: 'ptrn_s', name: 'VMA 6 × 1000 m', sport: 'spt_run', date_start: d(2), duration: { value: 4200, unit: 's' }, has_structured_workout: true, description: 'Piste' },
+        { id: 'ptrn_v', name: 'Vélo souple', sport: 'spt_bike', date_start: d(3), duration: { value: 3600, unit: 's' } },
+        { id: 'ptrn_l', name: 'Sortie longue Nolio', sport: 'spt_run', date_start: d(9), distance: { value: 24, unit: 'km' } },
+      ], has_more: false });
+    }
+    if (p === '/nolio/planned/competitions/') return send(res, 200, { data: [], has_more: false });
     if (p === '/nolio/planned/trainings/' && req.method === 'POST') { const b = JSON.parse(body); if (!b.sport || !b.date_start || !b.name) return send(res, 400, { error: { code: 'validation_error' } }); if (!b.dry_run) nolio.push(b); return send(res, 201, b.dry_run ? {} : { id: 'ptrn_' + nolio.length }); }
     if (p === '/_nolio') return send(res, 200, nolio);
     send(res, 404, 'mock: ' + p, 'text/plain');

@@ -92,7 +92,7 @@ export async function syncWatch(onReady){
   // rouleur ou nageur : des sorties de vélo ou de natation suffisent
   if(!DATA.runs.length&&!DATA.other.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
   // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
-  await syncExtras(base,H,connected);await saveData();
+  await syncExtras(base,H,connected);await syncNolioPlan(base,H);await saveData();
   if(onReady)await onReady();
   // 2. fichiers détaillés ensuite, les plus récents d'abord (quota COROS : 50 par jour)
   // séances des 3 dernières semaines lues avant la détection des répétitions : fichier relu une fois (quota COROS : quelques fichiers)
@@ -151,7 +151,10 @@ export async function refreshStatus(){const el=$('#srcStatus');const base=srvBas
     el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.nolio&&s.nolio.connected?' <span class="chip ok"><span translate="no">Nolio</span> · <span>connecté</span></span>':''}${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
     $('#corosBtn').hidden=!(s.coros&&s.coros.configured);$('#corosBtn').textContent=s.coros&&s.coros.connected?'Reconnecter COROS':'Connecter ma COROS';
     $('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||!!(s.garmin&&s.garmin.configured);
-    const nc=!!(s.nolio&&s.nolio.connected);$('#nolioBtn').hidden=nc||!(s.nolio&&s.nolio.configured);$('#nolioOff').hidden=!nc}catch(e){}}
+    const nc=!!(s.nolio&&s.nolio.connected);$('#nolioBtn').hidden=nc||!(s.nolio&&s.nolio.configured);$('#nolioOff').hidden=!nc;
+    // plan Nolio : relu à chaque vérification (ouverture, retour dans l'appli) ; retiré si Nolio n'est plus connecté
+    const avant=JSON.stringify(store.get('coach-nolio-plan')?.rows||null);if(nc)await syncNolioPlan(base,authH());else store.set('coach-nolio-plan',null);
+    if(JSON.stringify(store.get('coach-nolio-plan')?.rows||null)!==avant&&window.__A&&DATA){const p=profile();if(profileOk(p))render(analyse(DATA,p))}}catch(e){}}
 /* ---- connexion sans code : lien secret créé par l'appli, récupéré au retour de la page COROS */
 export async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l’appli depuis l’adresse de ton serveur, ou renseigne-la dans les options avancées.','err');$('#advBox').open=true;return}
   const c=syncCfg();
@@ -180,6 +183,9 @@ export async function garminConnect(){const base=srvBase();const key=$('#gKey').
     const c=syncCfg();if(j.token){c.token=j.token;if(!c.url&&!SERVED)c.url=base}store.set('coach-sync',c);
     $('#gKey').value='';$('#garminBox').hidden=true;showSync('Garmin connectée.','ok');refreshStatus();updateSyncUi();runSync(false)}
   catch(e){showSync(e.message||String(e),'err')}finally{btn.disabled=false}}
+/** Nolio connecté : son calendrier (7 jours passés → 16 semaines) devient le plan (ui/objectifs.ts › planNolioActif). */
+export async function syncNolioPlan(base,H){const iso=t=>new Date(t).toISOString().slice(0,10);try{const r=await fetch(`${base}/nolio/plan?oldest=${iso(Date.now()-7*DAY)}&newest=${iso(Date.now()+112*DAY)}`,{headers:H,cache:'no-store'});
+  if(r.status===409||r.status===404){store.set('coach-nolio-plan',null);return}if(!r.ok)return;const j=await r.json();if(j&&Array.isArray(j.rows))store.set('coach-nolio-plan',{at:j.at||Date.now(),rows:j.rows})}catch(e){}}
 export async function nolioConnect(){const base=srvBase();const key=$('#nKey').value.trim();if(!base)return;
   if(!/^nolio_sk_/.test(key)){showSync('Colle la clé Nolio en entier (elle commence par nolio_sk_).','err');return}
   const btn=$('#nolioSave');btn.disabled=true;showSync('Vérification de la clé auprès de Nolio…');
@@ -192,7 +198,7 @@ export async function nolioConnect(){const base=srvBase();const key=$('#nKey').v
   $('#nolioBtn').addEventListener('click',()=>{const b=$('#nolioBox');b.hidden=!b.hidden;if(!b.hidden)$('#nKey').focus()});
   $('#nolioSave').addEventListener('click',nolioConnect);
   $('#nKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nolioConnect()}});
-  $('#nolioOff').addEventListener('click',async()=>{try{await fetch(srvBase()+'/nolio/disconnect',{method:'POST',headers:authH()})}catch(e){}showSync('Nolio déconnecté.');refreshStatus()});
+  $('#nolioOff').addEventListener('click',async()=>{try{await fetch(srvBase()+'/nolio/disconnect',{method:'POST',headers:authH()})}catch(e){}store.set('coach-nolio-plan',null);showSync('Nolio déconnecté.');refreshStatus();try{if(window.__A)render(window.__A)}catch(e){}});
   $('#corosBtn').addEventListener('click',corosConnect);
   $('#stravaAlt').addEventListener('click',()=>{$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})});
   $('#garminBtn').addEventListener('click',()=>{const b=$('#garminBox');b.hidden=!b.hidden;if(!b.hidden)$('#gKey').focus()});
@@ -222,7 +228,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;reloaded=true;const go=()=>{if(SYNCING)return setTimeout(go,2000);location.reload()};go()});
   navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,3600e3)}).catch(e=>console.warn('Service worker',e))}
 // au lancement : reprendre les données enregistrées
-(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&(d.runs.length||(d.other||[]).length)){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}}}}catch(e){console.warn(e)}updateSyncUi()})();
+(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&(d.runs.length||(d.other||[]).length)){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}
+}}}catch(e){console.warn(e)}updateSyncUi()})();
 
 /* ---- diagnostic de la connexion */
 (function(){const box=$('#syncDiag');const btn=$('#diagBtn');if(!btn)return;
@@ -277,7 +284,7 @@ export function addPushUi(A){const tools=document.querySelector('#plan .tools');
   tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre</button>');
   tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre</b>
     <div class="seg" role="group" aria-label="Période"><label style="padding:6px 12px"><input type="radio" name="pushDays" value="7" checked> 7 jours</label><label style="padding:6px 12px"><input type="radio" name="pushDays" value="14"> 14 jours</label></div>
-    ${nolio?`<div class="push-sec" data-push-sec="nolio"><b translate="no">Nolio</b><p class="small muted"><span>Vérifiées d’abord par Nolio sans rien créer, puis envoyées dans ton calendrier.</span></p>
+    ${nolio&&!A.plan.nolio?`<div class="push-sec" data-push-sec="nolio"><b translate="no">Nolio</b><p class="small muted"><span>Vérifiées d’abord par Nolio sans rien créer, puis envoyées dans ton calendrier.</span></p>
     <div><button type="button" class="btn" data-nolio-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`:''}
     ${coros?`<div class="push-sec" data-push-sec="coros"><b>COROS : envoi direct</b><p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
     <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`:''}

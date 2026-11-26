@@ -168,6 +168,18 @@ if (!created.length) console.log(prev);
   const nl = await (await fetch(MOCK + '/_nolio')).json();
   ok(nl.length > 0 && nl.every((b) => b.sport === 'spt_run' && /^\d{4}-\d{2}-\d{2}$/.test(b.date_start)), `Nolio a reçu ${nl.length} séance(s) au bon format`);
   await p.click('#pushBtn');
+  // le calendrier Nolio devient le plan, à l'identique ; déconnecter Nolio rend la main au plan Tempo
+  await fetch(MOCK + '/_nolio/plan', { method: 'POST', body: '1' });
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 });
+  await p.waitForFunction(() => { try { return (JSON.parse(localStorage.getItem('coach-nolio-plan')) || {}).rows?.length === 4; } catch (e) { return false; } }, null, { timeout: 30000 }).catch(() => {});
+  await p.waitForTimeout(800); await go(p, 'plan'); await p.waitForTimeout(500);
+  const np = await p.evaluate(() => ({ nolio: !!window.__A.plan?.nolio, head: !!document.querySelector('#plan .nolio-head'), titres: [...document.querySelectorAll('#wkView .tile .tl-t')].map((t) => t.textContent.trim()), pushNolio: !!document.querySelector('[data-nolio-preview]'), pmode: !!document.querySelector('#plan [data-pmode]'), steps: (() => { const d = window.__A.plan.W.flatMap((w) => w.days).find((x) => x.title === 'VMA 6 × 1000 m'); return d && d.steps ? d.steps.length : 0; })() }));
+  ok(np.nolio && np.head && np.titres.includes('Footing du coach') && np.titres.includes('VMA 6 × 1000 m') && !np.pushNolio && !np.pmode && np.steps === 2, `Nolio connecté : le plan affiché est celui de Nolio (${np.titres.filter((t) => t !== 'Repos').join(', ')}), séance structurée reprise`);
+  { const acc = await p.evaluate(() => { const d = window.__A.plan.W[0].days.find((x, k) => new Date(window.__A.plan.W[0].t + k * 86400000).toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)); return d ? d.title : null; }); ok(acc === 'Footing du coach', `Nolio : la séance du jour est celle de Nolio (${acc})`); }
+  if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_nolio_plan.png', animations: 'disabled' });
+  await go(p, 'moi'); await p.click('#nolioOff'); await p.waitForTimeout(1200);
+  await fetch(MOCK + '/_nolio/plan', { method: 'POST', body: '0' });
+  ok(await p.evaluate(() => !window.__A.plan?.nolio && !!window.__A.plan?.mains?.length), 'Nolio déconnecté : le plan Tempo revient');
 }
 
 // plan dynamique : bascule, carte des ajustements, retour au plan statique
@@ -783,6 +795,19 @@ if (progMontre) {
   await go(p, 'details'); await p.waitForTimeout(400);
   const card = await p.evaluate(() => { const c = document.querySelector('#details .autres'); return c ? c.textContent : ''; });
   ok(/Autres sports/.test(card) && /Randonnée/.test(card) && /Part de ta charge/.test(card), 'Progrès › Forme : carte « Autres sports » (vélo, natation, randonnée) avec la part de la charge');
+}
+// trail : objectif choisi dans le formulaire (format « Trail », 42 km · 2000 m D+), plan avec côtes, D+ et jour de course
+{
+  const saved = await p.evaluate(() => localStorage.getItem('coach-goals'));
+  await p.evaluate(() => localStorage.setItem('coach-goals', '[]')); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1200);
+  const date = new Date(Date.now() + 110 * 86400e3).toISOString().slice(0, 10);
+  await go(p, 'objectifs'); await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', date); await p.selectOption('#gDist', 'trail-m');
+  const pre = await p.evaluate(() => [document.querySelector('#gTkm').value, document.querySelector('#gTdp').value, !document.querySelector('#gTrailF').hidden]);
+  await p.click('#gAdd'); await p.waitForTimeout(1000);
+  const g = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1));
+  const tr = await p.evaluate(() => { const P = window.__A.plan; const D = P.W.flatMap((w) => w.days); return { cotes: D.filter((d) => /^Côtes/.test(d.title)).length, dp: D.filter((d) => d.dplus > 0).length, course: D.find((d) => d.k === 'R')?.title || '', item: document.querySelector('#objectifs .obj-item b')?.textContent || '' }; });
+  ok(pre[0] === '42' && pre[1] === '2000' && pre[2] && g.trail?.dplus === 2000 && g.dist === 62000 && tr.cotes >= 4 && tr.dp >= 6 && /Trail 42 km/.test(tr.course) && /D\+/.test(tr.item), `objectif trail : ${tr.cotes} séances de côtes, ${tr.dp} sorties avec du dénivelé, « ${tr.course} »`);
+  await p.evaluate((g) => localStorage.setItem('coach-goals', g), saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1200);
 }
 // triathlon : un objectif M donne un plan en heures avec natation, vélo et enchaînements
 {

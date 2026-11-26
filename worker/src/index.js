@@ -20,7 +20,7 @@
  * Liaison KV nommée « KV » : obligatoire (sessions, jetons COROS, clés Garmin).
  */
 import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
-import { nolioActivities, nolioFetch, nolioPush, cleValide } from './nolio.js';
+import { nolioActivities, nolioFetch, nolioPush, nolioPlan, cleValide } from './nolio.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
@@ -151,6 +151,12 @@ export default {
       if (P === '/ping') return json({ ok: true, version: VERSION });
       if (P === '/logout' && post) { if (who.token) await deleteSession(env, who.token); return json({ ok: true }); }
       if (P === '/nolio/disconnect' && post) { await kvDel(E, 'nolio_key'); await kvDel(E, 'nolio_sports'); await kvDel(E, 'nolio_planned'); return json({ ok: true }); }
+      if (P === '/nolio/plan') {
+        if (!nolio) return reply('Nolio n’est pas connecté.', 409);
+        const o = url.searchParams.get('oldest'), n = url.searchParams.get('newest');
+        if (!DATE_RE.test(o || '') || !DATE_RE.test(n || '')) return reply('Dates attendues (AAAA-MM-JJ).', 400);
+        return json(await nolioPlan(E, o, n));
+      }
       if (P === '/nolio/workouts' && post) {
         if (!nolio) return reply('Nolio n’est pas connecté.', 409);
         const b = await body(); if (!Array.isArray(b.sessions)) return reply('Liste de séances attendue.', 400);

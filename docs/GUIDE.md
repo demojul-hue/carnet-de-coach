@@ -6,7 +6,7 @@
 - **Muscu** : programme de salle en quelques questions, séance guidée à la voix.
 - **Progrès** montre Forme, Stats et Projections. Les autres pages sont derrière « Plus ».
 - **Groupes** est dans Moi.
-- **Objectif** : 5 km, 10 km, semi, marathon… ou « Autre distance » en km (15, 20…).
+- **Objectif** : 5 km, 10 km, semi, marathon… ou « Autre distance » en km (15, 20…), ou un **trail** (découverte, court, trail, long, ultra, ou sur mesure : distance et dénivelé). Le plan d’un trail se calcule sur le km-effort (km + D+/100, règle de l’ITRA) et ajoute côtes, sorties longues avec du dénivelé et descentes ; l’effort se règle au ressenti.
 - **Affichage** : sombre en mode expert (montre connectée), clair en mode débutant. Ton choix dans Moi passe avant.
 
 ## Premier lancement
@@ -45,7 +45,7 @@ Tes sorties, ta récupération (VFC, FC de repos, sommeil) et ton profil (âge, 
 
 Chacun utilise sa propre clé, pour ses propres données.
 
-**Nolio :** avec un abonnement Nolio payant, crée une clé personnelle dans le portail API de Nolio, puis **Moi › Connecter Nolio** et colle-la. Tes séances Nolio arrivent avec les autres ; **Plan › Envoyer sur ma montre › Nolio** met les séances du plan dans ton calendrier Nolio.
+**Nolio :** avec un abonnement Nolio payant, crée une clé personnelle dans le portail API de Nolio, puis **Moi › Connecter Nolio** et colle-la. Tes séances Nolio arrivent avec les autres. Dès que ton calendrier Nolio contient des séances à venir, **le plan de Tempo devient celui de Nolio, à l'identique** (noms, dates, durées, séances structurées) : Tempo ne le recalcule pas et ne le déplace pas. Sans séance prévue dans Nolio, **Plan › Envoyer sur ma montre › Nolio** envoie le plan de Tempo dans ton calendrier Nolio. Déconnecter Nolio rend la main au plan de Tempo.
 
 Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté reçoit son propre accès, et personne ne voit les données d’un autre. *Options avancées › Déconnecter ce téléphone* coupe cet accès.
 
