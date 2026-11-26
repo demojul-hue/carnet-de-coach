@@ -13,9 +13,9 @@ test('Comment ça marche : chaque bloc est complet et ses sources existent', () 
   }
 });
 
-test('Comment ça marche : l’ordre des blocs suit buildPlan (statique → bilan → météo → dynamique)', () => {
+test('Comment ça marche : l’ordre des blocs suit buildPlan (statique → bilan → dynamique)', () => {
   const order = BLOCS.map((b) => b.id);
-  for (const [a, b] of [['statique', 'bilan'], ['bilan', 'meteo'], ['meteo', 'dynamique'], ['sorties', 'aujourdhui']])
+  for (const [a, b] of [['statique', 'bilan'], ['bilan', 'dynamique'], ['sorties', 'aujourdhui']])
     assert.ok(order.indexOf(a) < order.indexOf(b), `${a} avant ${b}`);
   assert.equal(order[0], 'sorties');
   assert.equal(order[order.length - 1], 'aujourdhui');

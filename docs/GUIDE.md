@@ -22,7 +22,7 @@ course-marche où tu notes tes sorties à la main. Dès que ta montre a mesuré 
 ## Pour les coureurs : installer l’appli et connecter sa montre
 
 **Se repérer dans l’appli :** la barre du bas a 5 rubriques, comme dans les applis de sport :
-- **Aujourd’hui** : la séance du jour, ton coach qui te parle (« Autre conseil », « Écouter »), un corps qui se remplit selon ta disponibilité du jour (prêt à courir, va doucement, repos conseillé), six repères à point vert, ambre ou rouge (touche-les pour une explication courte), puis la météo.
+- **Aujourd’hui** : la séance du jour, ton coach qui te parle (« Autre conseil », « Écouter »), un corps qui se remplit selon ta disponibilité du jour (prêt à courir, va doucement, repos conseillé), six repères à point vert, ambre ou rouge (touche-les pour une explication courte).
 - **Plan** : le plan semaine par semaine, tes objectifs et le renforcement (onglets en haut).
 - **Progrès** : forme (les indicateurs qui bougent), évolution (avec les colonnes 3D de tes dernières semaines), leviers pour progresser, projections, statistiques, labo, et **Référence** (tes zones, tes seuils et tes allures : ce qui change peu).
   Chaque page montre d’abord l’essentiel ; le bouton **Afficher plus de détails** en bas ouvre le reste.
@@ -58,8 +58,8 @@ Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté re�
 course-marche. Tu choisis un objectif (courir 30 minutes sans t’arrêter, finir un 5 km ou un 10 km, te mettre en forme, courir
 régulièrement) et ce que tu sais courir aujourd’hui ; tu notes tes sorties à la main (*J’ai couru*). Le plan avance d’un cran par
 semaine, allège une semaine sur quatre et propose un petit test toutes les six semaines. Si une semaine est manquée ou trop dure,
-le coach propose de la refaire : c’est toi qui décides. Tout reste sur ton téléphone. Avec une montre, la page **Objectifs**
-propose aussi *Un objectif de progression* ; **Moi › Passer en mode montre** connecte ta montre sans rien perdre.
+le coach propose de la refaire : c’est toi qui décides. Tout reste sur ton téléphone. Avec ou sans montre, **Objectifs** a un seul bouton :
+*Une course* ou *Remise en forme* ; le plan s’affiche toujours de la même façon, une carte par jour ; **Moi › Passer en mode montre** connecte ta montre sans rien perdre.
 
 **Plan dynamique (onglet Plan) :** coche *Plan dynamique* pour que le plan s’ajuste chaque jour. Les séances changées sont marquées ↻, et chaque ajustement donne sa raison et ses sources :
 - **séance de qualité ou sortie longue manquée** : elle est déplacée au prochain jour libre, avec 48 h entre deux efforts durs, sinon abandonnée ;
@@ -91,16 +91,6 @@ Le plan suit les réponses, et chaque changement est expliqué dans la carte **A
 - conseils médicaux quand une réponse le demande.
 
 Les réponses sont chiffrées sur le téléphone avec le code de secours, puis gardées avec le compte : personne d’autre ne peut les lire, pas même l’administrateur du serveur. Sur un nouveau téléphone, le code de secours les déverrouille. Pour les modifier : **★ Groupes › Mon bilan d’athlète**, ou le lien dans la carte du plan.
-
-**Météo :**
-L’appli récupère la météo de chaque sortie (température, humidité, vent) auprès d’Open-Meteo. Elle utilise la position du départ quand la montre la donne, sinon ta position habituelle, toujours arrondie à 10 km. Elle en déduit le ralentissement dû aux conditions :
-- chaleur et humidité : WBGT estimé ; la performance baisse au-delà d’environ 12 °C de WBGT, davantage pour les coureurs plus lents (Mantzios 2022, Ely 2007) ;
-- vent : le vent de face coûte plus que le vent de dos ne rend (Pugh 1971, Davies 1980).
-
-Ce que ça change :
-- **Analyse** : ton niveau (VDOT) et tes allures de référence sont calculés sur l’allure « par temps idéal ». Une sortie lente par 28 °C ne fait donc pas baisser ta forme.
-- **Plan** : les séances dures et les sorties longues des 7 prochains jours sont ralenties selon les prévisions, à ton heure habituelle (bilan), avec un horaire plus frais proposé. Par stress thermique dangereux (WBGT ≥ 28 °C), la séance dure devient un footing court.
-- **Acclimatation** : la carte Météo, en bas de la page Aujourd’hui, compte tes sorties par temps chaud des 14 derniers jours.
 
 **Demi-fond sur piste (800 m, 1500 m, 3000 m) :**
 Choisis la distance « (piste) » dans les objectifs. Le bloc spécifique dure 6 semaines. Il comprend des séances à l’allure de course, plus rapides que la VO2max, en répétitions courtes avec beaucoup de récupération :
@@ -151,7 +141,7 @@ Coureur, triathlète, rouleur ou nageur. Il choisit les statistiques : le VDOT, 
 - **Autre idée** : sur chaque repas, ce bouton propose une autre recette du même type, jamais un plat déjà prévu dans la semaine.
 - **Poids** (poids de forme) : tu choisis ton poids cible et un rythme (doux ≈ 0,25 % ou normal ≈ 0,5 % du poids par semaine). Les portions des jours de repos et des jours faciles baissent d’au plus 30 %, jamais celles d’avant et d’après la séance, ni les jours de séance dure, de sortie longue, d’affûtage ou de course ; les protéines montent. Un graphique montre la perte prévue et la date estimée, recalées à chaque pesée. « Objectif atteint » remet le plan normal. La zone santé de l’OMS (IMC 18,5 à 25) est affichée en kilos pour ta taille comme repère, et le mode est proposé si ton bilan dit « Perdre du poids ». Refusé sous un IMC de 18,5, au-delà de 15 % du poids, ou si ton bilan signale une perte de poids non voulue, une absence de règles ou une fatigue persistante (Garthe 2011, Hall 2011, REDs).
 - **Recettes** : une quarantaine de recettes, filtrables par moment (petit-déjeuner, récupération, veille de course…).
-- **Hydratation** : test de transpiration par la pesée ; les conseils de boisson en tiennent compte, ainsi que la météo.
+- **Hydratation** : test de transpiration par la pesée ; les conseils de boisson en tiennent compte.
 - **Course** : recharge en glucides, petit-déjeuner du jour J, ravitaillement et caféine, calculés pour ton objectif.
 - **Régime** : omnivore, flexitarien, pescétarien, végétarien, végétalien ou halal, plus les intolérances et les allergies (gluten, lactose, lait, œuf, arachide, fruits à coque, soja, poisson). Les recettes s’adaptent toutes seules : un ingrédient exclu est remplacé, et c’est signalé par ↻.
 

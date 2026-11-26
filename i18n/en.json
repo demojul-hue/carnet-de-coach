@@ -5060,5 +5060,16 @@
 "Distance en km": "Distance in km",
 "Indique la distance en km, par exemple {0} ou {1}.": "Enter the distance in km, for example {0} or {1}.",
 "Finir un {{0}} km": "Finish a {0} km",
-"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "This plan replaces your race plan. It comes back if you remove this goal."
+"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "This plan replaces your race plan. It comes back if you remove this goal.",
+"Ajouter à mon agenda": "Add to my calendar",
+"Courir {0} min, reprendre": "Run {0} min, get back into it",
+"Jusqu’au {0}": "Until {0}",
+"Remise en forme": "Get back in shape",
+"Séances faites": "Sessions done",
+"Ta course": "Your race",
+"✓ Faite": "✓ Done",
+"Ta remise en forme": "Your fitness goal",
+"Fichier créé : ouvre-le.": "File created: open it.",
+"Téléchargement bloqué ici.": "Download blocked here.",
+"5 km, 10 km, autre distance": "5 km, 10 km, other distance"
 }

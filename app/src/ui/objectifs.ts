@@ -18,8 +18,6 @@ import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } 
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
-import { applyWeather } from '../core/weather';
-import { forecast } from './weather';
 import { CHARTS } from './explain';
 import { EVENTS, isMulti } from '../core/multisport.ts';
 import { distanceLibre, libelleDistance, paramsProches } from '../core/distances';
@@ -76,7 +74,6 @@ export function buildPlan(A){let P=buildStaticPlan(A);if(!P)return P;
   // reprise (pause de 14 jours ou plus, douleur signalée) puis lieu (altitude, décalage horaire) : appliqués dans les deux modes
   try{const e=repriseEtat(A);const r=appliquerReprise(P,e,A.today);P={...r.plan,reprise:e,repriseLog:r.log}}catch(e){console.error(e)}
   try{const L=lieuActuel();const r=appliquerLieu(P,L,A.today);P={...r.plan,lieu:L,lieuLog:r.log}}catch(e){console.error(e)}
-  const fc=forecast();if(fc)try{const r=applyWeather(P,fc,A.vdot,A.today);P={...r.plan,wxLog:r.log}}catch(e){console.error(e)}
   if(planMode()!=='dynamic')return P;
   // plan multisport : en minutes, sur toutes les activités de la montre
   if(P.multi){try{const acts=[...A.runs.map(x=>({date:x.date,sport:'run',min:x.mov/60})),...(A.other||[]).map(o=>({date:o.date,sport:o.sport,min:o.mov/60}))];
@@ -215,7 +212,7 @@ export function renderObjectifs(A){
   <div class="obj-bar"><button type="button" class="btn" id="goalOpen">Ajouter un objectif</button></div>
   <div class="db-grp two obj-choice" id="goalChoice" hidden>
     <button type="button" class="db-tile" id="goalCourse"><b>Une course</b><span class="small muted">Date, distance, temps visé</span></button>
-    <button type="button" class="db-tile" id="goalProg"><b>Un objectif de progression</b><span class="small muted">Sans course : courir 30 minutes, finir un 5 km…</span></button>
+    <button type="button" class="db-tile" id="goalProg"><b>Remise en forme</b><span class="small muted">Courir 30 min, reprendre</span></button>
   </div>
   ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
     <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
@@ -253,7 +250,7 @@ ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la nata
     const G1={date:d,dist:distLue(),name:$('#gName').value.trim().slice(0,60),target:tg,prio:$('#gPrio').value};if(EDIT_G!=null&&GOALS[EDIT_G])GOALS[EDIT_G]=G1;else GOALS.push(G1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A,false)};
   $('#goalOpen').addEventListener('click',()=>{const c=$('#goalChoice'),f=$('#goalForm');if(!f.hidden){f.hidden=true;return}c.hidden=!c.hidden});
   $('#goalCourse').addEventListener('click',()=>{const f=$('#goalForm');$('#goalChoice').hidden=true;f.hidden=false;f.scrollIntoView({behavior:'smooth',block:'center'});setTimeout(()=>$('#gDate').focus({preventScroll:true}),350)});
-  $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir'))});
+  $('#goalProg').addEventListener('click',()=>{$('#goalChoice').hidden=true;document.dispatchEvent(new CustomEvent('debutant:ouvrir',{detail:{type:'forme'}}))});
   const gc=$('#gCancel');if(gc)gc.addEventListener('click',()=>{EDIT_G=null;refreshPlan(A,false)});
   document.querySelectorAll('#objectifs [data-edit]').forEach(b=>b.addEventListener('click',()=>editGoal(A,+b.dataset.edit)));
   {const sync=()=>{const dv=$('#gDist').value;$('#gKmF').hidden=dv!=='autre';const m=isMulti(dv);const main=mainSport(isMulti(dv)?dv:dv==='autre'?10000:+dv);const on=sp=>{const el=document.querySelector(`#goalForm .mix-f[data-sport="${sp}"]`);return el&&!el.hidden&&+el.querySelector('select').value>0};document.querySelectorAll('#goalForm .mix-f').forEach(x=>x.hidden=!main||x.dataset.sport===main);$('#gFtp').closest('.field').hidden=!(m&&main!=='swim')&&!on('bike');$('#gCss').closest('.field').hidden=!(m&&main!=='bike')&&!on('swim')};['#gMixBike','#gMixSwim'].forEach(q=>$(q).addEventListener('change',sync));$('#gDist').addEventListener('change',sync);sync()}

@@ -5060,5 +5060,16 @@
 "Distance en km": "Distância em km",
 "Indique la distance en km, par exemple {0} ou {1}.": "Indica a distância em km, por exemplo {0} ou {1}.",
 "Finir un {{0}} km": "Terminar uns {0} km",
-"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "Este plano substitui a tua corrida no plano. Ela volta se retirares este objetivo."
+"Ce plan remplace ta course au plan. Elle revient si tu retires cet objectif.": "Este plano substitui a tua corrida no plano. Ela volta se retirares este objetivo.",
+"Ajouter à mon agenda": "Adicionar à minha agenda",
+"Courir {0} min, reprendre": "Correr {0} min, retomar",
+"Jusqu’au {0}": "Até {0}",
+"Remise en forme": "Recuperar a forma",
+"Séances faites": "Sessões feitas",
+"Ta course": "A tua corrida",
+"✓ Faite": "✓ Feita",
+"Ta remise en forme": "A tua recuperação da forma",
+"Fichier créé : ouvre-le.": "Ficheiro criado: abre-o.",
+"Téléchargement bloqué ici.": "Transferência bloqueada aqui.",
+"5 km, 10 km, autre distance": "5 km, 10 km, outra distância"
 }

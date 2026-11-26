@@ -5,7 +5,7 @@
 import { store } from '../core/util';
 
 const CLE = 'coach-explications';
-const LONG = 60; // au-delà, une phrase est une explication : elle attend qu'on la demande
+const LONG = 45; // au-delà, une phrase est une explication : elle attend qu'on la demande
 const CIBLES = 'p, .hint, .note, .lede, .expl, .why, small, .small, .muted, .sub, .desc';
 const JAMAIS = [
   'dialog', '[role="dialog"]', '[role="alert"]', '.fiche', '.db-sheet', '.sheet', '.pl', '.dm', '.live',

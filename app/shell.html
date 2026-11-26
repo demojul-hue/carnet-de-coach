@@ -824,6 +824,8 @@ body.app-ready .lanes.single{display:none}
 .tabbar .tb-go{flex:0 0 auto;width:58px;height:58px;min-height:58px;max-width:58px;border-radius:50%;background:var(--action);color:var(--action-ink);margin:0 4px;box-shadow:0 6px 18px color-mix(in srgb,var(--action) 40%,transparent)}
 .tabbar .tb-go .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .tabbar .tb-go:active{transform:scale(.96)}
+.wk-chip.rep{outline:1px dashed var(--ink-2);outline-offset:-3px}
+.db-tl .bs{margin:6px 0 4px}
 .ac-seance .ac-go{display:flex;align-items:center;justify-content:center;width:100%;margin-top:14px;min-height:52px;background:var(--action);color:var(--action-ink);border:0}
 @media (max-width:400px){.tabbar button{font-size:10.5px;letter-spacing:0}.tabbar .tl{overflow:visible;text-overflow:clip}}
 body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
@@ -903,7 +905,9 @@ body.app-ready .lanes button[aria-selected="true"]{background:var(--ink);color:v
 .fo-hote{display:flex;flex-direction:column;gap:14px}
 .pi-simple .tabhead p{display:none}
 /* Purification (ui/pur.ts) : sans « Afficher les explications », chapeaux et explications longues sont masqués */
-body:not(.expl) .tabhead p,body:not(.expl) .lede,body:not(.expl) [data-pur="long"]{display:none!important}
+body:not(.expl) .tabhead p,body:not(.expl) .lede,body:not(.expl) .cap,body:not(.expl) p.note,body:not(.expl) .tipc,body:not(.expl) [data-pur="long"]{display:none!important}
+/* les références [n] restent dans Sources et Comment ça marche */
+body:not(.expl) sup.ref{display:none}body:not(.expl) :is(#sources,#methode,dialog,[role="dialog"]) sup.ref{display:inline}
 .moi-switch{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 4px;cursor:pointer}
 .moi-switch input{width:52px;height:30px;appearance:none;-webkit-appearance:none;border-radius:999px;background:var(--line-2);position:relative;cursor:pointer;transition:background .2s;flex:none}
 .moi-switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:var(--ink);transition:transform .2s}

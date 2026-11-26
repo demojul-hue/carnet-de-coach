@@ -48,11 +48,12 @@ function ouvrirDebut() {
 }
 document.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('#debutGo')) ouvrirDebut(); });
 // depuis la page Objectifs (avec une montre) : un objectif de progression, sans changer de mode
-document.addEventListener('debutant:ouvrir', () => {
+document.addEventListener('debutant:ouvrir', (e) => {
+  const type = ((e as CustomEvent).detail?.type ?? null) as 'course' | 'forme' | null;
   if (sheet) return;
   const host = document.createElement('div'); document.body.appendChild(host);
   const fin = () => { if (sheet) { unmount(sheet); sheet = null; } host.remove(); };
-  sheet = mount(Debuter, { target: host, props: { prog: getProg(), remplace: GOALS.length > 0, close: fin, save: (p: Prog) => {
+  sheet = mount(Debuter, { target: host, props: { prog: getProg(), type, remplace: GOALS.length > 0, close: fin, save: (p: Prog) => {
     fin();
     // le plan de course-marche remplace les courses au plan : elles sont mises de côté et reviennent si on retire cet objectif
     if (GOALS.length) { store.set(MIS, [...GOALS]); GOALS.length = 0; store.set('coach-goals', []); }

@@ -1,5 +1,5 @@
 // Page « Comment ça marche » : le contenu (blocs du schéma et principes), séparé de l'affichage pour pouvoir le tester.
-// Les blocs suivent l'ordre réel de buildPlan (ui/objectifs.ts) : plan statique → bilan → météo → plan dynamique.
+// Les blocs suivent l'ordre réel de buildPlan (ui/objectifs.ts) : plan statique → bilan → plan dynamique.
 // Chaque source est un identifiant de core/sources.ts ; un seuil qui est une règle de terrain le dit dans `limite`.
 
 export interface Bloc {
@@ -27,13 +27,6 @@ export const BLOCS: Bloc[] = [
     src: [],
   },
   {
-    id: 'nettoyage', titre: 'Nettoyage et météo', sous: 'chaleur, humidité, vent',
-    quoi: 'Chaque sortie est corrigée de la chaleur, de l’humidité et du vent avant d’être comparée aux autres.',
-    pourquoi: 'Courir à 30 °C ou face au vent coûte plus cher : sans cette correction, une sortie lente par temps chaud ressemblerait à une baisse de forme.',
-    limite: 'La correction est une estimation faite à partir d’ordres de grandeur publiés, pas une mesure.',
-    src: ['racinais2015', 'ely2007', 'mantzios2022'],
-  },
-  {
     id: 'niveau', titre: 'Niveau, zones, charge', sous: 'VDOT · fraîcheur',
     quoi: 'Ta meilleure performance récente donne un indice de niveau (VDOT), d’où viennent tes allures. La charge des dernières semaines donne ta fraîcheur.',
     pourquoi: 'Un plan n’a de sens que s’il part de ton niveau d’aujourd’hui et de la fatigue que tu portes.',
@@ -59,13 +52,6 @@ export const BLOCS: Bloc[] = [
     pourquoi: 'Le même plan ne convient pas à une personne qui dort six heures et à une personne qui revient de blessure.',
     limite: 'Tempo n’est pas un avis médical : un signal de santé rend le plan plus prudent, il ne pose pas de diagnostic.',
     src: ['parq', 'ostrc2020', 'fullagar2015'],
-  },
-  {
-    id: 'meteo', titre: 'Météo des 7 jours', sous: 'allures ajustées',
-    quoi: 'Avec les prévisions de ta position, les allures des séances dures sont ralenties quand il fera chaud ou venteux.',
-    pourquoi: 'Tenir l’effort voulu compte plus que tenir l’allure : par forte chaleur, la même allure demande un effort plus grand.',
-    limite: 'Seules les séances dures sont ajustées, et la correction reste une estimation.',
-    src: ['racinais2015', 'ely2007'],
   },
   {
     id: 'dynamique', titre: 'Plan dynamique', sous: 'ce qui s’est passé',

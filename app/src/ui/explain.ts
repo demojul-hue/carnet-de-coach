@@ -33,7 +33,7 @@ export const CLAIR={
 CLAIR.details=CLAIR.forme;
 export const CHARTS={
   objectifs(A){const el=$('#chTimeline');if(el)timeline(el,A)},
-  plan(A){const P=A.plan;if(!P)return;
+  plan(A){const P=A.plan;if(!P||!$('#chPlanVol'))return;
     barChart($('#chPlanVol'),{rows:P.W.map(w=>({t:w.t,km:w.total,ph:w.phase,dl:w.deload})),k:'km',yfmt:v=>`${nf0.format(v)} km`,h:230,color:r=>css(PH[r.ph].c),xtick:t=>dFmt(t).replace(/ \d{4}$/,'')});
     barChart($('#chPlanLong'),{rows:P.W.map(w=>({t:w.t,km:d3.max(w.days.filter(d=>d.k==='L'||d.k==='R'),d=>d.km)||0,ph:w.phase})),k:'km',yfmt:v=>`${nf0.format(v)} km`,h:230,color:r=>r.ph==='course'?css('--tartan'):css('--z2'),xtick:t=>dFmt(t).replace(/ \d{4}$/,'')});
     const el=$('#chPlanForm');if(el&&A.ff)timeChart(el,{rows:A.ff.rows,series:[{k:'ctl',n:'Forme de fond',c:css('--cobalt'),w:2.5},{k:'tsb',n:'Fraîcheur',c:css('--tartan'),w:2}],yfmt:v=>nf0.format(v),tfmt:dFmt,ref:0,h:240})},

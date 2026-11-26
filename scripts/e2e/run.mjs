@@ -112,22 +112,15 @@ await go(p, 'details'); await p.waitForTimeout(500);
 ok(await p.isVisible('#details .watch'), 'Détails : carte « ta montre » affichée');
 if (SHOTS) await p.locator('#details .watch').screenshot({ path: SHOTS + '/e2e_watch.png' });
 await go(p, 'forme'); await p.waitForTimeout(500);
-await p.waitForFunction(() => window.__A && window.__A.runs.filter((r) => r.wx).length > 20, null, { timeout: 30000 });
-const wx = await p.evaluate(() => { const r = window.__A.runs.filter((x) => x.wx); return { n: r.length, pos: window.__A.runs.filter((x) => x.pos).length, cost: r.some((x) => x.wx.cost > 0), days: document.querySelectorAll('#ac-meteo .wxcard .wx-day').length }; });
-ok(wx.n > 20 && wx.pos > 0 && wx.days >= 5, `météo : ${wx.n} sorties avec leurs conditions, prévisions sur ${wx.days} jours, position venue des sorties Garmin`);
-if (SHOTS) await p.locator('#ac-meteo .wxcard').screenshot({ path: SHOTS + '/e2e_meteo.png' });
 
 await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
 await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', '21097.5'); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
-// la page Plan replie ses blocs secondaires (bilan, météo, plan statique ou dynamique) sous « Afficher plus de détails »
-ok(!(await p.isVisible('#plan [data-pmode]')) && (await p.isVisible('#plan .phead .ph-kv')) && (await p.locator('#wkView .wstrip .ws-d').count()) === 7, 'Plan : en-tête (semaines, km, estimé) et bandeau de 7 jours ; les détails sont repliés');
+// la page Plan : en-tête, semaine par semaine en cartes, rien d'autre (plus d'explications)
+ok(!(await p.isVisible('#plan .lib')) && !(await p.isVisible('#plan .tabhead p')) && (await p.isVisible('#plan .phead .ph-kv')) && (await p.locator('#wkView .wstrip .ws-d').count()) === 7, 'Plan : en-tête (semaines, km, estimé) et bandeau de 7 jours, sans explications');
 ok(await p.evaluate(() => [...document.querySelectorAll('#wkView .tile:not(.t-X)')].every((t) => /\bf-(facile|longue|seuil|vo2|course)\b/.test(t.className) && getComputedStyle(t, '::before').width === '4px')), 'Plan : chaque carte porte la couleur de sa famille de séance');
-await p.click('#plan [data-more="plan"]'); await p.waitForTimeout(300);
-ok(/5 %/.test(await p.textContent('#plan .bilanlog')), 'plan : carte « Adapté à ton bilan » (progression limitée)');
-ok(await p.isVisible('#plan .wxlog') && /27 °C/.test(await p.textContent('#plan .wxlog')), 'plan : séances des jours chauds ralenties (carte « Adapté à la météo »)');
 const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));
 ok(longOnSunday, 'plan : séances seulement mardi, jeudi, samedi, dimanche ; sortie longue le dimanche');
 await p.click('#pushBtn'); await p.click('[data-push-preview]'); await p.waitForSelector('#pushBox [data-push-go], #pushBox .err, #pushBox .chip.bad', { timeout: 30000 });
@@ -141,14 +134,14 @@ if (!created.length) console.log(prev);
 // plan dynamique : bascule, carte des ajustements, retour au plan statique
 await go(p, 'plan');
 ok(await p.isVisible('#plan [data-pmode="static"][aria-pressed="true"]'), 'plan statique par défaut');
-await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog:not(.bilanlog)', { timeout: 10000 });
-const adj = await p.evaluate(() => ({ items: document.querySelectorAll('#plan .adjlog:not(.bilanlog) li').length, tiles: document.querySelectorAll('#plan .tile.adj').length, txt: document.querySelector('#plan .adjlog:not(.bilanlog)').innerText.slice(0, 200) }));
+await p.click('#plan [data-pmode="dynamic"]'); await p.waitForFunction(() => window.__A.plan.dynamic, null, { timeout: 10000 }); await p.waitForTimeout(400);
+const adj = await p.evaluate(() => ({ items: (window.__A.plan.log || []).length, tiles: document.querySelectorAll('#plan .tile.adj').length }));
 ok(true, `plan dynamique : ${adj.items} ajustement(s) expliqué(s), ${adj.tiles} séance(s) marquée(s) ↻ cette semaine`);
 if (adj.tiles) { await p.click('#plan .tile.adj'); await p.waitForSelector('.cf-dos', { timeout: 3000 }); await p.waitForTimeout(800); ok(await p.isVisible('.cf-dos .adjbox'), 'séance ajustée : raison et séance prévue au dos de la carte'); await p.keyboard.press('Escape'); await p.waitForTimeout(800); }
 if (SHOTS) await p.locator('#plan').screenshot({ path: SHOTS + '/e2e_dynamic.png', animations: 'disabled' });
 await p.click('#plan [data-pmode="static"]'); await p.waitForTimeout(300);
-ok(!(await p.isVisible('#plan .adjlog:not(.bilanlog)')) && (await p.evaluate(() => window.__A.plan.W.flatMap((w) => w.days).flatMap((d) => d.adj || []).filter((x) => !['bilan', 'météo'].includes(x.rule)).length)) === 0, 'retour au plan statique : aucun ajustement du plan dynamique (bilan et météo restent)');
-await p.click('#plan [data-pmode="dynamic"]'); await p.waitForSelector('#plan .adjlog');
+ok(!(await p.evaluate(() => window.__A.plan.dynamic)) && (await p.evaluate(() => window.__A.plan.W.flatMap((w) => w.days).flatMap((d) => d.adj || []).filter((x) => !['bilan', 'météo'].includes(x.rule)).length)) === 0, 'retour au plan statique : aucun ajustement du plan dynamique (le bilan reste)');
+await p.click('#plan [data-pmode="dynamic"]'); await p.waitForFunction(() => window.__A.plan.dynamic, null, { timeout: 10000 });
 
 // renforcement : séances de la semaine, bibliothèque, variante selon le matériel
 await go(p, 'renfo'); await p.waitForSelector('#renfo .rf-lib .rf-card');
@@ -407,10 +400,9 @@ if (SHOTS) {
     anneau: !!document.querySelector('#forme .ac-ligne.ac-verdict b'), n: document.querySelectorAll('#forme .ac-case').length,
     min: Math.min(...[...document.querySelectorAll('#forme .ac-case')].map((b) => b.getBoundingClientRect().height)),
     table: !!document.querySelector('#forme table'), last: document.querySelector('#forme .ac-pd')?.lastElementChild?.id,
-    meteo: !!document.querySelector('#ac-meteo .wxcard'),
   }));
   ok(h.anneau && h.n === 6 && h.min >= 44, `Accueil : ligne de disponibilité et ${h.n} cases dépliées (plus petite ${Math.round(h.min)} px)`);
-  ok(!h.table && h.last === 'ac-meteo' && h.meteo, 'Accueil : météo en dernier dans « Plus de détails », aucun tableau');
+  ok(!h.table && !(await p.isVisible('#ac-meteo')), 'Accueil : aucun tableau');
   await p.locator('#forme .ac-case').first().click(); await p.waitForSelector('.ac-fiche', { timeout: 5000 });
   ok(await p.isVisible('.ac-fiche') && /Voir le détail/.test(await p.textContent('.ac-fiche')), 'Accueil : toucher une case ouvre sa fiche');
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
@@ -542,7 +534,7 @@ const pkeys = new Set();
     ok(Array.isArray(cut) && cut.length === 0, `Objectifs : aucun texte coupé sur la ligne du temps à ${w} px`);
   }
   await p.click('#goalOpen'); await p.waitForTimeout(300);
-  ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : le bouton propose une course ou un objectif de progression');
+  ok(await p.isVisible('#goalProg') && await p.isVisible('#goalCourse'), 'Objectifs : un seul bouton, puis une course ou une remise en forme');
   await p.click('#goalCourse'); await p.waitForTimeout(300);
   ok(await p.isVisible('#goalForm'), 'Objectifs : « Une course » ouvre le formulaire');
   // un temps visé est compris d'après sa distance : « 32:00:00 » sur 10 km = 32 min, un temps impossible est refusé
@@ -589,9 +581,9 @@ const pkeys = new Set();
   await p.setViewportSize({ width: 360, height: 780 }); await go(p, 'methode'); await p.waitForTimeout(400);
   const n = await p.locator('#methode .mt-node').count();
   const h = await p.evaluate(() => Math.min(...[...document.querySelectorAll('#methode .mt-node')].map((g) => g.getBoundingClientRect().height)));
-  ok(n === 9 && h >= 44, `Comment ça marche : ${n} blocs, plus petite cible ${Math.round(h)} px`);
-  await p.locator('#methode .mt-node[data-bloc="meteo"]').click(); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => document.getElementById('mt-meteo').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
+  ok(n === 7 && h >= 44, `Comment ça marche : ${n} blocs, plus petite cible ${Math.round(h)} px`);
+  await p.locator('#methode .mt-node[data-bloc="dynamique"]').click(); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => document.getElementById('mt-dynamique').open), 'Comment ça marche : toucher un bloc ouvre sa fiche');
   await p.setViewportSize({ width: 1280, height: 900 });
 }
 {
@@ -678,7 +670,7 @@ const dkeys = new Set();
   for (const tab of ['evolution', 'plan', 'objectifs', 'moi']) {
     await go(d, tab); await d.waitForTimeout(900); await scan();
     if (SHOTS) await d.screenshot({ path: SHOTS + '/d_' + tab + '.png' });
-    flux[tab] = await d.evaluate((tab) => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, n: tab === 'evolution' ? document.querySelectorAll('#evolution .db-run').length : tab === 'plan' ? document.querySelectorAll('#plan .db-w').length : tab === 'objectifs' ? document.querySelectorAll('#objectifs .road .rd').length : document.querySelectorAll('#moi [data-go-montre]').length, cols: document.querySelectorAll('#evolution .b3d-c').length }), tab);
+    flux[tab] = await d.evaluate((tab) => ({ over: document.documentElement.scrollWidth - document.documentElement.clientWidth, n: tab === 'evolution' ? document.querySelectorAll('#evolution .db-run').length : tab === 'plan' ? document.querySelectorAll('#plan .wk-chip').length : tab === 'objectifs' ? document.querySelectorAll('#objectifs .road .rd').length : document.querySelectorAll('#moi [data-go-montre]').length, cols: document.querySelectorAll('#evolution .b3d-c').length }), tab);
   }
   ok(flux.evolution.n === 1 && flux.evolution.cols >= 4, `Débutant : la sortie est dans « Mes sorties », ${flux.evolution.cols} colonnes 3D`);
   await go(d, 'evolution'); const km = await d.textContent('#evolution .db-run');
@@ -689,15 +681,17 @@ const dkeys = new Set();
   ok(flux.objectifs.n === flux.plan.n, 'Débutant : la ligne du temps a une case par semaine');
   ok(flux.moi.n === 1, 'Débutant : « Passer en mode montre » est dans Moi');
   ok(Object.values(flux).every((f) => f.over <= 1), 'Débutant : rien ne dépasse à 360 px');
-  await go(d, 'objectifs'); await d.click('#goalOpen'); await d.waitForSelector('.db-sheet'); await scan(); await d.keyboard.press('Escape');
+  await go(d, 'objectifs'); await d.click('#goalOpen'); await d.click('#dbChoixCourse'); await d.waitForSelector('.db-sheet'); await scan();
+  { const c = await d.evaluate(() => ({ autre: !!document.querySelector('#dbAutre'), n: document.querySelectorAll('.db-sheet .db-grp')[0].querySelectorAll('[role=radio]').length })); ok(c.autre && c.n === 3, `Débutant : « Changer d’objectif » › « Une course » propose 5 km, 10 km ou une autre distance (${c.n} choix)`); }
+  await d.keyboard.press('Escape');
   await go(d, 'evolution'); await d.click('#evolution .db-del'); await d.waitForTimeout(500);
   ok((await d.locator('#evolution .db-run').count()) === 0, 'Débutant : on peut supprimer une sortie');
   // semaine précédente manquée : le coach propose de la refaire, la personne décide
   await d.evaluate(() => { const p = JSON.parse(localStorage.getItem('coach-prog')); p.debut = new Date(Date.now() - 8 * 86400000).toISOString().slice(0, 10); localStorage.setItem('coach-prog', JSON.stringify(p)); localStorage.setItem('coach-sorties', '[]'); });
   await d.reload(); await d.waitForSelector('#forme .db-prop', { timeout: 10000 }); await go(d, 'forme'); await scan();
-  const avant = await d.evaluate(() => document.querySelectorAll('#plan .db-w').length);
+  const avant = await d.evaluate(() => document.querySelectorAll('#plan .wk-chip').length);
   await d.click('#refaire'); await d.waitForTimeout(700);
-  const apres = await d.evaluate(() => ({ prop: !!document.querySelector('#forme .db-prop'), n: document.querySelectorAll('#plan .db-w').length, rep: !![...document.querySelectorAll('#plan .chip')].find((c) => /Refaite|Repeated/.test(c.textContent)) }));
+  const apres = await d.evaluate(() => ({ prop: !!document.querySelector('#forme .db-prop'), n: document.querySelectorAll('#plan .wk-chip').length, rep: !!document.querySelector('#plan .wk-chip.rep') }));
   ok(avant >= 9 && apres.n === avant + 1 && !apres.prop && apres.rep, `Débutant : « Refaire la semaine » ajoute une semaine (${avant} → ${apres.n}) et la proposition disparaît`);
   await d.reload(); await d.waitForSelector('#forme .db-seance', { timeout: 10000 });
   ok(true, 'Débutant : au rechargement, le plan est toujours là (rien n’a quitté le téléphone)');
@@ -711,9 +705,9 @@ const dkeys = new Set();
   const avantG = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals') || '[]').length);
   await go(p, 'objectifs'); for (let i = 0; i < 3 && !(await p.isVisible('#goalProg')); i++) { await p.click('#goalOpen'); await p.waitForTimeout(200); } await p.click('#goalProg'); await p.waitForSelector('#dbGo');
   const avis = await p.isVisible('.db-remplace');
-  await p.click('#dbAutre'); await p.fill('#dbKm', '20'); await p.click('#dbGo'); await p.waitForTimeout(800);
-  const r = await p.evaluate(() => ({ feuille: !!document.querySelector('#dbGo'), w: document.querySelectorAll('#plan .db-w').length, plan: !document.getElementById('plan').hidden, g: JSON.parse(localStorage.getItem('coach-goals') || '[]').length, mis: JSON.parse(localStorage.getItem('coach-goals-avant-prog') || '[]').length, km: JSON.parse(localStorage.getItem('coach-prog') || 'null')?.km }));
-  ok(avantG > 0 && avis && !r.feuille && r.plan && r.w > 0 && r.g === 0 && r.mis === avantG && r.km === 20, `Objectifs avec montre : « Créer mon plan » affiche tout de suite le plan de course-marche (${r.w} semaines, 20 km), ${r.mis} course(s) mise(s) de côté`);
+  await p.click('#dbGo'); await p.waitForTimeout(800);
+  const r = await p.evaluate(() => ({ feuille: !!document.querySelector('#dbGo'), w: document.querySelectorAll('#plan .wk-chip').length, plan: !document.getElementById('plan').hidden, g: JSON.parse(localStorage.getItem('coach-goals') || '[]').length, mis: JSON.parse(localStorage.getItem('coach-goals-avant-prog') || '[]').length, kind: JSON.parse(localStorage.getItem('coach-prog') || 'null')?.kind, cartes: document.querySelectorAll('#plan #wkView .tile').length }));
+  ok(avantG > 0 && avis && !r.feuille && r.plan && r.w > 0 && r.g === 0 && r.mis === avantG && r.kind === '30min' && r.cartes === 7, `Objectifs avec montre : « Remise en forme » › « Créer mon plan » affiche tout de suite le plan (${r.w} semaines), ${r.mis} course(s) mise(s) de côté`);
   await go(p, 'objectifs'); await p.click('#progRetire'); await p.waitForTimeout(800);
   const r2 = await p.evaluate(() => ({ g: JSON.parse(localStorage.getItem('coach-goals') || '[]').length, prog: JSON.parse(localStorage.getItem('coach-prog') || 'null') }));
   ok(r2.g === avantG && !r2.prog, `Objectifs avec montre : retirer l’objectif de progression ramène les ${r2.g} course(s)`);
@@ -725,9 +719,9 @@ if (progMontre) {
   await p.evaluate((g) => { localStorage.setItem('coach-goals', '[]'); localStorage.setItem('coach-prog', g); }, progMontre);
   await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1200);
   await go(p, 'objectifs'); await p.waitForSelector('#progRetire', { timeout: 5000 }).catch(() => {});
-  const avant = await p.evaluate(() => document.querySelectorAll('#plan .db-w').length);
+  const avant = await p.evaluate(() => document.querySelectorAll('#plan .wk-chip').length);
   await p.click('#progRetire'); await p.waitForTimeout(600);
-  const apres = await p.evaluate(() => ({ w: document.querySelectorAll('#plan .db-w').length, prog: localStorage.getItem('coach-prog'), btn: !!document.querySelector('#progRetire'), choix: !!document.querySelector('#objectifs #goalCourse, #objectifs #gDist') }));
+  const apres = await p.evaluate(() => ({ w: document.querySelectorAll('#plan .wk-chip').length, prog: localStorage.getItem('coach-prog'), btn: !!document.querySelector('#progRetire'), choix: !!document.querySelector('#objectifs #goalCourse, #objectifs #gDist') }));
   ok(avant > 0 && apres.w === 0 && (apres.prog === null || apres.prog === 'null') && !apres.btn && apres.choix, `Objectifs avec montre : l’objectif de progression (${avant} semaines) se retire, le plan de course-marche disparaît`);
   await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-prog'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
 }
@@ -759,8 +753,8 @@ if (progMontre) {
   const tr = await p.evaluate(() => { const P = window.__A.plan; const D = P.W.flatMap((w) => w.days); return { multi: !!P.multi, swim: D.filter((d) => /Natation/.test(d.title) || (d.parts || []).some((x) => x.sport === 'swim')).length, bike: D.filter((d) => /Vélo/.test(d.title) || (d.parts || []).some((x) => x.sport === 'bike')).length, brick: D.filter((d) => d.sport === 'brick').length, bad: D.some((d) => (d.k !== 'X' && !Number.isFinite(d.min)) || /NaN|undefined/.test(d.det || '')), h: Math.max(...P.W.map((w) => w.hours)) }; });
   ok(tr.multi && tr.swim >= 20 && tr.bike >= 20 && tr.brick >= 3 && !tr.bad && tr.h < 15, `objectif triathlon M : ${tr.swim} séances de natation, ${tr.bike} de vélo, ${tr.brick} enchaînements, ${tr.h.toFixed(1)} h max par semaine`);
   await go(p, 'plan'); await p.waitForTimeout(600);
-  const pl = await p.evaluate(() => ({ lede: document.querySelector('#plan .lede')?.textContent || '', min: [...document.querySelectorAll('#plan .tl-km small')].some((x) => /min/.test(x.textContent)) }));
-  ok(/h d’entraînement par semaine/.test(pl.lede) && pl.min, 'plan triathlon : volume en heures, séances de vélo et natation en minutes');
+  const pl = await p.evaluate(() => ({ lede: document.querySelector('#plan .ph-kv')?.textContent || '', min: [...document.querySelectorAll('#plan .tl-km small')].some((x) => /min/.test(x.textContent)) }));
+  ok(/Heures prévues/.test(pl.lede) && pl.min, 'plan triathlon : volume en heures, séances de vélo et natation en minutes');
   if (SHOTS) await p.screenshot({ path: `${SHOTS}/triathlon-plan.png`, fullPage: true });
   await go(p, 'nutrition'); await p.waitForTimeout(400);
   await p.evaluate((g) => { localStorage.setItem('coach-goals', g); localStorage.removeItem('coach-ms'); }, saved); await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);

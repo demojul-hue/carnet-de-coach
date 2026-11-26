@@ -7,7 +7,6 @@
   import { DAY, LANG, LOCS, nf0, nf1, fT } from '../../core/util';
   import { autreIdee, getPoids, getSwaps, nutriPrefs, onNutri, planDays, setNutriPrefs } from '../nutrition';
   import { getAnswers } from '../bilan';
-  import { forecast } from '../weather';
   import Poids from './Poids.svelte';
   import { platSvg } from './plats';
   import { trStr } from '../i18n';
@@ -59,7 +58,7 @@
   // course principale du plan
   const race = $derived.by(() => { const g = A && A.plan && A.plan.mains && A.plan.mains[0]; return g && g.t > A.today ? g : null; });
   const rw = $derived(race ? raceWeek(race.goalT / 60, kg, prefs.sweat) : null);
-  const hotToday = $derived.by(() => { const f = forecast(); const d = f && f[0]; return d && d.w.t >= 22 ? d : null; });
+  const hotToday: { w: { t: number } } | null = null; // météo retirée
 </script>
 
 <div class="tabhead"><span class="eyebrow">Nutrition</span><h2>Bien manger pour s’entraîner</h2>

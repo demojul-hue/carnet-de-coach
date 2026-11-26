@@ -141,7 +141,7 @@ export function renderPlan0(A){
   const typesUsed=[...new Set(P.W.flatMap(w=>w.days.map(sessType)))].filter(t=>t!=='X');
   $('#plan').innerHTML=`
   <div class="tabhead"><span class="eyebrow">Couloir 8</span><h2>Plan d’entraînement</h2>
-  <p class="lede">${P.multi?`${P.W.length} semaines, de ${nf1.format(P.W[0].hours)} à ${nf1.format(d3.max(P.W,w=>w.hours))} h d’entraînement par semaine (natation, vélo, course), 80 % en endurance facile.`:`${P.W.length} semaines, ${P.nRuns} sorties par semaine, de ${nf0.format(P.W[0].total)} à ${nf0.format(d3.max(P.W,w=>w.total))} km.`} Touche une séance pour savoir pourquoi, comment et à quel ressenti la faire.</p></div>
+</div>
   <div class="planhero phead">
     <div class="ph-row"><div class="ph-id"><span class="eyebrow">Objectif principal</span><div class="ph-name"><span translate="no">${nm(g.name||'')||DIST_LBL[g.dist]}</span></div>
       <div class="small"><span>${dFmt(g.t)}</span> · <span>dans ${daysLeft} jours</span> · <span>objectif ${fT(g.goalT)}</span>${P.multi?'':` · <span>${fP(g.goalT/(g.dist/1000))}/km</span>`}</div></div>
@@ -153,46 +153,13 @@ export function renderPlan0(A){
   </div>
   <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
     <div id="wkView"></div></div>
-  <div class="pmode low"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div>
-    <p class="small muted">${P.dynamic?'Le plan s’ajuste chaque jour à tes séances, ta récupération et ta fatigue. Chaque changement est marqué ↻ et expliqué.':'Le plan reste tel qu’il a été construit. En mode dynamique, il s’ajusterait à tes séances, ta récupération et ta fatigue.'}</p></div>
   ${repriseCardHtml(P,A.today)}
-  <div class="low">${bilanCardHtml(P)}${weatherLogHtml(P)}${P.dynamic?adjLogHtml(P.log||[]):''}</div>
-  <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter le plan à mon agenda (.ics)</button><span class="small muted" id="icsMsg">Toutes les séances à venir, dans l’agenda de ton téléphone. Fonctionne depuis l’appli installée ou le fichier autonome.</span></div>
-  <div class="low">
-  <div class="ribbon" role="img" aria-label="Phases du plan">${P.W.map((w,i)=>`<i class="grow-x" style="--i:${i};background:var(${PH[w.phase].c})${w.deload?';opacity:.6':''}" title="S${i+1} · ${w.phase}"></i>`).join('')}</div>
-  <div class="phx">${[...new Set(P.W.map(w=>w.phase))].map(ph=>`<div><span class="sw" style="background:var(${PH[ph].c})"></span><b>${ph[0].toUpperCase()+ph.slice(1)}</b><p class="small">${PHX[ph]}</p></div>`).join('')}</div>
-  <div class="g12">
-    <div class="card s8"><h3>Volume par semaine</h3><p class="cap">Chaque barre est une semaine, colorée selon sa phase. Les creux sont les semaines allégées et l’affûtage.</p><div class="chart" id="chPlanVol"></div></div>
-    <div class="card s4"><h3>Sortie longue</h3><p class="cap">Elle grandit par petites marches : jamais plus de 10 % au-dessus de la plus longue du mois ${cite('frandsen2025')}.</p><div class="chart" id="chPlanLong"></div></div>
-    ${(()=>{const F=futureForm(A);if(!F)return'';A.ff=F;const best=A.lab&&A.lab.tsbBest;return`<div class="card s12"><h3>Ta forme jusqu’au jour J</h3><p class="cap">Si tu suis le plan, voici comment évoluent ta forme de fond (bleu) et ta fraîcheur (rouge). Même calcul que l’onglet Stats ${cite('banister1991')}, avec une charge estimée par kilomètre d’après tes 12 dernières semaines. Idée reprise de TrainingPeaks et intervals.icu ${cite('tool-intervals')}.</p>
-      ${F.raceTsb!=null?`<p><b>Fraîcheur prévue le jour J : ${(F.raceTsb>=0?'+':'')+nf0.format(F.raceTsb)}</b>${best?` · tes meilleures courses sont arrivées autour de ${(best[1]>=0?'+':'')+nf0.format(best[1])}${F.raceTsb>best[2]+10?' : le plan t’amène plus frais que d’habitude, l’affûtage est plus marqué que ceux que tu as faits jusqu’ici':F.raceTsb<best[0]-10?' : le plan t’amène moins frais que d’habitude':''}.`:'. Une fraîcheur entre +5 et +25 correspond en général à un bon affûtage.'}</p>`:''}<div class="chart" id="chPlanForm"></div></div>`})()}
-  </div>
-  <div class="tabhead"><span class="eyebrow">Mode d’emploi</span><h2>Les séances expliquées</h2><p class="lede">Chaque profil montre la séance dans le temps : la hauteur et la couleur indiquent l’intensité, de Z1 (bleu clair) à Z5 (rouge).</p></div>
-  <div class="lib">${typesUsed.map(t=>{const s=SESS[t];const ex=P.W.flatMap(w=>w.days.map(d=>({d,w}))).find(x=>sessType(x.d)===t);return`<article class="libc"><div class="libh">${ico(t)}<h3>${s.n}</h3></div>${ex?profileSvg(sessProfile(ex.d,t,ex.w)):''}<p><b>Pourquoi.</b> ${s.pq}</p><p><b>Comment.</b> ${s.cm}</p><p><b>Ressenti.</b> ${s.rs}</p><p class="tipc"><b>Conseil.</b> ${s.cs}</p><span class="small muted">Sources ${cite(...s.src)}</span></article>`}).join('')}</div>
-  <div class="tabhead"><span class="eyebrow">Jour J · ${dFmt(g.t)}</span><h2>Jour de course</h2></div>
-  ${raceDay(A,g)}
-  <div class="tabhead"><span class="eyebrow">Au quotidien</span><h2>Conseils du coach</h2></div>
-  <div class="lib">
-    <article class="libc"><div class="libh">${ico('X')}<h3>Sommeil</h3></div><p>Le manque de sommeil dégrade l’endurance et rend l’effort plus pénible ${cite('fullagar2015')}. Pendant les semaines chargées, protège tes nuits avant tout.</p></article>
-    <article class="libc"><div class="libh">${ico('L')}<h3>Protéines et énergie</h3></div><p>Vise ${nf0.format(1.2*A.p.weight)} à ${nf0.format(2*A.p.weight)} g de protéines par jour (1,2 à 2 g/kg), répartis sur les repas, et mange assez les jours de grosse séance ${cite('thomas2016','mountjoy2023')}.</p></article>
-    <article class="libc"><div class="libh">${ico('cotes')}<h3>Renforcement</h3></div><p>Deux séances de 30 à 40 min par semaine : squat, fentes, mollets, gainage, quelques sauts. L’économie de course progresse sans un kilomètre de plus ${cite('blagrove2018')}.</p></article>
-    <article class="libc"><div class="libh">${ico('T')}<h3>Éviter la blessure</h3></div><p>Ne dépasse jamais de plus de 10 % ta plus longue sortie des 30 derniers jours ${cite('frandsen2025')}. Alterne deux paires de chaussures ${cite('malisoux2015')}.</p></article>
-    <article class="libc"><div class="libh">${ico('rec')}<h3>Adapter le plan</h3></div><p>Fatigue qui dure, cœur de repos plus haut que d’habitude, sommeil perturbé : remplace la séance dure par un footing. Mesurer la VFC le matin aide à décider ${cite('vesterinen2016','buchheit2014')}.</p></article>
-    <article class="libc"><div class="libh">${ico('I')}<h3>Chaleur</h3></div><p>Par forte chaleur, cours au cœur plutôt qu’à l’allure, et hydrate-toi davantage. Avant une course chaude, 10 à 14 jours d’acclimatation ${cite('racinais2015')}.</p></article>
-  </div>
-  <div class="card"><h3>Les règles qui construisent ce plan</h3><ul style="margin:0;padding-left:1.1rem;display:flex;flex-direction:column;gap:4px">
-    ${PHILO==='volume'?`<li><b>Philosophie « kilomètres d’abord »</b> : volume plus élevé, une seule séance dure par semaine, une sortie moyenne-longue en milieu de semaine, footings du matin au-delà de 100 km ${cite('pfitzinger2019','casado2022','vickers2016')}.</li>`:''}
-    <li>Environ 80 % du temps sous le premier seuil ${cite('seiler2010','haugen2022','casado2022')}.</li>
-    <li>Volume de qualité plafonné (seuil ≤ 10 %, VO2max ≤ 8 %, vitesse ≤ 5 %, allure marathon ≤ 20 %) et allures tirées de ta forme actuelle ${cite('daniels')}.</li>
-    <li>Sortie longue ≤ 25–30 % du volume et jamais plus de 10 % au-dessus de la plus longue des 30 jours précédents ${cite('daniels','frandsen2025')}.</li>
-    <li>Affûtage : volume −30 % puis −50 %, intensité gardée ${cite('bosquet2007','mujika2003')}.</li>
-    <li>Règles de terrain, sans étude dédiée : semaine allégée toutes les 4 semaines, hausse du volume ≤ 7 % par semaine, 1 à 2 semaines de récupération après un objectif.</li></ul></div>
-  </div>
-  <p class="note low">Ce plan est un cadre construit à partir de méthodes publiées et de tes données, pas une prescription médicale. Douleur qui persiste, maladie ou fatigue anormale : on allège, et on consulte si besoin.</p>`;
+  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div></div>
+  <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter à mon agenda</button><span class="small muted" id="icsMsg"></span></div>`;
   renderWeek(A);
-  {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
   document.querySelectorAll('#plan [data-pmode]').forEach(b=>b.addEventListener('click',()=>{if(planMode()===b.dataset.pmode)return;store.set('coach-plan-mode',b.dataset.pmode);refreshPlan(A)}));
-  $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-carnet-de-coach.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le pour ajouter les séances à ton agenda. Si rien ne se passe ici, utilise l’appli installée ou le fichier autonome.':'Le téléchargement est bloqué ici : utilise l’appli installée ou le fichier autonome.'});
+  {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
+    $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-carnet-de-coach.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le.':'Téléchargement bloqué ici.'});
   document.querySelectorAll('#plan [data-pst]').forEach(b=>b.addEventListener('click',()=>{__set_PACE_ST(b.dataset.pst);const y=window.scrollY;renderPlan(A);insertClair('plan',A);CHARTS.plan(A);requestAnimationFrame(()=>window.scrollTo(0,y))}));
   document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
   const cks=new Set(store.get('coach-ck')||[]);document.querySelectorAll('#plan [data-ck]').forEach(c=>{c.checked=cks.has(c.dataset.ck);c.addEventListener('change',()=>{c.checked?cks.add(c.dataset.ck):cks.delete(c.dataset.ck);store.set('coach-ck',[...cks])})});
@@ -235,8 +202,7 @@ export function renderWeek(A){
   $('#wkView').innerHTML=`
    <div class="wk-top"><div><span class="eyebrow">Semaine ${i+1} · ${dFmt(w.t).replace(/ \d{4}$/,'')} → ${dFmt(w.t+6*DAY)}</span>
      <div class="wk-title"><span class="chip info" style="color:var(${ph.c})">${w.phase}${w.deload?' · allégée':''}</span>${w.minor?chip('warn','course '+(w.minor.prio||'B')):''}<b class="mono">${w.hours!=null?`${nf1.format(w.hours)} h`:`${nf0.format(w.total)} km`}</b></div>
-     <p class="small">${(P.multi&&PHXM[w.phase])||PHX[w.phase]}${w.deload?' Semaine allégée : on absorbe le travail des semaines précédentes.':''}</p>
-     <div class="split"><i style="flex:${(P.multi?emin:ekm).toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,P.multi?qmin:qkm).toFixed(1)};background:var(--z4)"></i></div>
+          <div class="split"><i style="flex:${(P.multi?emin:ekm).toFixed(1)};background:var(--z2)"></i><i style="flex:${Math.max(0.01,P.multi?qmin:qkm).toFixed(1)};background:var(--z4)"></i></div>
      <div class="small muted">${P.multi?`<span>${nf0.format(emin)} min faciles</span> · <span>${nf0.format(qmin)} min intenses</span>`:`${nf0.format(ekm)} km faciles · ${nf0.format(qkm)} km de qualité`}</div></div>
      <div class="ring" style="--p:${real.length?dn/real.length*100:0}"><b>${dn}/${real.length}</b><small>faites</small></div></div>
    <div class="wstrip">${sess.map(s=>`<button type="button" class="ws-d${jourDe(s)===auj?' now':''}" data-ws="${s.k}"><span>${DOW[s.k]}</span><b class="mono">${new Date(w.t+s.k*DAY).getUTCDate()}</b><i class="f-${s.f}"></i></button>`).join('')}</div>

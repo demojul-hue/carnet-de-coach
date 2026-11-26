@@ -19,8 +19,6 @@
   import { wkg } from '../../core/profil.ts';
   import { seanceHtml, seanceDuJour } from '../today';
   import { paroles, nouveautes, type Parole } from '../../core/coach';
-  import { forecast } from '../weather';
-  import { costOf } from '../../core/weather';
   import Coach from './Coach.svelte';
   import { getPhoto } from '../profil';
   import CarteSeance from '../debutant/CarteSeance.svelte';
@@ -59,7 +57,7 @@
     });
   });
   const series = $derived(seriesAccueil({ pmc: A.pmc, wellness: A.wellness, months: A.months }));
-  const chaud = (() => { try { const fc = forecast(); if (!fc || !fc[0]) return false; return costOf(fc[0].w, 1000 / (A.paces?.E?.[0] || 330), A.vdot).total >= 0.02; } catch { return false; } })();
+  const chaud = false; // météo retirée (novembre 2026)
   const tete = $derived(teteSvg('ac', D.score == null ? null : D.score / 100, { photo: getPhoto(), nom: A.p?.name }));
   // ce que dit le coach : les vrais chiffres du jour, et ce qui est arrivé depuis la dernière visite
   const joursSans = A.runs?.length ? Math.max(0, Math.floor((A.today - A.runs[A.runs.length - 1].date) / 86400000)) : null;
@@ -120,7 +118,6 @@
       </div>
       <Coach items={dits} />
       <div id="ac-debrief"></div>
-      <div id="ac-meteo"></div>
     </div>
   </details>
   {#if sel}<Fiche c={sel} serie={selId === 'verdict' ? series.fraicheur : series[sel.id]} {close} />{/if}
