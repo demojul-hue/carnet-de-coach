@@ -53,6 +53,8 @@ export function population(n = 32, seed = 20261101) {
   S({ id: 'court', nom: 'Sam', sex: 'F', age: 22, height: 166, weight: 57, hrRest: 64, hrMax: 201, vdot: [34, 35], semaines: 5, semaine: [[1, 'easy', 4], [4, 'easy', 4], [6, 'long', 6]], courses: [] }, { dist: 5000, sem: 10, cible: '30:00' }, 14);
   S({ id: 'reprise2', nom: 'Hugo', sex: 'M', age: 52, height: 183, weight: 84, hrRest: 59, hrMax: 170, vdot: [47, 47], semaines: 44, pause: [30, 41], semaine: [[1, 'easy', 9], [3, 'tempo', 10], [6, 'long', 16]], courses: [] }, { dist: 21097.5, sem: 16, cible: '1:45:00' }, 35);
   S({ id: 'elite2', nom: 'Mia', sex: 'F', age: 29, height: 165, weight: 50, hrRest: 40, hrMax: 194, vdot: [66, 69], semaines: 50, semaine: [[0, 'easy', 14], [1, 'piste', 14], [2, 'easy', 15], [3, 'tempo', 18], [4, 'rec', 10], [5, 'easy', 15], [6, 'long', 30]], courses: [[12, 10000, 1], [5, 21097.5, 1]], laps: true }, { dist: 42195, sem: 16, cible: '2:32:00' }, 116);
+  // gros volume, objectif court : le plan doit garder le volume du coureur (≈ 90 km/sem, 6 sorties) pour un 10 km
+  S({ id: 'volume10k', nom: 'Julien', sex: 'M', age: 33, height: 178, weight: 68, hrRest: 46, hrMax: 192, vdot: [56, 57], semaines: 40, semaine: [[0, 'easy', 12], [1, 'vo2', 15], [2, 'easy', 13], [3, 'tempo', 15], [4, 'easy', 11], [6, 'long', 24]], courses: [[6, 10000, 1]] }, { dist: 10000, sem: 12, cible: '35:30' }, 90);
   return out;
 }
 function fmt(s) { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; }

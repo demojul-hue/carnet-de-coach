@@ -27,10 +27,12 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **Le volume part de la capacité du coureur, pas de l'objectif** : point de départ = volume actuel (4 et 12 dernières
   semaines), capacité = meilleure moyenne de 8 semaines sur 2 ans. Un coureur à 90 km/sem qui prépare un 5 km garde ses
   90 km et peut monter jusqu'à +20 % : le volume porte la performance jusqu'au 5 000 m (Haugen 2022).
-- **Pic visé** : le plus haut de (capacité × 1,2 au 5 et au 10 km, 1,2 au semi, 1,3 au marathon, borné par la capacité
-  + 10 à 28 % selon les semaines disponibles) et d'un **volume de référence** : 30 km/sem au 5 km, 40 au 10 km, 52 au semi, 65 au marathon pour un VDOT 45, ajusté au
-  niveau (−25 % à VDOT 35, +38 % à VDOT 60) et au nombre de sorties (13 km par sortie + 8). Repères tirés des plans publiés
-  (Daniels ; Pfitzinger & Douglas 2019), adoucis pour des amateurs : règle de terrain.
+- **Le volume visé dépend d'abord du niveau (VDOT)** : au pic, pour un 10 km, VDOT 35 → 30 km/sem, 40 → 40, 45 → 52,
+  50 → 65, 55 → 80, 60 → 95, 65 → 115, 70 → 135 ; × 0,95 au 5 km, × 1,1 au semi, × 1,2 au marathon. Repères cohérents avec
+  les volumes observés chez les amateurs (Vickers 2016), les fondeurs de haut niveau (Haugen 2022) et la relation de Tanda
+  2011 ; règle de terrain de Tempo. Bornés par le nombre de sorties (13 km par sortie + 8).
+- **Jamais en dessous de la capacité du coureur** : un coureur qui court déjà plus que ce repère garde son volume et peut
+  monter de 10 à 28 % au-dessus de sa meilleure moyenne de 8 semaines.
 - **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %), jamais
   plus de 1,7 × le volume actuel + 10 km (Nielsen 2014 ; Gabbett 2016).
 

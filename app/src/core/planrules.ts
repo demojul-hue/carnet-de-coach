@@ -40,24 +40,29 @@ export const echauffement = (Wk: number) => clamp(Wk * 0.07, 3, 6);
 export const kmFootingMin = (km: number) => (Number.isFinite(km) && km > 3 ? km : 3);
 
 /**
- * Volume de référence au sommet d'une préparation, selon la distance visée, le niveau (VDOT) et le nombre de sorties.
- * Repères tirés des plans publiés pour coureurs amateurs (Daniels 2014 ; Pfitzinger & Douglas 2019 : premiers plans marathon
- * jusqu'à ~90 km/sem) puis volontairement modérés : 30 km au 5 km, 40 au 10 km, 52 au semi, 65 au marathon pour un VDOT 45.
- * C'est une cible, pas une obligation : elle n'est atteinte que par paliers (+7 % par semaine) et jamais au-delà de
- * 1,7 × le volume actuel + 10 km (prudence sur la progression : Nielsen 2014, Gabbett 2016). Règle de terrain de Tempo.
+ * Volume de référence au sommet d'une préparation : il dépend d'abord du NIVEAU du coureur (VDOT), puis un peu de la distance.
+ * Repères (km/sem au pic, objectif 10 km) : VDOT 35 → 30, 40 → 40, 45 → 52, 50 → 65, 55 → 80, 60 → 95, 65 → 115, 70 → 135.
+ * Cohérents avec les volumes observés : amateurs de Vickers 2016 (le volume suit le niveau), fondeurs de très haut niveau
+ * 160–200 km/sem (Haugen 2022), et avec la relation de Tanda 2011 (volume, allure d'entraînement → allure marathon).
+ * Distance : × 0,95 au 5 km, × 1,1 au semi, × 1,2 au marathon et au-delà. Borné par le nombre de sorties (13 km par sortie + 8).
+ * Règle de terrain de Tempo : atteint par paliers de +7 %/sem, sans dépasser 1,7 × le volume actuel + 10 km (Nielsen 2014).
  */
+const NIVEAU: Array<[number, number]> = [[30, 22], [35, 30], [40, 40], [45, 52], [50, 65], [55, 80], [60, 95], [65, 115], [70, 135], [80, 170]];
+export function volumeNiveau(vdot: number): number {
+  if (!Number.isFinite(vdot)) return 0;
+  if (vdot <= NIVEAU[0][0]) return NIVEAU[0][1];
+  for (let i = 0; i < NIVEAU.length - 1; i++) {
+    const [a, va] = NIVEAU[i], [b, vb] = NIVEAU[i + 1];
+    if (vdot <= b) return va + ((vdot - a) / (b - a)) * (vb - va);
+  }
+  return NIVEAU[NIVEAU.length - 1][1];
+}
 export function volumeCible(x: { dist: number; vdot: number; nRuns: number }): number {
   const km = x.dist / 1000;
   if (!Number.isFinite(km) || km < 4) return 0; // demi-fond sur piste : l'intensité prime, le volume reste proche de l'actuel
-  const P: Array<[number, number]> = [[5, 30], [10, 40], [21.1, 52], [42.2, 65], [80, 80], [160, 95]];
-  let base = P[P.length - 1][1];
-  for (let i = 0; i < P.length - 1; i++) {
-    const [a, va] = P[i], [b, vb] = P[i + 1];
-    if (km <= b) { const t = clamp(Math.log(km / a) / Math.log(b / a), 0, 1); base = va + (vb - va) * t; break; }
-  }
-  const niveau = clamp(1 + (x.vdot - 45) * 0.025, 0.7, 1.5); // VDOT 35 : −25 % ; VDOT 60 : +38 %
-  const parSorties = Math.max(1, x.nRuns) * 13 + 8;           // 3 sorties : 47 km au plus ; 5 : 73 ; 6 : 86
-  return Math.round(Math.min(base * niveau, parSorties));
+  const fDist = km < 7.5 ? 0.95 : km < 15 ? 1 : km < 30 ? 1.1 : 1.2;
+  const parSorties = Math.max(1, x.nRuns) * 13 + 8; // 3 sorties : 47 km au plus ; 5 : 73 ; 7 : 99
+  return Math.round(Math.min(volumeNiveau(x.vdot) * fDist, parSorties));
 }
 /** Plafond du pic une fois la cible prise en compte : la cible relève le plafond, sans dépasser 1,7 × le volume actuel + 10 km. */
 export function plafondAvecCible(pk: number, cible: number, cap0: number): number {

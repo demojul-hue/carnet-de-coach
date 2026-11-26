@@ -42,15 +42,14 @@ test('Footing : jamais moins de 3 km, jamais de sortie supprimée faute de kilom
 });
 
 import { volumeCible, plafondAvecCible } from '../src/core/planrules.ts';
-test('Volume de référence : selon la distance, le niveau et le nombre de sorties', () => {
-  assert.equal(volumeCible({ dist: 42195, vdot: 45, nRuns: 5 }), 65);
-  assert.equal(volumeCible({ dist: 21097.5, vdot: 45, nRuns: 5 }), 52);
-  assert.equal(volumeCible({ dist: 10000, vdot: 45, nRuns: 5 }), 40);
-  assert.ok(volumeCible({ dist: 42195, vdot: 55, nRuns: 6 }) > 75);
-  assert.ok(volumeCible({ dist: 42195, vdot: 35, nRuns: 5 }) < 52);
-  assert.equal(volumeCible({ dist: 42195, vdot: 50, nRuns: 3 }), 47, '3 sorties par semaine : 47 km au plus');
+test('Volume de référence : d’abord le niveau, puis un peu la distance', () => {
+  assert.equal(volumeCible({ dist: 10000, vdot: 45, nRuns: 6 }), 52);
+  assert.equal(volumeCible({ dist: 10000, vdot: 57, nRuns: 7 }), 86, 'coureur de bon niveau sur 10 km : ~86 km/sem');
+  assert.equal(volumeCible({ dist: 5000, vdot: 57, nRuns: 7 }), 82);
+  assert.equal(volumeCible({ dist: 42195, vdot: 45, nRuns: 6 }), 62);
+  assert.ok(volumeCible({ dist: 10000, vdot: 35, nRuns: 5 }) < volumeCible({ dist: 10000, vdot: 50, nRuns: 5 }));
+  assert.equal(volumeCible({ dist: 42195, vdot: 55, nRuns: 3 }), 47, '3 sorties par semaine : 47 km au plus');
   assert.equal(volumeCible({ dist: 1500, vdot: 50, nRuns: 5 }), 0, 'demi-fond : pas de cible de volume');
-  assert.ok(volumeCible({ dist: 62000, vdot: 45, nRuns: 6 }) > 65, 'trail (km-effort) au-delà du marathon');
 });
 test('Plafond avec cible : relevé, mais pas au-delà de 1,7 × l’actuel + 10 km', () => {
   assert.equal(plafondAvecCible(40, 65, 30), 61);
