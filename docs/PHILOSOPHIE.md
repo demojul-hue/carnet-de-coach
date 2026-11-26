@@ -30,7 +30,9 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **Le volume visé dépend d'abord du niveau (VDOT)** : au pic, pour un 10 km, VDOT 35 → 30 km/sem, 40 → 40, 45 → 52,
   50 → 65, 55 → 80, 60 → 95, 65 → 115, 70 → 135 ; × 0,95 au 5 km, × 1,1 au semi, × 1,2 au marathon. Repères cohérents avec
   les volumes observés chez les amateurs (Vickers 2016), les fondeurs de haut niveau (Haugen 2022) et la relation de Tanda
-  2011 ; règle de terrain de Tempo. Bornés par le nombre de sorties (13 km par sortie + 8).
+  2011 ; règle de terrain de Tempo. - **Le temps visé compte aussi** : le niveau retenu est le plus haut du niveau actuel et de celui qu'exige le temps visé
+  (un semi en 1:11 = VDOT ≈ 64 → environ 120 km/sem au pic). Les sorties suivent : environ 15 km par sortie, de 3 à 7
+  par semaine (jamais plus que les jours disponibles du bilan), et deux footings doublés au-delà de 100 km en 7 sorties.
 - **Jamais en dessous de la capacité du coureur** : un coureur qui court déjà plus que ce repère garde son volume et peut
   monter de 10 à 28 % au-dessus de sa meilleure moyenne de 8 semaines.
 - **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %), jamais

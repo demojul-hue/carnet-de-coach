@@ -57,12 +57,15 @@ export function volumeNiveau(vdot: number): number {
   }
   return NIVEAU[NIVEAU.length - 1][1];
 }
-export function volumeCible(x: { dist: number; vdot: number; nRuns: number }): number {
+/** Niveau qui règle le volume : le plus haut du niveau actuel et de celui qu'exige le temps visé (un semi en 1:11 demande le volume d'un VDOT 64). */
+export const niveauVise = (vdot: number, vdotObjectif: number | null | undefined): number => Math.max(vdot, Number.isFinite(vdotObjectif as number) ? (vdotObjectif as number) : 0);
+/** Sorties par semaine pour porter un volume : environ 15 km par sortie, de 3 à 7 ; au-delà de 105 km, des doublés. */
+export const sortiesPour = (km: number): number => clamp(Math.ceil(km / 15), 3, 7);
+export function volumeCible(x: { dist: number; vdot: number; nRuns?: number }): number {
   const km = x.dist / 1000;
   if (!Number.isFinite(km) || km < 4) return 0; // demi-fond sur piste : l'intensité prime, le volume reste proche de l'actuel
   const fDist = km < 7.5 ? 0.95 : km < 15 ? 1 : km < 30 ? 1.1 : 1.2;
-  const parSorties = Math.max(1, x.nRuns) * 13 + 8; // 3 sorties : 47 km au plus ; 5 : 73 ; 7 : 99
-  return Math.round(Math.min(volumeNiveau(x.vdot) * fDist, parSorties));
+  return Math.round(volumeNiveau(x.vdot) * fDist);
 }
 /** Plafond du pic une fois la cible prise en compte : la cible relève le plafond, sans dépasser 1,7 × le volume actuel + 10 km. */
 export function plafondAvecCible(pk: number, cible: number, cap0: number): number {

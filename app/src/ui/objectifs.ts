@@ -14,7 +14,7 @@ import { appliquerLieu } from '../core/altitude';
 import { etat as repriseEtat, lieu as lieuActuel } from './lieu';
 import { effetsAvecCycle } from './cycle.svelte';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
-import { partLongue, plafondVolume, plafondAvecCible, volumeCible, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
+import { partLongue, plafondVolume, plafondAvecCible, volumeCible, niveauVise, sortiesPour, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
 import { sansPiste } from '../core/piste';
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
@@ -119,7 +119,14 @@ export function buildStaticPlan(A){
   let run=0;W.forEach(w=>{if(['développement','spécifique','entretien'].includes(w.phase)&&!w.minor){run++;if(run%4===0)w.deload=true}else run=0});
   // volume
   const n12=d3.median(A.weeks.slice(-12),w=>w.n)||3;
-  const nRuns=Math.min(7,(RUNS_PREF==='auto'?Math.max(3,Math.min(7,Math.round(n12))):+RUNS_PREF)+(PHILO==='volume'&&RUNS_PREF==='auto'?1:0));const VOL=PHILO==='volume';
+  // volume visé : niveau du coureur ou, s'il est plus haut, niveau qu'exige le temps visé (core/planrules.ts)
+  const vdotBut=g=>{const D=+g.dist;if(g.trail||!Number.isFinite(D)||!g.goalT)return null;const v=vdotOf(D,g.goalT);return v>20&&v<90?v:null};
+  const cibleMain=d3.max(mains,g=>volumeCible({dist:+g.dist,vdot:niveauVise(A.vdot,vdotBut(g))}))||0;
+  // sorties : celles de l'historique, augmentées si le volume visé l'exige (environ 15 km par sortie)
+  // jamais plus de sorties que de jours disponibles déclarés dans le bilan
+  // (moins les séances de vélo ou de natation ajoutées chaque semaine en sports mélangés)
+  const joursDispo=(()=>{let j=7;try{const E=bilanEffects();if(E.days&&E.days.length)j=E.days.length}catch(e){}const mx=(store.get('coach-ms')||{}).mix||{};return j-Math.min(2,Math.round(mx.bike||0))-Math.min(2,Math.round(mx.swim||0))})();
+  const nRuns=Math.min(7,(RUNS_PREF==='auto'?Math.min(Math.max(joursDispo,3),Math.max(3,Math.min(7,Math.round(n12)),sortiesPour(cibleMain*(PHILO==='volume'?1.1:1)))):+RUNS_PREF)+(PHILO==='volume'&&RUNS_PREF==='auto'?1:0));const VOL=PHILO==='volume';
   const cap0=Math.max(12,A.km4w||0,(A.km12w||0)*0.9);const best=Math.max(cap0,A.wkAvgBest8||cap0);
   let vol=cap0;
   const semTravail=W.filter(x=>['développement','spécifique','entretien'].includes(x.phase)&&!x.deload).length;
@@ -127,7 +134,7 @@ export function buildStaticPlan(A){
   const grow=(d)=>1+(RP[d].peak-1)*(1+Math.max(0,Math.min(1,(50-cap0)/25)));
   W.forEach(w=>{const p=RP[w.goal.dist];const peakEff=grow(w.goal.dist);const pk0=VOL?plafondVolume({cap0,best:best*1.05,peak:peakEff*1.1,semainesTravail:semTravail}):plafondVolume({cap0,best,peak:peakEff,semainesTravail:semTravail});
     // volume de référence de la distance visée (core/planrules.ts) : relève le pic des coureurs qui courent peu, atteint par paliers de +7 %/sem
-    const pk=plafondAvecCible(pk0,volumeCible({dist:+w.goal.dist,vdot:A.vdot,nRuns})*(VOL?1.1:1),cap0);
+    const pk=plafondAvecCible(pk0,volumeCible({dist:+w.goal.dist,vdot:niveauVise(A.vdot,vdotBut(w.goal))})*(VOL?1.1:1),cap0);
     if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0)vol=Math.min(Math.max(vol,Math.min(vol*(VOL?1.08:1.07),pk)),Math.max(pk,vol));if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
     else if(w.phase==='affûtage')w.km=vol*(w.taperK===1?0.6:0.8);
     else if(w.phase==='course')w.km=Math.max(vol*0.45,w.goal.dist/1000+6);
@@ -201,7 +208,8 @@ export function buildStaticPlan(A){
       if(minor){const rd=(new Date(minor.t).getUTCDay()+6)%7;w.days[rd]={k:'R',title:`Course ${minor.prio||'B'} · ${lblGoal(minor)}`,det:`${nm(minor.name||'')} · ${minor.prio==='C'?'à faire comme une séance':'objectif '+fT(goalEval(A,minor).goalT)}`,km:minor.dist/1000+3,z:'Course'};if(rd!==6)w.days[6]={k:'L',title:ltitle,det:ltxt,km:L*0.8,z:lz};if(rd!==1&&q1&&rd>2)w.days[1]=q1;}
       else{w.days[6]={k:'L',title:ltitle,det:ltxt,km:L,z:lz};if(q1)w.days[1]=q1;const q2d=q2&&q2.title==='Sortie moyenne-longue'?2:3;if(q2&&nRuns>=4)w.days[q2d]=q2;else if(q2&&nRuns===3&&!q1)w.days[q2d]=q2}
       if(w.days[6]&&w.days[6].title==='Sortie longue'&&w.phase!=='spécifique'&&!w.deload&&w.i%3===2&&D>=21097.5&&nRuns<=4)w.days[6].det+=' (dernières 15 min un peu plus vite si les sensations sont bonnes)';
-      const dblK=VOL&&Wk>=100&&!w.deload?Math.min(10,Wk*0.06):0;
+      // au-delà de 100 km/sem en 7 sorties : deux footings doublés (fondeurs : Haugen 2022)
+      const dblK=(VOL||nRuns>=7)&&Wk>=100&&!w.deload?Math.min(10,Wk*0.06):0;
       const order=[5,2,0,4,3];const used=d3.sum(w.days.filter(Boolean),x=>x.km)+2*dblK;const need=Math.max(0,nRuns-w.days.filter(Boolean).length);
       const free=order.filter(d=>!w.days[d]).slice(0,need);let ek=(Wk-used)/Math.max(1,free.length);
       // le nombre de sorties choisi est gardé : un footing ne descend pas sous 3 km mais n'est jamais supprimé
