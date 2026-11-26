@@ -5150,5 +5150,10 @@
 "{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min {6} de marche": "{0} km warm-up/cool-down, {1} × {2} s at {3}/km (≈ {4} m, by time), {5} min {6} walking recovery",
 "{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m au GPS à {6}/km, récup. {7} min de trot entre les fractions": "{0} km warm-up/cool-down, {1}-{2}-{3}-{4}-{5} m pyramid by GPS at {6}/km, {7} min jog between efforts",
 "{0} km d’éch./retour au calme, {1} × {2} s très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km warm-up/cool-down, {1} × {2} s very fast but relaxed (about {3}), full walking recovery ({4} to {5} min)",
-"Pas assez de données pour juger.": "Not enough data to judge."
+"Pas assez de données pour juger.": "Not enough data to judge.",
+"Les équivalences de Daniels donnent un marathon trop rapide d’au moins {0} minutes pour la moitié des coureurs amateurs.": "Daniels’ equivalences give a marathon at least {0} minutes too fast for half of recreational runners.",
+"Les équivalences du type Riegel ou Daniels sont bien calibrées jusqu’au semi mais donnent un marathon au moins {0} min trop rapide pour la moitié des coureurs amateurs. Tempo applique leur modèle {1} : vitesse marathon = {2} + {3} × vitesse prédite par Riegel depuis le semi + {4} × (milles par semaine / {5}), et garde le plus lent de ce temps et de celui de Daniels.": "Riegel- or Daniels-type equivalences are well calibrated up to the half but give a marathon at least {0} min too fast for half of recreational runners. Tempo applies their model {1}: marathon speed = {2} + {3} × Riegel-predicted speed from the half + {4} × (miles per week / {5}), and keeps the slower of this time and Daniels’.",
+"Tempo corrige donc ton marathon par ton volume habituel ({0} km/sem) avec le modèle de Vickers et Vertosick :": "So Tempo corrects your marathon with your usual volume ({0} km/week) using the Vickers and Vertosick model:",
+"Tu n’as pas de marathon dans les {0} dernières années.": "You haven’t run a marathon in the last {0} years.",
+"au lieu de {0}.": "instead of {0}."
 }

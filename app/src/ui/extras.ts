@@ -57,9 +57,9 @@ export let EXPL_D=null,EXPL_M=6;
 export function predParts(A,D,m){
   const vc=A.vdot;const vp=Math.max(A.lv&&A.lv.vPb||vc,vc);const md=D===42195?(A.marDef??0):0;
   const L=lvAt(A,m);const Vr=L['Réaliste'];const f=Math.min(1,(m*4.35)/16);
-  const rec=Math.max(0,Math.min(Vr,vc+(vp-vc)*f*0.95)-vc);const trend=Vr-vc-rec;
-  const t0=timeFor(vc,D),t1=timeFor(vc-md,D),t2=timeFor(vc+rec-md,D),t3=timeFor(Vr-md,D);
-  return{vc,vp,md,rec,trend,t0,t1,t2,t3,tPru:timeFor(L.Prudent-md,D),tAmb:timeFor(L.Ambitieux-md,D)}}
+  const rec=Math.max(0,Math.min(Vr,vc+(vp-vc)*f*0.75)-vc);const trend=Vr-vc-rec;
+  const t0=timeFor(vc,D),t1=A.tR(vc,D),t2=A.tR(vc+rec,D),t3=A.tR(Vr,D);
+  return{vc,vp,md,rec,trend,t0,t1,t2,t3,tPru:A.tR(L.Prudent,D),tAmb:A.tR(L.Ambitieux,D,true)}}
 export function waterfallSvg(steps){
   const W=640,H=230,m={l:10,r:10,t:26,b:46};const vals=steps.flatMap(s=>[s.from,s.to]);const lo=d3.min(vals),hi=d3.max(vals);const pad=(hi-lo)*0.25||30;
   const y=d3.scaleLinear([hi+pad*0.4,lo-pad],[H-m.b,m.t]);const bw=(W-m.l-m.r)/steps.length;
@@ -100,7 +100,7 @@ export function predExplain(A){
      <p class="small muted">Jusqu’au semi, ce type de calcul est bien calibré chez les coureurs amateurs ${cite('vickers2016')}.</p></article>
     <article class="stp"><span class="stp-n">3</span><h3>Le cas du marathon</h3>
      ${A.marDef!=null?`<p>Ton marathon du ${dFmt(A.marRef.date)} (${fT(A.marRef.mov)}) vaut <b>${nf1.format(A.marDef)} point${A.marDef>=2?'s':''}</b> de moins que tes courses plus courtes de la même période. C’est ton écart d’endurance spécifique : on le retire pour prédire ton marathon, soit <b>${fT(timeFor(P.vc-A.marDef,42195)-timeFor(P.vc,42195))}</b> de plus.</p>`
-      :`<p>Tu n’as pas de marathon dans les 2 dernières années : la prédiction suppose une <b>préparation marathon complète</b> (sorties longues de 30 km et plus, plusieurs mois de volume). Sans elle, le chiffre est trop optimiste : une étude sur plus de 2 000 coureurs amateurs montre que ces formules donnent un marathon trop rapide d’au moins 10 minutes pour la moitié d’entre eux ${cite('vickers2016')}. Vois-le comme un plafond.</p>`}
+      :`<p><span>Tu n’as pas de marathon dans les 2 dernières années.</span> <span>Les équivalences de Daniels donnent un marathon trop rapide d’au moins 10 minutes pour la moitié des coureurs amateurs.</span> <span>Tempo corrige donc ton marathon par ton volume habituel (${nf0.format(Math.max(A.km12w||0,A.km4w||0))} km/sem) avec le modèle de Vickers et Vertosick : <b>${fT(A.tR(P.vc,42195))}</b> au lieu de ${fT(timeFor(P.vc,42195))}.</span> ${cite('vickers2016')}</p>`}
      <p class="small muted">Ta montre fait souvent la même erreur : elle part de ta VO2max et ne voit pas ton endurance spécifique ${cite('tool-garmin')}.</p></article>
     <article class="stp"><span class="stp-n">4</span><h3>Et dans le futur ?</h3>
      <p>${P.vp>P.vc+0.3?`Ton meilleur niveau des 24 derniers mois est de <b>${nf1.format(P.vp)}</b>. Un niveau déjà atteint se retrouve en général en 12 à 16 semaines de préparation : le scénario réaliste le récupère progressivement.`:'Tu es à ton meilleur niveau : il n’y a pas d’écart à rattraper.'} Ensuite, on prolonge ta propre tendance des 18 derniers mois (${(A.slopeUsed>=0?'+':'')+nf1.format((A.slopeUsed||0)*12)} point par an), en la limitant pour rester réaliste.</p>
@@ -119,7 +119,7 @@ export function bindExplain(A){
   drawPredHist(A)}
 export function rerenderExplain(A){const el=document.querySelector('#projections .expl');if(!el)return;el.outerHTML=predExplain(A);bindExplain(A)}
 export function drawPredHist(A){const el=$('#chPredHist');if(!el)return;const goal=A.plan&&A.plan.mains[0];const D=EXPL_D||(goal?goal.dist:21097.5);const md=D===42195?(A.marDef??0):0;
-  const rows=A.env.filter(e=>e.t>A.today-730*DAY).map(e=>({t:e.t,p:timeFor(e.v-md,D)}));if(rows.length<2){el.innerHTML='<p class="small muted">Pas assez d’historique.</p>';return}
+  const rows=A.env.filter(e=>e.t>A.today-730*DAY).map(e=>({t:e.t,p:A.tR(e.v,D)}));if(rows.length<2){el.innerHTML='<p class="small muted">Pas assez d’historique.</p>';return}
   const pb=A.lv&&A.lv.pbs[D];timeChart(el,{rows,series:[{k:'p',n:'Prédiction',c:css('--tartan'),w:2.5,dots:true}],yfmt:fT,invert:true,ref:pb?pb.t:null,refLabel:pb?`record ${fT(pb.t)}`:null,h:240})}
 
 /* ---- Forme projetée jusqu'au jour J (idée : TrainingPeaks / intervals.icu) */

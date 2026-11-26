@@ -2,6 +2,7 @@
 import { DAY, distIn, store, timeFor, vdotOf, velAtVO2 } from './util';
 import { vdotCardio } from './vdotcardio.ts';
 import { labo } from './labo';
+import { tempsRealiste } from './predire';
 import { choisirNiveau, penteMax } from './niveau';
 import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
@@ -165,17 +166,19 @@ export function analyse(D,p){
   A.zonePace=[[eS,eS*1.15],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
-  A.eq={5000:timeFor(v,5000),10000:timeFor(v,10000),21097.5:timeFor(v,21097.5),42195:timeFor(v-(A.marDef??0),42195)};
+  // temps réalistes : Daniels jusqu'au semi ; au-delà, corrigé par le volume habituel (Vickers 2016) ou par ton propre marathon (core/predire.ts)
+  A.tR=(vd,D,amb)=>tempsRealiste(vd,+D,{kmSemaine:Math.max(A.km12w||0,A.km4w||0)*(amb?1.3:1),marDef:A.marDef??null});
+  A.eq={5000:timeFor(v,5000),10000:timeFor(v,10000),21097.5:timeFor(v,21097.5),42195:A.tR(v,42195)};
   // ---- projections
   const sl=Math.max(-0.15,Math.min(penteMax(A.vdot),A.slope||0));
   A.slopeUsed=sl;
   // scénario ambitieux : au plus la progression que Daniels juge tenable (1 point de VDOT toutes les 4 à 6 semaines pour qui débute,
   // moins pour un coureur confirmé) ; sans tendance mesurable, réaliste = moitié de la pente plafond (règle de terrain de Tempo).
   const pm=penteMax(A.vdot);
-  const sc=sl>0.02?{Prudent:sl*0.4,Réaliste:sl*0.8,Ambitieux:Math.max(sl*1.25,2*pm)}:{Prudent:-0.03,Réaliste:0.5*pm,Ambitieux:2*pm};
+  const sc=sl>0.02?{Prudent:sl*0.3,Réaliste:sl*0.6,Ambitieux:Math.max(sl*1.25,2*pm)}:{Prudent:-0.03,Réaliste:0.4*pm,Ambitieux:2*pm};
   A.scen=sc;
   A.lv.vCur=v;A.lv.gap=A.lv.vPb!=null?Math.max(0,A.lv.vPb-v):0;
-  A.proj=Object.keys(sc).map(name=>({name,rate:sc[name],h:[0,3,6,12].map(m=>{const V=lvAt(A,m)[name];const md=(A.marDef??0)*(name==='Ambitieux'&&m>=6?0.6:1);return{m,v:V,t5:timeFor(V,5000),t10:timeFor(V,10000),semi:timeFor(V,21097.5),mar:timeFor(V-md,42195)}})}));
+  A.proj=Object.keys(sc).map(name=>({name,rate:sc[name],h:[0,3,6,12].map(m=>{const V=lvAt(A,m)[name];return{m,v:V,t5:timeFor(V,5000),t10:timeFor(V,10000),semi:timeFor(V,21097.5),mar:A.tR(V,42195,name==='Ambitieux')}})}));
   A.lab=labo(A);
   return A;
 }
@@ -183,6 +186,6 @@ export function analyse(D,p){
    est considéré comme récupérable avec ~16 semaines de préparation (règle de terrain, signalée dans la méthode). */
 export function lvAt(A,m){const sc=A.scen,vc=A.vdot,vp=Math.max(A.lv&&A.lv.vPb||vc,vc);const f=Math.min(1,(m*4.35)/16);
   const pru=vc+sc.Prudent*m+(vp-vc)*f*0.5;
-  const real=Math.max(vc+sc['Réaliste']*m,vc+(vp-vc)*f*0.95);
+  const real=Math.max(vc+sc['Réaliste']*m,vc+(vp-vc)*f*0.75); // un niveau déjà atteint ne revient pas toujours en entier : 75 % de l'écart en 16 semaines
   const amb=vp>vc+0.3?Math.max(vc+sc.Ambitieux*m,vc+(vp-vc)*Math.min(1,f*1.25)+0.6*f+Math.max(0,sc.Ambitieux)*Math.max(0,m-4)):vc+Math.max(sc.Ambitieux,0.08)*m;
   const P=Math.min(pru,real);return{Prudent:P,'Réaliste':Math.max(real,P),Ambitieux:Math.max(amb,Math.max(real,P)+0.25*Math.min(1,m/3))}}

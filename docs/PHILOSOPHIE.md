@@ -1,0 +1,67 @@
+# Philosophie d'entraînement de Tempo
+
+Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle de terrain. Les références complètes sont dans
+`app/src/core/sources.ts` (page Sources de l'appli). Mis à jour le 26 novembre 2026.
+
+## 1. Le niveau et les allures — Daniels
+
+- **Niveau (VDOT)** tiré des meilleures sorties récentes, ou du cardio sans course récente (Swain 1997), ou du temps déclaré.
+- **Cinq allures** (facile, marathon, seuil, VMA, vitesse) par les équations de Daniels (2014). Les allures faciles suivent
+  la relation cardio–vitesse personnelle quand il y a assez de données.
+
+## 2. Les temps estimés — prudents au-delà du semi
+
+- **Jusqu'au semi** : équivalences de Daniels, bien calibrées chez les amateurs (Vickers & Vertosick 2016, 2 303 coureurs).
+- **Marathon** : ces équivalences sont trop rapides d'au moins 10 min pour la moitié des amateurs. Tempo applique le modèle 1
+  de Vickers & Vertosick : v = 0,160 + 0,831 × v(Riegel, depuis le semi) + 0,064 × (milles/semaine / 10), et garde le plus
+  lent de ce temps et de celui de Daniels. Exemple, VDOT 45 : Daniels 3:28 ; 30 km/sem → ≈ 3:50 ; 60 km/sem → ≈ 3:42.
+- **Marathon déjà couru** (2 dernières années) : l'écart d'endurance mesuré sur ce marathon prime.
+- **Au-delà** (trail en km-effort) : loi de puissance avec l'exposant semi → marathon ainsi obtenu. Extrapolation.
+- **Progression** jusqu'à la course : « réaliste » = 60 % de la tendance mesurée (40 % de la pente plafond de Daniels sans
+  tendance), et 75 % du retour vers un record des 24 derniers mois. Règle de terrain, volontairement prudente.
+
+## 3. Le volume
+
+- **Le volume est le premier levier** en endurance (Haugen 2022, Casado 2022 chez les fondeurs ; Vickers 2016 et Tanda 2011
+  au marathon chez les amateurs : à niveau égal, plus de km/semaine = marathon plus rapide).
+- **Le volume part de la capacité du coureur, pas de l'objectif** : point de départ = volume actuel (4 et 12 dernières
+  semaines), capacité = meilleure moyenne de 8 semaines sur 2 ans. Un coureur à 90 km/sem qui prépare un 5 km garde ses
+  90 km et peut monter jusqu'à +20 % : le volume porte la performance jusqu'au 5 000 m (Haugen 2022).
+- **Pic visé** : le plus haut de (capacité × 1,2 au 5 et au 10 km, 1,2 au semi, 1,3 au marathon, borné par la capacité
+  + 10 à 28 % selon les semaines disponibles) et d'un **volume de référence** : 30 km/sem au 5 km, 40 au 10 km, 52 au semi, 65 au marathon pour un VDOT 45, ajusté au
+  niveau (−25 % à VDOT 35, +38 % à VDOT 60) et au nombre de sorties (13 km par sortie + 8). Repères tirés des plans publiés
+  (Daniels ; Pfitzinger & Douglas 2019), adoucis pour des amateurs : règle de terrain.
+- **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %), jamais
+  plus de 1,7 × le volume actuel + 10 km (Nielsen 2014 ; Gabbett 2016).
+
+## 4. L'intensité
+
+- **≈ 80 % du temps en endurance facile**, deux séances de qualité par semaine au plus (Seiler 2010 ; Stöggl & Sperlich 2014 ;
+  Casado 2022 : répartition pyramidale chez les meilleurs, le seuil au centre).
+- **Quantités par séance** (Daniels) : seuil ≤ 10 % du volume de la semaine, VMA ≤ 8 %, vitesse ≤ 5 %.
+- **Pas de VMA sous 25 km/sem ou sous VDOT 35** : on construit la base d'abord (Daniels).
+- **Bloc spécifique** (5 à 8 semaines selon la distance) : allure de course de plus en plus présente.
+- **Sans piste** : mêmes séances sur route ; répétitions ≥ 600 m au GPS, ≤ 400 m au temps.
+
+## 5. La sortie longue
+
+- 27 à 42 % du volume selon le nombre de sorties (Daniels : 25–30 % à 5 sorties et plus), au plus 150 min (180 en bloc
+  marathon, 150–240 en trail), et pas plus de 10 % au-dessus de la plus longue des 30 derniers jours.
+
+## 6. L'affûtage — Bosquet 2007
+
+- Méta-analyse : 8 à 14 jours, volume réduit de 41 à 60 %, intensité et fréquence gardées.
+- Tempo : marathon sur 3 semaines dégressives (80 %, 60 %, puis 45 % la semaine de course ; Pfitzinger 2019), semi et 10 km
+  sur 2 semaines (60 % puis 45 %), 5 km sur la semaine de course.
+
+## 7. Adapter au jour le jour
+
+- Plan dynamique : séance allégée ou déplacée selon la fatigue (charge aiguë/chronique, Banister ; VFC, Plews 2013),
+  la douleur, une pause de 14 jours et plus, l'altitude.
+- Bilan de l'athlète : antécédents, disponibilité, énergie (RED-S, Mountjoy 2023) limitent la progression.
+
+## Ce que Tempo ne prétend pas
+
+- Aucune étude ne désigne un plan « meilleur que tous les entraîneurs » : Tempo combine le consensus des études et des
+  plans publiés, et dit quand un chiffre est une règle de terrain.
+- Les temps estimés supposent un parcours plat, sans vent ni chaleur, après affûtage.

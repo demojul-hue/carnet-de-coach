@@ -3,6 +3,7 @@
 // historique court, senior, reprise). Physiologie du simulateur : gen.mjs (allure à une fraction de la VO2max, cardio suivant la
 // réserve de VO2, dérive). La « vérité » (VDOT, type de chaque séance, objectif) est écrite dans verite.json.
 // Usage : node scripts/audit/population.mjs <dossier> [nombre de tirés au sort = 32]
+import { tempsRealiste } from '../../app/src/core/predire.ts';
 import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { simuler, csv, zipMany, timeFor } from './gen.mjs';
@@ -35,7 +36,8 @@ export function population(n = 32, seed = 20261101) {
     const dist = choix(r, vd < 36 ? [5000, 10000] : DIST);
     // objectif : 6 à 22 semaines ; temps visé réaliste, ambitieux ou hors de portée
     const sem = 6 + Math.round(r() * 16); const ambition = choix(r, [1.0, 1.0, 0.97, 0.93, 0.85]);
-    const tVise = timeFor(vd + progres * 0.5, dist) * ambition;
+    // vérité au marathon : Daniels corrigé par le volume (Vickers 2016), comme l'appli ; jusqu'au semi, Daniels
+    const tVise = tempsRealiste(vd + progres * 0.5, dist, { kmSemaine: km }) * ambition;
     const courses = []; if (r() < 0.8) courses.push([Math.round(4 + r() * 10), choix(r, [5000, 10000]), 0.99]); if (r() < 0.4 && vd > 40) courses.push([Math.round(16 + r() * 12), 21097.5, 0.99]);
     const P = { id: `p${String(i + 1).padStart(2, '0')}`, nom: choix(r, sex === 'F' ? PRENOMS_F : PRENOMS_M), sex, age, height, weight, hrRest, hrMax, vdot: [vd - progres, vd], semaines, semaine: semaine(vd, km, r), courses, nomsNeutres: r() < 0.7, laps: r() < 0.5 };
     out.push({ P, objectif: { dist, sem, cible: fmt(tVise), ambition }, kmSemaine: km });

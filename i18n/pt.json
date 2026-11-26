@@ -5150,5 +5150,10 @@
 "{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min {6} de marche": "{0} km de aquecimento/retorno à calma, {1} × {2} s a {3}/km (≈ {4} m, ao tempo), recuperação {5} min {6} a caminhar",
 "{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m au GPS à {6}/km, récup. {7} min de trot entre les fractions": "{0} km de aquecimento/retorno à calma, pirâmide {1}-{2}-{3}-{4}-{5} m por GPS a {6}/km, {7} min a trote entre as frações",
 "{0} km d’éch./retour au calme, {1} × {2} s très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km de aquecimento/retorno à calma, {1} × {2} s muito rápido mas solto (cerca de {3}), recuperação completa a caminhar ({4} a {5} min)",
-"Pas assez de données pour juger.": "Dados insuficientes para avaliar."
+"Pas assez de données pour juger.": "Dados insuficientes para avaliar.",
+"Les équivalences de Daniels donnent un marathon trop rapide d’au moins {0} minutes pour la moitié des coureurs amateurs.": "As equivalências de Daniels dão uma maratona pelo menos {0} minutos rápida demais para metade dos corredores amadores.",
+"Les équivalences du type Riegel ou Daniels sont bien calibrées jusqu’au semi mais donnent un marathon au moins {0} min trop rapide pour la moitié des coureurs amateurs. Tempo applique leur modèle {1} : vitesse marathon = {2} + {3} × vitesse prédite par Riegel depuis le semi + {4} × (milles par semaine / {5}), et garde le plus lent de ce temps et de celui de Daniels.": "As equivalências tipo Riegel ou Daniels estão bem calibradas até à meia-maratona, mas dão uma maratona pelo menos {0} min rápida demais para metade dos corredores amadores. O Tempo aplica o seu modelo {1}: velocidade na maratona = {2} + {3} × velocidade prevista por Riegel a partir da meia + {4} × (milhas por semana / {5}), e guarda o mais lento deste tempo e do de Daniels.",
+"Tempo corrige donc ton marathon par ton volume habituel ({0} km/sem) avec le modèle de Vickers et Vertosick :": "Por isso o Tempo corrige a tua maratona com o teu volume habitual ({0} km/sem) usando o modelo de Vickers e Vertosick:",
+"Tu n’as pas de marathon dans les {0} dernières années.": "Não correste uma maratona nos últimos {0} anos.",
+"au lieu de {0}.": "em vez de {0}."
 }

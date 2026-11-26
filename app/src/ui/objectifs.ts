@@ -32,7 +32,11 @@ import { buildMultiPlan, msEstimate, msPrefs, MS_KEY, applyMix, mainSport } from
 const DIST_LBL0={800:'800 m',1500:'1500 m',3000:'3000 m',5000:'5 km',10000:'10 km',21097.5:'Semi-marathon',42195:'Marathon'};
 // affûtage (semaines, course incluse), bloc spécifique, semaines de récupération, facteur de volume au pic
 // demi-fond sur piste : bloc spécifique de 6 semaines, volume au pic proche du volume actuel (l'intensité prime)
-const RP0={800:{taper:1,spec:6,rec:1,peak:1.0},1500:{taper:1,spec:6,rec:1,peak:1.05},3000:{taper:1,spec:6,rec:1,peak:1.05},5000:{taper:1,spec:5,rec:1,peak:1.1},10000:{taper:1,spec:6,rec:1,peak:1.15},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:2,spec:8,rec:2,peak:1.3}};
+// pic de volume : il part de la capacité du coureur (volume actuel, meilleure moyenne de 8 semaines sur 2 ans), pas de la distance ;
+// 5 km et 10 km aussi : le volume en endurance porte la performance jusqu'au 5 000 m chez les meilleurs (Haugen 2022, Casado 2022)
+const RP0={800:{taper:1,spec:6,rec:1,peak:1.0},1500:{taper:1,spec:6,rec:1,peak:1.05},3000:{taper:1,spec:6,rec:1,peak:1.05},5000:{taper:1,spec:5,rec:1,peak:1.2},10000:{taper:2,spec:6,rec:1,peak:1.2},21097.5:{taper:2,spec:6,rec:1,peak:1.2},42195:{taper:3,spec:8,rec:2,peak:1.3}};
+// affûtage (Bosquet 2007, méta-analyse : 8 à 14 jours, volume réduit de 41 à 60 %, intensité et fréquence gardées ;
+// marathon : 3 semaines dégressives, Pfitzinger 2019) : semaine −2 à 80 %, semaine −1 à 60 %, semaine de course à 45 %
 // distance libre (15 km, 20 km…) : libellé « 15 km » et paramètres de la distance connue la plus proche (core/distances.ts)
 export const DIST_LBL=new Proxy(DIST_LBL0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&+k>0?libelleDistance(+k):undefined)});
 export const RP=new Proxy(RP0,{get:(t,k)=>k in t?t[k]:(typeof k==='string'&&+k>0?paramsProches(+k,t):undefined)});
@@ -63,8 +67,9 @@ export function goalEval(A,g){
   const t=Date.parse(g.date+'T00:00:00Z');const months=Math.max(0,(t-A.today)/(30.44*DAY));
   if(isMulti(g.dist)){const e=msEstimate(A,g.dist).total;const target=parseHMS(g.target);const status=target?(target>=e*1.05?'sûr':target>=e?'réaliste':target>=e*0.95?'ambitieux':'hors de portée'):null;
     return{t,months,tPru:e*1.05,tReal:e,tAmb:e*0.95,target,status,pb:null,goalT:target&&target>=e*0.95?target:e,multi:true}}const sc=A.scen;
-  const md=g.dist===42195?(A.marDef??0):0;const L=lvAt(A,months);
-  const tPru=timeFor(L.Prudent-md,g.dist),tReal=timeFor(L['Réaliste']-md,g.dist),tAmb=timeFor(L.Ambitieux-md,g.dist);
+  const L=lvAt(A,months);
+  // au-delà du semi : temps corrigés par le volume (Vickers 2016) ; l'ambitieux suppose le volume du plan suivi (+30 %)
+  const tPru=A.tR(L.Prudent,g.dist),tReal=A.tR(L['Réaliste'],g.dist),tAmb=A.tR(L.Ambitieux,g.dist,true);
   const pb=A.lv&&A.lv.pbs[g.dist];
   const target=lireCible(g.target,+g.dist);let status=null;
   if(target)status=target>=tPru?'sûr':target>=tReal?'réaliste':target>=tAmb?'ambitieux':'hors de portée';
@@ -107,7 +112,7 @@ export function buildStaticPlan(A){
   mains.slice().sort((a,b)=>b.t-a.t).forEach(g=>{const p=RP[g.dist];const i=wi(g.t);
     W[i].phase='course';W[i].goal=g;
     for(let k=0;k<p.rec;k++){const w=W[i+1+k];if(w&&!w.phase){w.phase='récup';w.after=g;w.recK=k}}
-    for(let k=1;k<p.taper;k++){const w=W[i-k];if(w&&!w.phase){w.phase='affûtage';w.goal=g}}
+    for(let k=1;k<p.taper;k++){const w=W[i-k];if(w&&!w.phase){w.phase='affûtage';w.goal=g;w.taperK=k}}
     for(let k=p.taper;k<p.taper+p.spec;k++){const w=W[i-k];if(w&&!w.phase){w.phase='spécifique';w.goal=g;w.specK=p.taper+p.spec-1-k;w.specN=p.spec}}});
   W.forEach(w=>{if(!w.goal)w.goal=mains.find(g=>g.t>=w.t)||mains[mains.length-1];if(!w.phase)w.phase=w.t<w.goal.t?'développement':'entretien';
     w.races.forEach(r=>{if(!mains.includes(r))w.minor=r})});
@@ -124,8 +129,8 @@ export function buildStaticPlan(A){
     // volume de référence de la distance visée (core/planrules.ts) : relève le pic des coureurs qui courent peu, atteint par paliers de +7 %/sem
     const pk=plafondAvecCible(pk0,volumeCible({dist:+w.goal.dist,vdot:A.vdot,nRuns})*(VOL?1.1:1),cap0);
     if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0)vol=Math.min(Math.max(vol,Math.min(vol*(VOL?1.08:1.07),pk)),Math.max(pk,vol));if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
-    else if(w.phase==='affûtage')w.km=vol*0.7;
-    else if(w.phase==='course')w.km=Math.max(vol*(p.taper>1?0.5:0.55),w.goal.dist/1000+6);
+    else if(w.phase==='affûtage')w.km=vol*(w.taperK===1?0.6:0.8);
+    else if(w.phase==='course')w.km=Math.max(vol*0.45,w.goal.dist/1000+6);
     else if(w.phase==='récup')w.km=vol*(w.recK===0?0.5:0.7);
     if(w.minor&&w.phase!=='course')w.km*=0.85;w.pk=pk});
   // historique des sorties longues pour la règle des 30 jours
@@ -133,7 +138,7 @@ export function buildStaticPlan(A){
   const longest30=t=>d3.max(longs.filter(x=>x.t<t&&x.t>=t-30*DAY),x=>x.km)||0;
   const rate=A.scen['Réaliste'];
   W.forEach(w=>{w.days=Array(7).fill(null);const months=Math.max(0,(w.t-A.today)/(30.44*DAY));const v=A.vdot+Math.max(0,rate)*months;w.vdot=v;
-    const ef=velAtVO2(A.vdot)/velAtVO2(v);const pc={E:[A.paces.E[0]*ef,A.paces.E[1]*ef],T:3600/(distIn(v,3600)/1000),I:60000/velAtVO2(v),R:timeFor(v,1609.34)/1.60934,M:timeFor(v-(A.marDef??0),42195)/42.195,HM:timeFor(v,21097.5)/21.0975,K10:timeFor(v,10000)/10,K5:timeFor(v,5000)/5};
+    const ef=velAtVO2(A.vdot)/velAtVO2(v);const pc={E:[A.paces.E[0]*ef,A.paces.E[1]*ef],T:3600/(distIn(v,3600)/1000),I:60000/velAtVO2(v),R:timeFor(v,1609.34)/1.60934,M:A.tR(v,42195)/42.195,HM:timeFor(v,21097.5)/21.0975,K10:timeFor(v,10000)/10,K5:timeFor(v,5000)/5};
     const goalPace=w.goal.goalT/(w.goal.dist/1000);w.pc=pc;
     const Wk=w.km;const wu=echauffement(Wk);const prof=profilQualite({Wk,nRuns,vdot:A.vdot});const eMid=(pc.E[0]+pc.E[1])/2;
     const easyTxt=`allure ${fP(pc.E[0])}–${fP(pc.E[1])}/km, FC < ${A.zoneBpm[1]}`;
