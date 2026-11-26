@@ -3,7 +3,7 @@
 // respect du plan. Calculs dans core/qualite.ts ; bandeau reprise / douleur / altitude juste au-dessus (ui/lieu.ts).
 import { cite } from '../core/sources';
 import { DAY, HOOKS, dFmt, esc, nf1 } from '../core/util';
-import { qualite, qualiteAutre, type Qualite, type RunQ } from '../core/qualite';
+import { pourquoi, qualite, qualiteAutre, type Qualite, type RunQ } from '../core/qualite';
 import { msPrefs } from './multiplan';
 import { bandeauHtml } from './lieu';
 
@@ -25,7 +25,7 @@ export function seancesHtml(A: A): string {
   const items = all.map((x, i) => {
     const q = x.sport === 'run' ? qualite(x.r as RunQ, { prevu: prevuLe(A, x.date), paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow }) : qualiteAutre(x.r as Autre, { hrMax: A.hrMax, css });
     const dist = x.sport === 'swim' ? `${Math.round(x.km * 1000)} m` : `${nf1.format(x.km)} km`; const [vl, vc] = VERDICT[q.verdict];
-    return `<li><details class="dbf" data-ton="${q.verdict === 'productive' ? 'ok' : q.verdict === 'correcte' ? 'neutre' : 'attention'}"${i === 0 && recente ? ' open' : ''}><summary><span class="dbf-ico" aria-hidden="true">${ICO[x.sport]}</span><span class="dbf-s"><b>${esc(q.nom)}</b><span class="small muted"><span>${esc(dFmt(x.date))}</span> · <span>${dist}</span> · <span>${`${Math.round(x.mov / 60)} min`}</span></span></span><span class="chip ${vc}">${vl}</span></summary>
+    return `<li><details class="dbf" data-ton="${q.verdict === 'productive' ? 'ok' : q.verdict === 'correcte' ? 'neutre' : 'attention'}"${i === 0 && recente ? ' open' : ''}><summary><span class="dbf-ico" aria-hidden="true">${ICO[x.sport]}</span><span class="dbf-s"><b>${esc(q.nom)}</b><span class="small muted"><span>${esc(dFmt(x.date))}</span> · <span>${dist}</span> · <span>${`${Math.round(x.mov / 60)} min`}</span></span><span class="dbf-why">${(() => { const w = pourquoi(q); return [...w.ok.map((t) => `<span class="dbf-r ok"><i aria-hidden="true">✓</i> <span>${esc(t)}</span></span>`), ...w.ko.map((t) => `<span class="dbf-r ko"><i aria-hidden="true">!</i> <span>${esc(t)}</span></span>`)].join('') || '<span>Pas assez de données pour juger.</span>'; })()}</span></span><span class="chip ${vc}">${vl}</span></summary>
       ${q.plus.map((t) => `<p><span class="dbf-ok" aria-hidden="true">✓</span> <span>${esc(t)}</span></p>`).join('')}${q.moins.map((t) => `<p><span class="dbf-w" aria-hidden="true">!</span> <span>${esc(t)}</span></p>`).join('')}
       <p class="dbf-c"><b>Le coach :</b> <span>${esc(q.conseil)}</span> ${cite(...q.src)}</p>${q.limite ? `<p class="small muted"><span>${esc(q.limite)}</span></p>` : ''}</details></li>`;
   }).join('');

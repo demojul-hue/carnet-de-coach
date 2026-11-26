@@ -173,3 +173,13 @@ export function qualiteAutre(o: { sport: 'bike' | 'swim' | 'hike'; km: number; m
   const verdict: Verdict = moins.length ? 'correcte' : plus.length ? 'productive' : 'correcte';
   return { type: 'footing', nom, verdict, plus, moins, conseil, src: ['seiler2010'], limite: !o.hrAvg && o.sport !== 'swim' ? 'Sans cardio, le coach juge sur la durée seulement.' : undefined };
 }
+
+/**
+ * Pourquoi la séance est jugée ainsi : les raisons principales, chacune gardée telle quelle (une phrase = une traduction).
+ * Productive : ce qui a marché ; peu productive : ce qui a manqué ; correcte : l'un et l'autre.
+ */
+export function pourquoi(q: Pick<Qualite, 'verdict' | 'plus' | 'moins'>): { ok: string[]; ko: string[] } {
+  if (q.verdict === 'productive') return { ok: q.plus.slice(0, 1), ko: [] };
+  if (q.verdict === 'peu productive') return { ok: [], ko: q.moins.slice(0, 2) };
+  return { ok: q.plus.slice(0, 1), ko: q.moins.slice(0, 1) };
+}

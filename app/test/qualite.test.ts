@@ -68,3 +68,10 @@ test('Bloc au seuil au milieu d’un footing : seuil, pas course ; vraie course 
   const course = { km: 10.2, mov: 2560, vd: 52, perf: { d: 10000, whole: false }, mms: { '60': 1000 / 240, '180': 1000 / 248, '600': 1000 / 250, '1200': 1000 / 251 } };
   assert.equal(typeDe(course, c), 'course');
 });
+
+import { pourquoi } from '../src/core/qualite.ts';
+test('pourquoi : les raisons principales du verdict', () => {
+  assert.deepEqual(pourquoi({ verdict: 'productive', plus: ['14 min près de la VO2max.', 'Bonne gestion.'], moins: [] }), { ok: ['14 min près de la VO2max.'], ko: [] });
+  assert.deepEqual(pourquoi({ verdict: 'correcte', plus: ['Bon volume.'], moins: ['Allure trop rapide pour un footing.'] }), { ok: ['Bon volume.'], ko: ['Allure trop rapide pour un footing.'] });
+  assert.deepEqual(pourquoi({ verdict: 'peu productive', plus: ['Régulier.'], moins: ['Trop court.', 'Cardio trop haut.', 'X'] }), { ok: [], ko: ['Trop court.', 'Cardio trop haut.'] });
+});

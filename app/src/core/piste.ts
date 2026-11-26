@@ -115,3 +115,28 @@ export function sprint(c: PisteCtx): SeancePiste {
   return { k: 'Q', title: 'Vitesse pure sur piste', piste: true, z: 'Z5+', km: c.wu + n * 0.3,
     det: `${debut(c)}${n} × 150 m très vite mais relâché (environ ${fP(c.pc.R * 0.85 * 0.15)}), récup. complète en marchant (2 à 3 min)` };
 }
+
+/* ------------------------------------------------------------------ sans piste
+   Même séance, même allure, sur route ou chemin plat : les répétitions longues (600 m et plus) restent en mètres,
+   mesurées par la montre (tour automatique ou étape de séance) ; les courtes (400 m et moins) passent au temps, parce
+   que le GPS se trompe de plusieurs dizaines de mètres sur si court ; les récupérations en tours passent en minutes. */
+export interface SeanceRoute { k: 'Q'; title: string; det: string; km: number; z: string; route: true }
+const pas = (p: string) => { const m = /^(\d+):(\d{2})$/.exec(p); return m ? +m[1] * 60 + +m[2] : null; };
+export function sansPiste(s: SeancePiste): SeanceRoute {
+  let det = s.det
+    .replace(/ \((?:\d+(?:,\d+)? tours?|1 tour)(?:, [\d:]+ au tour)?\)/g, '')
+    .replace(/ \([\d:]+ la répétition\)/g, '')
+    .replace(/ \([\d:]+ au tour\)/g, '')
+    .replace(/(\d+) × (\d+) m à ([\d:]+)\/km/g, (all, n, d, p) => {
+      const sec = pas(p); if (!sec || +d > 400) return `${all} (au GPS, sur un tronçon plat)`;
+      return `${n} × ${Math.round((+d / 1000) * sec)} s à ${p}/km (≈ ${d} m, au temps)`;
+    })
+    .replace(/(\d+) × (\d+) m très vite/g, (_, n, d) => `${n} × ${Math.round(+d / 7)} s très vite`)
+    .replace(/récup\. 400 m de trot(?! \()/g, 'récup. 2 min de trot').replace(/récup\. 200 m de trot/g, 'récup. 1 min de trot')
+    .replace(/récup\. 200 m de marche/g, 'récup. 1 min 30 de marche').replace(/récup\. 400 m de trot \(2 à 3 min\)/g, 'récup. 2 à 3 min de trot')
+    .replace(/200 m de trot entre/g, '1 min de trot entre')
+    .replace(/pyramide 400-800-1200-800-400 m/g, 'pyramide 400-800-1200-800-400 m au GPS')
+    .replace(/sur piste/g, 'sur route');
+  if (/^600-400-300 m/.test(det.replace(/^.*?, /, ''))) det = det.replace('600-400-300 m', '600-400-300 m au GPS');
+  return { k: 'Q', title: s.title.replace(' sur piste', ' sur route'), det, km: s.km, z: s.z, route: true };
+}

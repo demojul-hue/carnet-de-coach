@@ -86,3 +86,18 @@ test('Demi-fond : séances à l’allure de 800, 1500 et 3000 m, plus vite que l
   for (const s of [a8, a15, a3]) { const r = repSpec({ k: 'Q', title: s.title, det: s.det, km: s.km, z: s.z }); assert.ok(r && r.pace > 0, s.det); }
   assert.match(sprint(ctx()).det, /8 × 150 m/);
 });
+
+import { sansPiste } from '../src/core/piste.ts';
+test('sans piste : longues répétitions au GPS, courtes au temps, récupérations en minutes', () => {
+  const c = { wu: 4, pc: { T: 255, I: 230, R: 215 }, Wk: 50, prog: 0.5, red: 1, goalPace: 240, k: 1 };
+  const v = sansPiste(vo2(c));
+  assert.equal(v.title, 'VO2max sur route'); assert.equal(v.route, true); assert.equal((v as { piste?: boolean }).piste, undefined);
+  assert.match(v.det, /\d+ × 1000 m à 3:50\/km \(au GPS, sur un tronçon plat\), récup\. 2 min de trot/);
+  assert.doesNotMatch(v.det, /\btours?\b|au tour/);
+  const r = sansPiste(vitesse({ ...c, k: 1 }));
+  assert.match(r.det, /\d+ × 86 s à 3:35\/km \(≈ 400 m, au temps\), récup\. 2 min de trot/);
+  const r2 = sansPiste(vitesse({ ...c, k: 2 }));
+  assert.match(r2.det, /× 43 s à 3:35\/km \(≈ 200 m, au temps\), récup\. 1 min 30 de marche/);
+  const sp = sansPiste(sprint(c)); assert.match(sp.det, /8 × 21 s très vite/);
+  assert.equal(sansPiste(vo2(c)).km, vo2(c).km, 'même volume');
+});

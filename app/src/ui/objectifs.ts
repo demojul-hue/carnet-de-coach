@@ -14,7 +14,8 @@ import { appliquerLieu } from '../core/altitude';
 import { etat as repriseEtat, lieu as lieuActuel } from './lieu';
 import { effetsAvecCycle } from './cycle.svelte';
 import { parseHMS, fmtHMS, lireCible } from '../core/temps';
-import { partLongue, plafondVolume, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
+import { partLongue, plafondVolume, plafondAvecCible, volumeCible, profilQualite, echauffement, kmFootingMin } from '../core/planrules';
+import { sansPiste } from '../core/piste';
 import { vo2 as pisteVo2, pyramide as pistePyr, vitesse as pisteVit, seuil as pisteSeuil, allure5 as pisteA5, allure10 as pisteA10, allure800 as pisteA800, allure1500 as pisteA1500, allure3000 as pisteA3000, sprint as pisteSprint } from '../core/piste';
 import { applyAnamnesis } from '../core/anamnese';
 import { bilanEffects } from './bilan';
@@ -41,6 +42,8 @@ for(const [k,e] of Object.entries(EVENTS)){DIST_LBL[k]=e.lbl;RP[k]={taper:e.tape
 export const lblGoal=g=>g&&g.trail?libelleTrail(g.trail):DIST_LBL[g&&g.dist];
 export let GOALS=(store.get('coach-goals')||[]).filter(g=>g&&g.date&&RP[g.dist]);
 export let RUNS_PREF=store.get('coach-runs')||'auto';
+/** Accès à une piste d'athlétisme (Plan › interrupteur) ; sinon, les séances de piste passent sur route. */
+export const accesPiste=()=>store.get('coach-piste')!==false;
 export let PHILO=store.get('coach-philo')||'equilibre';
 // Temps saisi au clavier du téléphone : « 1:12:00 », « 1.12.00 », « 1,12,00 », « 1 12 00 », « 1h12 » ou les chiffres seuls (« 11200 », « 3830 »).
 // Le pavé numérique d'Android n'a pas de deux-points : tous ces séparateurs valent « : ».
@@ -117,7 +120,9 @@ export function buildStaticPlan(A){
   const semTravail=W.filter(x=>['développement','spécifique','entretien'].includes(x.phase)&&!x.deload).length;
   // un coureur à faible volume a plus de marge pour progresser : la croissance visée double sous 25 km/sem, revient à la normale à 50 km/sem
   const grow=(d)=>1+(RP[d].peak-1)*(1+Math.max(0,Math.min(1,(50-cap0)/25)));
-  W.forEach(w=>{const p=RP[w.goal.dist];const peakEff=grow(w.goal.dist);const pk=VOL?plafondVolume({cap0,best:best*1.05,peak:peakEff*1.1,semainesTravail:semTravail}):plafondVolume({cap0,best,peak:peakEff,semainesTravail:semTravail});
+  W.forEach(w=>{const p=RP[w.goal.dist];const peakEff=grow(w.goal.dist);const pk0=VOL?plafondVolume({cap0,best:best*1.05,peak:peakEff*1.1,semainesTravail:semTravail}):plafondVolume({cap0,best,peak:peakEff,semainesTravail:semTravail});
+    // volume de référence de la distance visée (core/planrules.ts) : relève le pic des coureurs qui courent peu, atteint par paliers de +7 %/sem
+    const pk=plafondAvecCible(pk0,volumeCible({dist:+w.goal.dist,vdot:A.vdot,nRuns})*(VOL?1.1:1),cap0);
     if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0)vol=Math.min(Math.max(vol,Math.min(vol*(VOL?1.08:1.07),pk)),Math.max(pk,vol));if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
     else if(w.phase==='affûtage')w.km=vol*0.7;
     else if(w.phase==='course')w.km=Math.max(vol*(p.taper>1?0.5:0.55),w.goal.dist/1000+6);
@@ -202,6 +207,8 @@ export function buildStaticPlan(A){
     for(let d=0;d<7;d++)if(!w.days[d])w.days[d]={k:'X',title:'Repos',det:'',km:0,z:''};
     // trail : côtes, sortie longue avec du dénivelé, descentes, effort au ressenti (core/trail.ts)
     if(w.goal&&w.goal.trail)adapterSemaine(w.days,{t:w.goal.trail,phase:w.phase,deload:!!w.deload,prog,i:w.i});
+    // pas d'accès à une piste : mêmes séances sur route (répétitions longues au GPS, courtes au temps)
+    if(!accesPiste())w.days=w.days.map(d=>d&&d.piste?{...d,...sansPiste(d),piste:undefined}:d);
     // renforcement : 2 × / semaine les jours de qualité (Blagrove 2018), sauf affûtage/course/récup
     if(['développement','spécifique','entretien'].includes(w.phase)){[1,3].forEach(d=>{if(w.days[d].k==='Q'||w.days[d].k==='E')w.days[d].strength=true})}
     // affûtage : une séance d'entretien de la force, au moins 4 jours avant la course (Rønnestad & Mujika 2014)

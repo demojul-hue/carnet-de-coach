@@ -5135,5 +5135,20 @@
 "Nouvelle clé Garmin": "Nova chave Garmin",
 "clé expirée": "chave expirada",
 "Ta clé Garmin a expiré : crée une nouvelle clé (durée « {0} an ») et colle-la ici.": "A tua chave Garmin expirou: cria uma nova chave (duração « {0} ano ») e cola-a aqui.",
-"Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.": "O teu relógio está ligado, mas ainda não tem corridas registadas. Começa um plano: as tuas corridas serão adicionadas sozinhas."
+"Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.": "O teu relógio está ligado, mas ainda não tem corridas registadas. Começa um plano: as tuas corridas serão adicionadas sozinhas.",
+"Accès à une piste": "Acesso a uma pista",
+"VO{0}max sur route": "VO{0}max na estrada",
+"Pyramide VO{0}max sur route": "Pirâmide VO{0}max na estrada",
+"Vitesse sur route": "Velocidade na estrada",
+"Seuil sur route": "Limiar na estrada",
+"Allure {0} km sur route": "Ritmo de {0} km na estrada",
+"Allure {0} m sur route": "Ritmo de {0} m na estrada",
+"Vitesse pure sur route": "Velocidade pura na estrada",
+"Tolérance lactique sur route": "Tolerância ao lactato na estrada",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km (au GPS, sur un tronçon plat), récup. {4} min de trot": "{0} km de aquecimento/retorno à calma, {1} × {2} m a {3}/km (por GPS, num troço plano), recuperação {4} min a trote",
+"{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min de trot": "{0} km de aquecimento/retorno à calma, {1} × {2} s a {3}/km (≈ {4} m, ao tempo), recuperação {5} min a trote",
+"{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min {6} de marche": "{0} km de aquecimento/retorno à calma, {1} × {2} s a {3}/km (≈ {4} m, ao tempo), recuperação {5} min {6} a caminhar",
+"{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m au GPS à {6}/km, récup. {7} min de trot entre les fractions": "{0} km de aquecimento/retorno à calma, pirâmide {1}-{2}-{3}-{4}-{5} m por GPS a {6}/km, {7} min a trote entre as frações",
+"{0} km d’éch./retour au calme, {1} × {2} s très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km de aquecimento/retorno à calma, {1} × {2} s muito rápido mas solto (cerca de {3}), recuperação completa a caminhar ({4} a {5} min)",
+"Pas assez de données pour juger.": "Dados insuficientes para avaliar."
 }

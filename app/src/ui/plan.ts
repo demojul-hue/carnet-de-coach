@@ -5,7 +5,7 @@ import { axisStyle, frame, showTip } from './charts';
 import { chip, insertClair, selectTab } from './render';
 import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps } from './extras';
 import { fuelSvg } from './illustrations';
-import { DIST_LBL, DOW, GOALS, lblGoal, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
+import { DIST_LBL, DOW, GOALS, lblGoal, accesPiste, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
 import { CHARTS } from './explain';
 import { strengthDayHtml, strengthForDay, renfoDansPlan, setRenfoDansPlan } from './renfo';
 import { IDENTITE, dursVoisins, echanger, estIdentite } from '../core/agenda';
@@ -157,9 +157,10 @@ export function renderPlan0(A){
   <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
     <div id="wkView"></div></div>
   ${repriseCardHtml(P,A.today)}
-  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div><label class="moi-switch rf-plan" for="rfPlan"><b>Renfo dans le plan</b><input type="checkbox" id="rfPlan" role="switch" ${renfoDansPlan()?'checked':''}></label></div>
+  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div><label class="moi-switch rf-plan" for="rfPlan"><b>Renfo dans le plan</b><input type="checkbox" id="rfPlan" role="switch" ${renfoDansPlan()?'checked':''}></label><label class="moi-switch rf-plan" for="pistePlan"><b>Accès à une piste</b><input type="checkbox" id="pistePlan" role="switch" ${accesPiste()?'checked':''}></label></div>
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter à mon agenda</button><span class="small muted" id="icsMsg"></span></div>`;
   renderWeek(A);
+  $('#pistePlan').addEventListener('change',e=>{store.set('coach-piste',e.target.checked);const y=window.scrollY;refreshPlan(A);requestAnimationFrame(()=>window.scrollTo(0,y))});
   $('#rfPlan').addEventListener('change',e=>{setRenfoDansPlan(e.target.checked);const y=window.scrollY;renderPlan(A);requestAnimationFrame(()=>window.scrollTo(0,y))});
   document.querySelectorAll('#plan [data-pmode]').forEach(b=>b.addEventListener('click',()=>{if(planMode()===b.dataset.pmode)return;store.set('coach-plan-mode',b.dataset.pmode);refreshPlan(A)}));
   {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}

@@ -5135,5 +5135,20 @@
 "Nouvelle clé Garmin": "New Garmin key",
 "clé expirée": "key expired",
 "Ta clé Garmin a expiré : crée une nouvelle clé (durée « {0} an ») et colle-la ici.": "Your Garmin key has expired: create a new key (“{0} year” duration) and paste it here.",
-"Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.": "Your watch is connected, but no runs are recorded on it yet. Start a plan: your runs will be added automatically."
+"Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.": "Your watch is connected, but no runs are recorded on it yet. Start a plan: your runs will be added automatically.",
+"Accès à une piste": "Track access",
+"VO{0}max sur route": "VO{0}max on the road",
+"Pyramide VO{0}max sur route": "VO{0}max pyramid on the road",
+"Vitesse sur route": "Speed on the road",
+"Seuil sur route": "Threshold on the road",
+"Allure {0} km sur route": "{0} km pace on the road",
+"Allure {0} m sur route": "{0} m pace on the road",
+"Vitesse pure sur route": "Pure speed on the road",
+"Tolérance lactique sur route": "Lactate tolerance on the road",
+"{0} km d’éch./retour au calme, {1} × {2} m à {3}/km (au GPS, sur un tronçon plat), récup. {4} min de trot": "{0} km warm-up/cool-down, {1} × {2} m at {3}/km (by GPS, on a flat stretch), {4} min jog recovery",
+"{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min de trot": "{0} km warm-up/cool-down, {1} × {2} s at {3}/km (≈ {4} m, by time), {5} min jog recovery",
+"{0} km d’éch./retour au calme, {1} × {2} s à {3}/km (≈ {4} m, au temps), récup. {5} min {6} de marche": "{0} km warm-up/cool-down, {1} × {2} s at {3}/km (≈ {4} m, by time), {5} min {6} walking recovery",
+"{0} km d’éch./retour au calme, pyramide {1}-{2}-{3}-{4}-{5} m au GPS à {6}/km, récup. {7} min de trot entre les fractions": "{0} km warm-up/cool-down, {1}-{2}-{3}-{4}-{5} m pyramid by GPS at {6}/km, {7} min jog between efforts",
+"{0} km d’éch./retour au calme, {1} × {2} s très vite mais relâché (environ {3}), récup. complète en marchant ({4} à {5} min)": "{0} km warm-up/cool-down, {1} × {2} s very fast but relaxed (about {3}), full walking recovery ({4} to {5} min)",
+"Pas assez de données pour juger.": "Not enough data to judge."
 }

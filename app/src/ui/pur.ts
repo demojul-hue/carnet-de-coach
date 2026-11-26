@@ -11,7 +11,7 @@ const JAMAIS = [
   'dialog', '[role="dialog"]', '[role="alert"]', '.fiche', '.db-sheet', '.sheet', '.pl', '.dm', '.live',
   '.alert', '.warn', '.bad', '.danger', '.td-s', '.db-c', '.db-seance', 'form', 'label', 'button', 'a', 'table', 'li.moi-prefs',
   '.ac-ligne', '.fo-phrase', '.moi-setup', '.hero', '#setup', '.prefs', '.chip', '.coach', '.ac-bulle', '#sources', '#methode',
-  '.rf-card', '.renfo-day', '.ms', '.mu-exos', '.nu-meal', '.cf-dos',
+  '.dbf-card', '.rf-card', '.renfo-day', '.ms', '.mu-exos', '.nu-meal', '.cf-dos',
 ].join(',');
 
 export const explications = (): boolean => store.get(CLE) === true;

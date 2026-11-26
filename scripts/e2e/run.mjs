@@ -478,6 +478,12 @@ if (SHOTS) {
   ok(r.n > 0 && r.avec / r.n >= 0.8 && /tour/.test(r.det), `Piste : ${r.avec} semaines de travail sur ${r.n} ont une séance de piste (« ${r.titre} » : ${r.det.slice(0, 70)}…)`);
   await go(p, 'plan'); await p.waitForTimeout(500);
   ok((await p.locator('#wkView .tl-piste').count()) >= 0 && (await p.evaluate(() => [...document.querySelectorAll('#plan .tile')].every((t) => !t.querySelector('.tl-piste') || /piste/i.test(t.querySelector('.tl-piste').textContent)))), 'Piste : les cartes de piste portent la pastille « piste »');
+  // sans accès à une piste : mêmes séances sur route, courtes répétitions au temps, puis retour à la piste
+  await p.click('#pistePlan'); await p.waitForTimeout(800);
+  const rt = await p.evaluate(() => { const D = window.__A.plan.W.flatMap((w) => w.days); const r = D.filter((d) => d.route); return { piste: D.filter((d) => d.piste).length, route: r.length, titre: r[0]?.title || '', det: r[0]?.det || '', chips: document.querySelectorAll('#wkView .tl-piste').length }; });
+  ok(rt.piste === 0 && rt.route >= r.avec && /sur route/.test(rt.titre) && !/\btours?\b|au tour/.test(rt.det) && rt.chips === 0, `Sans piste : ${rt.route} séances passées sur route (« ${rt.titre} » : ${rt.det.slice(0, 70)}…)`);
+  await p.click('#pistePlan'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => window.__A.plan.W.flatMap((w) => w.days).some((d) => d.piste)), 'Accès à une piste rétabli : séances de piste revenues');
 }
 // Agenda de la semaine : la carte se retourne, les jours s'échangent (glisser ou « Changer de jour »)
 const pkeys = new Set();

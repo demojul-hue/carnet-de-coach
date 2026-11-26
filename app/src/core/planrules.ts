@@ -38,3 +38,28 @@ export const echauffement = (Wk: number) => clamp(Wk * 0.07, 3, 6);
 
 /** Un footing ne descend pas sous 3 km : on garde le nombre de sorties choisi plutôt que de supprimer la séance. */
 export const kmFootingMin = (km: number) => (Number.isFinite(km) && km > 3 ? km : 3);
+
+/**
+ * Volume de référence au sommet d'une préparation, selon la distance visée, le niveau (VDOT) et le nombre de sorties.
+ * Repères tirés des plans publiés pour coureurs amateurs (Daniels 2014 ; Pfitzinger & Douglas 2019 : premiers plans marathon
+ * jusqu'à ~90 km/sem) puis volontairement modérés : 30 km au 5 km, 40 au 10 km, 52 au semi, 65 au marathon pour un VDOT 45.
+ * C'est une cible, pas une obligation : elle n'est atteinte que par paliers (+7 % par semaine) et jamais au-delà de
+ * 1,7 × le volume actuel + 10 km (prudence sur la progression : Nielsen 2014, Gabbett 2016). Règle de terrain de Tempo.
+ */
+export function volumeCible(x: { dist: number; vdot: number; nRuns: number }): number {
+  const km = x.dist / 1000;
+  if (!Number.isFinite(km) || km < 4) return 0; // demi-fond sur piste : l'intensité prime, le volume reste proche de l'actuel
+  const P: Array<[number, number]> = [[5, 30], [10, 40], [21.1, 52], [42.2, 65], [80, 80], [160, 95]];
+  let base = P[P.length - 1][1];
+  for (let i = 0; i < P.length - 1; i++) {
+    const [a, va] = P[i], [b, vb] = P[i + 1];
+    if (km <= b) { const t = clamp(Math.log(km / a) / Math.log(b / a), 0, 1); base = va + (vb - va) * t; break; }
+  }
+  const niveau = clamp(1 + (x.vdot - 45) * 0.025, 0.7, 1.5); // VDOT 35 : −25 % ; VDOT 60 : +38 %
+  const parSorties = Math.max(1, x.nRuns) * 13 + 8;           // 3 sorties : 47 km au plus ; 5 : 73 ; 6 : 86
+  return Math.round(Math.min(base * niveau, parSorties));
+}
+/** Plafond du pic une fois la cible prise en compte : la cible relève le plafond, sans dépasser 1,7 × le volume actuel + 10 km. */
+export function plafondAvecCible(pk: number, cible: number, cap0: number): number {
+  return Math.max(pk, Math.min(cible, cap0 * 1.7 + 10));
+}
