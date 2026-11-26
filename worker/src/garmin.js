@@ -12,11 +12,13 @@ const base = (env) => (env.GARMIN_BASE_URL || GARMIN_BASE).replace(/\/+$/, '');
 export async function garminToken(env, force = false) {
   if (!force) { const c = await kvGet(env, 'garmin_token'); if (c && c.exp > Date.now() + 3600e3) return c.token; }
   const r = await fetch(base(env) + TOKEN_PATH, { method: 'POST', headers: { Authorization: 'ApiKey ' + env.GARMIN_API_KEY, Accept: '*/*' } });
-  if (r.status === 401 || r.status === 403) throw new HttpError(502, 'Garmin refuse ta clé API : elle est invalide, supprimée ou expirée. Crée-en une nouvelle dans Garmin Connect.');
+  // une clé Garmin expire (30 jours à 1 an, au choix à sa création) : on le note pour que l'appli demande une nouvelle clé
+  if (r.status === 401 || r.status === 403) { await kvPut(env, 'garmin_refusee', Date.now()).catch(() => {}); throw new HttpError(502, 'Garmin refuse ta clé API : elle a expiré ou a été supprimée. Crée-en une nouvelle dans Garmin Connect (durée conseillée : 1 an).'); }
   if (!r.ok) throw new HttpError(502, `Garmin ne délivre pas de jeton (erreur ${r.status}).`);
   let token = (await r.text()).trim();
   try { const j = JSON.parse(token); token = typeof j === 'string' ? j : (j.access_token || j.accessToken || j.token || token); } catch (e) { /* JWT brut */ }
   const exp = jwtExp(token) || Date.now() + 23 * 3600e3;
+  if (await kvGet(env, 'garmin_refusee')) await kvDel(env, 'garmin_refusee');
   await kvPut(env, 'garmin_token', { token, exp }, Math.max(60, (exp - Date.now()) / 1000 - 300));
   return token;
 }

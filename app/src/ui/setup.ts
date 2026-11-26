@@ -18,7 +18,10 @@ export function setZip(f){ZIPFILE=f;$('#dropTxt').textContent=`${f.name} · ${nf
 export const PF=['pName','pSex','pAge','pHeight','pWeight','pRest','pMax','pMonths'];
 export const saved=store.get('coach-profile');if(saved)PF.forEach(k=>{if(saved[k]!=null&&$('#'+k))$('#'+k).value=saved[k]});
 PF.forEach(k=>$('#'+k).addEventListener('input',()=>{validate();store.set('coach-profile',Object.fromEntries(PF.map(x=>[x,$('#'+x).value])))}));
-export function profile(){return{name:$('#pName').value.trim()||'Coureur',sex:$('#pSex').value,age:num($('#pAge').value),height:num($('#pHeight').value),weight:num($('#pWeight').value),hrRest:num($('#pRest').value),hrMax:num($('#pMax').value),months:+$('#pMonths').value,decl:store.get('coach-niveau-declare')||null}}
+export function profile(){const sex=$('#pSex').value,F=sex==='F',vide=x=>!num($(x).value);const estime=['#pAge','#pHeight','#pWeight','#pRest'].filter(vide).map(x=>x.slice(2).toLowerCase());
+  return{estime,name:$('#pName').value.trim()||'Coureur',sex,age:num($('#pAge').value)||35,height:num($('#pHeight').value)||(F?165:177),weight:num($('#pWeight').value)||(F?60:72),hrRest:num($('#pRest').value)||60,hrMax:num($('#pMax').value),months:+$('#pMonths').value,decl:store.get('coach-niveau-declare')||null}}
+// taille, poids et FC de repos manquants (la montre ne les donne pas toujours) : valeurs moyennes, marquées comme estimées,
+// plutôt que de bloquer la personne sur l'accueil ; elle peut les corriger dans Moi.
 export function profileOk(p){return p.age>=14&&p.age<=90&&p.height>=130&&p.weight>=35&&p.hrRest>=30&&p.hrRest<=100}
 export function validate(){const p=profile();$('#runBtn').disabled=!(profileOk(p)&&(ZIPFILE||DATA));$('#runBtn').textContent=DATA&&!ZIPFILE?'Recalculer':'Lancer l’analyse'}
 validate();

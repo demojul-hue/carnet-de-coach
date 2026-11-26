@@ -5123,5 +5123,17 @@
 "Ton plan suit ton calendrier Nolio. Tes objectifs Tempo reprennent la main si tu déconnectes Nolio.": "Your plan follows your Nolio calendar. Your Tempo goals take over again if you disconnect Nolio.",
 "Plan Nolio": "Nolio plan",
 "suit ton calendrier Nolio": "follows your Nolio calendar",
-"mis à jour le": "updated"
+"mis à jour le": "updated",
+"Automatique": "Automatic",
+"Chine": "China",
+"Choisis la durée « {0} an » :": "Choose the “{0} year” duration:",
+"Compte COROS": "COROS account",
+"Europe": "Europe",
+"Garmin désactive la clé à la fin de la durée choisie ({0} jours par défaut).": "Garmin disables the key at the end of the chosen duration ({0} days by default).",
+"Garmin ne propose pas de bouton de connexion aux particuliers. Ouvre": "Garmin offers no connect button for individuals. Open",
+"États-Unis et autres pays": "United States and other countries",
+"Nouvelle clé Garmin": "New Garmin key",
+"clé expirée": "key expired",
+"Ta clé Garmin a expiré : crée une nouvelle clé (durée « {0} an ») et colle-la ici.": "Your Garmin key has expired: create a new key (“{0} year” duration) and paste it here.",
+"Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.": "Your watch is connected, but no runs are recorded on it yet. Start a plan: your runs will be added automatically."
 }

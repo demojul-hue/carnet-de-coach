@@ -5,12 +5,14 @@
       <div id="srcStatus" style="display:flex;gap:8px;flex-wrap:wrap"></div>
       <div class="actions" id="connectActions" hidden>
         <button class="btn" id="corosBtn" type="button">Connecter ma COROS</button>
+        <label class="field coros-reg" for="corosRegion"><span>Compte COROS</span><select id="corosRegion"><option value="eu">Europe</option><option value="us">États-Unis et autres pays</option><option value="cn">Chine</option><option value="">Automatique</option></select></label>
         <button class="btn ghost" id="garminBtn" type="button">Connecter Garmin</button>
         <button class="btn ghost" id="nolioBtn" type="button">Connecter Nolio</button>
         <button class="btn ghost" id="nolioOff" type="button" hidden>Déconnecter Nolio</button>
       </div>
       <div class="garmin-box" id="garminBox" hidden>
-        <p class="small">Garmin ne propose pas de bouton de connexion aux particuliers. Une seule fois : ouvre <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">ta page Garmin Connect</a>, crée une clé, copie-la et colle-la ici.</p>
+        <p class="small">Garmin ne propose pas de bouton de connexion aux particuliers. Ouvre <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">ta page Garmin Connect</a>, crée une clé, copie-la et colle-la ici.</p>
+        <p class="small"><b>Choisis la durée « 1 an » :</b> <span>Garmin désactive la clé à la fin de la durée choisie (30 jours par défaut).</span></p>
         <div class="fields"><div class="field" style="grid-column:span 2"><label for="gKey">Clé Garmin</label><input id="gKey" type="password" autocomplete="off" placeholder="colle ta clé ici"></div></div>
         <div class="actions"><button class="btn" id="garminSave" type="button">Valider</button></div>
       </div>

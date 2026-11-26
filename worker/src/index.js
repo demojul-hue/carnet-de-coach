@@ -68,14 +68,14 @@ export default {
         const redirect = url.origin + '/coros/callback';
         if (url.searchParams.has('token')) { // ancien mode propriétaire
           if (!env.APP_TOKEN || !safeEqual(url.searchParams.get('token'), env.APP_TOKEN)) return page('Code d’accès incorrect', false);
-          const to = await corosLoginUrl(env, redirect);
+          const to = await corosLoginUrl(env, redirect, url.searchParams.has('region') ? url.searchParams.get('region') : undefined);
           await kvPut(env, 'login:' + new URL(to).searchParams.get('state'), { owner: true }, 900);
           return Response.redirect(to, 302);
         }
         const linkId = url.searchParams.get('link'); const link = await getLink(env, linkId);
         if (!link || link.done) return page('Lien de connexion expiré : relance la connexion depuis l’appli.', false);
         const uid = link.uid || newUid();
-        const to = await corosLoginUrl(await userEnv(env, uid), redirect);
+        const to = await corosLoginUrl(await userEnv(env, uid), redirect, url.searchParams.has('region') ? url.searchParams.get('region') : undefined);
         await kvPut(env, 'login:' + new URL(to).searchParams.get('state'), { uid, link: linkId }, 900);
         return Response.redirect(to, 302);
       }
@@ -127,7 +127,7 @@ export default {
         const uid = who ? who.uid : newUid(); const ue = await userEnv(env, uid);
         await kvDel(ue, 'garmin_token');
         await garminToken({ ...ue, GARMIN_API_KEY: key }, true); // vérifie la clé auprès de Garmin
-        await kvPut(ue, 'garmin_key', key);
+        await kvPut(ue, 'garmin_key', key); await kvDel(ue, 'garmin_refusee');
         return json({ ok: true, token: who ? undefined : await createSession(env, uid) });
       }
 
@@ -198,7 +198,7 @@ export default {
 
       if (P === '/status') {
         const q = corosOn ? await corosQuota(E) : null;
-        return json({ version: VERSION, account: who.owner ? 'owner' : 'user', garmin: { configured: garmin, canConnect: hasKV && !who.owner },
+        return json({ version: VERSION, account: who.owner ? 'owner' : 'user', garmin: { configured: garmin, canConnect: hasKV && !who.owner, refusee: garmin ? !!(await kvGet(E, 'garmin_refusee')) : false },
           coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu }, nolio: { configured: hasKV, connected: nolio } });
       }
 

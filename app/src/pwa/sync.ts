@@ -20,11 +20,16 @@ export const IDB={db:null,
   open(){return new Promise((res,rej)=>{if(this.db)return res(this.db);const r=indexedDB.open('carnet-coach',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{this.db=r.result;res(this.db)};r.onerror=()=>rej(r.error)})},
   async get(k){const db=await this.open();return new Promise((res,rej)=>{const q=db.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
   async set(k,v){const db=await this.open();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
-export async function saveData(){try{await IDB.set('data',DATA)}catch(e){console.warn('Sauvegarde locale impossible',e)}}
+/** Fin de session voulue (déconnexion, compte supprimé, jeton refusé) : la copie de secours part aussi. */
+export function oublierSession(){const c=syncCfg();delete c.token;store.set('coach-sync',c);IDB.set('sync',null).catch(()=>{})}
+export async function saveData(){try{await IDB.set('data',DATA);const c=syncCfg();if(c.token)await IDB.set('sync',{url:c.url,token:c.token})}catch(e){console.warn('Sauvegarde locale impossible',e)}}
 export const sameRun=(a,b)=>Math.abs(a.date-b.date)<10*60000&&Math.abs(a.km-b.km)<0.5;
 export function mergeRuns(base,extra){const out=base.slice();extra.forEach(r=>{if(!out.some(x=>sameRun(x,r)))out.push(r)});out.sort((a,b)=>a.date-b.date);return out}
 export const ICU_TYPE={Run:'Run',TrailRun:'Trail Run',VirtualRun:'Virtual Run',Treadmill:'Run'};
 export function syncCfg(){return store.get('coach-sync')||{}}
+/** Région du compte COROS : choisie dans la page, sinon devinée au fuseau horaire (Europe → eu). */
+export function corosRegion(){const r=store.get('coach-coros-region');if(typeof r==='string')return r;let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+  return /^(Europe|Africa)\//.test(tz)?'eu':/^Asia\/(Shanghai|Chongqing|Harbin|Urumqi)/.test(tz)?'cn':/^(America|Pacific|Australia|Asia)\//.test(tz)?'us':''}
 // Serveur de synchro : celui qui sert l'appli (détecté par /hello) ou une adresse saisie dans les options avancées.
 export let SERVED='';
 export function srvBase(){const c=syncCfg();return(c.url||SERVED||'').trim().replace(/\/+$/,'')}
@@ -90,7 +95,9 @@ export async function syncWatch(onReady){
   const nAutres=(DATA.other||[]).length;DATA.other=mergeAutres(DATA.other||[],autres);const freshAutres=DATA.other.length-nAutres;
   DATA.runs=mergeRuns(DATA.runs,fresh);DATA.lastDate=Math.max(DATA.runs.length?DATA.runs[DATA.runs.length-1].date:0,...DATA.other.map(o=>o.date),0);
   // rouleur ou nageur : des sorties de vélo ou de natation suffisent
-  if(!DATA.runs.length&&!DATA.other.length)throw new Error(srcErr.length?srcErr.map(e=>e.message).join(' · '):'Aucune sortie de course trouvée pour cette période sur ta montre.');
+  // montre connectée mais aucune sortie (montre neuve, compte vide) : on ne bloque pas sur l'accueil, on propose de démarrer un plan
+  if(!DATA.runs.length&&!DATA.other.length){if(srcErr.length)throw new Error(srcErr.map(e=>e.message).join(' · '));
+    cfg.last=Date.now();store.set('coach-sync',cfg);await saveData();const e=new Error('Ta montre est connectée, mais aucune sortie n’y est encore enregistrée. Commence un plan : tes sorties s’ajouteront toutes seules.');e.sansSortie=true;throw e}
   // 1. analyse affichée tout de suite avec les résumés des séances (santé et profil d'abord : ils servent au calcul)
   await syncExtras(base,H,connected);await syncNolioPlan(base,H);await saveData();
   if(onReady)await onReady();
@@ -138,7 +145,7 @@ export async function runSync(silent){
     if(profileOk(p)){if(n||!shown||DATA.streamed)show()}
     else{$('#setup').hidden=false;$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;showSync(['Tes sorties sont arrivées.','Complète les champs vides de ton profil (étape 1), puis appuie sur « Lancer l’analyse ».']);const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
     validate()}
-  catch(e){console.error(e);showSync(e.message||String(e),'err');if(!silent){if(document.body.classList.contains('app-ready'))selectTab('moi');$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
+  catch(e){console.error(e);showSync(e.message||String(e),e.sansSortie?'ok':'err');if(e.sansSortie){const b=document.getElementById('debutGo');if(b&&!window.__A&&!store.get('coach-prog')){b.scrollIntoView({block:'center'});b.click()}return}if(!silent){if(document.body.classList.contains('app-ready'))selectTab('moi');$('#setup').hidden=false;$('#setup').classList.remove('watch-first');const a=$('#advBox');if(a)a.open=true}}
   finally{SYNCING=false;btns.forEach(b=>b.disabled=false);updateSyncUi();if(SYNC_AGAIN!==null){const s2=SYNC_AGAIN;SYNC_AGAIN=null;setTimeout(()=>runSync(s2),0)}}
 }
 export function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
@@ -146,11 +153,12 @@ export async function refreshStatus(){const el=$('#srcStatus');const base=srvBas
   const acts=$('#connectActions');if(acts)acts.hidden=false;$('#logoutBtn').hidden=!syncCfg().token;
   if(!syncCfg().token){el.innerHTML='';$('#corosBtn').textContent='Connecter ma COROS';$('#garminBtn').hidden=false;$('#nolioBtn').hidden=false;$('#nolioOff').hidden=true;return}
   try{const r=await fetch(base+'/status',{headers:authH(),cache:'no-store'});
-    if(r.status===401){const c=syncCfg();delete c.token;store.set('coach-sync',c);refreshStatus();updateSyncUi();return}
+    if(r.status===401){oublierSession();refreshStatus();updateSyncUi();return}
     if(!r.ok)return;const s=await r.json();
-    el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.nolio&&s.nolio.connected?' <span class="chip ok"><span translate="no">Nolio</span> · <span>connecté</span></span>':''}${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
+    el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.refusee?'bad':s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.refusee?'clé expirée':s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.nolio&&s.nolio.connected?' <span class="chip ok"><span translate="no">Nolio</span> · <span>connecté</span></span>':''}${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
     $('#corosBtn').hidden=!(s.coros&&s.coros.configured);$('#corosBtn').textContent=s.coros&&s.coros.connected?'Reconnecter COROS':'Connecter ma COROS';
-    $('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||!!(s.garmin&&s.garmin.configured);
+    const gRef=!!(s.garmin&&s.garmin.refusee);$('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||(!!(s.garmin&&s.garmin.configured)&&!gRef);$('#garminBtn').textContent=gRef?'Nouvelle clé Garmin':'Connecter Garmin';
+    if(gRef)showSync('Ta clé Garmin a expiré : crée une nouvelle clé (durée « 1 an ») et colle-la ici.','err');
     const nc=!!(s.nolio&&s.nolio.connected);$('#nolioBtn').hidden=nc||!(s.nolio&&s.nolio.configured);$('#nolioOff').hidden=!nc;
     // plan Nolio : relu à chaque vérification (ouverture, retour dans l'appli) ; retiré si Nolio n'est plus connecté
     const avant=JSON.stringify(store.get('coach-nolio-plan')?.rows||null);if(nc)await syncNolioPlan(base,authH());else store.set('coach-nolio-plan',null);
@@ -159,11 +167,11 @@ export async function refreshStatus(){const el=$('#srcStatus');const base=srvBas
 export async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l’appli depuis l’adresse de ton serveur, ou renseigne-la dans les options avancées.','err');$('#advBox').open=true;return}
   const c=syncCfg();
   // mode propriétaire (code d'accès) : ancienne connexion, rattachée aux secrets du serveur
-  if(c.token&&window.__SYNC_STATUS&&window.__SYNC_STATUS.account==='owner'){window.open(base+'/coros/login?token='+encodeURIComponent(c.token),'_blank','noopener');showSync('Autorise l’accès dans la page COROS, puis reviens ici et appuie sur Synchroniser.');return}
+  if(c.token&&window.__SYNC_STATUS&&window.__SYNC_STATUS.account==='owner'){window.open(base+'/coros/login?token='+encodeURIComponent(c.token)+'&region='+encodeURIComponent(corosRegion()),'_blank','noopener');showSync('Autorise l’accès dans la page COROS, puis reviens ici et appuie sur Synchroniser.');return}
   try{const r=await fetch(base+'/session/link',{method:'POST',headers:authH()});if(!r.ok)throw new Error(await r.text()||`erreur ${r.status}`);
     const {link}=await r.json();store.set('coach-sync',{...syncCfg(),pending:{link,at:Date.now()}});
     showSync('Autorise l’accès dans la page COROS, puis reviens ici : la synchronisation démarre toute seule.');
-    location.href=base+'/coros/login?link='+encodeURIComponent(link)}
+    location.href=base+'/coros/login?link='+encodeURIComponent(link)+'&region='+encodeURIComponent(corosRegion())}
   catch(e){showSync(e.message||String(e),'err')}}
 export let CLAIMING=false,CLAIM_T=0;
 export async function claimPending(){const c=syncCfg();const p=c.pending;if(!p||CLAIMING)return;const base=srvBase();if(!base)return;
@@ -195,6 +203,7 @@ export async function nolioConnect(){const base=srvBase();const key=$('#nKey').v
     $('#nKey').value='';$('#nolioBox').hidden=true;showSync('Nolio connecté.','ok');refreshStatus();updateSyncUi();runSync(false)}
   catch(e){showSync(e.message||String(e),'err')}finally{btn.disabled=false}}
 (function initSyncUi(){
+  {const sel=$('#corosRegion');sel.value=corosRegion();sel.addEventListener('change',()=>store.set('coach-coros-region',sel.value))}
   $('#nolioBtn').addEventListener('click',()=>{const b=$('#nolioBox');b.hidden=!b.hidden;if(!b.hidden)$('#nKey').focus()});
   $('#nolioSave').addEventListener('click',nolioConnect);
   $('#nKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nolioConnect()}});
@@ -204,7 +213,7 @@ export async function nolioConnect(){const base=srvBase();const key=$('#nKey').v
   $('#garminBtn').addEventListener('click',()=>{const b=$('#garminBox');b.hidden=!b.hidden;if(!b.hidden)$('#gKey').focus()});
   $('#garminSave').addEventListener('click',garminConnect);
   $('#gKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();garminConnect()}});
-  $('#logoutBtn').addEventListener('click',async()=>{const c=syncCfg();try{await fetch(srvBase()+'/logout',{method:'POST',headers:authH()})}catch(e){}delete c.token;store.set('coach-sync',c);showSync('Ce téléphone est déconnecté du serveur.');refreshStatus();updateSyncUi();window.dispatchEvent(new Event('carnet-session'))});
+  $('#logoutBtn').addEventListener('click',async()=>{try{await fetch(srvBase()+'/logout',{method:'POST',headers:authH()})}catch(e){}oublierSession();showSync('Ce téléphone est déconnecté du serveur.');refreshStatus();updateSyncUi();window.dispatchEvent(new Event('carnet-session'))});
   const back=()=>{if(!document.hidden){claimPending();refreshStatus()}};
   document.addEventListener('visibilitychange',back);window.addEventListener('focus',back);window.addEventListener('pageshow',back);
   const c=syncCfg();if($('#sUrl'))$('#sUrl').value=c.url||'';if($('#sToken'))$('#sToken').value=c.token&&c.token.length<30?c.token:'';
@@ -228,7 +237,10 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtrl||reloaded)return;reloaded=true;const go=()=>{if(SYNCING)return setTimeout(go,2000);location.reload()};go()});
   navigator.serviceWorker.register('sw.js').then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});setInterval(chk,3600e3)}).catch(e=>console.warn('Service worker',e))}
 // au lancement : reprendre les données enregistrées
-(async()=>{try{const d=await IDB.get('data');if(d&&d.runs&&(d.runs.length||(d.other||[]).length)){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}
+(async()=>{try{
+  // session de synchro perdue (stockage du navigateur vidé, mais pas sa base locale) : on la reprend, sinon il faudrait reconnecter la montre et remettre la clé Garmin
+  if(!syncCfg().token){const b=await IDB.get('sync').catch(()=>null);if(b&&b.token){store.set('coach-sync',{...syncCfg(),...b});refreshStatus()}}
+  const d=await IDB.get('data');if(d&&d.runs&&(d.runs.length||(d.other||[]).length)){__set_DATA(d);validate();const p=profile();if(profileOk(p)){render(analyse(DATA,p));updateSyncUi();const c=syncCfg();if(navigator.onLine&&Date.now()-(c.last||0)>3600e3){if(!hasAccess())await detectServer();if(hasAccess())runSync(true)}
 }}}catch(e){console.warn(e)}updateSyncUi()})();
 
 /* ---- diagnostic de la connexion */

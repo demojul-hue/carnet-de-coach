@@ -45,6 +45,11 @@ Chaque point ci-dessous vient d’une source officielle ou du code d’un client
   - si un champ obligatoire reste inconnu, rien n’est envoyé et le schéma est renvoyé pour diagnostic.
 - **Sources :** [coroslab/COROS-MCP](https://github.com/coroslab/COROS-MCP) (documentation des outils, FAQ, changelog) et le paquet npm `coros-mcp`.
 
+## Pannes de connexion connues (novembre 2026)
+
+- **COROS, page « Whitelabel Error Page » (400) :** la passerelle `mcp.coros.com` choisit la région selon l'adresse du serveur Cloudflare, pas celle de la personne : un compte européen se retrouvait sur `mcpus.coros.com`. L'appli envoie maintenant la région du compte (`/coros/login?region=eu|us|cn`, devinée au fuseau horaire, modifiable sous le bouton) ; le serveur la garde (`coros_region`) et inscrit une nouvelle appli à chaque connexion, comme le client officiel (une ancienne inscription peut avoir été effacée par COROS).
+- **Garmin, clé à remettre souvent :** une clé personnelle Garmin expire après la durée choisie à sa création (30 jours par défaut, jusqu'à 1 an). Le serveur note un refus (`garmin_refusee`), `/status` le signale et l'appli demande une nouvelle clé en conseillant « 1 an ». La session de synchro est aussi copiée dans la base locale du téléphone pour survivre à un nettoyage du stockage du navigateur.
+
 ## Nolio : API v2, clé personnelle
 
 - **Accès :** clé personnelle `nolio_sk_…` créée dans le portail API de Nolio (www.nolio.io/api), envoyée en `Authorization: Bearer`. Nolio la réserve aux abonnés payants (sinon `403 permission_denied`). Pas d'OAuth : il est réservé aux applications partenaires de Nolio.

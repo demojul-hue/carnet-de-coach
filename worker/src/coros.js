@@ -13,9 +13,13 @@ const FIT_QUOTA = 50; // fichiers .fit par 24 h et par utilisateur (documentatio
 const gateway = (env) => (env.COROS_MCP_BASE || REGIONS[(env.COROS_REGION || '').toLowerCase()] || REGIONS['']).replace(/\/+$/, '');
 
 /* ------------------------------------------------------------------ OAuth */
+export const REGION_IDS = ['eu', 'us', 'cn'];
 export async function corosMeta(env) {
   const c = await kvGet(env, 'coros_meta'); if (c) return c;
-  let issuer = gateway(env);
+  // région du compte choisie à la connexion (eu, us, cn) : la passerelle mcp.coros.com choisit sinon selon l'adresse du serveur,
+  // qui n'est pas celle de la personne (un compte européen envoyé sur mcpus.coros.com reçoit une erreur 400)
+  const reg = await kvGet(env, 'coros_region');
+  let issuer = reg && REGIONS[reg] && !env.COROS_MCP_BASE ? REGIONS[reg] : gateway(env);
   try {
     const r = await fetch(issuer + '/.well-known/openid-configuration');
     if (r.ok) { const j = await r.json(); if (typeof j.issuer === 'string' && j.issuer.startsWith('https://')) issuer = j.issuer.replace(/\/+$/, ''); var oidc = j; }
@@ -28,8 +32,8 @@ export async function corosMeta(env) {
   };
   await kvPut(env, 'coros_meta', m, 7 * 86400); return m;
 }
+// une appli enregistrée à chaque connexion, comme le client officiel de COROS : une ancienne inscription peut avoir été effacée
 async function corosClientId(env, redirect) {
-  const c = await kvGet(env, 'coros_client'); if (c && c.redirect === redirect && c.id) return c;
   const meta = await corosMeta(env);
   const r = await fetch(meta.registration_endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({
     client_name: 'Tempo', redirect_uris: [redirect], grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'], scope: COROS_SCOPE, token_endpoint_auth_method: 'none' }) });
@@ -37,7 +41,9 @@ async function corosClientId(env, redirect) {
   const j = await r.json(); if (!j.client_id) throw new HttpError(502, 'COROS n’a pas renvoyé d’identifiant d’appli.');
   const out = { id: j.client_id, redirect }; await kvPut(env, 'coros_client', out); return out;
 }
-export async function corosLoginUrl(env, redirect) {
+export async function corosLoginUrl(env, redirect, region) {
+  if (region !== undefined) { if (REGION_IDS.includes(region)) await kvPut(env, 'coros_region', region); else await kvDel(env, 'coros_region'); }
+  await kvDel(env, 'coros_meta');
   const meta = await corosMeta(env); const c = await corosClientId(env, redirect);
   const verifier = rand(48), state = rand(24);
   await kvPut(env, 'coros_pkce_' + state, { verifier, redirect, client: c.id }, 900);

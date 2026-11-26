@@ -261,3 +261,18 @@ test('COROS : format réel de querySportRecords (texte ré-encodé en chaîne JS
   assert.equal(Math.round(a.distance), 21260); assert.equal(a.moving_time, 4476); assert.equal(a.average_heartrate, 178);
   assert.equal(b.id, 'coros:481179989660696777'); assert.equal(b.average_heartrate, 150);
 });
+
+test('COROS : région du compte choisie (Europe → mcpeu), nouvelle inscription d’appli à chaque connexion', async () => {
+  const env = { KV: fakeKV() }; const E2 = 'https://mcpeu.coros.com'; let reg = 0;
+  const f = mockFetch([
+    ['GET', E2 + '/.well-known/openid-configuration', () => json({ issuer: E2, authorization_endpoint: E2 + '/oauth2/authorize', token_endpoint: E2 + '/oauth2/token', registration_endpoint: E2 + '/connect/register' })],
+    ['POST', E2 + '/connect/register', () => { reg++; return json({ client_id: 'cid-eu-' + reg }, 201); }],
+  ]);
+  try {
+    const u1 = new URL(await C.corosLoginUrl(env, 'https://sync.example.dev/coros/callback', 'eu'));
+    assert.equal(u1.origin, E2); assert.equal(u1.searchParams.get('resource'), E2 + '/mcp'); assert.equal(u1.searchParams.get('client_id'), 'cid-eu-1');
+    const u2 = new URL(await C.corosLoginUrl(env, 'https://sync.example.dev/coros/callback'));
+    assert.equal(u2.origin, E2, 'région gardée'); assert.equal(u2.searchParams.get('client_id'), 'cid-eu-2', 'appli réinscrite');
+    await assert.rejects(C.corosLoginUrl(env, 'https://sync.example.dev/coros/callback', ''), () => true); // automatique : passerelle mcp.coros.com (non simulée ici)
+  } finally { f.restore(); }
+});

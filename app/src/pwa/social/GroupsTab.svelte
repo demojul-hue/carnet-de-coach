@@ -12,7 +12,7 @@
   import { bilanDone } from '../../ui/bilan';
   import { openBilan } from '../../ui/bilan-sheet.svelte';
   import { setPhoto } from '../../ui/profil';
-  import { corosConnect, refreshStatus, syncCfg, updateSyncUi } from '../sync';
+  import { corosConnect, oublierSession, refreshStatus, syncCfg, updateSyncUi } from '../sync';
 
   let { nonce }: { nonce: number } = $props();
   let access = $state(hasAccess());
@@ -26,7 +26,7 @@
   const pk = passkeysOk();
   /** Téléphone relié par le code d'accès du propriétaire : on passe à une connexion sans code, qui donne droit à un compte. */
   function leaveOwner() {
-    const c = syncCfg(); delete c.token; store.set('coach-sync', c); refreshStatus(); updateSyncUi();
+    oublierSession(); refreshStatus(); updateSyncUi();
     window.dispatchEvent(new Event('carnet-session')); corosConnect();
   }
 
