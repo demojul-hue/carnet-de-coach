@@ -214,6 +214,11 @@ export function renderObjectifs(A){
     <button type="button" class="db-tile" id="goalCourse"><b>Une course</b><span class="small muted">Date, distance, temps visé</span></button>
     <button type="button" class="db-tile" id="goalProg"><b>Remise en forme</b><span class="small muted">Courir 30 min, reprendre</span></button>
   </div>
+  ${ev.length?`<div class="obj-list">${ev.map(({g,i,e})=>{const j=Math.ceil((e.t-A.today)/DAY);return`<div class="card obj-item${e.t<=A.today?' passee':''}">
+    <div class="oi-h"><span class="bib" aria-hidden="true">${isMulti(g.dist)?esc(String(g.dist).split('-')[1].toUpperCase()):nf1.format(Math.round(g.dist/100)/10).replace(/[,.]0$/,'')}</span><div><b><span>${DIST_LBL[g.dist]}</span>${g.name?' · <span translate="no">'+nm(g.name)+'</span>':''}</b>
+      <div class="small"><span>${dFmt(e.t)}</span> · ${e.t<=A.today?'<span>passée</span>':`<span>dans ${j} jours</span>`} · <span>priorité ${g.prio}</span></div>
+      <div class="small"><span>${e.target?'visé '+fT(e.target):'réaliste '+fT(e.tReal)}</span> ${e.target?stChip(e.status):''}</div></div></div>
+    <div class="oi-act"><button type="button" class="btn ghost" data-edit="${i}">Modifier</button><button type="button" class="btn ghost oi-del" data-del="${i}">Supprimer</button></div></div>`}).join('')}</div>`:''}
   ${P?`<div class="card"><h3>Ligne du temps</h3><p class="cap">Phases de préparation, volume prévu par semaine et courses. Le bloc spécifique et l’affûtage partent de chaque objectif A et remontent le temps ${cite('daniels','haugen2022','bosquet2007')}.</p>
     <div class="legend">${Object.entries(PH).filter(([k])=>P.W.some(w=>w.phase===k)).map(([k,v])=>`<span style="--c:var(${v.c})">${k[0].toUpperCase()+k.slice(1)}</span>`).join('')}<span style="--c:var(--ink)">Semaine allégée (hachurée)</span></div>
     <div class="chart" id="chTimeline" style="min-height:300px"></div>
@@ -236,9 +241,6 @@ ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la nata
     <div class="actions-row"><button class="btn" type="button" id="gAdd">${EDIT_G!=null?'Enregistrer les modifications':'Ajouter l’échéance'}</button>${EDIT_G!=null?'<button class="btn ghost" type="button" id="gCancel">Annuler</button><span class="small muted">Modification de l’objectif du '+dFmt(Date.parse(GOALS[EDIT_G].date+'T00:00:00Z'))+'</span>':''}</div>
     <p class="err" id="gErr" hidden></p>
   </form>
-  ${ev.length?`<div class="card"><h3>Tes échéances</h3><div class="tw"><table><thead><tr><th>Date</th><th>Course</th><th>Prio.</th><th class="n">Ton record</th><th class="n">Visé</th><th class="n">Prudent</th><th class="n">Réaliste</th><th class="n">Ambitieux</th><th>Faisabilité</th><th></th></tr></thead><tbody>
-    ${ev.map(({g,i,e})=>`<tr><td>${dFmt(e.t)}</td><td><b>${DIST_LBL[g.dist]}</b>${g.name?' · '+nm(g.name):''}${e.t<=A.today?' <span class="muted small">(passée)</span>':''}</td><td>${g.prio}</td><td class="n">${e.pb?fT(e.pb.t):'—'}</td><td class="n">${e.target?fT(e.target):'—'}</td><td class="n">${fT(e.tPru)}</td><td class="n">${fT(e.tReal)}</td><td class="n">${fT(e.tAmb)}</td><td>${e.target?stChip(e.status):'<span class="small muted">Objectif proposé : '+fT(e.tReal)+'</span>'}</td><td><button type="button" class="btn ghost" data-del="${i}" style="padding:4px 10px;font-size:13px" aria-label="Supprimer">Retirer</button><button type="button" class="btn ghost" data-edit="${i}" style="padding:4px 10px;font-size:13px;margin-left:6px">Modifier</button></td></tr>`).join('')}
-  </tbody></table></div><p class="cap">Temps estimés à la date de course selon les 3 scénarios de l’onglet 4 ${cite('daniels')}. « Hors de portée » : le temps visé demande une progression plus rapide que le scénario ambitieux ; le plan utilise alors l’allure réaliste.</p></div>`:''}
   ${levelBlock(A)}`;
   // distance choisie : une distance de la liste, ou une distance libre en km (« Autre distance… »)
   const distLue=()=>{const dv=$('#gDist').value;if(dv==='autre')return distanceLibre($('#gKm').value);return isMulti(dv)?dv:+dv};
@@ -257,7 +259,8 @@ ${[['bike','gMixBike','Ajouter du vélo'],['swim','gMixSwim','Ajouter de la nata
   $('#gAdd').addEventListener('click',addGoal);$('#gTarget').addEventListener('blur',e=>{const v=lireCible(e.target.value,+(distLue()||0));if(v)e.target.value=fmtHMS(v)});$('#goalForm').addEventListener('submit',addGoal);$('#goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();addGoal()}});
   $('#gPhilo').addEventListener('change',e=>{PHILO=e.target.value;store.set('coach-philo',PHILO);refreshPlan(A)});
   $('#gRuns').addEventListener('change',e=>{RUNS_PREF=e.target.value;store.set('coach-runs',RUNS_PREF);refreshPlan(A)});
-  document.querySelectorAll('#objectifs [data-del]').forEach(b=>b.addEventListener('click',()=>{GOALS.splice(+b.dataset.del,1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A)}));
+  // supprimer : un second appui confirme (pas de fenêtre du navigateur)
+  document.querySelectorAll('#objectifs [data-del]').forEach(b=>b.addEventListener('click',()=>{if(!b.classList.contains('arme')){b.classList.add('arme');b.textContent='Confirmer';setTimeout(()=>{if(b.isConnected){b.classList.remove('arme');b.textContent='Supprimer'}},4000);return}GOALS.splice(+b.dataset.del,1);EDIT_G=null;store.set('coach-goals',GOALS);refreshPlan(A)}));
   const rerun=()=>{const y=window.scrollY;window.__quiet=true;try{render(analyse(DATA,profile()));selectTab('objectifs')}finally{window.__quiet=false}requestAnimationFrame(()=>window.scrollTo(0,y))};
   document.querySelectorAll('#objectifs [data-mdel]').forEach(b=>b.addEventListener('click',()=>{store.set('coach-results',(store.get('coach-results')||[]).filter(x=>x.id!==b.dataset.mdel));rerun()}));
   const addRes=e=>{if(e)e.preventDefault();const err=$('#rErr');const d=$('#rDate').value,t=parseHMS($('#rTime').value),dist=$('#rDist').value==='autre'?num($('#rKm').value)*1000:+$('#rDist').value;

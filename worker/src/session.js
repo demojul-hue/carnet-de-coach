@@ -25,6 +25,7 @@ export function prefixedKV(kv, prefix) {
 export async function userEnv(env, uid) {
   const ue = { ...env, KV: prefixedKV(env.KV, `u:${uid}:`) };
   ue.GARMIN_API_KEY = (await kvGet(ue, 'garmin_key')) || '';
+  ue.NOLIO_KEY = (await kvGet(ue, 'nolio_key')) || '';
   return ue;
 }
 
@@ -38,7 +39,7 @@ const bearer = (request) => (request.headers.get('Authorization') || '').replace
 export async function identify(request, env) {
   const tok = bearer(request);
   if (!tok) return null;
-  if (env.APP_TOKEN && env.APP_TOKEN.length >= 12 && safeEqual(tok, env.APP_TOKEN)) return { uid: 'owner', owner: true, env };
+  if (env.APP_TOKEN && env.APP_TOKEN.length >= 12 && safeEqual(tok, env.APP_TOKEN)) return { uid: 'owner', owner: true, env: { ...env, NOLIO_KEY: env.NOLIO_API_KEY || (env.KV ? (await kvGet(env, 'nolio_key')) || '' : '') } };
   if (!env.KV || tok.length < 30) return null;
   const key = 'sess:' + (await sha256b64url(tok));
   const s = await kvGet(env, key);

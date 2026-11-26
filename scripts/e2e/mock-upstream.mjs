@@ -72,6 +72,7 @@ function corosTool(name, args, who = 1) {
   return { isError: true, content: [{ type: 'text', text: 'unknown tool' }] };
 }
 
+const nolio = [];
 http.createServer(async (req, res) => {
   const u = new URL(req.url, BASE); const p = u.pathname; const body = req.method === 'POST' ? await readBody(req) : '';
   try {
@@ -109,6 +110,12 @@ http.createServer(async (req, res) => {
     }
     m = p.match(/^\/coros\/fit\/(\d{18}|C\d+)\.zip$/); if (m) { const r = runOf(m[1]); return r ? send(res, 200, fitZip(r), 'application/zip') : send(res, 404, ''); }
     if (p === '/_created') return send(res, 200, created);
+    // ---------- Nolio (API v2, clé personnelle)
+    if (p.startsWith('/nolio/') && req.headers.authorization !== 'Bearer nolio_sk_e2etest1234') return send(res, 401, { error: { code: 'authentication_failed' } });
+    if (p === '/nolio/sports/') return send(res, 200, { data: [{ id: 'spt_run', name: 'Course à pied' }, { id: 'spt_bike', name: 'Vélo' }], has_more: false });
+    if (p === '/nolio/real/trainings/') return send(res, 200, { data: [], has_more: false });
+    if (p === '/nolio/planned/trainings/' && req.method === 'POST') { const b = JSON.parse(body); if (!b.sport || !b.date_start || !b.name) return send(res, 400, { error: { code: 'validation_error' } }); if (!b.dry_run) nolio.push(b); return send(res, 201, b.dry_run ? {} : { id: 'ptrn_' + nolio.length }); }
+    if (p === '/_nolio') return send(res, 200, nolio);
     send(res, 404, 'mock: ' + p, 'text/plain');
   } catch (e) { send(res, 500, String(e), 'text/plain'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`mock upstream ${BASE} · ${RUNS.length} sorties`));

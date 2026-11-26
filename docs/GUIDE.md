@@ -45,6 +45,8 @@ Tes sorties, ta récupération (VFC, FC de repos, sommeil) et ton profil (âge, 
 
 Chacun utilise sa propre clé, pour ses propres données.
 
+**Nolio :** avec un abonnement Nolio payant, crée une clé personnelle dans le portail API de Nolio, puis **Moi › Connecter Nolio** et colle-la. Tes séances Nolio arrivent avec les autres ; **Plan › Envoyer sur ma montre › Nolio** met les séances du plan dans ton calendrier Nolio.
+
 Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté reçoit son propre accès, et personne ne voit les données d’un autre. *Options avancées › Déconnecter ce téléphone* coupe cet accès.
 
 **Quota COROS :** COROS autorise 50 fichiers détaillés `.fit` par jour. Pour un long historique, les sorties apparaissent tout de suite, et leur détail seconde par seconde arrive les jours suivants.

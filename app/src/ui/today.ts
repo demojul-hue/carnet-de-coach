@@ -1,6 +1,7 @@
 // Page d'accueil « Aujourd'hui » : la séance du jour (et celle de demain), tes repères du moment.
 import { DAY, esc, nf1 } from '../core/util';
 import { selectTab } from './render';
+import { renfoDansPlan } from './renfo';
 import { joursRanges } from './agenda';
 import { sessType, detHtml } from './plan';
 import { famille, faitLeJour, type Sortie } from '../core/seances';
@@ -20,7 +21,7 @@ function sessHtml(x: { d: Day; k: number } | null, when: string, big: boolean) {
   const d = x.d; const rest = d.k === 'X';
   return `<div class="td-s ${big ? 'big' : ''} k-${d.k} f-${famille(sessType(d))}"><span class="td-when">${when}</span>
     <b class="td-title">${esc(rest ? (d.title === 'Indisponible' ? 'Indisponible' : 'Repos') : d.title)}</b>
-    ${!rest && d.km ? `<span class="td-km">${nf1.format(d.km)} km${d.z ? ` · ${esc(d.z)}` : ''}${d.strength ? ' · + renforcement' : ''}</span>` : ''}
+    ${!rest && d.km ? `<span class="td-km">${nf1.format(d.km)} km${d.z ? ` · ${esc(d.z)}` : ''}${d.strength && renfoDansPlan() ? ' · + renforcement' : ''}</span>` : ''}
     ${big && !rest && d.det ? ((d as { parts?: unknown[] }).parts?.length || 0) > 1 ? detHtml(d).replace('class="det ms-parts"', 'class="small td-det ms-parts"') : `<p class="small td-det">${d.det}</p>` : ''}
     ${big && rest ? '<p class="small muted">Récupérer fait partie de l’entraînement : c’est pendant le repos que le corps s’adapte.</p>' : ''}</div>`;
 }

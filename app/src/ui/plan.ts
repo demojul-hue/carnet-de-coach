@@ -7,7 +7,7 @@ import { PACE_ST, SWAP, __set_PACE_ST, downloadText, futureForm, planIcs, swaps 
 import { fuelSvg } from './illustrations';
 import { DIST_LBL, DOW, GOALS, PH, PHILO, editGoal, planMode, refreshPlan } from './objectifs';
 import { CHARTS } from './explain';
-import { strengthDayHtml } from './renfo';
+import { strengthDayHtml, strengthForDay, renfoDansPlan, setRenfoDansPlan } from './renfo';
 import { IDENTITE, dursVoisins, echanger, estIdentite } from '../core/agenda';
 import { fixerOrdre, ordreDe } from './agenda';
 import { ouvrirCarte } from './carte';
@@ -154,9 +154,10 @@ export function renderPlan0(A){
   <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
     <div id="wkView"></div></div>
   ${repriseCardHtml(P,A.today)}
-  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div></div>
+  <div class="pmode"><div class="seg" role="group" aria-label="Mode du plan"><button type="button" data-pmode="static" aria-pressed="${!P.dynamic}">Plan statique</button><button type="button" data-pmode="dynamic" aria-pressed="${!!P.dynamic}">Plan dynamique</button></div><label class="moi-switch rf-plan" for="rfPlan"><b>Renfo dans le plan</b><input type="checkbox" id="rfPlan" role="switch" ${renfoDansPlan()?'checked':''}></label></div>
   <div class="tools"><button type="button" class="btn ghost" id="icsBtn">Ajouter à mon agenda</button><span class="small muted" id="icsMsg"></span></div>`;
   renderWeek(A);
+  $('#rfPlan').addEventListener('change',e=>{setRenfoDansPlan(e.target.checked);const y=window.scrollY;renderPlan(A);requestAnimationFrame(()=>window.scrollTo(0,y))});
   document.querySelectorAll('#plan [data-pmode]').forEach(b=>b.addEventListener('click',()=>{if(planMode()===b.dataset.pmode)return;store.set('coach-plan-mode',b.dataset.pmode);refreshPlan(A)}));
   {const gi=GOALS.findIndex(x=>x.date===g.date&&+x.dist===+g.dist);const em=$('#editMain');if(em){if(gi<0)em.hidden=true;else em.addEventListener('click',()=>editGoal(A,gi))}}
     $('#icsBtn').addEventListener('click',()=>{const ok=downloadText('plan-carnet-de-coach.ics',planIcs(A),'text/calendar');$('#icsMsg').textContent=ok?'Fichier créé : ouvre-le.':'Téléchargement bloqué ici.'});
@@ -208,10 +209,11 @@ export function renderWeek(A){
    <div class="wstrip">${sess.map(s=>`<button type="button" class="ws-d${jourDe(s)===auj?' now':''}" data-ws="${s.k}"><span>${DOW[s.k]}</span><b class="mono">${new Date(w.t+s.k*DAY).getUTCDate()}</b><i class="f-${s.f}"></i></button>`).join('')}</div>
    <div class="tiles">${sess.map(s=>`<div class="tile t-${s.t} f-${s.f} cf-${s.c}${done.has(s.key)?' done':''}${s.d.swap?' swapped':''}${s.d.adj?' adj':''}" data-slot="${s.k}" data-src="${s.src}" role="button" tabindex="0" style="--i:${s.k}">
       ${s.d0.k!=='R'?`<button type="button" class="tl-grip" aria-label="Déplacer cette séance" title="Déplacer cette séance" tabindex="-1"><i></i><i></i><i></i><i></i><i></i><i></i></button>`:''}
-      <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.strength?'<span class="tl-rf" title="Renforcement">▮▮</span>':''}${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
+      <div class="tl-top"><span class="dow">${DOW[s.k]} ${new Date(w.t+s.k*DAY).getUTCDate()}</span>${s.d.adj?'<span class="tl-adj" title="Ajustée par le plan dynamique">↻</span>':''}${ico(s.t)}</div>
       <div class="tl-t">${s.t==='X'?'Repos':SESS[s.t].n}</div>${s.d.piste?'<span class="tl-piste">piste</span>':''}${ST[s.c]?`<span class="tl-st"><span>${ST[s.c]}</span></span>`:''}
       <div class="tl-km">${s.d.sport&&s.d.sport!=='run'&&s.d.min?nf0.format(s.d.min):s.d.km?nf1.format(s.d.km+(s.d.dbl||0)):'—'}<small>${s.d.sport&&s.d.sport!=='run'&&s.d.min?' min':s.d.km?' km':''}</small></div>
       ${profileSvg(sessProfile(s.d,s.t,w))}
+      ${(()=>{const rf=strengthForDay(w,s.src);return rf?`<div class="tl-renfo"><b><span>+ Renfo</span></b><span class="mono">${rf.minutes} min</span></div>`:''})()}
       <div class="tl-z">${s.d.z||''}</div>
       ${s.t!=='X'&&s.d.km?`<label class="tl-done" onclick="event.stopPropagation()"><input type="checkbox" data-done="${s.key}" ${done.has(s.key)?'checked':''}><span>Fait</span></label>`:''}</div>`).join('')}</div>
    ${durs.length?`<p class="small wk-warn"><span>Deux séances dures se suivent :</span> <b translate="no">${durs.map(([x,y])=>jourNom(x)+' · '+jourNom(y)).join(', ')}</b>. <span>Un jour facile entre les deux aide à récupérer.</span></p>`:''}

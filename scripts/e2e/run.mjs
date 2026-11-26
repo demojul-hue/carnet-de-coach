@@ -117,10 +117,35 @@ await go(p, 'objectifs'); await p.waitForTimeout(400);
 const goal = new Date(Date.now() + 70 * 86400e3).toISOString().slice(0, 10);
 await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', goal); await p.selectOption('#gDist', '21097.5'); await p.fill('#gTarget', '1.12.00'); await p.click('#gAdd'); await p.waitForTimeout(800);
 ok((await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).at(-1).target)) === '1:12:00', 'temps visé tapé au pavé numérique (1.12.00) compris comme 1:12:00');
+// Objectifs : chaque objectif a sa carte avec « Modifier » et « Supprimer » (un second appui confirme)
+{
+  await go(p, 'objectifs'); await p.waitForTimeout(300);
+  const n0 = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).length);
+  const c = await p.evaluate(() => ({ n: document.querySelectorAll('#objectifs .obj-item').length, h: Math.min(...[...document.querySelectorAll('#objectifs .obj-item [data-del], #objectifs .obj-item [data-edit]')].map((b) => b.getBoundingClientRect().height)) }));
+  ok(c.n === n0 && c.h >= 44, `Objectifs : ${c.n} carte(s) d’objectif avec Modifier et Supprimer (${Math.round(c.h)} px)`);
+  const d2 = new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10);
+  await p.click('#goalOpen'); await p.click('#goalCourse'); await p.fill('#gDate', d2); await p.selectOption('#gDist', '5000'); await p.selectOption('#gPrio', 'C'); await p.click('#gAdd'); await p.waitForTimeout(800);
+  const n1 = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).length);
+  const i = await p.evaluate((d) => JSON.parse(localStorage.getItem('coach-goals')).findIndex((g) => g.date === d), d2);
+  await p.click(`#objectifs [data-del="${i}"]`); await p.waitForTimeout(150);
+  const arme = await p.evaluate((i) => document.querySelector(`#objectifs [data-del="${i}"]`)?.textContent, i);
+  const n2 = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).length);
+  await p.click(`#objectifs [data-del="${i}"]`); await p.waitForTimeout(800);
+  const n3 = await p.evaluate(() => JSON.parse(localStorage.getItem('coach-goals')).length);
+  ok(n1 === n0 + 1 && /Confirmer|Confirm/.test(arme || '') && n2 === n1 && n3 === n0, `Objectifs : ajout puis suppression en deux appuis (${n0} → ${n1} → ${n3})`);
+}
 await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 // la page Plan : en-tête, semaine par semaine en cartes, rien d'autre (plus d'explications)
 ok(!(await p.isVisible('#plan .lib')) && !(await p.isVisible('#plan .tabhead p')) && (await p.isVisible('#plan .phead .ph-kv')) && (await p.locator('#wkView .wstrip .ws-d').count()) === 7, 'Plan : en-tête (semaines, km, estimé) et bandeau de 7 jours, sans explications');
 ok(await p.evaluate(() => [...document.querySelectorAll('#wkView .tile:not(.t-X)')].every((t) => /\bf-(facile|longue|seuil|vo2|course)\b/.test(t.className) && getComputedStyle(t, '::before').width === '4px')), 'Plan : chaque carte porte la couleur de sa famille de séance');
+// renfo intégré au plan : une ligne « + Renfo » sur les cartes du jour, retirée si on le décoche
+{
+  const rf = () => p.evaluate(() => document.querySelectorAll('#wkView .tl-renfo').length);
+  const avec = await rf();
+  await p.click('#rfPlan'); await p.waitForTimeout(400); const sans = await rf();
+  await p.click('#rfPlan'); await p.waitForTimeout(400); const re = await rf();
+  ok(avec > 0 && sans === 0 && re === avec && await p.isChecked('#rfPlan'), `Plan : renfo intégré aux cartes (${avec} cette semaine), retiré puis remis par l’interrupteur`);
+}
 const longOnSunday = await p.evaluate(() => window.__A.plan.W.filter((w) => w.phase !== 'course' && w.phase !== 'récup').every((w) => w.days.every((d, i) => d.k !== 'L' || i === 6) && w.days.every((d, i) => d.k === 'X' || [1, 3, 5, 6].includes(i))));
 ok(longOnSunday, 'plan : séances seulement mardi, jeudi, samedi, dimanche ; sortie longue le dimanche');
 await p.click('#pushBtn'); await p.click('[data-push-preview]'); await p.waitForSelector('#pushBox [data-push-go], #pushBox .err, #pushBox .chip.bad', { timeout: 30000 });
@@ -130,6 +155,20 @@ await p.click('[data-push-go]'); await p.waitForSelector('#pushBox .chip.ok', { 
 const created = await (await fetch(MOCK + '/_created')).json();
 ok(created.length > 0 && created.every((c) => /^\d{8}$/.test(c.date) && c.course.sections.length), `COROS a reçu ${created.length} séance(s) au bon format`);
 if (!created.length) console.log(prev);
+// Nolio : clé personnelle, puis envoi des séances (essai à blanc, puis création)
+{
+  await go(p, 'moi'); await p.evaluate(() => { const d = document.getElementById('advBox'); if (d) d.open = false; });
+  await p.click('#nolioBtn'); await p.fill('#nKey', 'nolio_sk_e2etest1234'); await p.click('#nolioSave');
+  await p.waitForFunction(() => !document.getElementById('nolioOff').hidden, null, { timeout: 15000 }).catch(() => {});
+  ok(await p.isVisible('#nolioOff'), 'Nolio : clé vérifiée, compte connecté');
+  await p.reload(); await p.waitForSelector('#report:not([hidden])', { timeout: 60000 }); await p.waitForTimeout(1500);
+  await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 }); await p.click('#pushBtn'); await p.click('[data-nolio-preview]');
+  await p.waitForSelector('[data-push-sec="nolio"] [data-push-go], [data-push-sec="nolio"] .err, [data-push-sec="nolio"] .chip.bad', { timeout: 30000 });
+  await p.click('[data-push-sec="nolio"] [data-push-go]'); await p.waitForSelector('[data-push-sec="nolio"] .chip.ok', { timeout: 30000 });
+  const nl = await (await fetch(MOCK + '/_nolio')).json();
+  ok(nl.length > 0 && nl.every((b) => b.sport === 'spt_run' && /^\d{4}-\d{2}-\d{2}$/.test(b.date_start)), `Nolio a reçu ${nl.length} séance(s) au bon format`);
+  await p.click('#pushBtn');
+}
 
 // plan dynamique : bascule, carte des ajustements, retour au plan statique
 await go(p, 'plan');
@@ -689,6 +728,7 @@ const dkeys = new Set();
   // semaine précédente manquée : le coach propose de la refaire, la personne décide
   await d.evaluate(() => { const p = JSON.parse(localStorage.getItem('coach-prog')); p.debut = new Date(Date.now() - 8 * 86400000).toISOString().slice(0, 10); localStorage.setItem('coach-prog', JSON.stringify(p)); localStorage.setItem('coach-sorties', '[]'); });
   await d.reload(); await d.waitForSelector('#forme .db-prop', { timeout: 10000 }); await go(d, 'forme'); await scan();
+  { const rf = await d.evaluate(() => ({ n: document.querySelectorAll('#plan #wkView .tl-renfo').length, cartes: document.querySelectorAll('#plan #wkView .tile').length })); ok(rf.cartes === 7 && rf.n === 2, `Débutant : plan en 7 cartes, renfo sur ${rf.n} séances de la semaine`); }
   const avant = await d.evaluate(() => document.querySelectorAll('#plan .wk-chip').length);
   await d.click('#refaire'); await d.waitForTimeout(700);
   const apres = await d.evaluate(() => ({ prop: !!document.querySelector('#forme .db-prop'), n: document.querySelectorAll('#plan .wk-chip').length, rep: !!document.querySelector('#plan .wk-chip.rep') }));

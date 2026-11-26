@@ -1,7 +1,7 @@
 # Tempo (ex « Carnet de coach ») — guide pour Claude Code
 
 Appli de coaching de course à pied fondée sur la science (VDOT de Daniels, charge et fraîcheur, plan statique ou dynamique,
-renforcement, bilan de l'athlète, amis, groupes et défis). Interface en français, traduite en anglais et en portugais.
+renforcement intégré au plan, bilan de l'athlète, amis, groupes et défis). Interface en français, traduite en anglais et en portugais.
 Propriétaire : Julien (montre COROS ; amis sur Garmin). Appli en ligne : https://carnet-sync.demojul.workers.dev
 
 ## Commandes
@@ -22,7 +22,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 
 - `worker/` — serveur Cloudflare (sert aussi l'appli) : `index.js` (routes), `session.js` (sessions sans mot de passe,
   préfixe KV par utilisateur `u:<uid>:`), `accounts.js` (passkeys @simplewebauthn/server, code de secours, amis, bilan chiffré),
-  `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`.
+  `teams.js` (groupes, Most Improved, défis du mois, cron 30 min), `coros.js` + `mcp.js` (COROS MCP + OAuth), `garmin.js`, `nolio.js` (Nolio API v2 : clé personnelle par utilisateur, séances réalisées, envoi du plan avec essai à blanc).
 - `app/src/ui/a11y.ts` — Tab reste dans la fenêtre ouverte (`role="dialog" aria-modal`).
 - `app/shell.html` — gabarit HTML + CSS (une seule feuille de styles, jetons en variables CSS ; style « Piste » (bloc en fin de feuille) : un seul thème sombre, `--action` orange pour l'action, titres Barlow Condensed en capitales, chiffres JetBrains Mono ; maquettes dans la planche « Tempo — refonte UX/UI », sections 4-5).
 - `app/src/core/` — calculs **purs et testés** : `adapt.ts` (plan dynamique), `anamnese.ts` (questions du bilan et effets sur
@@ -31,7 +31,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
   `guide.ts` (séance guidée : étapes, annonces, alertes, bilan, filtre GPS), `forme.ts` (forme sur 12 semaines : tendance, phrase), `premier.ts` (premier lancement : niveau déclaré, semaines, estimation), `distances.ts` (distance d'objectif libre en km : libellé, paramètres de la distance connue la plus proche), `barres.ts`, `methode.ts`.
   Les modules marqués `// @ts-nocheck` viennent de l'ancien fichier unique : les typer quand on les touche.
 - `app/src/ui/` — interface : `render.ts` (`render(A)`, `selectTab(id)`), `objectifs.ts` (`buildPlan` = statique → bilan →
-  dynamique), `plan.ts`, `nav.ts` (barre du bas : Aujourd’hui / Plan / Muscu / Nutrition / Progrès / Moi ; la séance du jour se lance par « Démarrer » sur sa carte ; Progrès : 3 pages + « Plus » ; pages « discrètes » sans pastille : Méthode, Sources, ouvertes par un lien ; `window.__ouvrir` pour l'e2e), `muscu.svelte.ts` + `muscu/*.svelte` (musculation en salle : questions, programme, séance guidée à la voix ; calculs dans core/muscu.ts, exosMuscu.ts, muscuVoix.ts), refonte « Tempo Nuit » : `docs/REFONTE.md`, `today.ts`,
+  dynamique), `plan.ts` (objectifs en cartes Modifier / Supprimer dans objectifs.ts), `renfo.ts` (renfo dans le plan : interrupteur « Renfo dans le plan », clé coach-renfo-plan, ligne « + Renfo » sur les cartes du jour, aussi dans le plan sans course), `nav.ts` (barre du bas : Aujourd’hui / Plan / Muscu / Nutrition / Progrès / Moi ; la séance du jour se lance par « Démarrer » sur sa carte ; Progrès : 3 pages + « Plus » ; pages « discrètes » sans pastille : Méthode, Sources, ouvertes par un lien ; `window.__ouvrir` pour l'e2e), `muscu.svelte.ts` + `muscu/*.svelte` (musculation en salle : questions, programme, séance guidée à la voix ; calculs dans core/muscu.ts, exosMuscu.ts, muscuVoix.ts), refonte « Tempo Nuit » : `docs/REFONTE.md`, `today.ts`,
   `bilan*.ts` + `bilan/*.svelte`, `i18n.ts`, `accueil/*.svelte` (page Aujourd'hui : séance, coach, corps en jauge,
   six cases, fiche), `classement.ts` (les blocs `.low` des gabarits sont repliés derrière « Afficher plus de détails »),
   `barres3d.ts` (colonnes 3D de l'Évolution), `methode.ts` (page « Comment ça marche »), `lieu.ts` (douleur, pause, altitude : état et carte du plan),

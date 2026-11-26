@@ -25,7 +25,7 @@
   {:else}
     <!-- avec une montre, cet objectif sans course est facultatif : on peut le retirer et revenir au plan vers une course -->
     <div class="obj-bar"><button type="button" class="btn ghost" aria-expanded={menu} onclick={() => { menu = !menu; }}>Changer d’objectif</button>
-      <button type="button" class="btn ghost" id="progRetire" onclick={() => { setProg(null); document.dispatchEvent(new CustomEvent('debutant:retire')); }}>Retirer cet objectif</button></div>
+      <button type="button" class="btn ghost" id="progRetire" onclick={() => { setProg(null); document.dispatchEvent(new CustomEvent('debutant:retire')); }}>Supprimer cet objectif</button></div>
   {/if}
   {#if menu}<div class="db-grp two obj-choice">
     <button type="button" class="db-tile" id="dbChoixCourse" onclick={() => { menu = false; choisir = 'course'; }}><b>Une course</b><span class="small muted">5 km, 10 km, autre distance</span></button>

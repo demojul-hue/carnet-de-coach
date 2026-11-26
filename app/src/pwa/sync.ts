@@ -144,13 +144,14 @@ export async function runSync(silent){
 export function updateSyncUi(){const has=hasAccess();const sb=$('#syncBtn');if(sb)sb.hidden=!has||!window.__A;const st=$('#syncState');if(st&&!SYNCING&&Date.now()-SYNC_MSG_AT>8000)setParts(st,has?lastSyncLbl():'')}
 export async function refreshStatus(){const el=$('#srcStatus');const base=srvBase();if(!el||!base)return;
   const acts=$('#connectActions');if(acts)acts.hidden=false;$('#logoutBtn').hidden=!syncCfg().token;
-  if(!syncCfg().token){el.innerHTML='';$('#corosBtn').textContent='Connecter ma COROS';$('#garminBtn').hidden=false;return}
+  if(!syncCfg().token){el.innerHTML='';$('#corosBtn').textContent='Connecter ma COROS';$('#garminBtn').hidden=false;$('#nolioBtn').hidden=false;$('#nolioOff').hidden=true;return}
   try{const r=await fetch(base+'/status',{headers:authH(),cache:'no-store'});
     if(r.status===401){const c=syncCfg();delete c.token;store.set('coach-sync',c);refreshStatus();updateSyncUi();return}
     if(!r.ok)return;const s=await r.json();
-    el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
+    el.innerHTML=`<span class="chip ${s.garmin&&s.garmin.configured?'ok':'info'}">Garmin · ${s.garmin&&s.garmin.configured?'clé installée':'non configuré'}</span> <span class="chip ${s.coros&&s.coros.connected?'ok':s.coros&&s.coros.configured?'warn':'info'}">COROS · ${s.coros&&s.coros.connected?'connecté':s.coros&&s.coros.configured?'à connecter':'non configuré'}</span>${s.nolio&&s.nolio.connected?' <span class="chip ok"><span translate="no">Nolio</span> · <span>connecté</span></span>':''}${s.coros&&s.coros.connected&&s.coros.fitLeft!=null?` <span class="chip info">${s.coros.fitLeft} fichiers détaillés disponibles aujourd’hui</span>`:''}`;window.__SYNC_STATUS=s;try{if(window.__A)addPushUi(window.__A)}catch(e){}
     $('#corosBtn').hidden=!(s.coros&&s.coros.configured);$('#corosBtn').textContent=s.coros&&s.coros.connected?'Reconnecter COROS':'Connecter ma COROS';
-    $('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||!!(s.garmin&&s.garmin.configured)}catch(e){}}
+    $('#garminBtn').hidden=!(s.garmin&&s.garmin.canConnect)||!!(s.garmin&&s.garmin.configured);
+    const nc=!!(s.nolio&&s.nolio.connected);$('#nolioBtn').hidden=nc||!(s.nolio&&s.nolio.configured);$('#nolioOff').hidden=!nc}catch(e){}}
 /* ---- connexion sans code : lien secret créé par l'appli, récupéré au retour de la page COROS */
 export async function corosConnect(){const base=srvBase();if(!base){showSync('Ouvre l’appli depuis l’adresse de ton serveur, ou renseigne-la dans les options avancées.','err');$('#advBox').open=true;return}
   const c=syncCfg();
@@ -179,7 +180,19 @@ export async function garminConnect(){const base=srvBase();const key=$('#gKey').
     const c=syncCfg();if(j.token){c.token=j.token;if(!c.url&&!SERVED)c.url=base}store.set('coach-sync',c);
     $('#gKey').value='';$('#garminBox').hidden=true;showSync('Garmin connectée.','ok');refreshStatus();updateSyncUi();runSync(false)}
   catch(e){showSync(e.message||String(e),'err')}finally{btn.disabled=false}}
+export async function nolioConnect(){const base=srvBase();const key=$('#nKey').value.trim();if(!base)return;
+  if(!/^nolio_sk_/.test(key)){showSync('Colle la clé Nolio en entier (elle commence par nolio_sk_).','err');return}
+  const btn=$('#nolioSave');btn.disabled=true;showSync('Vérification de la clé auprès de Nolio…');
+  try{const r=await fetch(base+'/nolio/connect',{method:'POST',headers:authH({'Content-Type':'application/json'}),body:JSON.stringify({key})});
+    if(!r.ok)throw new Error(await r.text()||`erreur ${r.status}`);const j=await r.json();
+    const c=syncCfg();if(j.token){c.token=j.token;if(!c.url&&!SERVED)c.url=base}store.set('coach-sync',c);
+    $('#nKey').value='';$('#nolioBox').hidden=true;showSync('Nolio connecté.','ok');refreshStatus();updateSyncUi();runSync(false)}
+  catch(e){showSync(e.message||String(e),'err')}finally{btn.disabled=false}}
 (function initSyncUi(){
+  $('#nolioBtn').addEventListener('click',()=>{const b=$('#nolioBox');b.hidden=!b.hidden;if(!b.hidden)$('#nKey').focus()});
+  $('#nolioSave').addEventListener('click',nolioConnect);
+  $('#nKey').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();nolioConnect()}});
+  $('#nolioOff').addEventListener('click',async()=>{try{await fetch(srvBase()+'/nolio/disconnect',{method:'POST',headers:authH()})}catch(e){}showSync('Nolio déconnecté.');refreshStatus()});
   $('#corosBtn').addEventListener('click',corosConnect);
   $('#stravaAlt').addEventListener('click',()=>{$('#setup').classList.remove('watch-first');$('#stravaAlt').hidden=true;const f=$('#profileForm');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})});
   $('#garminBtn').addEventListener('click',()=>{const b=$('#garminBox');b.hidden=!b.hidden;if(!b.hidden)$('#gKey').focus()});
@@ -219,7 +232,7 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){const hadCtrl=!!na
       if(r.status===401)throw new Error('Ce téléphone n’est pas connecté au serveur : connecte ta montre, ou vérifie le code d’accès.');
       if(r.status===403)throw new Error('Ton serveur refuse l’adresse de cette appli : vérifie ALLOWED_ORIGIN dans Cloudflare.');
       if(!r.ok)throw new Error(`Ton serveur répond avec l’erreur ${r.status}.`);
-      const j=await r.json();const L={garmin_token:'Garmin · clé',garmin_activities:'Garmin · sorties',coros_tools:'COROS · outils',coros_activities:'COROS · sorties',coros_raw:'COROS · réponse brute',coros_profile:'COROS · profil',coros_health:'COROS · santé',sources:'Sources'};
+      const j=await r.json();const L={nolio_activities:'Nolio · séances',garmin_token:'Garmin · clé',garmin_activities:'Garmin · sorties',coros_tools:'COROS · outils',coros_activities:'COROS · sorties',coros_raw:'COROS · réponse brute',coros_profile:'COROS · profil',coros_health:'COROS · santé',sources:'Sources'};
       const det=x=>{const d=x.detail;if(d&&typeof d==='object'){if('found' in d)return`${d.found} trouvée(s) · ${d.kept} reconnue(s)`;return Object.keys(d).filter(k=>d[k]!=null&&k!=='source').join(', ')}return String(d||'')};
       j.app={version:document.querySelector('meta[name="carnet-version"]')?.content||'',ua:navigator.userAgent,standalone:!!(window.matchMedia('(display-mode: standalone)').matches||navigator.standalone),runs:DATA&&DATA.runs?DATA.runs.length:0,profileOk:profileOk(profile()),lastMsg:($('#syncTxt')||{}).textContent||''};
       box.innerHTML=`<li><b>Serveur</b><span class="chip ok">version ${esc(j.version||'?')}</span>${j.kv?'':'<span class="chip warn">sans espace KV : COROS indisponible</span>'}</li>`+j.checks.map(x=>`<li><b>${esc(L[x.name]||x.name)}</b>${x.ok?`<span class="chip ok">OK</span> <span class="small muted">${x.name==='coros_tools'?esc(String(x.detail||'').split(' : ')[0])+' <span translate="no">'+esc(String(x.detail||'').split(' : ')[1]||'')+'</span>':x.detail&&typeof x.detail==='object'&&!('found' in x.detail)?'<span translate="no">'+esc(det(x))+'</span>':esc(det(x))} · ${x.ms} ms</span>`:`<span class="chip bad">échec</span> <span class="small">${esc(x.error||'')}</span>`}</li>`).join('')
@@ -233,17 +246,17 @@ export function upcomingSessions(A,nDays){const out=[];if(!A.plan)return out;con
   A.plan.W.forEach(w=>w.days.forEach((d0,k)=>{const t=w.t+k*DAY;if(t<t0||t>t1)return;const key=dayKey(w,k);const d=sw[key]&&SWAP[sw[key]]?SWAP[sw[key]].f(d0):d0;
     if(d.k==='X'||d.k==='R'||!d.km)return;out.push({date:key,name:trStr(d.title)+' · '+nf1.format(d.km)+' km',description:trStr(String(d.det||'').replace(/<[^>]+>/g,'')),steps:sessionSteps(d,w)})}));
   return out}
-export async function pushCoros(A,box,dry){const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const sessions=upcomingSessions(A,n);
-  const out=box.querySelector('.push-out');if(!sessions.length){out.innerHTML='<p class="small">Aucune séance à envoyer sur cette période.</p>';return}
+export async function pushCoros(A,box,dry,cible='coros'){const n=+(box.querySelector('[name="pushDays"]:checked')||{}).value||7;const sessions=upcomingSessions(A,n);
+  const out=box.querySelector(`[data-push-sec="${cible}"] .push-out`);if(!sessions.length){out.innerHTML='<p class="small">Aucune séance à envoyer sur cette période.</p>';return}
   out.innerHTML='<p class="small muted">Envoi en cours…</p>';
-  try{const r=await fetch(srvBase()+'/coros/workouts',{method:'POST',headers:authH({'Content-Type':'application/json'}),body:JSON.stringify({sessions,dryRun:dry})});
+  try{const r=await fetch(srvBase()+(cible==='nolio'?'/nolio/workouts':'/coros/workouts'),{method:'POST',headers:authH({'Content-Type':'application/json'}),body:JSON.stringify({sessions,dryRun:dry})});
     if(!r.ok)throw new Error(await r.text().catch(()=>'')||`erreur ${r.status}`);
     const j=await r.json();const okN=j.results.filter(x=>x.ok).length;const bad=j.results.filter(x=>!x.ok);
-    out.innerHTML=`<div class="tw"><table><thead><tr><th>Date</th><th>Séance</th><th>État</th></tr></thead><tbody>${j.results.map((x,i)=>`<tr><td>${dFmt(Date.parse(x.date+'T00:00:00Z'))}</td><td>${esc((sessions[i]||{}).name||'')}</td><td>${x.ok?(x.dryRun?'<span class="chip info">prête</span>':'<span class="chip ok">envoyée</span>'):`<span class="chip bad">refusée</span> <span class="small">${esc(x.error||(x.issues||[]).slice(0,2).join(' · '))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
-      +(dry&&okN&&!bad.length?`<button type="button" class="btn" data-push-go>Envoyer ${okN} séance${okN>1?'s':''} sur ma montre</button>`:'')
-      +(!dry&&okN?`<p class="small">Séances ajoutées à ton calendrier COROS. Elles arrivent sur la montre à la prochaine synchronisation de l’appli COROS.</p>`:'')
+    out.innerHTML=`<div class="tw"><table><thead><tr><th>Date</th><th>Séance</th><th>État</th></tr></thead><tbody>${j.results.map((x,i)=>`<tr><td>${dFmt(Date.parse(x.date+'T00:00:00Z'))}</td><td>${esc((sessions[i]||{}).name||'')}</td><td>${x.ok?(x.dryRun?'<span class="chip info">prête</span>':(x.deja?'<span class="chip info">déjà envoyée</span>':'<span class="chip ok">envoyée</span>')):`<span class="chip bad">refusée</span> <span class="small">${esc(x.error||(x.issues||[]).slice(0,2).join(' · '))}</span>`}</td></tr>`).join('')}</tbody></table></div>`
+      +(dry&&okN&&!bad.length?`<button type="button" class="btn" data-push-go>${cible==='nolio'?`Envoyer ${okN} séance${okN>1?'s':''} sur Nolio`:`Envoyer ${okN} séance${okN>1?'s':''} sur ma montre`}</button>`:'')
+      +(!dry&&okN?(cible==='nolio'?`<p class="small">Séances ajoutées à ton calendrier Nolio.</p>`:`<p class="small">Séances ajoutées à ton calendrier COROS. Elles arrivent sur la montre à la prochaine synchronisation de l’appli COROS.</p>`):'')
       +(j.schema?`<p class="small">COROS demande un format de séance que Tempo ne sait pas encore remplir. Copie le diagnostic et envoie-le pour qu’on adapte Tempo.</p><button type="button" class="btn ghost sm" data-push-copy>Copier le diagnostic</button>`:'');
-    const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false));
+    const go=out.querySelector('[data-push-go]');if(go)go.addEventListener('click',()=>pushCoros(A,box,false,cible));
     const cp=out.querySelector('[data-push-copy]');if(cp)cp.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(JSON.stringify({schema:j.schema,sample:j.results[0]},null,1));cp.textContent='Diagnostic copié'}catch(e){cp.textContent='Copie impossible'}})}
   catch(e){out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
 /* ---- séances en fichiers FIT (Garmin par USB, et toute montre qui lit le format FIT) */
@@ -260,16 +273,19 @@ async function exportFit(A,box){const n=+(box.querySelector('[name="pushDays"]:c
   try{if(navigator.canShare&&navigator.canShare({files:[zip]})){await navigator.share({files:[zip],title:'Séances Tempo'})}else{const a=document.createElement('a');a.href=URL.createObjectURL(zip);a.download=zip.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
     out.innerHTML=`<p class="small"><span>${`${files.length} séance${files.length>1?'s':''} dans le fichier ${zip.name}.`}</span></p>`}
   catch(e){if(e.name!=='AbortError')out.innerHTML=`<p class="err">${esc(e.message||String(e))}</p>`}}
-export function addPushUi(A){const tools=document.querySelector('#plan .tools');if(!tools||!A.plan||document.querySelector('#pushBtn'))return;const st=window.__SYNC_STATUS;const coros=!!(st&&st.coros&&st.coros.connected);
+export function addPushUi(A){const tools=document.querySelector('#plan .tools');if(!tools||!A.plan||document.querySelector('#pushBtn'))return;const st=window.__SYNC_STATUS;const coros=!!(st&&st.coros&&st.coros.connected),nolio=!!(st&&st.nolio&&st.nolio.connected);
   tools.insertAdjacentHTML('beforeend','<button type="button" class="btn ghost" id="pushBtn">Envoyer sur ma montre</button>');
   tools.insertAdjacentHTML('afterend',`<div class="pushbox" id="pushBox" hidden><b>Envoyer les prochaines séances sur ta montre</b>
     <div class="seg" role="group" aria-label="Période"><label style="padding:6px 12px"><input type="radio" name="pushDays" value="7" checked> 7 jours</label><label style="padding:6px 12px"><input type="radio" name="pushDays" value="14"> 14 jours</label></div>
-    ${coros?`<div class="push-sec"><b>COROS : envoi direct</b><p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
+    ${nolio?`<div class="push-sec" data-push-sec="nolio"><b translate="no">Nolio</b><p class="small muted"><span>Vérifiées d’abord par Nolio sans rien créer, puis envoyées dans ton calendrier.</span></p>
+    <div><button type="button" class="btn" data-nolio-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`:''}
+    ${coros?`<div class="push-sec" data-push-sec="coros"><b>COROS : envoi direct</b><p class="small muted">Expérimental. Les séances sont d’abord vérifiées sans rien créer ; tu confirmes ensuite. Les séances envoyées se suppriment dans l’appli COROS. COROS accepte les dates jusqu’à 90 jours.</p>
     <div><button type="button" class="btn" data-push-preview>Vérifier les séances</button></div><div class="push-out"></div></div>`:''}
     <div class="push-sec"><b>Fichiers de séance (.fit)</b><p class="small muted"><span>Séances structurées (échauffement, répétitions, allures cibles), une par fichier, réunies dans un .zip.</span> <span>Garmin : branche la montre à l’ordinateur, décompresse le .zip et copie les fichiers dans le dossier GARMIN/NewFiles de la montre ; les séances apparaissent dans Entraînement › Entraînements.</span> <span>L’accès Garmin de Tempo est en lecture seule : l’envoi direct n’est pas possible.</span>${coros?'':' <span>COROS : connecte ta montre dans Moi pour l’envoi direct.</span>'}</p>
     <div><button type="button" class="btn${coros?' ghost':''}" data-fit-go>Télécharger les séances (.zip)</button></div><div class="fit-out"></div></div></div>`);
   const box=$('#pushBox');$('#pushBtn').addEventListener('click',()=>{box.hidden=!box.hidden});
   const pv=box.querySelector('[data-push-preview]');if(pv)pv.addEventListener('click',()=>pushCoros(A,box,true));
+  const nv=box.querySelector('[data-nolio-preview]');if(nv)nv.addEventListener('click',()=>pushCoros(A,box,true,'nolio'));
   box.querySelector('[data-fit-go]').addEventListener('click',()=>exportFit(A,box))}
 HOOKS.plan.push(A=>addPushUi(A));
 HOOKS.render.push(()=>updateSyncUi());

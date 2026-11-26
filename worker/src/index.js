@@ -20,6 +20,7 @@
  * Liaison KV nommée « KV » : obligatoire (sessions, jetons COROS, clés Garmin).
  */
 import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
+import { nolioActivities, nolioFetch, nolioPush, cleValide } from './nolio.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
@@ -130,14 +131,31 @@ export default {
         return json({ ok: true, token: who ? undefined : await createSession(env, uid) });
       }
 
+      // Nolio : clé personnelle (nolio_sk_…), vérifiée par une lecture avant d'être gardée ; crée la session si besoin
+      if (P === '/nolio/connect' && post) {
+        if (!env.KV) return reply('Ajoute d’abord l’espace de stockage KV au serveur.', 501);
+        const key = String((await body()).key || '').trim();
+        if (!cleValide(key)) return reply('Clé Nolio invalide : elle commence par nolio_sk_. Copie-la en entier depuis le portail API de Nolio.', 400);
+        const uid = who ? who.uid : newUid(); const ue = who ? who.env : await userEnv(env, uid);
+        await nolioFetch({ ...ue, NOLIO_KEY: key }, '/real/trainings/', { params: { limit: 1 } });
+        await kvPut(ue, 'nolio_key', key); await kvDel(ue, 'nolio_sports');
+        return json({ ok: true, token: who ? undefined : await createSession(env, uid) });
+      }
+
       // --- routes protégées
       if (!who) return reply('Connecte ta montre depuis l’appli (ou vérifie ton code d’accès).', 401);
       const E = who.env; const hasKV = !!env.KV;
-      const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY;
+      const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY, nolio = !!E.NOLIO_KEY;
       const corosOn = hasKV && (await corosConnected(E));
 
       if (P === '/ping') return json({ ok: true, version: VERSION });
       if (P === '/logout' && post) { if (who.token) await deleteSession(env, who.token); return json({ ok: true }); }
+      if (P === '/nolio/disconnect' && post) { await kvDel(E, 'nolio_key'); await kvDel(E, 'nolio_sports'); await kvDel(E, 'nolio_planned'); return json({ ok: true }); }
+      if (P === '/nolio/workouts' && post) {
+        if (!nolio) return reply('Nolio n’est pas connecté.', 409);
+        const b = await body(); if (!Array.isArray(b.sessions)) return reply('Liste de séances attendue.', 400);
+        return json(await nolioPush(E, b.sessions, b.dryRun !== false));
+      }
       if (P === '/garmin/disconnect' && post) { if (!who.owner) { await kvDel(E, 'garmin_key'); await kvDel(E, 'garmin_token'); } return json({ ok: true }); }
 
       // --- profil, équipes et concours « Most Improved Runner » (comptes connectés par la montre uniquement)
@@ -175,7 +193,7 @@ export default {
       if (P === '/status') {
         const q = corosOn ? await corosQuota(E) : null;
         return json({ version: VERSION, account: who.owner ? 'owner' : 'user', garmin: { configured: garmin, canConnect: hasKV && !who.owner },
-          coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu } });
+          coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu }, nolio: { configured: hasKV, connected: nolio } });
       }
 
       // Diagnostic détaillé, utilisé par le bouton « Tester la connexion » de l'appli.
@@ -193,7 +211,8 @@ export default {
           await check('coros_profile', async () => corosProfile(E));
           await check('coros_health', async () => corosRawHealth(E));
         }
-        if (!garmin && !corosOn && !icu) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : connecte COROS ou ajoute ta clé Garmin.' });
+        if (nolio) await check('nolio_activities', async () => { const a = await nolioActivities(E, iso(Date.now() - 30 * DAY), iso(Date.now() + DAY), { other: true }); return `${a.length} séance(s) sur 30 jours`; });
+        if (!garmin && !corosOn && !icu && !nolio) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : connecte COROS ou ajoute ta clé Garmin.' });
         return json(out);
       }
 
@@ -204,6 +223,7 @@ export default {
         if (garmin) add('garmin', garminActivities(E, oldest, newest, { other: true }).then((l) => l.map((a) => ({ ...a, fit: a.type === 'Run' }))));
         if (corosOn) add('coros', corosActivities(E, oldest, newest, { other: true }));
         if (icu) add('intervals', icuActivities(E, oldest, newest, { other: true }));
+        if (nolio) add('nolio', nolioActivities(E, oldest, newest, { other: true }));
         if (!jobs.length) return reply(who.owner ? 'Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.' : 'Aucune montre connectée : appuie sur « Connecter ma COROS » ou ajoute ta clé Garmin.', 409);
         const activities = (await Promise.all(jobs)).flat().sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
         return json({ activities, errors });

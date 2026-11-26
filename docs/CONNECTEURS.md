@@ -45,6 +45,14 @@ Chaque point ci-dessous vient d’une source officielle ou du code d’un client
   - si un champ obligatoire reste inconnu, rien n’est envoyé et le schéma est renvoyé pour diagnostic.
 - **Sources :** [coroslab/COROS-MCP](https://github.com/coroslab/COROS-MCP) (documentation des outils, FAQ, changelog) et le paquet npm `coros-mcp`.
 
+## Nolio : API v2, clé personnelle
+
+- **Accès :** clé personnelle `nolio_sk_…` créée dans le portail API de Nolio (www.nolio.io/api), envoyée en `Authorization: Bearer`. Nolio la réserve aux abonnés payants (sinon `403 permission_denied`). Pas d'OAuth : il est réservé aux applications partenaires de Nolio.
+- **Chaque utilisateur colle sa propre clé** (Moi › Connecter Nolio). Le serveur la vérifie par une lecture, puis la garde dans son espace KV (`u:<uid>:nolio_key`). En mode propriétaire : secret `NOLIO_API_KEY` ou la même clé en KV.
+- **Lecture :** `GET /api/v2/real/trainings/` (`date_from`, `date_to`, `limit` ≤ 100, `starting_after`), sports via `GET /api/v2/sports/` (gardés 7 jours). Durées en `{value, unit:"s"}`, distances en `{value, unit:"km"}`. Pas de fichier .fit : la sortie arrive avec ses totaux ; un doublon d'une sortie déjà venue de la montre est écarté par l'appli.
+- **Envoi du plan :** `POST /api/v2/planned/trainings/` avec `date_start`, `name`, `sport`, `workout` (étapes `step`/`repeat`, allures `raw` en `m:ss` `/km`). Toujours un essai `dry_run: true` d'abord ; Nolio n'empêche pas les doublons, donc le serveur garde les ids créés (`nolio_planned`) et ne renvoie pas deux fois la même séance.
+- **Source :** guide de migration v1 → v2 publié par Nolio ([NolioApp/NolioAPI-Documentation](https://github.com/NolioApp/NolioAPI-Documentation)). La référence complète (`openapi.json`) n'a pas pu être lue : les noms des champs de fréquence cardiaque sont supposés (`hr_avg`, `hr_max`), à vérifier avec une vraie clé.
+
 ## Strava
 
 Le carnet n’utilise **que l’export d’archive** que chaque utilisateur télécharge depuis son compte Strava. Il n’y a pas de lecture du site et pas d’appel à l’API Strava, dont les conditions interdisent notamment d’utiliser ses données pour de l’IA.
