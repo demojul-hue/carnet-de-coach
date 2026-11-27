@@ -154,6 +154,7 @@ export function renderPlan0(A){
     <div class="ph-foot">${e.target?chip(e.status==='hors de portée'?'bad':e.status==='ambitieux'?'warn':'ok',e.status==='hors de portée'?'temps visé hors de portée : plan sur '+fT(e.tReal):'temps visé '+e.status):chip('info','temps conseillé, réaliste')}
       ${e.pb?`<span class="small muted">Ton record : ${fT(e.pb.t)} (${dFmt(e.pb.date)})</span>`:''}<span class="small muted"><b>${doneN}</b> séance${doneN>1?'s':''} faite${doneN>1?'s':''} sur ${allS.length}</span><button type="button" class="btn ghost sm" id="editMain">Modifier l’objectif</button></div>
   </div>
+  ${volumeHtml(P)}
   <div class="card" id="wkCard"><div class="wk-head"><h3>Semaine par semaine</h3><div class="wk-chips" role="tablist">${P.W.map((w,i)=>`<button type="button" class="wk-chip${i===PLAN_W?' on':''}" data-wk="${i}" style="--c:var(${PH[w.phase].c})">S${i+1}</button>`).join('')}</div></div>
     <div id="wkView"></div></div>
   ${repriseCardHtml(P,A.today)}
@@ -169,6 +170,19 @@ export function renderPlan0(A){
   document.querySelectorAll('#plan [data-wk]').forEach(b=>b.addEventListener('click',()=>{PLAN_W=+b.dataset.wk;PLAN_D=null;document.querySelectorAll('#plan .wk-chip').forEach(c=>c.classList.toggle('on',c===b));renderWeek(A)}));
   const cks=new Set(store.get('coach-ck')||[]);document.querySelectorAll('#plan [data-ck]').forEach(c=>{c.checked=cks.has(c.dataset.ck);c.addEventListener('change',()=>{c.checked?cks.add(c.dataset.ck):cks.delete(c.dataset.ck);store.set('coach-ck',[...cks])})});
 }
+/** D'où vient le volume du plan, et ce qui le limite (chiffres, pas d'explication longue). */
+function volumeHtml(P){const v=P.volume;if(!v||P.multi)return'';const pic=v.picFinal??v.pic;const L=[];
+  if(v.vise>pic+3){
+    if(v.prudence<v.vise&&v.pic>=v.prudence-3)L.push(`<li><span>Prudence : au plus 1,7 × ton volume actuel + 10 km</span> <b class="mono">${v.prudence} km</b></li>`);
+    else if(v.pic<Math.min(v.vise,v.prudence)-3)L.push(`<li><span>Montée progressive (+7 à +10 %/sem) : pas assez de semaines</span> <b class="mono">${v.semaines} sem</b></li>`);
+    if(v.ramp!=null)L.push(`<li><span>Bilan : progression limitée</span>${(v.rampWhy||[]).length?` <span class="small muted">(${v.rampWhy.map(x=>`<span>${esc(x)}</span>`).join(', ')})</span>`:''}</li>`);
+    if(v.picFinal!=null&&v.picFinal<v.pic-3){
+      if(v.maxWeek||v.maxWeekend)L.push(`<li><span>Bilan : temps maximum par jour</span> <b class="mono">${v.maxWeek?v.maxWeek+' min':'—'} / ${v.maxWeekend?v.maxWeekend+' min':'—'}</b></li>`);
+      if(v.jours)L.push(`<li><span>Bilan : jours disponibles</span> <b class="mono">${v.jours}</b></li>`);}
+    if(v.joursDispo<v.nRuns+1&&v.nRuns<7)L.push(`<li><span>Sorties par semaine</span> <b class="mono">${v.nRuns}</b></li>`);}
+  return`<div class="card vol-card" id="volCard"><div class="vol-l"><span class="eyebrow">Volume</span><b class="mono">${v.actuel} → ${pic} <small>km/sem</small></b></div>
+    <div class="vol-l"><span class="small muted">Visé pour ton niveau et ton chrono</span><b class="mono">${v.vise} km</b></div>
+    ${L.length?`<ul class="vol-lim"><li class="small muted"><span>Limité par :</span></li>${L.join('')}</ul>${(v.maxWeek||v.maxWeekend||v.jours||v.ramp!=null)?'<button type="button" class="btn ghost" data-gobilan>Modifier mon bilan</button>':''}`:''}</div>`}
 /** Plan venu de Nolio : même présentation (en-tête, semaine par semaine en cartes), rien n'est recalculé ni déplacé. */
 function renderPlanNolio(A){const P=A.plan;if(PLAN_W>=P.W.length)PLAN_W=0;const done=doneSet();
   const all=P.W.flatMap(w=>w.days.map((d,k)=>({d,key:dayKey(w,k)}))).filter(x=>x.d.nolio&&x.d.nolio.length);const n=all.filter(x=>done.has(x.key)).length;

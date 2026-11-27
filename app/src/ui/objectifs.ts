@@ -87,6 +87,8 @@ export function buildPlan(A){{const N=planNolioActif(A);if(N)return N}let P=buil
   try{P=applyMix(A,P)}catch(e){console.error(e)}
   // bilan de l'athlète (jours disponibles, blessures, santé…) : appliqué dans les deux modes
   const E=effetsAvecCycle(A.today);try{const r=applyAnamnesis(P,E,A.today);P={...r.plan,bilanLog:r.log,flags:E.flags}}catch(e){console.error(e)}
+  // ce que le bilan retire au volume (temps maximum par jour, jours disponibles, progression limitée)
+  try{if(P.volume){const pic=Math.round(d3.max(P.W,w=>w.days.reduce((a,d)=>a+(d&&d.km||0)+(d&&d.dbl||0),0))||0);P.volume={...P.volume,picFinal:pic,maxWeek:E.maxWeek,maxWeekend:E.maxWeekend,jours:E.days?E.days.length:null,ramp:E.ramp,rampWhy:E.rampWhy}}}catch(e){console.error(e)}
   // prévisions météo des 7 prochains jours : allures des séances dures ajustées (chaleur, vent)
   // reprise (pause de 14 jours ou plus, douleur signalée) puis lieu (altitude, décalage horaire) : appliqués dans les deux modes
   try{const e=repriseEtat(A);const r=appliquerReprise(P,e,A.today);P={...r.plan,reprise:e,repriseLog:r.log}}catch(e){console.error(e)}
@@ -135,7 +137,8 @@ export function buildStaticPlan(A){
   W.forEach(w=>{const p=RP[w.goal.dist];const peakEff=grow(w.goal.dist);const pk0=VOL?plafondVolume({cap0,best:best*1.05,peak:peakEff*1.1,semainesTravail:semTravail}):plafondVolume({cap0,best,peak:peakEff,semainesTravail:semTravail});
     // volume de référence de la distance visée (core/planrules.ts) : relève le pic des coureurs qui courent peu, atteint par paliers de +7 %/sem
     const pk=plafondAvecCible(pk0,volumeCible({dist:+w.goal.dist,vdot:niveauVise(A.vdot,vdotBut(w.goal))})*(VOL?1.1:1),cap0);
-    if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0)vol=Math.min(Math.max(vol,Math.min(vol*(VOL?1.08:1.07),pk)),Math.max(pk,vol));if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
+    // +7 %/sem (+8 % en philosophie volume) ; +10 % tant qu'on reste sous un volume déjà tenu 8 semaines dans les 2 dernières années
+    if(['développement','spécifique','entretien'].includes(w.phase)){if(!w.deload&&w.i>0){const f=vol<best*0.95?1.1:VOL?1.08:1.07;vol=Math.min(Math.max(vol,Math.min(vol*f,pk)),Math.max(pk,vol))}if(w.phase==='entretien')vol=Math.min(vol,cap0);w.km=w.deload?vol*0.75:vol}
     else if(w.phase==='affûtage')w.km=vol*(w.taperK===1?0.6:0.8);
     else if(w.phase==='course')w.km=Math.max(vol*0.45,w.goal.dist/1000+6);
     else if(w.phase==='récup')w.km=vol*(w.recK===0?0.5:0.7);
@@ -228,7 +231,9 @@ export function buildStaticPlan(A){
     else if(w.phase==='affûtage'&&(w.days[1].k==='Q'||w.days[1].k==='E'))w.days[1].strength=true;
     w.total=d3.sum(w.days,x=>x.km+(x.dbl||0));
   });
-  return{W,G,mains,nRuns,cap0,best};
+  // d'où vient le volume (affiché sur la page Plan) : actuel, visé, plafond de prudence, pic prévu
+  const volume={actuel:Math.round(cap0),vise:Math.round(cibleMain*(VOL?1.1:1)),prudence:Math.round(cap0*1.7+10),pic:Math.round(d3.max(W,w=>w.km)||0),semaines:W.length,nRuns,joursDispo};
+  return{W,G,mains,nRuns,cap0,best,volume};
 }
 
 export let EDIT_G=null;

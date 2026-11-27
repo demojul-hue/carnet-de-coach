@@ -5155,5 +5155,20 @@
 "Les équivalences du type Riegel ou Daniels sont bien calibrées jusqu’au semi mais donnent un marathon au moins {0} min trop rapide pour la moitié des coureurs amateurs. Tempo applique leur modèle {1} : vitesse marathon = {2} + {3} × vitesse prédite par Riegel depuis le semi + {4} × (milles par semaine / {5}), et garde le plus lent de ce temps et de celui de Daniels.": "As equivalências tipo Riegel ou Daniels estão bem calibradas até à meia-maratona, mas dão uma maratona pelo menos {0} min rápida demais para metade dos corredores amadores. O Tempo aplica o seu modelo {1}: velocidade na maratona = {2} + {3} × velocidade prevista por Riegel a partir da meia + {4} × (milhas por semana / {5}), e guarda o mais lento deste tempo e do de Daniels.",
 "Tempo corrige donc ton marathon par ton volume habituel ({0} km/sem) avec le modèle de Vickers et Vertosick :": "Por isso o Tempo corrige a tua maratona com o teu volume habitual ({0} km/sem) usando o modelo de Vickers e Vertosick:",
 "Tu n’as pas de marathon dans les {0} dernières années.": "Não correste uma maratona nos últimos {0} anos.",
-"au lieu de {0}.": "em vez de {0}."
+"au lieu de {0}.": "em vez de {0}.",
+"Bilan : jours disponibles": "Perfil: dias disponíveis",
+"Bilan : progression limitée": "Perfil: progressão limitada",
+"Bilan : temps maximum par jour": "Perfil: tempo máximo por dia",
+"Limité par :": "Limitado por:",
+"Modifier mon bilan": "Alterar o meu perfil",
+"Montée de {0} %/sem : pas assez de semaines": "Subida de {0} %/sem: semanas insuficientes",
+"Visé pour ton niveau et ton chrono": "Alvo para o teu nível e o teu tempo",
+"Prudence : au plus {0},{1} × ton volume actuel + {2} km": "Prudência: no máximo {0},{1} × o teu volume atual + {2} km",
+"{0} sem": "{0} sem",
+"blessure dans l’année": "lesão no último ano",
+"moins d’un an de course": "menos de um ano de corrida",
+"reprise après une pause": "regresso após uma pausa",
+"signaux de manque d’énergie": "sinais de falta de energia",
+"Montée progressive (+{0} à +{1} %/sem) : pas assez de semaines": "Subida progressiva (+{0} a +{1} %/sem): semanas insuficientes",
+"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Subida progressiva ({0} a {1} %/sem): semanas insuficientes"
 }

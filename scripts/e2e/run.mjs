@@ -138,6 +138,7 @@ await go(p, 'plan'); await p.waitForSelector('#pushBtn', { timeout: 10000 });
 // la page Plan : en-tête, semaine par semaine en cartes, rien d'autre (plus d'explications)
 ok(!(await p.isVisible('#plan .lib')) && !(await p.isVisible('#plan .tabhead p')) && (await p.isVisible('#plan .phead .ph-kv')) && (await p.locator('#wkView .wstrip .ws-d').count()) === 7, 'Plan : en-tête (semaines, km, estimé) et bandeau de 7 jours, sans explications');
 ok(await p.evaluate(() => [...document.querySelectorAll('#wkView .tile:not(.t-X)')].every((t) => /\bf-(facile|longue|seuil|vo2|course)\b/.test(t.className) && getComputedStyle(t, '::before').width === '4px')), 'Plan : chaque carte porte la couleur de sa famille de séance');
+{ const vc = await p.evaluate(() => ({ ok: !!document.querySelector('#plan #volCard'), txt: document.querySelector('#plan #volCard .vol-l b')?.textContent || '', v: window.__A.plan.volume })); ok(vc.ok && /\d+ → \d+/.test(vc.txt) && vc.v && vc.v.vise > 0, `Plan : carte Volume (${vc.txt.trim()}, visé ${vc.v && vc.v.vise} km)`); }
 // renfo intégré au plan : une ligne « + Renfo » sur les cartes du jour, retirée si on le décoche
 {
   const rf = () => p.evaluate(() => document.querySelectorAll('#wkView .tl-renfo').length);

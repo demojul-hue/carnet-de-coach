@@ -5155,5 +5155,20 @@
 "Les équivalences du type Riegel ou Daniels sont bien calibrées jusqu’au semi mais donnent un marathon au moins {0} min trop rapide pour la moitié des coureurs amateurs. Tempo applique leur modèle {1} : vitesse marathon = {2} + {3} × vitesse prédite par Riegel depuis le semi + {4} × (milles par semaine / {5}), et garde le plus lent de ce temps et de celui de Daniels.": "Riegel- or Daniels-type equivalences are well calibrated up to the half but give a marathon at least {0} min too fast for half of recreational runners. Tempo applies their model {1}: marathon speed = {2} + {3} × Riegel-predicted speed from the half + {4} × (miles per week / {5}), and keeps the slower of this time and Daniels’.",
 "Tempo corrige donc ton marathon par ton volume habituel ({0} km/sem) avec le modèle de Vickers et Vertosick :": "So Tempo corrects your marathon with your usual volume ({0} km/week) using the Vickers and Vertosick model:",
 "Tu n’as pas de marathon dans les {0} dernières années.": "You haven’t run a marathon in the last {0} years.",
-"au lieu de {0}.": "instead of {0}."
+"au lieu de {0}.": "instead of {0}.",
+"Bilan : jours disponibles": "Profile: available days",
+"Bilan : progression limitée": "Profile: limited progression",
+"Bilan : temps maximum par jour": "Profile: maximum time per day",
+"Limité par :": "Limited by:",
+"Modifier mon bilan": "Edit my profile",
+"Montée de {0} %/sem : pas assez de semaines": "+{0} %/week increase: not enough weeks",
+"Visé pour ton niveau et ton chrono": "Target for your level and goal time",
+"Prudence : au plus {0},{1} × ton volume actuel + {2} km": "Caution: at most {0}.{1} × your current volume + {2} km",
+"{0} sem": "{0} wk",
+"blessure dans l’année": "injury in the past year",
+"moins d’un an de course": "less than a year of running",
+"reprise après une pause": "returning after a break",
+"signaux de manque d’énergie": "signs of low energy availability",
+"Montée progressive (+{0} à +{1} %/sem) : pas assez de semaines": "Gradual increase (+{0} to +{1} %/week): not enough weeks",
+"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Gradual increase ({0} to {1} %/week): not enough weeks"
 }
