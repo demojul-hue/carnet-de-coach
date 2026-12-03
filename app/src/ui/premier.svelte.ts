@@ -5,6 +5,7 @@
 import { mount, unmount } from 'svelte';
 import Premier from './premier/Premier.svelte';
 import { store } from '../core/util';
+import { repartirDeZero } from '../core/repartir';
 import { GOALS } from './objectifs';
 import { objectif } from '../core/premier';
 import type { Fin } from '../core/premier';
@@ -22,6 +23,8 @@ export function progDepuis(r: Fin): Prog {
 }
 
 const FAIT = 'coach-premier-fait';
+// Tempo v2 : onboarding refait par tout le monde, une fois (core/repartir.ts). Pas pendant les parcours e2e, sauf demande.
+if (!(navigator.webdriver && !store.get('coach-premier-essai'))) repartirDeZero({ get: (k) => store.get(k), set: (k, v) => store.set(k, v), remove: (k) => { try { localStorage.removeItem(k); } catch { /* stockage indisponible */ } } });
 function aFaire(): boolean {
   if (store.get(FAIT)) return false;
   // parcours e2e : seulement quand le test le demande
