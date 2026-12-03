@@ -1,0 +1,30 @@
+/* Fond de l'appli : six thèmes, changement en cercle depuis la pastille touchée */
+(() => {
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const BG = [['papier', 'Papier', '#EFEDE6'], ['craie', 'Craie', '#F7F6F2'], ['sable', 'Sable', '#E9E1D3'], ['beton', 'Béton', '#E3E4E1'], ['sauge', 'Sauge', '#E1E7DE'], ['nuit', 'Nuit', '#0E1118']];
+  const vp = $('.viewport');
+  const html = BG.map(([k, n, c]) => `<button type="button" class="bg-sw" data-bg="${k}" aria-pressed="false" aria-label="Fond ${n}"><i style="background:${c}"></i><span>${n}</span></button>`).join('');
+  ['#bg-pick-panel', '#bg-pick-moi'].forEach((s) => { const el = $(s); if (el) el.innerHTML = html; });
+  function mark(k) {
+    $$('.bg-sw').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bg === k));
+    const n = $('#bg-name-moi'); if (n) n.textContent = BG.find((x) => x[0] === k)[1].toLowerCase();
+  }
+  function apply(k, from) {
+    const set = () => { vp.dataset.bg = k; mark(k); try { localStorage.setItem('tempo-bg', k); } catch (e) { /* */ } };
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!from || rm || !vp.animate) { set(); return; }
+    if (!document.startViewTransition) { set(); return; }
+    // le nouveau fond s'ouvre en cercle depuis la pastille touchée
+    const b = from.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
+    const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    const s = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
+    const t = document.startViewTransition(set);
+    t.ready.then(() => document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] }, { duration: 750 * s, easing: 'cubic-bezier(.7,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+  }
+  document.addEventListener('click', (e) => { const b = e.target.closest('.bg-sw'); if (b) apply(b.dataset.bg, b); });
+  let start = 'papier';
+  try { start = localStorage.getItem('tempo-bg') || 'papier'; } catch (e) { /* */ }
+  if (!BG.some((x) => x[0] === start)) start = 'papier';
+  apply(start);
+  window.TempoTheme = { apply };
+})();

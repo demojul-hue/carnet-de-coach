@@ -1,91 +1,45 @@
 #!/usr/bin/env node
-// Construit les trois versions de l'appli à partir de app/ (modules TypeScript et Svelte, assemblés par Vite) :
-//   dist/artifact.html          page unique, bibliothèques depuis cdnjs (aperçu Claude)
-//   dist/app/                   appli installable (PWA), servie par le serveur Cloudflare
-//   dist/carnet-de-coach.html   fichier autonome, bibliothèques intégrées, fonctionne hors ligne
+// Construit l'appli Tempo V2 (PWA servie par le serveur Cloudflare) dans dist/app :
+//   - les écrans : fichiers de app/web (prototype V2 validé, plein écran) ;
+//   - donnees.js : pont vers les vraies données (app/src/main-v2.ts, assemblé par Vite) ;
+//   - app/static : manifeste, icônes, bibliothèques, service worker (versionné).
 // Usage : node scripts/build.mjs
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
-import { svelte } from '@sveltejs/vite-plugin-svelte';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const DIST = join(ROOT, 'dist'), APP = join(DIST, 'app');
 const rd = (p) => readFileSync(join(ROOT, p), 'utf8');
-const DIST = join(ROOT, 'dist');
 
-function replaceOnce(s, a, b, label) {
-  const n = s.split(a).length - 1;
-  if (n !== 1) throw new Error(`build : « ${label || a.slice(0, 60)} » trouvé ${n} fois au lieu d’une`);
-  return s.replace(a, () => b);
-}
-
-/** Assemble une entrée TypeScript en un seul script (IIFE), styles Svelte inclus. */
 async function bundle(entry) {
   const res = await build({
     configFile: false, logLevel: 'warn', root: ROOT,
-    plugins: [svelte({ compilerOptions: { css: 'injected' } })],
-    build: {
-      write: false, minify: false, target: 'es2020', emptyOutDir: false, copyPublicDir: false,
-      lib: { entry: join(ROOT, entry), formats: ['iife'], name: 'CarnetDeCoach', fileName: () => 'app.js' },
-    },
+    build: { write: false, minify: false, target: 'es2020', emptyOutDir: false, copyPublicDir: false,
+      lib: { entry: join(ROOT, entry), formats: ['iife'], name: 'TempoDonnees', fileName: () => 'donnees.js' } },
   });
-  const chunk = (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk');
-  // un script en ligne ne doit contenir ni « </script » ni « <!-- »
-  return chunk.code.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
+  return (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk').code;
 }
-
-// 1. gabarit HTML + dictionnaires de traduction
-let shell = rd('app/shell.html');
-const i18n = { en: JSON.parse(rd('i18n/en.json')), pt: JSON.parse(rd('i18n/pt.json')) };
-const dict = JSON.stringify(i18n).replace(/<\//g, '<\\/');
-shell = replaceOnce(shell, '<script type="application/json" id="i18n-data">{}</script>', `<script type="application/json" id="i18n-data">${dict}</script>`, 'données i18n');
 
 let version = 'dev';
 try { version = execSync('git rev-parse --short HEAD', { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { /* hors git */ }
 const stamp = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '');
 
-const [coreJs, pwaJs] = [await bundle('app/src/main.ts'), await bundle('app/src/main-pwa.ts')];
-const withApp = (html, js) => replaceOnce(html, '<script>\n<!--APP-->\n</script>', `<script>\n${js}\n</script>`, 'script de l’appli');
-
+const donnees = await bundle('app/src/main-v2.ts');
 rmSync(DIST, { recursive: true, force: true });
-mkdirSync(join(DIST, 'app'), { recursive: true });
-
-// 2. page d'aperçu (Claude)
-writeFileSync(join(DIST, 'artifact.html'), withApp(shell, coreJs));
-
-// 3. appli installable
-let pwa = shell;
-pwa = replaceOnce(pwa, '<title>Tempo</title>\n<meta name="claude:viewport-fit-sides" content="cover">\n', '', 'en-tête d’aperçu');
-pwa = rd('app/pwa/head.html') + pwa;
-pwa = replaceOnce(pwa, '<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="carnet-version" content="${version}-${stamp}">`, 'version');
-pwa = replaceOnce(pwa, '</style>', rd('app/pwa/extra.css') + '</style>\n</head>\n<body>', 'fin des styles');
-pwa = replaceOnce(pwa, '<span id="bibDate">Analyse dans ton navigateur · rien n’est envoyé</span>',
-  '<span id="bibDate">Tes données restent sur ton téléphone</span><span class="ios-hint" id="iosHint" hidden>Pour installer : Partager › Sur l’écran d’accueil</span>', 'bandeau');
-pwa = replaceOnce(pwa, '<button class="btn ghost" id="editBtn" type="button" hidden>Modifier le profil ou changer de fichier</button>',
-  '<div class="actions"><button class="btn" id="syncBtn" type="button" hidden>Synchroniser ma montre</button><button class="btn ghost" id="editBtn" type="button" hidden>Modifier le profil ou changer de fichier</button><button class="btn ghost" id="installBtn" type="button" hidden>Installer l’appli</button><span class="state" id="syncState"></span></div>', 'boutons');
-pwa = replaceOnce(pwa, '      <p class="err" id="errTxt" hidden></p>\n    </div>\n  </section>', '      <p class="err" id="errTxt" hidden></p>\n    </div>\n' + rd('app/pwa/sync-panel.html') + '  </section>', 'panneau de synchro');
-pwa = replaceOnce(pwa, '<summary>Options avancées</summary>', `<summary>Options avancées</summary>\n        <p class="small muted"><span>Version de l’appli :</span> <span class="mono" translate="no">${version}-${stamp}</span></p>`, 'version affichée');
-pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>', '<script src="vendor/pako.min.js"></script>');
-pwa = replaceOnce(pwa, '<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>', '<script src="vendor/d3.min.js"></script>');
-// onglet « Groupes » (compte, amis, défis) : seulement dans l'appli installable, qui a un serveur
-pwa = replaceOnce(pwa, '<button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">',
-  '<button role="tab" id="t-equipe" aria-controls="equipe" aria-selected="false"><span class="n">★</span>Groupes</button>\n    <button role="tab" id="t-sources" aria-controls="sources" aria-selected="false">', 'onglet équipe');
-pwa = replaceOnce(pwa, '<section class="tab srcs" id="sources"', '<section class="tab" id="equipe" role="tabpanel" aria-labelledby="t-equipe" hidden></section>\n    <section class="tab srcs" id="sources"', 'section équipe');
-pwa = withApp(pwa, pwaJs);
-pwa = pwa.trimEnd() + '\n</body>\n</html>\n';
-writeFileSync(join(DIST, 'app', 'index.html'), pwa);
-cpSync(join(ROOT, 'app/static'), join(DIST, 'app'), { recursive: true });
-const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'carnet-${version}-${stamp}';`);
-writeFileSync(join(DIST, 'app', 'sw.js'), sw);
-
-// 4. fichier autonome (bibliothèques intégrées, sans manifeste)
-let single = pwa;
-for (const lib of ['pako', 'd3']) single = replaceOnce(single, `<script src="vendor/${lib}.min.js"></script>`, '<script>' + rd(`app/static/vendor/${lib}.min.js`) + '</script>', lib);
-single = single.split('\n').filter((l) => !/<link[^>]+(manifest|apple-touch-icon|rel="icon")/.test(l)).join('\n');
-writeFileSync(join(DIST, 'carnet-de-coach.html'), single);
-
-const kb = (p) => Math.round(readFileSync(join(DIST, p)).length / 1024) + ' Ko';
-console.log(`build ${version} : artifact.html ${kb('artifact.html')} · app/index.html ${kb('app/index.html')} · carnet-de-coach.html ${kb('carnet-de-coach.html')}`);
-if (!existsSync(join(DIST, 'app', 'manifest.webmanifest'))) throw new Error('manifeste manquant');
+mkdirSync(APP, { recursive: true });
+cpSync(join(ROOT, 'app/web'), APP, { recursive: true });
+cpSync(join(ROOT, 'app/static'), APP, { recursive: true });
+writeFileSync(join(APP, 'donnees.js'), donnees);
+let html = rd('app/web/index.html').replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tempo-version" content="${version}-${stamp}">`);
+writeFileSync(join(APP, 'index.html'), html);
+// service worker : tous les fichiers de l'appli en cache (hors connexion), nouvelle version à chaque build
+const files = readdirSync(APP, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js')
+  .map((f) => './' + join(f.parentPath ?? f.path, f.name).slice(APP.length + 1).replace(/\\/g, '/')).filter((f) => f !== './index.html').sort();
+const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'tempo-${version}-${stamp}';`)
+  .replace(/const SHELL = \[[\s\S]*?\];/, `const SHELL = ${JSON.stringify(['./', './index.html', ...files], null, 2)};`);
+writeFileSync(join(APP, 'sw.js'), sw);
+if (!existsSync(join(APP, 'manifest.webmanifest'))) throw new Error('manifeste manquant');
+console.log(`build ${version} : dist/app (${files.length + 1} fichiers, donnees.js ${Math.round(donnees.length / 1024)} Ko)`);

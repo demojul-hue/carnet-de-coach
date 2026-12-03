@@ -1,0 +1,194 @@
+// Tempo V2 : les vraies données derrière les écrans du prototype.
+// Séances gardées sur le téléphone (IndexedDB « carnet-coach », clé « data », même format que l'ancienne appli :
+// l'historique des utilisateurs actuels est conservé), connexion COROS / Garmin par le serveur, import de l'archive Strava.
+// Exposé aux écrans par window.TempoDonnees.
+import { store, DAY } from '../core/util';
+import { RUN_RE, mapActivities, parseCSV } from '../core/csv';
+import { decodeFit, streamStats } from '../core/fit';
+import { gunzip, openZip } from '../core/zipread';
+import { toAutre, mergeAutres } from '../core/autres';
+import { resumer, type Resume } from '../core/resume';
+import { analyse } from '../core/analyse';
+
+type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any };
+type Msg = (texte: string, part?: number) => void;
+
+const IDB = {
+  db: null as IDBDatabase | null,
+  open(): Promise<IDBDatabase> {
+    return new Promise((res, rej) => {
+      if (this.db) return res(this.db);
+      const r = indexedDB.open('carnet-coach', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => { this.db = r.result; res(r.result); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async get(k: string): Promise<any> { const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async set(k: string, v: unknown): Promise<void> { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); },
+};
+
+let DATA: Data | null = null;
+const vide = (): Data => ({ runs: [], other: [], lastDate: 0 });
+const cfg = (): any => store.get('coach-sync') || {};
+const base = () => (cfg().url || location.origin).replace(/\/+$/, '');
+const H = (extra: Record<string, string> = {}) => { const t = cfg().token; return Object.assign(t ? { Authorization: 'Bearer ' + String(t).trim() } : {}, extra); };
+const sameRun = (a: any, b: any) => Math.abs(a.date - b.date) < 10 * 60000 && Math.abs(a.km - b.km) < 0.5;
+const mergeRuns = (b: any[], x: any[]) => { const o = b.slice(); x.forEach((r) => { if (!o.some((y) => sameRun(y, r))) o.push(r); }); return o.sort((p, q) => p.date - q.date); };
+const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
+async function sauver() { if (DATA) await IDB.set('data', DATA); const c = cfg(); if (c.token) await IDB.set('sync', { url: c.url, token: c.token }); }
+
+function hrG(): number {
+  const wp = DATA?.watchProfile || {}; if (wp.hrMax) return +wp.hrMax;
+  const age = wp.birthDate ? (Date.now() - Date.parse(wp.birthDate)) / (365.25 * DAY) : 35;
+  return wp.sex === 'F' ? 206 - 0.88 * age : 208 - 0.7 * age;
+}
+
+export async function charger(): Promise<Data> {
+  if (DATA) return DATA;
+  try { const d = await IDB.get('data'); DATA = d && Array.isArray(d.runs) ? d : vide(); } catch { DATA = vide(); }
+  if (!cfg().token) { const b = await IDB.get('sync').catch(() => null); if (b && b.token) store.set('coach-sync', { ...cfg(), ...b }); }
+  return DATA!;
+}
+
+/** COROS : lien secret créé par le serveur, la page COROS s'ouvre, l'appli récupère la session au retour. */
+export async function connecterCoros(region: string): Promise<void> {
+  const r = await fetch(base() + '/session/link', { method: 'POST', headers: H() });
+  if (!r.ok) throw new Error((await r.text()) || `Le serveur répond avec l’erreur ${r.status}.`);
+  const { link } = await r.json();
+  store.set('coach-sync', { ...cfg(), pending: { link, at: Date.now() } });
+  location.href = base() + '/coros/login?link=' + encodeURIComponent(link) + '&region=' + encodeURIComponent(region || '');
+}
+/** Retour de la page COROS : 'ok' quand la session est prête, 'attente' sinon. */
+export async function retourCoros(): Promise<'ok' | 'attente' | 'aucun' | 'expire'> {
+  const c = cfg(), p = c.pending; if (!p) return 'aucun';
+  if (Date.now() - p.at > 15 * 60e3) { delete c.pending; store.set('coach-sync', c); return 'expire'; }
+  const r = await fetch(base() + '/session/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: p.link }) });
+  const j = r.ok ? await r.json() : { status: 'error' };
+  const cur = cfg();
+  if (j.status === 'ok') { delete cur.pending; cur.token = j.token; store.set('coach-sync', cur); return 'ok'; }
+  if (j.status === 'expired') { delete cur.pending; store.set('coach-sync', cur); return 'expire'; }
+  return 'attente';
+}
+/** Garmin : clé personnelle de l'utilisateur, vérifiée par le serveur. */
+export async function connecterGarmin(key: string): Promise<void> {
+  if (key.trim().length < 16) throw new Error('Colle la clé Garmin en entier.');
+  const r = await fetch(base() + '/garmin/connect', { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ key: key.trim() }) });
+  if (!r.ok) throw new Error((await r.text()) || `Le serveur répond avec l’erreur ${r.status}.`);
+  const j = await r.json(); const c = cfg(); if (j.token) c.token = j.token; store.set('coach-sync', c);
+}
+export const connecte = () => !!cfg().token;
+export async function deconnecter(): Promise<void> {
+  try { await fetch(base() + '/logout', { method: 'POST', headers: H() }); } catch { /* hors connexion */ }
+  const c = cfg(); delete c.token; store.set('coach-sync', c); await IDB.set('sync', null).catch(() => {});
+}
+
+/** Synchro de la montre : résumés des séances, profil de la montre, puis fichiers détaillés (quota COROS : 50 par jour). */
+export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: number }> {
+  await charger(); if (!connecte()) throw new Error('Connecte d’abord ta montre.');
+  const D = DATA!, c = cfg();
+  const full = Date.now() - 730 * DAY;
+  const since = D.runs.length ? Math.max(full, D.lastDate - 3 * DAY) : full;
+  msg('Connexion à ton serveur…', 0.02);
+  const res = await fetch(`${base()}/activities?oldest=${iso(since)}&newest=${iso(Date.now() + DAY)}`, { headers: H(), cache: 'no-store' });
+  if (res.status === 401) throw new Error('Ce téléphone n’est plus connecté : reconnecte ta montre.');
+  if (res.status === 409 || res.status === 502) throw new Error((await res.text().catch(() => '')) || 'Aucune montre connectée.');
+  if (!res.ok) throw new Error(`Le serveur répond avec l’erreur ${res.status}.`);
+  const list = await res.json();
+  const all: any[] = Array.isArray(list) ? list : list.activities || [];
+  const TYPE: Record<string, string> = { Run: 'Run', TrailRun: 'Trail Run', VirtualRun: 'Virtual Run', Treadmill: 'Run' };
+  const fresh: any[] = [];
+  for (const a of all) {
+    if (!RUN_RE.test(TYPE[a.type] || String(a.type || ''))) continue;
+    const date = Date.parse(a.start_date || (a.start_date_local ? a.start_date_local + 'Z' : '')), dist = +(a.distance ?? a.icu_distance) || 0, mov = +(a.moving_time ?? a.elapsed_time) || 0;
+    if (!date || dist < 500 || !mov) continue;
+    const r: any = { id: 'w-' + a.id, srcId: a.id, source: a.source || 'montre', date, name: String(a.name || 'Course à pied').slice(0, 80), km: dist / 1000, mov: Math.min(mov, (dist / 1000) * 600),
+      elapsed: +a.elapsed_time || null, hrAvg: +(a.average_heartrate ?? a.icu_average_hr) || null, hrMax: +(a.max_heartrate ?? a.icu_hr_max) || null,
+      elev: +(a.total_elevation_gain ?? a.icu_elevation_gain) || 0, file: '', src: 'montre' };
+    if (D.runs.some((x) => sameRun(x, r)) || fresh.some((x) => sameRun(x, r))) continue;
+    if (a.fit === false) r.noFit = true; else r.fitPending = true;
+    fresh.push(r);
+  }
+  D.other = mergeAutres(D.other || [], all.map(toAutre).filter(Boolean) as any[]);
+  D.runs = mergeRuns(D.runs, fresh);
+  D.lastDate = Math.max(D.runs.length ? D.runs[D.runs.length - 1].date : 0, ...(D.other || []).map((o: any) => o.date), 0);
+  try { const r = await fetch(`${base()}/profile`, { headers: H(), cache: 'no-store' }); if (r.ok) { const p = await r.json(); D.watchProfile = Object.assign({}, p.coros || {}, p.garmin || {}); } } catch { /* profil facultatif */ }
+  try {
+    const r = await fetch(`${base()}/wellness?oldest=${iso(Date.now() - 60 * DAY)}&newest=${iso(Date.now())}`, { headers: H(), cache: 'no-store' });
+    if (r.ok) { const j = await r.json(); const m = new Map((D.wellness || []).map((d: any) => [d.date, d])); (j.days || []).forEach((d: any) => m.set(d.date, { ...m.get(d.date), ...d })); D.wellness = [...m.values()].sort((a: any, b: any) => a.date.localeCompare(b.date)).slice(-400); }
+  } catch { /* VFC facultative */ }
+  await sauver();
+  // fichiers détaillés : les plus récents d'abord
+  const todo = D.runs.filter((x) => x.fitPending && x.srcId).slice(-150).reverse(); let k = 0;
+  for (const r of todo) {
+    k++; msg(`Détail des séances : ${k} / ${todo.length}`, 0.1 + 0.9 * (k / todo.length));
+    try {
+      const f = await fetch(`${base()}/activity/${encodeURIComponent(r.srcId)}/fit`, { headers: H(), cache: 'no-store' });
+      if (f.status === 429) break;
+      if (f.ok) {
+        let b = new Uint8Array(await f.arrayBuffer());
+        if (b[0] === 0x1f && b[1] === 0x8b) b = await gunzip(b);
+        if (b[0] === 0x50 && b[1] === 0x4b) { const z = await openZip(new Blob([b])); const fn = z.names.find((n: string) => /\.fit$/i.test(n)); if (fn) b = await z.read(fn); }
+        const st = decodeFit(b); if (st) { Object.assign(r, streamStats(st, hrG())); r.hasStream = true; D.streamed = (D.streamed || 0) + 1; }
+        r.fitPending = false;
+      } else r.fitPending = f.status >= 500;
+    } catch { /* réessayé à la prochaine synchro */ }
+    if (k % 10 === 0) await sauver();
+  }
+  c.last = Date.now(); store.set('coach-sync', { ...cfg(), last: c.last }); await sauver();
+  return { nouvelles: fresh.length };
+}
+
+/** Archive Strava (.zip complet du compte) : sorties du fichier activities.csv, fichiers .fit lus seconde par seconde. */
+export async function importerStrava(file: Blob, msg: Msg = () => {}): Promise<{ sorties: number }> {
+  await charger();
+  msg('Ouverture du .zip…', 0.02);
+  const zip = await openZip(file);
+  const csvPath = zip.names.find((n: string) => /(^|\/)activities\.csv$/i.test(n));
+  if (!csvPath) throw new Error('Aucun fichier activities.csv dans ce .zip. Il faut l’export complet du compte Strava.');
+  const root = csvPath.replace(/activities\.csv$/i, '');
+  const runs = mapActivities(parseCSV(await zip.read(csvPath, true)));
+  if (!runs.length) throw new Error('Aucune sortie de course à pied trouvée dans activities.csv.');
+  const cutoff = Date.now() - 730 * DAY;
+  const todo = runs.filter((r: any) => r.date >= cutoff && /\.fit(\.gz)?$/i.test(r.file));
+  let done = 0;
+  for (const r of todo) {
+    const zn = zip.has(root + r.file) ? root + r.file : zip.has(r.file) ? r.file : null;
+    if (zn) { try { let b = await zip.read(zn); if (/\.gz$/i.test(r.file)) b = await gunzip(b); const st = decodeFit(b); if (st) { Object.assign(r, streamStats(st, hrG())); r.hasStream = true; } } catch { /* fichier illisible : la sortie reste */ } }
+    done++; if (done % 6 === 0 || done === todo.length) { msg(`Lecture des fichiers .fit : ${done} / ${todo.length}`, 0.05 + 0.95 * (done / todo.length)); await new Promise((r) => setTimeout(r, 0)); }
+  }
+  runs.forEach((r: any) => { r.src = 'strava'; });
+  const D = DATA!; D.runs = mergeRuns(D.runs, runs); D.lastDate = Math.max(D.lastDate || 0, D.runs[D.runs.length - 1].date);
+  await sauver();
+  return { sorties: runs.length };
+}
+
+/** Ce que les séances disent, pour préremplir l'onboarding ; src limite aux séances d'une source. */
+export function resume(src?: 'montre' | 'strava'): Resume & { profil: any } {
+  const runs = (DATA?.runs || []).filter((r) => !src || (src === 'strava' ? r.src === 'strava' : r.src !== 'strava'));
+  const R = resumer(runs, src === 'strava' ? [] : DATA?.other || []);
+  const wp = DATA?.watchProfile || {};
+  const rh = (DATA?.wellness || []).filter((d: any) => d.restingHr > 0).slice(-7).map((d: any) => d.restingHr).sort((a: number, b: number) => a - b);
+  return { ...R, profil: src === 'strava' ? {} : { naissance: wp.birthDate || null, sexe: wp.sex === 'F' ? 'f' : wp.sex === 'M' ? 'h' : null, taille: wp.heightCm || null, poids: wp.weightKg || null,
+    hrMax: wp.hrMax || R.hrMaxMeasured, hrRest: rh.length >= 3 ? rh[Math.floor(rh.length / 2)] : wp.hrRest || null } };
+}
+
+/** Données de la page Progrès (même calcul que l'ancienne appli), ou null sans séance. */
+export function progres(profil: { age: number; sex: string; hrMax?: number; hrRest?: number; weight?: number; height?: number }): any {
+  if (!DATA || !DATA.runs.length) return null;
+  const A: any = analyse(DATA, { months: 24, ...profil });
+  const r1 = (x: number) => Math.round(x * 10) / 10;
+  // part du temps au-dessus de 82 % de la FC max (zones de Seiler calculées par analyse) ; 0 sans fichier détaillé
+  const hard = (r: any) => (Array.isArray(r.z) ? (r.z[2] + r.z[3] + r.z[4]) / Math.max(1, r.z.reduce((a: number, b: number) => a + b, 0)) : 0);
+  return {
+    vdot: A.vdot, slope: A.slope, trendA: A.trendA, months: A.months, env: A.env, weeks: A.weeks, years: A.years, records: A.records, ef: A.efMonthly,
+    km12m: A.km12m, km12mPrev: A.km12mPrev, wkMax12m: A.wkMax12m, km4w: A.km4w, km12w: A.km12w, long8w: A.long8w, z12w: A.z12w, zoneBpm: A.zoneBpm,
+    hrMax: A.hrMax, hrRest: A.hrRest, paces: A.paces, zonePace: A.zonePace, ctl: A.ctl, atl: A.atl, tsb: A.tsb, acwr: A.acwr, monotony: A.monotony, strain: A.strain,
+    ctlPeak: A.ctlPeak, ctlPeakT: A.ctlPeakT, pmc: A.pmc, proj: A.proj, eq: A.eq, lab: A.lab, cal: [],
+    runs: DATA.runs.slice(-400).map((r) => [r.date, r1(r.km), Math.round(hard(r) * 100) / 100]),
+  };
+}
+
+export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
+
+(window as any).TempoDonnees = { charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

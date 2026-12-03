@@ -1,0 +1,53 @@
+/* ---------- Fonds de l'appli : six thèmes ---------- */
+.viewport[data-bg="craie"]{--paper:#F7F6F2;--paper2:#ECEAE4;--card:#FFFFFF;--line:#D3D1CA}
+.viewport[data-bg="sable"]{--paper:#E9E1D3;--paper2:#DED4C3;--card:#F5F0E7;--line:#CBBFAB;--faint:#A39883}
+.viewport[data-bg="beton"]{--paper:#E3E4E1;--paper2:#D7D9D5;--card:#F2F3F0;--line:#C2C5C0;--faint:#9EA29C}
+.viewport[data-bg="sauge"]{--paper:#E1E7DE;--paper2:#D3DCCF;--card:#F1F4EF;--line:#BFCABA;--faint:#97A391}
+.viewport[data-bg="nuit"]{--paper:#0E1118;--paper2:#171B24;--card:#1A1F2A;--ink:#ECEAE3;--grey:#A1A7B3;--line:#2E3442;--faint:#5D6475;--acc:#E8572F;color:var(--ink)}
+.viewport[data-bg="nuit"] .screen{background:transparent}
+.viewport[data-bg="nuit"] .ob-scr{background-color:var(--paper);background-image:radial-gradient(1px 1px at 12% 8%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 78% 14%,rgba(255,255,255,.4),transparent),radial-gradient(1.4px 1.4px at 44% 31%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 22% 62%,rgba(255,255,255,.4),transparent)}
+.viewport[data-bg="nuit"] [stroke="#111"], .viewport[data-bg="nuit"] [stroke="#111111"]{stroke:var(--ink)}
+.viewport[data-bg="nuit"] [fill="#111"], .viewport[data-bg="nuit"] [fill="#111111"]{fill:var(--ink)}
+.viewport[data-bg="nuit"] [stroke="#C9C6BC"], .viewport[data-bg="nuit"] [stroke="#DAD7CD"]{stroke:var(--line)}
+.viewport[data-bg="nuit"] [fill="#E5E2D9"], .viewport[data-bg="nuit"] [fill="#DAD7CD"], .viewport[data-bg="nuit"] [fill="#E2DFD6"]{fill:var(--paper2)}
+.viewport[data-bg="nuit"] [fill="#5E5E5A"]{fill:var(--grey)}
+.viewport[data-bg="nuit"] [fill="#EFEDE6"]{fill:var(--paper)}
+.viewport[data-bg="nuit"] .card, .viewport[data-bg="nuit"] .dc, .viewport[data-bg="nuit"] .dcard, .viewport[data-bg="nuit"] .meal{box-shadow:0 1px 0 rgba(255,255,255,.04),0 16px 30px -22px rgba(0,0,0,.8)}
+.viewport[data-bg="nuit"] .tabbar6{background:linear-gradient(rgba(14,17,24,0),var(--paper) 38%)}
+.viewport[data-bg]:not([data-bg="papier"]) .tabbar6{background:linear-gradient(transparent,var(--paper) 38%)}
+
+/* sélecteur de fond (panneau et Moi) */
+.bg-pick{display:flex;flex-wrap:wrap;gap:8px}
+.bg-sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer;font:11px var(--mono);color:var(--grey);min-width:44px}
+.bg-sw i{display:block;width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);box-shadow:inset 0 0 0 3px var(--stage, #DCD9D0);transition:transform .3s var(--out)}
+.bg-sw:hover i{transform:scale(1.08)}
+.bg-sw[aria-pressed="true"]{color:var(--ink);font-weight:500}
+.bg-sw[aria-pressed="true"] i{box-shadow:inset 0 0 0 3px var(--stage, #DCD9D0),0 0 0 2px var(--acc)}
+.toggles2 .bg-pick{gap:6px}
+.toggles2 .bg-sw i{width:24px;height:24px;box-shadow:none}
+.toggles2 .bg-sw{min-width:24px;min-height:44px;justify-content:center}
+.toggles2 li:has(.bg-pick) b{white-space:nowrap}
+.toggles2 .bg-pick{flex-wrap:nowrap}
+.toggles2 .bg-sw[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--acc)}
+.toggles2 .bg-sw span{display:none}
+.panel .bg-title{font:12px var(--mono);color:var(--grey);margin:4px 0 -6px}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* ---------- Nuit : un ciel par page ---------- */
+.sky-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.viewport[data-bg="nuit"] .sky-layer{background:radial-gradient(120% 70% at 70% 0%,#1A2138 0%,#0E1118 55%,#090B10 100%)}
+.sk-holder{position:absolute;inset:0;transform-origin:50% 40%}
+.sk{position:absolute;left:0;top:0;will-change:transform}
+.sk-tw{animation:sk-tw 3s ease-in-out infinite alternate}
+@keyframes sk-tw{from{opacity:.2}to{opacity:1}}
+.sk-line{fill:none;stroke:rgba(235,225,210,.42);stroke-width:.9;stroke-dasharray:1;stroke-dashoffset:1;animation:sk-draw calc(1.1s*var(--s)) cubic-bezier(.45,0,.2,1) forwards}
+@keyframes sk-draw{to{stroke-dashoffset:0}}
+.sk-cs{opacity:0;transform-box:fill-box;transform-origin:center;animation:sk-pop calc(.7s*var(--s)) cubic-bezier(.34,1.56,.64,1) forwards}
+@keyframes sk-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.sk-name{font:10px var(--mono);fill:rgba(235,225,210,.55);letter-spacing:.3px;opacity:0;animation:sk-fade calc(.8s*var(--s)) ease forwards;animation-delay:calc(1.4s*var(--s))}
+@keyframes sk-fade{to{opacity:1}}
+.sk-planet{opacity:.85;animation:sk-float calc(12s*var(--s)) ease-in-out infinite alternate}
+@keyframes sk-float{from{transform:translateY(-4px)}to{transform:translateY(6px)}}
+.sk-mw{animation:sk-drift calc(60s*var(--s)) linear infinite alternate;transform-box:view-box}
+@keyframes sk-drift{from{opacity:.85}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){.sk-tw,.sk-planet,.sk-mw{animation:none}.sk-line{animation:none;stroke-dashoffset:0}.sk-cs,.sk-name{animation:none;opacity:1}}

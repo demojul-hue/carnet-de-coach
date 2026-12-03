@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tempo</title>
+<meta name="theme-color" content="#EFEDE6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="v2.css">
+<link rel="stylesheet" href="onboarding.css">
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="jour.css">
+<link rel="stylesheet" href="plan.css">
+<link rel="stylesheet" href="muscu.css">
+<link rel="stylesheet" href="renfo.css">
+<link rel="stylesheet" href="body.css">
+<link rel="stylesheet" href="dial.css">
+<link rel="stylesheet" href="nutrition2.css">
+<link rel="stylesheet" href="progres2.css">
+<link rel="stylesheet" href="prod.css">
+<script type="importmap">
+{ "imports": {
+  "three": "./vendor/three/three.module.js",
+  "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<div class="stage">
+  <aside class="panel left" aria-label="Écrans à valider">
+    <div class="brand">Tempo<span>.</span></div>
+    <p class="lede">Version 2 : la structure de l'appli actuelle dans l'Édition suisse. Mode test : l'appli démarre par l'onboarding, comme au premier lancement.</p>
+    <ol class="steps-list" id="steps"></ol>
+    <div class="controls">
+      <button type="button" class="ctl" id="slowmo" aria-pressed="false"><span class="sw" aria-hidden="true"></span>Ralenti ×3</button>
+      <button type="button" class="ctl" id="replay">Rejouer l'écran</button>
+      <button type="button" class="ctl" id="ob-restart">Relancer l'onboarding</button>
+    </div>
+    <div class="jstate">
+      <p class="mono">État de l'écran Aujourd'hui</p>
+      <div class="jseg" role="group" aria-label="État de l'écran Aujourd'hui">
+        <button type="button" class="ctl" data-jstate="plan" aria-pressed="true">Plan en cours</button>
+        <button type="button" class="ctl" data-jstate="noobj" aria-pressed="false">Montre reliée, pas d'objectif</button>
+        <button type="button" class="ctl" data-jstate="deb" aria-pressed="false">Débutant sans montre</button>
+      </div>
+    </div>
+    <p class="bg-title">Fond de l'appli</p>
+    <div class="bg-pick" id="bg-pick-panel" role="group" aria-label="Fond de l'appli"></div>
+    <p class="fine">Toutes les données sont des exemples.</p>
+  </aside>
+
+  <div class="center">
+    <div class="mini" aria-label="Commandes du prototype">
+      <span id="mini-label">Aujourd'hui · à valider</span>
+      <button type="button" class="ctl" id="mini-slow" aria-pressed="false">×3</button>
+      <button type="button" class="ctl" id="ob-mini">Onboarding</button>
+      <button type="button" class="ctl" id="mini-state">État</button>
+    </div>
+    <div class="device-wrap" id="device-wrap">
+      <div class="device" id="device">
+        <div class="viewport" id="viewport">
+
+          <!-- 01 AUJOURD'HUI -->
+          <section class="screen has-nav" id="s-jour" aria-label="Aujourd'hui" data-state="plan">
+            <header class="top">
+              <span class="mono ink">Samedi 28 novembre</span>
+              <button type="button" class="avatar" aria-label="Moi">J</button>
+            </header>
+            <div class="hello-row"><h1 class="hello k-lines">Bonjour<br>Julien.</h1><span class="hello-obj" aria-hidden="true"><span class="gl-slot" id="gl-jour"></span></span></div>
+
+            <!-- Disponibilité -->
+            <button type="button" class="dispo" data-show="plan noobj" data-fiche="dispo" aria-label="Disponibilité du jour : pourquoi ?">
+              <span class="dispo-num k-vert">78</span>
+              <span class="dispo-side">
+                <span class="mono">Disponibilité du jour</span>
+                <span class="dispo-etat">Prêt</span>
+                <span class="body-s grey">Bien récupéré, charge en hausse modérée.</span>
+                <span class="speedo" aria-hidden="true">
+                  <svg viewBox="0 0 140 80" width="140" height="80">
+                    <path class="sp-track" d="M 8 70 A 62 62 0 0 1 132 70" pathLength="100"/>
+                    <path class="sp-on" d="M 8 70 A 62 62 0 0 1 132 70" pathLength="100" stroke-dasharray="78 100"/>
+                    <g class="sp-ticks"><path d="M 9.5 70.0 L 14.0 70.0"/><path d="M 12.5 51.3 L 14.8 52.1"/><path d="M 21.1 34.4 L 23.1 35.9"/><path d="M 34.4 21.1 L 35.9 23.1"/><path d="M 51.3 12.5 L 53.6 19.6" class="tk-z"/><path d="M 70.0 9.5 L 70.0 14.0"/><path d="M 88.7 12.5 L 87.9 14.8"/><path d="M 105.6 21.1 L 104.1 23.1"/><path d="M 118.9 34.4 L 116.9 35.9"/><path d="M 127.5 51.3 L 125.2 52.1"/><path d="M 130.5 70.0 L 126.0 70.0"/><path d="M 60.5 10.2 L 60.8 11.7" class="tk-s"/><path d="M 79.5 10.2 L 79.2 11.7" class="tk-s"/><path d="M 112.8 27.2 L 111.7 28.3" class="tk-s"/><path d="M 123.9 42.5 L 122.6 43.2" class="tk-s"/><path d="M 129.8 60.5 L 128.3 60.8" class="tk-s"/><path d="M 16.1 42.5 L 17.4 43.2" class="tk-s"/><path d="M 27.2 27.2 L 28.3 28.3" class="tk-s"/><path d="M 42.5 16.1 L 43.2 17.4" class="tk-s"/><path d="M 10.2 60.5 L 11.7 60.8" class="tk-s"/></g>
+                    <g class="sp-needle" style="--deg:140.4deg"><path d="M 70 70 L 18 70"/><circle class="sp-tip" cx="8" cy="70" r="3.6"/></g>
+                    <circle class="sp-hub" cx="70" cy="70" r="3.2"/>
+                  </svg>
+                  <span class="mono sp-l"><span>0</span><span>100</span></span>
+                </span>
+                <span class="why mono ink">Pourquoi ? <span class="arr">→</span></span>
+              </span>
+            </button>
+
+            <!-- Débutant sans montre : le ressenti remplace le score -->
+            <div class="checkin reveal" data-show="deb">
+              <span class="mono">Comment te sens-tu ce matin ?</span>
+              <div class="ck-row" role="radiogroup" aria-label="Ressenti du jour">
+                <button type="button" class="ck" role="radio" aria-checked="false"><b>Fatigué</b><small>jambes lourdes</small></button>
+                <button type="button" class="ck" role="radio" aria-checked="true"><b>Normal</b><small>comme d'habitude</small></button>
+                <button type="button" class="ck" role="radio" aria-checked="false"><b>En forme</b><small>envie de courir</small></button>
+              </div>
+              <p class="body-s grey">Sans montre, Tempo ne mesure pas ta récupération. Il n'affiche donc pas de score : il se fie à ce que tu ressens.</p>
+            </div>
+
+            <!-- Pas d'objectif : la carte qui mène au plan -->
+            <div class="sec-h" data-show="noobj deb"><span class="mono">Ton plan</span><span class="mono">pas encore d'objectif</span></div>
+            <button type="button" class="goal-btn" data-show="noobj deb" data-goal-open>
+              <span>Définir un objectif</span><span class="arr" aria-hidden="true">→</span>
+            </button>
+            <p class="serif coach reveal k-words" data-show="noobj">En attendant, cours comme d'habitude : chaque sortie affine ton profil.</p>
+
+            <!-- Séance du jour : la carte -->
+            <div class="sec-h" data-show="plan"><span class="mono">Ta séance</span><span class="mono">Semaine 6 sur 25 · développement</span></div>
+            <article class="card fam-seuil" id="card-today" data-show="plan">
+              <i class="card-band" aria-hidden="true"></i>
+              <div class="card-in">
+                <div class="row-between"><span class="mono ink">Aujourd'hui</span><span class="fam-tag"><i aria-hidden="true"></i>Seuil</span></div>
+                <h2 class="card-t">Seuil<br>3 × 10 min</h2>
+                <dl class="card-kv">
+                  <div><dt class="mono">Distance</dt><dd>13,2 km</dd></div>
+                  <div><dt class="mono">Durée</dt><dd>64 min</dd></div>
+                  <div><dt class="mono">Allure</dt><dd>3:55</dd></div>
+                </dl>
+                <div class="profile" data-profile="1" aria-hidden="true"></div>
+                <button type="button" class="card-more" aria-expanded="false" aria-controls="etapes-today"><span>Les étapes</span><i aria-hidden="true"></i></button>
+                <ol class="etapes" id="etapes-today" hidden></ol>
+                <button type="button" class="renfo-line" data-fiche="renfo">
+                  <span class="plus" aria-hidden="true">+</span>
+                  <span><b>Renfo · 20 min</b><span class="grey">gainage, mollets, hanches</span></span>
+                  <span class="arr" aria-hidden="true">→</span>
+                </button>
+                <div class="card-actions">
+                  <button type="button" class="pill" data-fiche="fit">Vers la montre</button>
+                  <button type="button" class="pill ghost" data-fiche="seance">Détail</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="card mini-card fam-longue" data-show="plan">
+              <i class="card-band" aria-hidden="true"></i>
+              <div class="card-in">
+                <div class="row-between"><span class="mono">Demain · dimanche</span><span class="fam-tag"><i aria-hidden="true"></i>Longue</span></div>
+                <div class="row-between baseline"><span class="mini-t">Sortie longue</span><span class="mini-v">18 km</span></div>
+                <span class="body-s grey">à 4:31–5:03/km, les 3 derniers km à l'allure marathon.</span>
+              </div>
+            </article>
+            <button type="button" class="link-row" data-show="plan" data-tab="plan"><span>Voir le plan de la semaine</span><span class="arr" aria-hidden="true">→</span></button>
+
+            <!-- Six indicateurs -->
+            <div class="sec-h reveal" data-show="plan noobj"><span class="mono">Ton corps aujourd'hui</span><span class="mono">touche une case</span></div>
+            <div class="cases reveal" id="cases" data-show="plan noobj"></div>
+
+            <!-- Coach -->
+            <p class="serif coach reveal k-words" data-show="plan">Tes deux dernières séances de qualité sont dans la cible. Garde la même retenue sur le premier bloc.</p>
+
+            <!-- Dernières séances -->
+            <div class="sec-h reveal" data-show="plan"><span class="mono">Tes dernières séances</span><span class="mono">7 jugées</span></div>
+            <div class="debrief reveal" id="debrief" role="list" data-show="plan"></div>
+
+            <!-- Sans objectif : les sorties sont jugées sur ce qu'elles ont stimulé -->
+            <div class="sec-h reveal" data-show="noobj"><span class="mono">Tes dernières sorties</span><span class="mono">5 jugées sur tes données</span></div>
+            <div class="debrief reveal" id="debrief-free" role="list" data-show="noobj"></div>
+
+            <!-- Débutant : premières sorties et suite facultative -->
+            <div class="sec-h reveal" data-show="deb"><span class="mono">Tes sorties</span><span class="mono">aucune pour l'instant</span></div>
+            <div class="empty-card reveal" data-show="deb">
+              <p>Après avoir couru, note ta sortie : la durée, ton ressenti, et la distance si tu la connais.</p>
+              <button type="button" class="pill ghost">Ajouter une sortie</button>
+            </div>
+            <div class="sec-h reveal" data-show="deb"><span class="mono">Aller plus loin</span><span class="mono">facultatif</span></div>
+            <ul class="toggles2 reveal" data-show="deb">
+              <li><span><b>Relier une montre</b><small>Garmin ou COROS · ajoute la disponibilité du jour</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Importer ton historique Strava</b><small>archive .zip · Tempo estime ton niveau</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Compléter ton profil</b><small>3 étapes passées à l'installation</small></span><span class="arr" aria-hidden="true">→</span></li>
+            </ul>
+          </section>
+
+          <!-- 02 PLAN -->
+          <section class="screen has-nav" id="s-plan" aria-label="Plan">
+            <header class="top">
+              <span class="wordmark">Plan</span>
+              <span class="mono r">Plan dynamique · revu chaque lundi<br>d'après tes séances</span>
+            </header>
+            <article class="goal">
+              <div class="goal-l">
+                <span class="mono">Objectif principal</span>
+                <h2 class="goal-t k-lines">Marathon<br><span class="grey">dimanche 11 avril</span></h2>
+                <dl class="goal-kv">
+                  <div><dt class="mono">Visé</dt><dd>3:15:00</dd></div>
+                  <div><dt class="mono">Estimé aujourd'hui</dt><dd class="acc">3:10 – 3:20</dd></div>
+                </dl>
+              </div>
+              <div class="goal-n k-vert" aria-label="Dans 19 semaines">19</div>
+              <span class="goal-u mono">semaines</span>
+            </article>
+            <div class="phases" role="img" aria-label="Phases du plan : base, développement en cours, spécifique, affûtage">
+              <div class="ph-b" style="flex:5"><i></i><span>Base</span></div>
+              <div class="ph-b on" style="flex:7"><i></i><span>Développement</span></div>
+              <div class="ph-b" style="flex:10"><i></i><span>Spécifique</span></div>
+              <div class="ph-b" style="flex:3"><i></i><span>Affûtage</span></div>
+              <b class="ph-now" style="left:22%"></b>
+            </div>
+            <div class="wk-head">
+              <button type="button" class="wk-arrow" id="wk-prev" aria-label="Semaine précédente">←</button>
+              <div class="wk-title"><span class="mono" id="wk-k">Semaine 6 sur 25 · cette semaine</span><span class="wk-km" id="wk-km">68,5 km · 6 sorties</span></div>
+              <button type="button" class="wk-arrow" id="wk-next" aria-label="Semaine suivante">→</button>
+            </div>
+            <div class="wk-bar" id="wk-bar" aria-hidden="true"></div>
+            <ol class="days" id="days"></ol>
+            <p class="serif coach reveal k-words">Cette semaine, on allonge le travail au seuil de cinq minutes. La sortie longue reste facile : c'est elle qui construit l'endurance du marathon.</p>
+            <div class="sec-h reveal"><span class="mono">Réglages du plan</span><span class="mono">appliqués lundi</span></div>
+            <ul class="toggles2 reveal">
+              <li><span><b>Renfo dans le plan</b><small>2 séances de 20 min par semaine</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Renfo dans le plan"></button></li>
+              <li><span><b>Accès à une piste</b><small>répétitions courtes au temps sinon</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Accès à une piste"></button></li>
+              <li><span><b>Jours de sortie</b><small>mar · jeu · sam · dim + 2 au choix</small></span><span class="arr" aria-hidden="true">→</span></li>
+            </ul>
+          </section>
+
+          <!-- 04 MUSCU -->
+          <section class="screen has-nav" id="s-muscu" aria-label="Muscu">
+            <header class="top">
+              <span class="wordmark">Muscu</span>
+              <span class="mono r">Programme force · coureur<br>bloc 2 · semaine 3 sur 4</span>
+            </header>
+            <h2 class="hello k-lines" style="font-size:46px">Jambes<br>et gainage.</h2>
+            <article class="card fam-muscu" id="muscu-card">
+              <i class="card-band" aria-hidden="true"></i>
+              <div class="card-in">
+                <div class="row-between"><span class="mono ink">Prochaine séance · mercredi</span><span class="fam-tag"><i aria-hidden="true"></i>Salle</span></div>
+                <dl class="card-kv">
+                  <div><dt class="mono">Durée</dt><dd>45 min</dd></div>
+                  <div><dt class="mono">Exercices</dt><dd>5</dd></div>
+                  <div><dt class="mono">Effort</dt><dd>RPE 7</dd></div>
+                </dl>
+                <ol class="exos" id="exos"></ol>
+                <p class="body-s grey" style="margin-top:10px">Placée 48 h avant la séance de seuil. Les charges montent si toutes les répétitions passent.</p>
+                <div class="card-actions"><button type="button" class="pill">Ouvrir la séance</button><button type="button" class="pill ghost">Changer de jour</button></div>
+              </div>
+            </article>
+            <div class="sec-h reveal"><span class="mono">Volume de la semaine</span><span class="mono">séries par groupe</span></div>
+            <div class="vol reveal" id="vol"></div>
+            <div class="sec-h reveal"><span class="mono">Records</span><span class="mono">1RM estimé · Epley</span></div>
+            <div class="recs reveal" id="recs"></div>
+            <div class="sec-h reveal"><span class="mono">Le bloc</span><span class="mono">3 semaines de charge, 1 de décharge</span></div>
+            <div class="bloc reveal" id="bloc" role="img" aria-label="Charge du bloc : monte trois semaines puis décharge"></div>
+          </section>
+
+          <!-- 05 NUTRITION -->
+          <section class="screen has-nav" id="s-nutrition" aria-label="Nutrition">
+            <header class="top">
+              <span class="wordmark">Nutrition</span>
+              <span class="mono r">Samedi · journée modérée<br>seuil 64 min</span>
+            </header>
+            <h2 class="hello k-lines" style="font-size:44px">Bien manger<br>pour s'entraîner.</h2>
+            <div class="sec-h"><span class="mono">Tes besoins aujourd'hui</span><span class="mono">pour 68 kg</span></div>
+            <div class="macros" id="macros"></div>
+            <div class="sec-h"><span class="mono">Tes repas</span><span class="mono">« Autre idée » pour changer</span></div>
+            <div class="meals" id="meals" role="list"></div>
+            <div class="sec-h reveal"><span class="mono">Pendant la séance · dimanche</span><span class="mono">sortie longue · ≈ 95 min</span></div>
+            <div class="fuel reveal" id="fuel" role="img" aria-label="Plan de ravitaillement : boire dès le début, un gel à 45, 75 minutes"></div>
+            <p class="body-s grey reveal" style="margin:8px 20px 0">Au-delà d'une heure : 30 à 60 g de glucides par heure. Tu perds environ <b class="ink">0,9 L</b> de sueur par heure ; vise à perdre moins de 2 % de ton poids.</p>
+            <div class="sec-h reveal"><span class="mono">Les 7 prochains jours</span><span class="mono">glucides selon la charge</span></div>
+            <div class="week7 reveal" id="week7"></div>
+            <p class="mono src-line reveal">Repères : Thomas 2016 (ACSM), Jäger 2017 (ISSN), Jeukendrup 2014, Sawka 2007.</p>
+          </section>
+
+          <!-- 06 PROGRÈS -->
+          <section class="screen has-nav" id="s-progres" aria-label="Progrès">
+            <header class="top">
+              <span class="wordmark">Progrès</span>
+              <span class="mono r">12 dernières semaines</span>
+            </header>
+            <div class="seg" role="tablist" aria-label="Pages de Progrès">
+              <button type="button" role="tab" aria-selected="true" class="on">Forme</button>
+              <button type="button" role="tab" aria-selected="false">Évolution</button>
+              <button type="button" role="tab" aria-selected="false">Allures</button>
+              <button type="button" role="tab" aria-selected="false">Plus</button>
+            </div>
+            <div class="pg-hero">
+              <div class="vnum k-vert pg-n" aria-label="VDOT 54,8">54,8</div>
+              <div class="pg-side">
+                <span class="mono">Niveau · VDOT de Daniels</span>
+                <span class="pg-t">En progrès</span>
+                <span class="body-s grey">+3,1 en 12 semaines. Calculé sur tes séances de qualité et tes courses des 6 dernières semaines.</span>
+                <svg class="pg-chart" id="pg-chart" viewBox="0 0 230 110" aria-hidden="true"></svg>
+              </div>
+            </div>
+            <div class="sec-h reveal"><span class="mono">Temps estimés</span><span class="mono">fourchette réaliste</span></div>
+            <div class="est reveal" id="est"></div>
+            <p class="mono src-line reveal">Daniels jusqu'au semi ; au-delà, corrigé par ton volume (Vickers et Vertosick 2016).</p>
+            <div class="sec-h reveal"><span class="mono">Évolution du volume</span><span class="mono">1 colonne = 1 sortie · glisser</span></div>
+            <div class="gl-slot fp2 reveal" id="gl-progres"><div class="fp-tip mono" id="fp-tip2"></div></div>
+            <div class="sec-h reveal"><span class="mono">Tes allures</span><span class="mono">issues du VDOT 54,8</span></div>
+            <div class="paces reveal" id="paces"></div>
+          </section>
+
+          <!-- 07 MOI -->
+          <section class="screen has-nav" id="s-moi" aria-label="Moi">
+            <header class="top">
+              <span class="wordmark">Moi</span>
+              <span class="mono r">Compte protégé par clé d'accès</span>
+            </header>
+            <div class="me">
+              <span class="me-av" aria-hidden="true">J</span>
+              <div><h2 class="me-n" translate="no">Julien</h2><span class="body-s grey">Marathon · 5 sorties par semaine · montre COROS</span></div>
+            </div>
+            <div class="sec-h"><span class="mono">Ton bilan</span><span class="mono">chiffré sur ce téléphone</span></div>
+            <button type="button" class="card bilan" data-fiche="bilan">
+              <i class="card-band" aria-hidden="true"></i>
+              <span class="card-in">
+                <span class="row-between"><span class="mono ink">Mis à jour le 3 novembre</span><span class="lock mono">chiffré</span></span>
+                <span class="bilan-g">
+                  <span><b>Blessures</b><small>aucune en cours</small></span>
+                  <span><b>Sommeil</b><small>7 h en moyenne</small></span>
+                  <span><b>Disponibilité</b><small>6 h par semaine</small></span>
+                  <span><b>Objectif poids</b><small>maintien</small></span>
+                </span>
+                <span class="next-go mono ink">Revoir mon bilan <span class="arr">→</span></span>
+              </span>
+            </button>
+            <div class="sec-h reveal"><span class="mono">Montres et services</span><span class="mono">synchronisation auto</span></div>
+            <ul class="toggles2 reveal" id="services"></ul>
+            <div class="sec-h reveal"><span class="mono">Groupes et défis</span><span class="mono">novembre</span></div>
+            <article class="card defi reveal">
+              <i class="card-band" aria-hidden="true"></i>
+              <div class="card-in">
+                <div class="row-between"><span class="mono ink" translate="no">Club du mardi</span><span class="mono">7 membres</span></div>
+                <div class="defi-r"><span class="defi-n">2<sup>e</sup></span><span><b>Most Improved</b><span class="grey">progression du niveau sur le mois</span></span></div>
+                <div class="podium" id="podium" role="img" aria-label="Classement du défi"></div>
+              </div>
+            </article>
+            <div class="sec-h reveal"><span class="mono">Réglages</span><span class="mono"></span></div>
+            <ul class="toggles2 reveal">
+              <li><span><b>Afficher les explications</b><small>textes longs dépliés par défaut</small></span><button type="button" class="sw-t" role="switch" aria-checked="false" aria-label="Afficher les explications"></button></li>
+              <li><span><b>Fond de l'appli</b><small id="bg-name-moi">papier</small></span><span class="bg-pick" id="bg-pick-moi" role="group" aria-label="Fond de l'appli"></span></li>
+              <li><span><b>Langue</b><small>français · English · português</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Sauvegarde</b><small>télécharger ou restaurer un fichier</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Comment ça marche</b><small>la méthode et les sources</small></span><span class="arr" aria-hidden="true">→</span></li>
+            </ul>
+          </section>
+
+          <nav class="tabbar6" id="tabbar" aria-label="Navigation principale">
+            <button type="button" class="tab" data-tab="jour">Aujourd'hui</button>
+            <button type="button" class="tab" data-tab="plan">Plan</button>
+            <button type="button" class="tab" data-tab="muscu">Muscu</button>
+            <button type="button" class="tab" data-tab="nutrition">Nutrition</button>
+            <button type="button" class="tab" data-tab="progres">Progrès</button>
+            <button type="button" class="tab" data-tab="moi">Moi</button>
+            <i class="tab-bar" id="tab-bar" aria-hidden="true"></i>
+          </nav>
+
+          <div class="scrim" id="scrim" hidden></div>
+          <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t" hidden>
+            <i class="grab" aria-hidden="true"></i>
+            <p class="mono" id="sheet-k">Fiche</p>
+            <h2 id="sheet-t" class="sheet-t">Titre</h2>
+            <div id="sheet-b"></div>
+            <button type="button" class="pill" id="sheet-close">Fermer</button>
+          </div>
+
+          <div class="ob" id="ob" hidden></div>
+
+          <div class="curtain" id="curtain" aria-hidden="true">
+            <span class="mono c-k" id="curtain-k">Tempo</span>
+            <span class="c-word" id="curtain-word">Plan</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel right" aria-label="Notes de l'écran">
+    <p class="mono">Écran 01 · à valider</p>
+    <h2>Aujourd'hui</h2>
+    <dl class="notes" id="notes"></dl>
+  </aside>
+</div>
+<script src="vendor/pako.min.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="donnees.js"></script>
+<script src="font.js"></script>
+<script src="v2.js"></script>
+<script src="onboarding.js"></script>
+<script src="theme.js"></script>
+<script src="sky.js"></script>
+<script src="jour.js"></script>
+<script src="engine.js"></script>
+<script src="plan.js"></script>
+<script src="body.js"></script>
+<script src="renfo-core.js"></script>
+<script src="renfo.js"></script>
+<script src="nutri-core.js"></script>
+<script src="recettes-plus.js"></script>
+<script src="nutrition2.js"></script>
+<script src="progres-data.js"></script>
+<script src="progres2.js"></script>
+<script src="dial.js"></script>
+<script type="module" src="gl.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

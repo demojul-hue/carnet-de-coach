@@ -1,0 +1,28 @@
+/* « Dans ton corps » */
+.bd{margin:14px 0 0;border-radius:16px;background:color-mix(in srgb,var(--ink) 5%,transparent);padding:0 14px}
+.bd summary{display:grid;grid-template-columns:1fr 24px;gap:0 8px;padding:12px 0;cursor:pointer;list-style:none}
+.bd summary::-webkit-details-marker{display:none}
+.bd summary .mono{grid-column:1;font-size:9.5px;color:var(--acc)}
+.bd summary b{grid-column:1;font-size:15px}
+.bd summary i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:20px;text-align:center;transition:transform .3s}
+.bd[open] summary i{transform:rotate(45deg)}
+.bd ol{list-style:none;margin:0;padding:0 0 4px;counter-reset:b}
+.bd li{position:relative;padding:10px 0 10px 22px;border-top:1px solid var(--line);counter-increment:b}
+.bd li::before{content:counter(b);position:absolute;left:0;top:12px;font:600 11px var(--mono);color:var(--acc)}
+.bd li b{font-size:13.5px}
+.bd li p{margin:4px 0 0;font-size:13.5px;line-height:1.55}
+.bd-src{margin:0;padding:8px 0 12px;font-size:9px;line-height:1.5;color:var(--grey);border-top:1px solid var(--line)}
+.rf-body{margin:14px 20px 0}
+.rf-body .bd{margin:0}
+.rf-ses.hl{box-shadow:0 0 0 2px var(--acc)}
+.rf-how.bdy li{font-size:13.5px}
+/* renfo au dos des cartes du plan */
+.bk-rf{margin-top:14px}
+.bk-rf-h{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bk-rf-h b{font-size:14.5px}.bk-rf-h .mono{grid-column:1;font-size:10px;opacity:.7}.bk-rf-h i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-size:18px}
+.bk-rf ol{list-style:none;margin:6px 0 0;padding:0}
+.bk-rf li button{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;width:100%;min-height:50px;padding:3px 0;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bk-rf .nm{font-size:13.5px;font-weight:600;line-height:1.25}
+.bk-rf .ds{font-size:10px;text-align:right;max-width:100px}
+.bk-rf .rf-mini{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--paper);overflow:hidden}
+.bk-rf .rf-mini svg{width:44px;height:44px}

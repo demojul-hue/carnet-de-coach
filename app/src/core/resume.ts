@@ -1,0 +1,77 @@
+// Résumé des vraies séances (montre ou archive Strava) pour l'onboarding V2.
+// Remplace les données d'exemple du prototype (WATCH_DEMO, STRAVA_DEMO, prefillFromWatch, prefillFromStrava).
+// Rien n'est inventé : une réponse qu'on ne peut pas déduire des séances reste vide (null).
+
+const DAY = 86400e3;
+
+export interface Run { date: number; km: number; mov: number; hrMax?: number | null; elev?: number | null; best?: Record<string, number> | null }
+export interface Autre { date: number; sport: string; mov: number }
+export interface Perf { m: number; s: number; year: number; month: number }
+export interface Resume {
+  n: number;
+  km4w: number | null; long30: number | null; kmv: number | null;
+  perfs: Perf[]; refs: Record<string, { time: string; year: string }>;
+  hrMaxMeasured: number | null;
+  cur: 'reg' | 'occ' | 'rep' | null; dur: 'lt6' | '6-24' | '2-5' | '5p' | null;
+  h: '0' | '1' | '3' | '6' | '10' | null; sports: string[]; terrain: string[];
+}
+
+// distances de l'onboarding (clé → mètres)
+export const REF_M: Record<string, number> = { '800': 800, '1500': 1500, '3000': 3000, '5k': 5000, '10k': 10000, semi: 21097.5, mara: 42195 };
+const SPORT_V2: Record<string, string> = { bike: 'velo', swim: 'natation', hike: 'rando' };
+
+export function hms(s: number): string {
+  const t = Math.round(s), h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), x = t % 60, p = (v: number) => String(v).padStart(2, '0');
+  return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
+}
+
+/** Meilleur temps par distance : segment le plus rapide d'un fichier détaillé, sinon sortie entière à 3 % de la distance. */
+export function meilleursTemps(runs: Run[]): Perf[] {
+  const out: Perf[] = [];
+  for (const m of Object.values(REF_M)) {
+    let best: { s: number; date: number } | null = null;
+    for (const r of runs) {
+      let s = r.best && r.best[String(m)] != null ? +r.best[String(m)] : NaN;
+      if (!Number.isFinite(s) && Math.abs(r.km * 1000 - m) <= 0.03 * m && r.mov > 0) s = r.mov * (m / (r.km * 1000));
+      if (!Number.isFinite(s) || s <= 0) continue;
+      if (m / s > 7.2) continue; // plus rapide que le record du monde : erreur de GPS
+      if (!best || s < best.s) best = { s, date: r.date };
+    }
+    if (best) { const d = new Date(best.date); out.push({ m, s: Math.round(best.s), year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 }); }
+  }
+  return out;
+}
+
+export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Resume {
+  const rs = runs.filter((r) => r && r.date <= now && r.km > 0).sort((a, b) => a.date - b.date);
+  const since = (j: number) => rs.filter((r) => r.date > now - j * DAY);
+  const km = (l: Run[]) => l.reduce((t, r) => t + r.km, 0);
+  const r4 = since(28), r8 = since(56), r30 = since(30), r90 = since(90);
+  const perfs = meilleursTemps(rs);
+  const refs: Resume['refs'] = {};
+  for (const [k, m] of Object.entries(REF_M)) { const p = perfs.find((x) => x.m === m); if (p) refs[k] = { time: hms(p.s), year: String(p.year) }; }
+  const hrs = rs.map((r) => +(r.hrMax || 0)).filter((h) => h > 120 && h < 230).sort((a, b) => b - a);
+  // fréquence cardiaque max : 2e valeur la plus haute (une seule valeur aberrante ne compte pas)
+  const hrMaxMeasured = hrs.length >= 3 ? hrs[1] : null;
+  const first = rs.length ? rs[0].date : null, years = first ? (now - first) / (365.25 * DAY) : 0;
+  const perWeek8 = r8.length / 8;
+  const cur = !rs.length ? null : !r90.length ? 'rep' : r30.length === 0 ? 'rep' : perWeek8 >= 2 ? 'reg' : 'occ';
+  const dur = !first ? null : years < 0.5 ? 'lt6' : years < 2 ? '6-24' : years < 5 ? '2-5' : '5p';
+  // heures d'entraînement par semaine (course + autres sports), 8 dernières semaines
+  const a8 = autres.filter((a) => a.date > now - 56 * DAY && a.date <= now);
+  const hw = (r8.reduce((t, r) => t + r.mov, 0) + a8.reduce((t, a) => t + a.mov, 0)) / 3600 / 8;
+  const h = !rs.length && !a8.length ? null : hw < 1 ? '0' : hw < 3 ? '1' : hw < 6 ? '3' : hw < 10 ? '6' : '10';
+  const a365 = autres.filter((a) => a.date > now - 365 * DAY);
+  const sports = [...new Set(a365.map((a) => SPORT_V2[a.sport]).filter(Boolean))].filter((s) => a365.filter((a) => SPORT_V2[a.sport] === s).length >= 3);
+  // terrain : sorties avec beaucoup de dénivelé (≥ 25 m/km) = trail ; la route sinon
+  const r365 = rs.filter((r) => r.date > now - 365 * DAY);
+  const trail = r365.filter((r) => (r.elev || 0) / Math.max(r.km, 1) >= 25).length;
+  const terrain = !r365.length ? [] : trail >= Math.max(3, 0.15 * r365.length) ? (trail > 0.7 * r365.length ? ['trail'] : ['route', 'trail']) : ['route'];
+  return {
+    n: rs.length,
+    km4w: rs.length ? Math.round(km(r4) / 4) : null,
+    long30: r30.length ? Math.round(Math.max(...r30.map((r) => r.km))) : null,
+    kmv: rs.length ? Math.round(km(r8) / 8) : null,
+    perfs, refs, hrMaxMeasured, cur, dur, h, sports, terrain,
+  };
+}

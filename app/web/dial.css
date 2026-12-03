@@ -1,0 +1,28 @@
+/* Molette de navigation : petite et discrète, style « Fil » (un arc fin et ses graduations) */
+.tabbar6.dial-on{opacity:0;pointer-events:none}
+.screen.has-nav{padding-bottom:100px}
+.dial{position:absolute;left:0;right:0;bottom:0;z-index:21;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding-bottom:6px}
+.dial::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(100% + 22px);background:linear-gradient(color-mix(in srgb,var(--paper) 0%,transparent),var(--paper) 45%);pointer-events:none}
+.dial.grab{cursor:grabbing}
+.dial svg{position:relative;display:block;width:100%;height:auto;overflow:visible}
+.dial .it text{font:600 8.5px var(--mono);letter-spacing:.9px}
+.dial .it .ic{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dial .ptr{fill:var(--acc)}
+.dial .ptr-glow{fill:var(--acc);opacity:0}
+.dial .sheen,.dial .bezel,.dial .knurl,.dial .glass,.dial .ptr-glow,.dial-read{display:none}
+.dial .rim{fill:none}
+.dial-read{display:none;position:absolute;right:16px;bottom:8px;font-size:8.5px;letter-spacing:1px;color:var(--grey);pointer-events:none}
+.dial-hit{position:absolute;left:0;top:0;width:60px;height:44px;border:0;padding:0;background:none;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dial-hit:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+
+/* 1 · Fil : pas de disque, juste un arc fin et ses graduations */
+.dial--fil .disc{fill:var(--paper)}
+.dial--fil .rim{stroke:var(--ink);stroke-width:1}
+.dial--fil .tk{stroke:color-mix(in srgb,var(--ink) 25%,transparent);stroke-width:.8}
+.dial--fil .tk-m{stroke:color-mix(in srgb,var(--ink) 45%,transparent);stroke-width:.9}
+.dial--fil .tk-M{stroke:var(--ink);stroke-width:1.4}
+.dial--fil .it text{fill:var(--grey)}
+.dial--fil .it .ic{stroke:var(--grey)}
+.dial--fil .it.sel text{fill:var(--ink)}
+.dial--fil .it.sel .ic{stroke:var(--acc)}
+

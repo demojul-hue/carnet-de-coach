@@ -1,0 +1,8 @@
+/* Tempo v2 en production : l'appli prend tout l'écran, sans la scène de présentation du prototype. */
+html,body{height:100%;margin:0;background:var(--paper)}
+.panel,.mini{display:none!important}
+.stage{display:block!important;height:100%;padding:0!important}
+.center{display:block!important;height:100%}
+.device-wrap,.device{position:relative!important;width:100%!important;height:100%!important;transform:none!important;border-radius:0!important;padding:0!important;box-shadow:none!important;background:var(--paper)!important}
+.viewport{width:100%!important;max-width:520px;height:100%!important;height:100dvh!important;margin:0 auto;border-radius:0!important}
+@media (min-width:521px){body{background:#151515}}
