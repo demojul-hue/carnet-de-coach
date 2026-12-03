@@ -11,15 +11,14 @@
   new MutationObserver(syncNoPlan).observe(jour, { attributes: true, attributeFilter: ['data-state'] });
 
   // 2. Ta semaine, d'un coup d'œil
-  const WK = [
-    ['L', 8, 'facile', 'done'], ['M', 12, 'vo2', 'done'], ['M', 0, 'repos', 'rest'], ['J', 10, 'facile', 'done'],
-    ['V', 7.3, 'facile', 'done'], ['S', 13.2, 'seuil', 'today'], ['D', 18, 'longue', 'plan']
-  ];
+  const V = window.TempoVrai || {};
+  // vraie semaine du plan (app/src/v2/vrai.ts) : fait, aujourd'hui, à venir, manqué
+  const WK = V.semaine || [];
   const fr = (n) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n));
   const done = WK.filter((d) => d[3] === 'done').reduce((s, d) => s + d[1], 0), tot = WK.reduce((s, d) => s + d[1], 0);
   const nDone = WK.filter((d) => d[3] === 'done').length, nAll = WK.filter((d) => d[1]).length;
   const anchor = $('#s-jour > .sec-h[data-show~="plan"]');
-  if (anchor) anchor.insertAdjacentHTML('beforebegin', `
+  if (anchor && WK.length) anchor.insertAdjacentHTML('beforebegin', `
     <section class="wk7" data-show="plan" aria-label="Ta semaine">
       <div class="sec-h"><span class="mono">Ta semaine</span><span class="mono"><b class="ink">${fr(done)}</b> / ${fr(tot)} km · ${nDone} sur ${nAll} sorties</span></div>
       <button type="button" class="wk7-row" data-tab="plan" aria-label="Voir le plan de la semaine : ${fr(done)} sur ${fr(tot)} kilomètres">
@@ -30,10 +29,20 @@
 
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
   const kv = $('#card-today .card-kv');
-  if (kv) kv.insertAdjacentHTML('afterend', `
+  const x = V.seance, P = V.profil && V.profil.EP && V.profil.EP.paces;
+  const mm = (v) => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  const WHY = {
+    facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km` : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
+    longue: ['La sortie longue développe l’endurance musculaire et l’économie de course.', ['Départ lent, allure facile tout du long', x && x.hr ? x.hr : 'Cardio stable', 'Tu finis sans avoir puisé dans tes réserves']],
+    seuil: ['Courir autour du seuil le fait reculer : tu tiendras une allure plus rapide plus longtemps.', [P ? `Blocs à ${mm(P.T)}/km ±5 s` : 'Blocs réguliers', x && x.hr ? x.hr : 'Cardio stable sur les blocs', 'Le dernier bloc n’est pas plus rapide']],
+    vo2: ['Des répétitions près de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', [P ? `Répétitions à ${mm(P.I)}/km ±3 s` : 'Répétitions régulières', 'Récupérations respectées', 'Tu pourrais en faire une de plus']],
+    course: ['Le jour J : tout ce qui a été construit.', ['Départ à l’allure prévue, pas plus vite', 'Ravitaillement testé à l’entraînement']]
+  };
+  const wy = x && WHY[x.f];
+  if (kv && wy) kv.insertAdjacentHTML('afterend', `
     <div class="why-box">
-      <div class="why-k"><span class="mono">Pourquoi</span><p>On passe de 25 à 30 min au seuil cette semaine. C'est l'allure qui porte ton marathon.</p></div>
-      <div class="why-k"><span class="mono">Réussie si</span><ul><li>3 blocs à 3:55 ±5 s, cardio sous 178</li><li>Le dernier bloc n'est pas plus rapide</li><li>Tu finis en pouvant en faire un 4<sup>e</sup></li></ul></div>
+      <div class="why-k"><span class="mono">Pourquoi</span><p>${wy[0]}</p></div>
+      <div class="why-k"><span class="mono">Réussie si</span><ul>${wy[1].map((t) => `<li>${t}</li>`).join('')}</ul></div>
     </div>`);
 
   // 4. La voix du coach, signée
@@ -58,47 +67,9 @@
     maunder: 'Maunder et al. 2021, Sports Med 51:1619-1628',
     friel: 'Friel 2016, The Triathlete’s Training Bible (repère de terrain)'
   };
-  const D = [
-    { k: 'Ven 27 · footing récupération', rows: [['Allure', '5:30–5:45', '5:31', 1], ['FC moyenne', '< 140', '132', 1], ['Distance', '7 km', '7,3 km', 1]],
-      why: 'Allure et cardio sous le plafond de la zone 2 : la séance a fait son travail, récupérer.',
-      sci: 'Une séance facile reste sous le premier seuil ventilatoire : elle construit l’endurance sans laisser de fatigue pour la séance dure suivante.', src: ['seiler'] },
-    { k: 'Jeu 26 · endurance fondamentale', rows: [['Allure', '5:10–5:25', '5:12', 1], ['FC moyenne', '135–150', '141', 1], ['Distance', '10 km', '10,0 km', 1]],
-      why: 'Allure régulière et cardio stable en zone 2 du début à la fin.',
-      sci: 'Chez des coureurs entraînés, plus de temps passé en intensité basse a donné de meilleurs progrès sur 10 km qu’un entraînement plus intense.', src: ['esteve'] },
-    { k: 'Mar 24 · fractionné 6 × 1000 m', rows: [['Allure des 1000', '3:34 ±5 s', '3:32–3:37', 1], ['Récupération', '3 min de trot', '3 min', 1], ['FC en fin de bloc', '≥ 179', '172 → 183', 1]],
-      why: 'Les six répétitions tiennent la cible. La FC monte de 2 bpm par répétition : c’est attendu, pas un signe de fatigue.',
-      sci: 'Des répétitions de 3 à 5 min proches de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe. La hausse du cardio à allure constante est la dérive cardiaque, normale à l’effort prolongé.', src: ['billat', 'coyle'] },
-    { k: 'Lun 23 · endurance et lignes droites', rows: [['Allure du footing', '5:20', '5:02', 0], ['FC moyenne', '< 150', '152', 0], ['Lignes droites', '6 × 80 m', '6', 1]],
-      why: 'Le footing était 18 s/km trop rapide, en zone 3 : ni vraiment facile, ni vraiment dur. Les lignes droites suffisaient pour la vitesse.',
-      sci: 'Ce « milieu » fatigue sans apporter le stimulus d’une vraie séance de qualité : les progrès viennent surtout du volume facile et de quelques séances dures.', src: ['esteve', 'seiler'] },
-    { k: 'Dim 22 · sortie longue progressive', rows: [['Allure moyenne', '5:15', '5:02', 1], ['5 derniers km', '4:45', '4:44', 1], ['Distance', '24 km', '24,0 km', 1]],
-      why: 'Volume complet et fin à l’allure prévue, sans dérapage du cardio.',
-      sci: 'La sortie longue améliore l’endurance musculaire et l’économie de course. Finir plus vite habitue à l’allure sur jambes fatiguées : c’est une règle de terrain, pas un résultat d’étude.', src: ['midgley'] },
-    { k: 'Ven 20 · footing', rows: [['Séance', '8 km facile', 'aucune', 0]],
-      why: 'Aucune sortie synchronisée ce jour-là. Inutile de la rattraper : le plan continue.',
-      sci: 'Une séance facile manquée ne coûte rien de mesurable : les adaptations de l’endurance ne commencent à se perdre qu’après environ deux semaines sans entraînement.', src: ['mujika'] },
-    { k: 'Jeu 19 · tempo 2 × 15 min', rows: [['Allure des blocs', '3:55 ±5 s', '3:56 · 3:54', 1], ['FC des blocs', '170–178', '174', 1], ['Récupération', '3 min de trot', '3 min', 1]],
-      why: 'Deux blocs dans la fourchette, le second plus régulier que le premier.',
-      sci: 'Courir autour du seuil lactique fait reculer ce seuil, l’un des meilleurs prédicteurs de la performance du semi au marathon.', src: ['jones'] }
-  ];
-  // Sans plan : chaque séance est comparée à des repères tirés de tes données (seuils, VMA) et de la science, pas à une consigne
-  const DF = [
-    { k: 'Ven 27 · footing', rows: [['Temps sous le 1er seuil', '≥ 90 %', '100 %', 1], ['FC moyenne', '< 145 (ton seuil)', '138', 1], ['Distance', '—', '7,3 km', 1]],
-      why: 'Une vraie sortie facile : du volume d’endurance qui ne laisse pas de fatigue.',
-      sci: 'Sous le premier seuil, l’effort construit l’endurance sans coûter de récupération : c’est la base de la répartition des meilleurs fondeurs.', src: ['seiler'] },
-    { k: 'Jeu 26 · footing', rows: [['Temps sous le 1er seuil', '≥ 90 %', '38 %', 0], ['Temps en zone 3', '< 10 %', '62 %', 0], ['FC moyenne', '< 145 (ton seuil)', '152', 0]],
-      why: 'Prévue facile ou pas, cette sortie s’est passée surtout en zone 3 : trop dure pour récupérer, trop douce pour un vrai stimulus de seuil. Ralentis de 15 à 20 s/km la prochaine fois.',
-      sci: 'Chez des coureurs entraînés, plus de temps en intensité basse et moins en zone intermédiaire a donné de meilleurs progrès sur 10 km.', src: ['esteve', 'seiler'] },
-    { k: 'Mar 24 · fractionné', rows: [['Temps près de la VMA', '≥ 10 min', '22 min', 1], ['Écart entre blocs', '≤ 5 s/km', '±3 s', 1], ['Récupération', '≤ durée du bloc', '2 min', 1]],
-      why: 'Six blocs réguliers, près de ta VMA estimée : le temps passé à haute intensité suffit pour stimuler ta VO2 max.',
-      sci: 'Des répétitions de 3 à 5 min proches de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', src: ['billat'] },
-    { k: 'Dim 22 · sortie longue', rows: [['Durée', '≥ 90 min', '2 h 05', 1], ['Dérive cardio (1re vs 2e moitié)', '< 5 %', '3 %', 1], ['Fin de sortie', 'pas de chute d’allure', 'plus rapide', 1]],
-      why: 'Assez longue pour un stimulus d’endurance, et ton cardio est resté stable : tu tiens bien l’effort prolongé.',
-      sci: 'La capacité à ne pas se dégrader pendant un effort long, la durabilité, est un déterminant de la performance au-delà de la VO2 max. Le seuil de 5 % de dérive est un repère de terrain.', src: ['maunder', 'friel'] },
-    { k: 'Jeu 19 · tempo', rows: [['Temps autour du seuil', '≥ 20 min', '15 min', 0], ['Allure des blocs', 'stable ±5 s', '4:06 → 4:14', 0], ['FC des blocs', 'stable', '168 → 176', 0]],
-      why: 'Le premier bloc a fait le travail. Au second, l’allure baisse et le cardio monte : tu étais au-dessus de ton seuil, la séance a surtout fatigué. Coupe en blocs plus courts (3 × 10 min) ou pars 5 s plus lent.',
-      sci: 'Courir autour du seuil lactique le fait reculer, mais au-dessus, la fatigue s’accumule vite et le temps utile à cette intensité baisse.', src: ['jones'] }
-  ];
+  // détail des dernières séances : ce qui a fonctionné, ce qui a manqué, le conseil (core/qualite.ts)
+  const D = (V.debrief || []).map((x) => ({ k: x.d + ' · ' + x.t.toLowerCase(), plus: x.plus || [], moins: x.moins || [], why: x.conseil || '' }));
+  const DF = D;
   const sheet = $('#sheet'), scrim = $('#scrim');
   function openDetail(title, verdict, body) {
     $('#sheet-k').textContent = title; $('#sheet-t').textContent = verdict; $('#sheet-b').innerHTML = body;
@@ -114,12 +85,7 @@
     const free = !!c.closest('#debrief-free'), i = $$('.dcard', c.parentElement).indexOf(c);
     const x = (free ? DF : D)[i]; if (!x) return;
     const verdict = (c.querySelector('.verdict-w') || {}).textContent || '';
-    const src = `<p class="src">Source : ${x.src.map((k) => SRC[k]).join(' · ')}</p>`;
-    if (free) {
-      openDetail(x.k, verdict, `<div class="cmp3"><span class="h">Mesure</span><span class="h">Repère</span><span class="h">Fait</span>${x.rows.map(([a, p, f, ok]) => `<span>${a}</span><span>${p}</span><span class="${ok ? 'ok' : 'off'}">${f}</span>`).join('')}</div><p><b>Pourquoi</b> — ${x.why}</p><div class="sci"><span class="mono">Ce que dit la science</span><p>${x.sci}</p></div>${src}<p class="note-np">Pas de plan : Tempo juge ce que la séance a stimulé, avec tes seuils et ta VMA estimés sur tes données.</p>`);
-      return;
-    }
-    openDetail(x.k, verdict, `<div class="cmp3"><span class="h">Mesure</span><span class="h">Prévu</span><span class="h">Fait</span>${x.rows.map(([a, p, f, ok]) => `<span>${a}</span><span>${p}</span><span class="${ok ? 'ok' : 'off'}">${f}</span>`).join('')}</div><p><b>Pourquoi</b> — ${x.why}</p><div class="sci"><span class="mono">Ce que dit la science</span><p>${x.sci}</p></div>${src}`);
+    openDetail(x.k, verdict, `${x.plus.map((t) => `<p>✓ ${t}</p>`).join('')}${x.moins.map((t) => `<p>! ${t}</p>`).join('')}${x.why ? `<p class="serif">${x.why}</p>` : ''}<p class="src">Type de séance déduit de tes données (cardio, allures, durée). Repères : Seiler 2010, Billat 2001, Jones et Carter 2000 ; seuils de dérive et de durée : règles de terrain.</p>`);
   }, true);
 
   // entrée animée quand Aujourd'hui s'ouvre

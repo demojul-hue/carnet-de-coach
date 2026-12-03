@@ -808,7 +808,7 @@
     see.addEventListener('click', () => {
       applyPlan();
       if (EP && window.TempoPlan && window.TempoPlan.load) window.TempoPlan.load(EP);
-      persist(EP);
+      persist(EP, 'plan');
       const tab = $('#tabbar .tab[data-tab="plan"]'); if (tab) tab.click();
       setTimeout(() => { const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine'; }, 80);
       root.classList.add('out'); setTimeout(cleanup, 480 * sp);
@@ -835,6 +835,8 @@
     }
   }
   function cleanup() {
+    // onboarding terminé : la page se recharge pour que tous les écrans partent des vraies données
+    if (RELOAD) { location.reload(); return; }
     root.hidden = true; root.classList.remove('out', 'launching'); root.innerHTML = '';
     const r = $('.panel.right'); if (r && notesBackup) { r.innerHTML = notesBackup; notesBackup = null; }
     const ml = $('#mini-label'); if (ml) ml.textContent = 'Aujourd\'hui';
@@ -846,7 +848,9 @@
   }
   const speedNow = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
   // onboarding terminé : réponses et plan gardés sur le téléphone (clé tempo-profil) ; il ne se relance plus
-  function persist(EP) {
+  let RELOAD = false;
+  function persist(EP, onglet) {
+    RELOAD = true; try { sessionStorage.setItem('tempo-onglet', onglet || 'jour'); } catch (e) {}
     try { localStorage.setItem('tempo-profil', JSON.stringify({ v: 2, at: Date.now(), O: { ...O, gkey: '', connecting: false }, EP: EP || null })); localStorage.removeItem(OB_KEY); } catch (e) {}
   }
   function restore() {
@@ -979,6 +983,8 @@
   window.TempoOnboarding = { start, openGoal, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
+    // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place
+    if (!window.TempoPlan) await new Promise((r) => document.addEventListener('tempo-pret', r, { once: true }));
     const fini = window.TempoProfil && window.TempoProfil.fait();
     if (fini && restore()) { root.hidden = true; return; }
     const sv = loadState();

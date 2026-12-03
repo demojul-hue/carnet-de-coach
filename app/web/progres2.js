@@ -95,9 +95,9 @@
       <div class="pr-card pr-in">${mBars}</div>
       <div class="sec-h pr-in"><span class="mono">Année par année</span><span class="mono"></span></div>
       <div class="pr-years pr-in">${Y.slice().reverse().map((y) => `<article><header><b>${y.y}</b><span class="mono">VDOT max ${fr(y.vd, 1)}</span></header>
-        <dl><div><dt>Sorties</dt><dd>${y.n}</dd></div><div><dt>km</dt><dd>${nb(y.km)}</dd></div><div><dt>km/sem</dt><dd>${fr(y.km / (y.y === 2026 ? (Date.UTC(2026, 10, 28) - Date.UTC(2026, 0, 1)) / 6048e5 : 52), 1)}</dd></div><div><dt>Heures</dt><dd>${nb(y.h)}</dd></div><div><dt>Plus longue</dt><dd>${fr(y.long, 1)} km</dd></div></dl>
+        <dl><div><dt>Sorties</dt><dd>${y.n}</dd></div><div><dt>km</dt><dd>${nb(y.km)}</dd></div><div><dt>km/sem</dt><dd>${fr(y.km / (y.y === new Date().getFullYear() ? (Date.now() - Date.UTC(new Date().getFullYear(), 0, 1)) / 6048e5 : 52), 1)}</dd></div><div><dt>Heures</dt><dd>${nb(y.h)}</dd></div><div><dt>Plus longue</dt><dd>${fr(y.long, 1)} km</dd></div></dl>
         <dl class="rc">${['5 km', '10 km', 'Semi'].map((ev) => { const r = rec(ev, y.y); return `<div><dt>${ev}</dt><dd>${r ? hms(r.t) : '—'}</dd></div>`; }).join('')}<div><dt>Marathon</dt><dd>—</dd></div></dl></article>`).join('')}</div>
-      <p class="pr-n pr-in">2024 ne compte qu’un mois de données : ses moyennes sont peu parlantes.</p>
+      ${Y.length && Y[0].n < 8 ? `<p class="pr-n pr-in">${Y[0].y} ne compte que ${Y[0].n} sortie${Y[0].n > 1 ? 's' : ''} : ses moyennes sont peu parlantes.</p>` : ''}
       <div class="sec-h pr-in"><span class="mono">Efficacité aérobie</span><span class="mono">vitesse ÷ fréquence cardiaque</span></div>
       <div class="pr-card pr-in">${ef}<p class="pr-n0">De ${fr(D.ef[0].ef, 2)} à ${fr(D.ef[D.ef.length - 1].ef, 2)} : à cœur égal, tu cours plus vite qu’il y a deux ans. Mesuré sur tes footings, à plat.</p></div>
       ${src('daniels', 'vickers')}`;
@@ -138,8 +138,9 @@
     return `<div class="pr-sub pr-in" role="tablist">${SUBS.map(([k, l]) => `<button type="button" role="tab" data-sub="${k}" aria-selected="${sub === k}">${l}</button>`).join('')}</div>` + ({ proj, stats, prog, labo })[sub]();
   }
   function proj() {
-    const S = D.proj[scen], h12 = D.proj[1].h[3], last = D.records.filter((r) => r.y === 2026);
-    const now = Date.UTC(2026, 10, 28), add = (m) => new Date(now + m * 30.44 * 864e5);
+    const S = D.proj[scen], h12 = D.proj[1].h[3], yMax = Math.max(0, ...D.records.map((r) => r.y)), last = D.records.filter((r) => r.y === yMax);
+    const best = last.slice().sort((a, b) => b.L - a.L)[0];
+    const now = Date.now(), add = (m) => new Date(now + m * 30.44 * 864e5);
     const pot = { '5 km': D.eq['5000'], '10 km': D.eq['10000'], Semi: D.eq['21097.5'], Marathon: D.eq['42195'] };
     const semiC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.semi]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Semi projeté selon les trois scénarios', inv: 1, y0: 4750, y1: 5160, ticks: [4800, 4950, 5100], fmt: hms, ref: last.find((r) => r.ev === 'Semi').t, xt: [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']], h: 140 });
     const marC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.mar]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Marathon projeté selon les trois scénarios', inv: 1, y0: 10700, y1: 11550, ticks: [10800, 11100, 11400], fmt: hms, xt: [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']], h: 140 });
@@ -155,8 +156,8 @@
       <div class="sec-h pr-in"><span class="mono">Marathon projeté</span><span class="mono">corrigé par ton volume</span></div>
       <div class="pr-card pr-in">${marC}</div>
       <div class="sec-h pr-in"><span class="mono">Tes records et ton potentiel</span><span class="mono">potentiel = niveau actuel</span></div>
-      <div class="pr-rec pr-in">${Object.entries(pot).map(([ev, p]) => { const r = last.find((x) => x.ev === ev); return `<div><span class="mono">${ev}</span><b>${r ? hms(r.t) : '—'}</b><small class="mono">${r ? 'record 2026' : 'jamais couru'}</small><em>potentiel ${hms(p)}</em></div>`; }).join('')}</div>
-      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ta meilleure perf récente</b> : ton 10 km en ${hms(D.records.find((r) => r.ev === '10 km' && r.y === 2026).t)} donne un VDOT de ${fr(D.vdot, 1)}.</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
+      <div class="pr-rec pr-in">${Object.entries(pot).map(([ev, p]) => { const r = last.find((x) => x.ev === ev); return `<div><span class="mono">${ev}</span><b>${r ? hms(r.t) : '—'}</b><small class="mono">${r ? 'record ' + r.y : 'jamais couru'}</small><em>potentiel ${hms(p)}</em></div>`; }).join('')}</div>
+      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ta meilleure perf récente</b> : ${best ? `ton ${best.ev} en ${hms(best.t)}` : 'tes meilleures séances'} donne${best ? '' : 'nt'} un VDOT de ${fr(D.vdot, 1)}.</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
       ${src('daniels', 'vickers')}`;
   }
   function stats() {
@@ -165,7 +166,7 @@
     const zm = D.months; const W = 320, H = 120, bw = (W - 30) / zm.length;
     const stack = `<svg class="pr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des intensités mois par mois">${zm.map((m, i) => { let y = 8; return m.z.map((v, k) => { const h = v * (H - 28); const r = `<rect x="${(30 + i * bw + bw * .1).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${h.toFixed(1)}" class="zf${k + 1}"/>`; y += h; return r; }).join(''); }).join('')}<line x1="30" x2="${W}" y1="${8 + 0.8 * (H - 28)}" y2="${8 + 0.8 * (H - 28)}" class="rf"/><text x="26" y="${8 + 0.8 * (H - 28) + 3}" text-anchor="end" class="tl">80 %</text>${yearTicks(zm.map((m) => m.t), 1).map(([i, l]) => `<text x="${30 + (i + .5) * bw}" y="${H - 5}" text-anchor="middle" class="tl">${l}</text>`).join('')}</svg>`;
     /* calendrier 52 semaines */
-    const end = Date.UTC(2026, 10, 29), start = end - 52 * 7 * 864e5 + 864e5, days = {};
+    const end = Date.now() + 864e5, start = end - 52 * 7 * 864e5 + 864e5, days = {};
     D.runs.forEach(([t, km]) => { if (t >= start - 864e5 && t <= end + 864e5) { const k = Math.floor((t - start) / 864e5); days[k] = (days[k] || 0) + km; } });
     const cal = `<svg class="pr-svg" viewBox="0 0 320 70" role="img" aria-label="Calendrier des sorties sur 52 semaines">${Array.from({ length: 364 }, (_, k) => { const w = Math.floor(k / 7), d = k % 7, km = days[k] || 0; return `<rect x="${14 + w * 5.8}" y="${4 + d * 8}" width="4.8" height="7" rx="1" class="${km >= 20 ? 'c4' : km >= 12 ? 'c3' : km >= 6 ? 'c2' : km > 0 ? 'c1' : 'c0'}"/>`; }).join('')}<text x="10" y="11" text-anchor="end" class="tl">L</text><text x="10" y="59" text-anchor="end" class="tl">D</text></svg>`;
     const n12 = D.runs.filter(([t]) => t > end - 365 * 864e5).length, h12 = D.months.slice(-12).reduce((a, m) => a + m.h, 0);
@@ -232,7 +233,7 @@
     const slot = $('#gl-progres'); if (!slot) return;
     const head = slot.previousElementSibling; if (head) head.innerHTML = '<span class="mono">Volume des 16 dernières semaines</span><span class="mono">touche une colonne</span>';
     slot.hidden = true; slot.style.display = 'none';
-    const mon0 = Date.UTC(2026, 10, 23) - 15 * 7 * 864e5, today = Date.UTC(2026, 10, 28, 23);
+    const td = new Date(), lun = Date.UTC(td.getFullYear(), td.getMonth(), td.getDate() - (td.getDay() + 6) % 7), mon0 = lun - 15 * 7 * 864e5, today = Date.now();
     const W = Array.from({ length: 16 }, (_, k) => ({ t: mon0 + k * 7 * 864e5, km: 0, hard: 0, n: 0, long: 0 }));
     D.runs.forEach(([t, km, h]) => { const k = Math.floor((t - mon0) / (7 * 864e5)); if (k >= 0 && k < 16 && t <= today) { const w = W[k]; w.km += km; w.hard += km * (h || 0); w.n++; w.long = Math.max(w.long, km); } });
     const full = W.slice(0, 15), avg = full.reduce((a, w) => a + w.km, 0) / full.length, mx = Math.max(80, ...W.map((w) => w.km));

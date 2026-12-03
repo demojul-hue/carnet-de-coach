@@ -708,6 +708,7 @@
     const lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
     // plan enregistré : il démarre le lundi de sa création ; la semaine en cours se déduit de la date du jour
     if (!pl.debut) pl.debut = lundi.getTime();
+    if (!pl.cree) pl.cree = Date.now();
     START = new Date(pl.debut); TOTAL = pl.weeks.length; TODAY = dow;
     NOW = Math.max(1, Math.min(TOTAL, Math.floor((lundi - START) / (7 * 864e5) + 0.5) + 1));
     RACE_TXT = pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
@@ -715,12 +716,35 @@
     PH = pl.phases.map((p) => ({ n: p.n, c: p.n === 'Développement' && pl.phases.length > 3 ? 'Dévelop.' : p.n === 'Affûtage' ? 'Affût.' : p.n, a: p.a, b: p.b, but: TXT[p.n][0], cle: TXT[p.n][1], s: TXT[p.n][2] }));
     VOL = pl.weeks.map((w) => w.vol); LIGHT = new Set(pl.weeks.filter((w) => w.light).map((w) => w.w)); MAX = Math.max(...VOL);
     Object.keys(W).forEach((k) => delete W[k]);
-    pl.weeks.forEach((wk) => { wk.days.forEach((x, i) => { x.det = wk.w + '-' + i; x.st = x.f === 'r' ? '' : 'p'; }); W[wk.w] = { days: wk.days }; });
+    // vraies sorties (TempoDonnees) : un jour passé est fait (dans la cible si 70 à 130 % du prévu, core/seances.ts), à côté, ou manqué ;
+    // ce que la personne a coché elle-même (Faite, Pas faite, adaptée) passe avant
+    const runs = (window.TempoDonnees && window.TempoDonnees.sorties && window.TempoDonnees.sorties()) || [];
+    const fin = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+    pl.weeks.forEach((wk) => {
+      wk.days.forEach((x, i) => {
+        x.det = wk.w + '-' + i;
+        const t0 = new Date(START.getFullYear(), START.getMonth(), START.getDate() + (wk.w - 1) * 7 + i).getTime();
+        const fait = runs.filter((r) => r.date >= t0 && r.date < t0 + 864e5).reduce((a, r) => a + r.km, 0);
+        if (x.skipped || x.manual || x.adapted) return;
+        if (x.f === 'r') { x.st = ''; return; }
+        if (t0 >= fin) { x.st = 'p'; return; }
+        if (t0 < new Date(new Date(pl.cree).toDateString()).getTime() && !fait) { x.st = ''; x.d = 'avant le début du plan'; return; }
+        const r = x.km ? fait / x.km : 0;
+        x.st = fait ? (r >= 0.7 && r <= 1.3 ? 'ok' : 'mid') : t0 + 864e5 <= now.getTime() ? 'miss' : 'p';
+        x.d = fait ? `${fr(Math.round(fait * 10) / 10)} km faits` : '';
+      });
+      W[wk.w] = { days: wk.days };
+    });
+    if (pl.log) Object.assign(LOG, pl.log);
     Object.assign(window.TempoPlan, { NOW, TODAY });
     tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
     const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
     cur = NOW; render(0);
   }
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+  // plan enregistré sur le téléphone (clé tempo-profil) : ce que la personne coche ou adapte est gardé
+  let saveT = 0;
+  const savePlan = () => { if (!ENGINE) return; clearTimeout(saveT); saveT = setTimeout(() => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { ENGINE.log = LOG; j.EP = ENGINE; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch (e) {} }, 400); };
+  plan.addEventListener('click', savePlan); plan.addEventListener('pointerup', savePlan);
   window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, RF_MIN, RF_T, phaseOf, load };
 })();

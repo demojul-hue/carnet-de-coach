@@ -1,0 +1,105 @@
+// Tempo V2 : ce que les écrans affichent, calculé sur les vraies données de la personne.
+// Remplace les « données d'exemple » du prototype (v2.js, jour.js, progres-data.js). Une donnée absente donne
+// un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
+import { analyse } from '../core/analyse';
+import { casesAccueil, entreesAccueil } from '../core/accueil';
+import { dispo, VERDICT_TXT } from '../core/dispo';
+import { readinessFrom } from '../core/adapt';
+import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
+import { DAY } from '../core/util';
+
+const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
+const fr0 = (v: number) => String(Math.round(v));
+const JOURS_C = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const FAMC: Record<string, string> = { e: 'facile', q: 'seuil', v: 'vo2', l: 'longue', r: 'repos', race: 'course' };
+
+export interface Profil { O: any; EP: any | null; at: number }
+export function lireProfil(): Profil | null {
+  try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return j && j.v === 2 ? j : null; } catch { return null; }
+}
+
+/** Profil au format de core/analyse, depuis les réponses de l'onboarding et la montre. */
+export function profilAnalyse(O: any, montre: any): any {
+  const y = +O.aaaa, m = +O.mm, d = +O.jj;
+  const age = y > 1900 ? Math.floor((Date.now() - Date.UTC(y, (m || 1) - 1, d || 1)) / (365.25 * DAY)) : montre.naissance ? Math.floor((Date.now() - Date.parse(montre.naissance)) / (365.25 * DAY)) : 35;
+  const num = (v: unknown) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
+  return { months: 24, age, sex: O.sexe === 'f' ? 'F' : 'M', weight: num(O.poids) || montre.poids || 70, height: num(O.taille) || montre.taille || 175,
+    hrMax: montre.hrMax || null, hrRest: montre.hrRest || null, name: O.prenom || '' };
+}
+
+/** VFC et FC de repos : tendance 7 jours contre les semaines d'avant (Vesterinen 2016, Plews 2013). */
+function vfc(wellness: any[], today: number): any {
+  const W = (wellness || []).filter((x) => x && x.date); if (!W.length) return null;
+  const by = new Map(W.map((x) => [x.date, x])); const days: any[] = [];
+  for (let t = today - 59 * DAY; t <= today; t += DAY) { const k = new Date(t).toISOString().slice(0, 10); days.push({ t, ...(by.get(k) || {}) }); }
+  const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / a.length;
+  const sd = (a: number[]) => { const m = mean(a); return Math.sqrt(mean(a.map((v) => (v - m) ** 2))); };
+  const out: any = {};
+  const hv = days.filter((x) => x.hrv > 0);
+  if (hv.length >= 14) {
+    const l7 = hv.filter((x) => x.t > today - 7 * DAY).map((x) => Math.log(x.hrv)), b = hv.filter((x) => x.t <= today - 7 * DAY).map((x) => Math.log(x.hrv));
+    if (l7.length >= 3 && b.length >= 10) { const m = mean(b), s = sd(b), c = mean(l7); out.hrv = { state: c < m - 0.5 * s ? 'low' : c > m + 0.5 * s ? 'high' : 'ok' }; }
+  }
+  const rh = days.filter((x) => x.restingHr > 0);
+  if (rh.length >= 10) { const l7 = rh.filter((x) => x.t > today - 7 * DAY).map((x) => x.restingHr), b = rh.filter((x) => x.t <= today - 7 * DAY).map((x) => x.restingHr); if (l7.length >= 3 && b.length >= 7) out.rhr = { now: mean(l7), base: mean(b), last: rh[rh.length - 1].restingHr }; }
+  return out;
+}
+
+/** Semaine et séance du jour dans le plan enregistré. */
+export function dansLePlan(EP: any, now = Date.now()) {
+  if (!EP || !EP.weeks || !EP.weeks.length) return null;
+  const d = new Date(now), dow = (d.getDay() + 6) % 7, lundi = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow).getTime();
+  const debut = EP.debut || lundi; const n = EP.weeks.length;
+  const idx = Math.floor((lundi - debut) / (7 * DAY) + 0.5);
+  if (idx < 0 || idx >= n) return { fini: idx >= n, avant: idx < 0, semaine: Math.max(1, Math.min(n, idx + 1)), total: n, jour: dow, wk: null };
+  const wk = EP.weeks[idx];
+  return { fini: false, avant: false, semaine: idx + 1, total: n, jour: dow, wk, phase: (EP.phases || []).find((p: any) => idx + 1 >= p.a && idx + 1 <= p.b)?.n || '' };
+}
+
+export function construire(DATA: any, montre: any): any {
+  const P = lireProfil(); const V: any = { profil: P, prenom: P?.O?.prenom?.trim() || '', A: null };
+  const today = new Date(new Date().toDateString()).getTime();
+  V.plan = P ? dansLePlan(P.EP) : null;
+  const runs = DATA?.runs || [];
+  // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
+  if (V.plan && V.plan.wk) {
+    const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
+    const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    V.semaine = V.plan.wk.days.map((x: any, i: number) => {
+      const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
+      const cree = P?.EP?.cree ? new Date(new Date(P.EP.cree).toDateString()).getTime() : 0;
+      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
+      return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
+    });
+  }
+  if (P && runs.length) {
+    try { V.A = analyse(DATA, profilAnalyse(P.O, montre)); V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
+  }
+  const A = V.A;
+  if (A) {
+    const H = vfc(DATA.wellness || [], today);
+    const R = readinessFrom(A.pmc, H);
+    const E = entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R);
+    const D = dispo(E.dispo);
+    V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, titre: VERDICT_TXT[D.verdict].titre, phrase: VERDICT_TXT[D.verdict].phrase,
+      kv: [['Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
+        ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—']] };
+    const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });
+    const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
+    V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,
+      e: ETAT[c.etat] || 'none', w: c.etat === 'none' ? 'pas assez de données' : c.estime ? 'estimation' : c.etat === 'ok' ? 'bon' : c.etat === 'warn' ? 'à surveiller' : 'attention',
+      dit: c.dit, c: c.conseil, kv: [], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
+    // les 7 dernières séances, jugées sur ce qu'elles ont apporté (core/qualite)
+    const all = [...runs.map((r: any) => ({ sport: 'run', r })), ...(DATA.other || []).map((o: any) => ({ sport: o.sport, r: o }))]
+      .filter((x) => x.r.date <= today + DAY).sort((a, b) => b.r.date - a.r.date).slice(0, 7);
+    V.debrief = all.map((x) => {
+      const q = x.sport === 'run' ? qualite(x.r, { paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow } as any) : qualiteAutre(x.r, { hrMax: A.hrMax, css: null });
+      const why = pourquoi(q); const d = new Date(x.r.date);
+      const f = q.type === 'longue' ? 'longue' : q.type === 'fractionne' ? 'vo2' : q.type === 'seuil' ? 'seuil' : q.type === 'course' ? 'course' : 'facile';
+      return { d: JOURS_C[d.getDay()] + ' ' + d.getDate(), t: q.nom, v: x.sport === 'swim' ? Math.round(x.r.km * 1000) + ' m' : fr1(x.r.km) + ' km', f,
+        vd: q.verdict === 'productive' ? 'prod' : q.verdict === 'correcte' ? 'part' : 'peu', w: q.verdict === 'productive' ? 'Productive' : q.verdict === 'correcte' ? 'Correcte' : 'Peu productive',
+        r: (why.ok[0] || why.ko[0] || q.conseil || '').replace(/\.$/, '') + '.', conseil: q.conseil, plus: q.plus, moins: q.moins };
+    });
+  }
+  return V;
+}

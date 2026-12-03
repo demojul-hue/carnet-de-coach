@@ -9,6 +9,8 @@ import { gunzip, openZip } from '../core/zipread';
 import { toAutre, mergeAutres } from '../core/autres';
 import { resumer, type Resume } from '../core/resume';
 import { analyse } from '../core/analyse';
+import { construire, lireProfil, profilAnalyse } from './vrai';
+import { remplir } from './ecrans';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any };
 type Msg = (texte: string, part?: number) => void;
@@ -189,6 +191,22 @@ export function progres(profil: { age: number; sex: string; hrMax?: number; hrRe
   };
 }
 
+/** Avant les écrans : séances chargées, puis tout ce qu'ils affichent (window.TempoVrai, window.TEMPO_A). */
+export async function pret(): Promise<any> {
+  await charger();
+  const montre = resume('montre').profil || {};
+  const V = construire(DATA, montre);
+  const P = lireProfil();
+  (window as any).TEMPO_A = P && DATA && DATA.runs.length ? (() => { try { return progres(profilAnalyse(P.O, montre)); } catch (e) { console.error(e); return null; } })() : null;
+  Object.assign(V, { connecte: connecte(), derniere: cfg().last || null, strava: !!DATA?.runs.some((r) => r.src === 'strava') });
+  (window as any).TempoVrai = V;
+  try { remplir(V); } catch (e) { console.error('écrans', e); }
+  return V;
+}
+
+/** Sorties de course (date, km) pour marquer les jours du plan. */
+export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
+
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, sorties, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

@@ -41,3 +41,7 @@
 .v-prod i{background:var(--ink)}
 .v-part i{background:none;border:1.5px solid var(--acc)}
 .v-peu i{background:var(--acc)}
+
+/* séance prévue et pas faite (V2, vraies données) */
+.wk7-d.missed .wk7-b{background:none;border:1.5px dashed var(--grey);border-bottom:0;opacity:.6}
+.wk7-d.missed small{text-decoration:line-through}

@@ -9,7 +9,7 @@ const A = (el, kf, o = {}) => el ? el.animate(kf, { duration: RM ? 1 : (o.d ?? 6
 const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const rnd = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
 let enterDelay = 0;
-let jstate = 'plan';
+let jstate = (window.TempoVrai && window.TempoVrai.etat) || 'plan';
 const JLABEL = { plan: 'plan en cours', noobj: 'sans objectif', deb: 'débutant sans montre' };
 
 function splitLines(el) { if (el.dataset.split) return; el.dataset.split = 1; el.innerHTML = el.innerHTML.split(/<br\s*\/?>/i).map((l) => `<span class="ln"><span>${l}</span></span>`).join(''); }
@@ -34,48 +34,21 @@ addEventListener('tempo-gl-ready', () => { window.TempoGL.setSpeed(S); if (glPen
 const unmountGL = () => { glPending = null; window.TempoGL && window.TempoGL.unmount(); };
 
 /* ================= Données d'exemple (mêmes notions que l'appli) ================= */
-const SEG = [
-  { m: 15, k: 'e', t: 'Échauffement', s: '15 min à 4:31–5:03/km' },
-  { m: 10, k: 'w', t: 'Seuil', s: '10 min à 3:55/km' },
-  { m: 2, k: 'r', t: 'Récupération', s: '2 min en trottinant' },
-  { m: 10, k: 'w', t: 'Seuil', s: '10 min à 3:55/km' },
-  { m: 2, k: 'r', t: 'Récupération', s: '2 min en trottinant' },
-  { m: 10, k: 'w', t: 'Seuil', s: '10 min à 3:55/km, sans accélérer' },
-  { m: 15, k: 'e', t: 'Retour au calme', s: '15 min à 5:30/km' }
-];
+const V = window.TempoVrai || {};
+// vraies données (app/src/v2) : séance du jour, six cases, dernières séances ; rien d'inventé quand elles manquent
+const SEG = V.seg || [];
 // Les six indicateurs de l'accueil actuel (core/accueil.ts) : Fraîcheur, Forme de fond, Hausse de charge, Cœur au repos, Jambes, Niveau
-const CASES = [
-  { id: 'fraicheur', t: 'Fraîcheur', v: 4, dec: 0, pre: '+', e: 'ok', w: 'bonne', dit: 'La fatigue récente est inférieure à ta forme de fond : tu as de la marge.', c: 'Séance de qualité possible aujourd\'hui.', kv: [['Forme de fond', '52'], ['Fatigue récente', '48'], ['Écart', '+4']], src: 'Banister 1975 · modèle forme-fatigue' },
-  { id: 'forme', t: 'Forme de fond', v: 52, dec: 0, e: 'ok', w: 'en hausse', dit: 'Ta charge moyenne sur 6 semaines monte doucement depuis un mois.', c: 'Continue au même rythme de progression.', kv: [['Il y a 4 semaines', '47'], ['Aujourd\'hui', '52']], src: 'Charge chronique, 42 jours' },
-  { id: 'charge', t: 'Hausse de charge', v: 1.12, dec: 2, e: 'mid', w: 'à surveiller', dit: 'Ta charge de la semaine dépasse de 12 % ta moyenne des 4 dernières.', c: 'Reste sous 1,3 : garde la sortie longue de dimanche facile.', kv: [['Cette semaine, prévue', '68,5 km'], ['Moyenne 4 sem.', '61 km'], ['Rapport', '1,12']], src: 'Rapport charge aiguë / chronique, Gabbett 2016 · règle de terrain' },
-  { id: 'coeur', t: 'Cœur au repos', v: 48, dec: 0, e: 'ok', w: 'normal', dit: 'Ta fréquence au réveil est dans ta moyenne de 7 jours.', c: 'Pas de signe de fatigue.', kv: [['Ce matin', '48 bpm'], ['Moyenne 7 jours', '49 bpm']], src: 'Mesure de la montre' },
-  { id: 'jambes', t: 'Jambes', v: 7, dec: 0, suf: '/10', e: 'ok', w: 'fraîches', dit: 'Ton ressenti d\'hier soir, noté dans l\'appli.', c: 'Rien à changer.', kv: [['Hier soir', '7 / 10']], src: 'Ressenti déclaré' },
-  { id: 'niveau', t: 'Niveau', v: 54.8, dec: 1, e: 'ok', w: 'VDOT estimé', dit: 'Ton niveau estimé à partir de tes séances récentes, au sens de Daniels.', c: 'Tes allures du plan en découlent.', kv: [['Allure marathon (VDOT)', '4:11/km'], ['Allure seuil', '3:55/km']], src: 'Daniels, Running Formula · VDOT' }
-];
+const CASES = V.cases || []
 // Carte « Tes dernières séances » (ui/debrief.ts) : 7 séances jugées sur leur qualité, avec la raison
-const DEBRIEF = [
-  { d: 'Ven 27', t: 'Footing récupération', v: '7,3 km', f: 'facile', vd: 'conforme', w: 'Dans la cible', r: 'Cardio bas tout du long.' },
-  { d: 'Jeu 26', t: 'Endurance fondamentale', v: '10,0 km', f: 'facile', vd: 'conforme', w: 'Dans la cible', r: 'Allure et cardio réguliers.' },
-  { d: 'Mar 24', t: 'Fractionné 6 × 1000 m', v: '12,0 km', f: 'vo2', vd: 'conforme', w: 'Dans la cible', r: 'Six répétitions à ±3 s.' },
-  { d: 'Lun 23', t: 'Endurance et lignes droites', v: '8,0 km', f: 'facile', vd: 'a-cote', w: 'À côté', r: 'Trop vite : 5:02 au lieu de 5:20.' },
-  { d: 'Dim 22', t: 'Sortie longue', v: '24,0 km', f: 'longue', vd: 'conforme', w: 'Dans la cible', r: 'Fin progressive réussie.' },
-  { d: 'Ven 20', t: 'Footing', v: '—', f: 'facile', vd: 'manquee', w: 'Manquée', r: 'Pas de sortie enregistrée.' },
-  { d: 'Jeu 19', t: 'Tempo 2 × 15 min', v: '14,1 km', f: 'seuil', vd: 'conforme', w: 'Dans la cible', r: 'Deuxième bloc plus régulier.' }
-];
+const DEBRIEF = V.debrief || []
 // Sans objectif : pas de consigne à comparer, mais Tempo juge ce que la séance a stimulé, d'après ses propres données
-const DEBRIEF_FREE = [
-  { d: 'Ven 27', t: 'Footing', v: '7,3 km', f: 'facile', vd: 'prod', w: 'Productive', r: 'Tout le temps sous ton premier seuil.' },
-  { d: 'Jeu 26', t: 'Footing', v: '10,0 km', f: 'facile', vd: 'peu', w: 'Peu productive', r: '62 % en zone 3 : ni facile, ni dur.' },
-  { d: 'Mar 24', t: 'Fractionné', v: '12,0 km', f: 'vo2', vd: 'prod', w: 'Productive', r: '22 min près de ta VMA, blocs à ±3 s.' },
-  { d: 'Dim 22', t: 'Sortie longue', v: '24,0 km', f: 'longue', vd: 'prod', w: 'Productive', r: '2 h 05, dérive cardio de 3 %.' },
-  { d: 'Jeu 19', t: 'Tempo', v: '14,1 km', f: 'seuil', vd: 'part', w: 'En partie', r: '2e bloc 8 s/km plus lent, cardio en hausse.' }
-];
+const DEBRIEF_FREE = V.debrief || []
 const FICHES = {
-  dispo: () => ({ k: 'Disponibilité du jour', t: 'Prêt', b: `<div class="big">78<span style="font-size:24px;letter-spacing:0"> / 100</span></div><p>Tu as récupéré de mardi. La charge monte, mais moins vite que ta forme.</p><div class="kv"><span>Fraîcheur</span><span>+4</span><span>Hausse de charge</span><span>1,12</span><span>Cœur au repos</span><span>48 bpm</span><span>Jambes</span><span>7 / 10</span></div><p class="serif">Séance de qualité possible. Garde la retenue sur le premier bloc.</p><p class="src">Calcul : forme-fatigue (Banister), charge aiguë / chronique (règle de terrain), mesures de la montre.</p>` }),
-  renfo: () => ({ k: 'Renfo dans le plan · 20 min', t: 'Gainage, mollets, hanches', b: `<div class="kv"><span>Gainage ventral</span><span>3 × 40 s</span><span>Montées sur pointes, une jambe</span><span>3 × 12</span><span>Pont fessier, une jambe</span><span>3 × 10</span><span>Abduction allongé</span><span>2 × 15</span><span>Fente arrière</span><span>2 × 8</span></div><p class="serif">Après la séance, ou ce soir. Jamais la veille d'une longue.</p><p class="src">Le renfo suit ton plan : interrupteur « Renfo dans le plan » dans Plan.</p>` }),
+  dispo: () => (V.dispo ? { k: 'Disponibilité du jour', t: V.dispo.titre, b: `<div class="big">${V.dispo.score}<span style="font-size:24px;letter-spacing:0"> / 100</span></div><p>${V.dispo.phrase}</p><div class="kv">${V.dispo.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p>` } : { k: 'Disponibilité du jour', t: 'Pas assez de données', b: '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>' }),
+  renfo: () => { const P = window.TempoPlan, k = P && P.renfoKey ? P.renfoKey(P.NOW, P.TODAY) : null; return { k: 'Renfo dans le plan' + (k ? ' · ' + P.RF_MIN[k] + ' min' : ''), t: k ? P.RF_T[k] : 'Renfo', b: `<p>Les exercices, en images et expliqués, sont dans Muscu.</p><button type="button" class="pill" data-tab="muscu">Voir les exercices</button>` }; },
   fit: () => ({ k: 'Séance structurée', t: 'Fichier pour la montre', b: `<p>La séance part sur ta montre avec ses étapes et ses allures. Elle te guide au poignet ; Tempo n'enregistre rien pendant la course.</p><div class="kv"><span>COROS</span><span>par l'appli COROS</span><span>Garmin</span><span>GARMIN / NewFiles</span><span>Format</span><span>.fit (workout)</span></div><p class="src">La séance faite revient ensuite par la synchronisation.</p>` }),
   noplan: () => ({ k: 'Ton plan', t: 'Pourquoi pas encore de plan ?', b: `<p>Un plan se construit à rebours depuis une course. Sans elle, Tempo devrait inventer une date, une distance et un chrono : il ne le fait pas.</p><div class="kv"><span>La date</span><span>nombre de semaines</span><span>La distance</span><span>séances clés</span><span>Le chrono visé</span><span>facultatif, estimé sinon</span><span>Le lieu</span><span>météo probable</span><span>Tes disponibilités</span><span>jours, piste, biquotidien</span></div><p class="serif">En attendant, chaque sortie compte : Tempo garde ton profil à jour.</p><p class="src">Le plan est ensuite revu chaque lundi d'après tes séances.</p>` }),
-  seance: () => ({ k: 'Samedi · semaine 6', t: 'Seuil 3 × 10 min', b: `<p>Le seuil : l'allure que tu tiens environ une heure en compétition. Elle fait monter ton allure de croisière.</p><div class="kv"><span>Allure seuil</span><span>3:55/km</span><span>Fréquence visée</span><span>170–178</span><span>Ressenti</span><span>« confortablement dur »</span><span>Volume au seuil</span><span>30 min</span></div><p class="src">Daniels, Running Formula : allure T issue du VDOT 54,8.</p>` })
+  seance: () => { const x = V.seance || {}; return { k: (x.jour ? x.jour.charAt(0).toUpperCase() + x.jour.slice(1) : '') + (x.semaine ? ' · semaine ' + x.semaine : ''), t: x.t || 'Séance', b: `<div class="kv"><span>Distance</span><span>${x.km != null ? String(x.km).replace('.', ',') + ' km' : '—'}</span><span>Durée</span><span>${x.min ? x.min + ' min' : '—'}</span><span>Zone</span><span>${x.zone || '—'}</span><span>Cardio</span><span>${x.hr || '—'}</span></div><button type="button" class="pill ghost" data-tab="plan">Voir dans le plan</button>` }; },
 };
 
 /* ================= Construction ================= */
@@ -113,7 +86,7 @@ function build() {
     }
   });
 }
-const fmtCase = (x) => (x.pre || '') + x.v.toFixed(x.dec).replace('.', ',') + (x.suf || '');
+const fmtCase = (x) => x.txt != null ? x.txt : (x.pre || '') + x.v.toFixed(x.dec).replace('.', ',') + (x.suf || '');
 
 /* ================= Fiche (feuille du bas) ================= */
 let lastFocus = null;
@@ -147,8 +120,7 @@ function watchReveals(screen) {
     if (el.id === 'cases') $$('.case', el).forEach((c, i) => {
       const x = CASES[i], v = $('.cv', c);
       A(c, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 120 + i * 70 });
-      setTimeout(() => countTo(v, x.v, x.dec, 0, x.suf || ''), (200 + i * 70) * S);
-      if (x.pre) setTimeout(() => { v.textContent = fmtCase(x); }, (1600 + i * 70) * S);
+      if (x.txt != null && !/^[−+-]?\d/.test(x.txt)) v.textContent = x.txt; else { setTimeout(() => countTo(v, Math.abs(x.v), x.dec, 0, x.suf || ''), (200 + i * 70) * S); setTimeout(() => { v.textContent = fmtCase(x); }, (1600 + i * 70) * S); }
       const p = $('.spark path', c); const L = p.getTotalLength(); p.style.strokeDasharray = L; A(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1000, delay: 300 + i * 70 });
     });
     extraReveal(el);
@@ -335,23 +307,41 @@ function fpHover2(c, e) {
   tip.style.left = (e.clientX - r.left) / k + 'px'; tip.style.top = (e.clientY - r.top) / k + 'px'; tip.style.opacity = 1;
 }
 function buildProgres() {
-  const v = [51.9, 52.0, 51.8, 52.3, 52.6, 52.9, 52.7, 53.2, 53.5, 53.9, 54.4, 54.8];
-  const X = (i) => 4 + i * (222 / 11), Y = (x) => 96 - (x - 51.5) / 3.5 * 86;
-  const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('');
-  $('#pg-chart').innerHTML = `<path d="M0 ${Y(52)}H230M0 ${Y(53)}H230M0 ${Y(54)}H230" stroke="#C9C6BC"/><text x="230" y="${Y(54) - 3}" text-anchor="end" font-size="8" font-family="IBM Plex Mono" fill="#5E5E5A">54</text><text x="230" y="${Y(52) - 3}" text-anchor="end" font-size="8" font-family="IBM Plex Mono" fill="#5E5E5A">52</text><path d="${d}L${X(11)} 104L${X(0)} 104Z" fill="rgba(17,17,17,.06)"/><path class="dl" d="${d}" fill="none" stroke="#111" stroke-width="1.6"/><circle cx="${X(11)}" cy="${Y(54.8)}" r="4" fill="#D23A14"/><path d="M0 104.5H230" stroke="#111"/>`;
-  const E2 = [['5 km', '19:21', 1161, 1145, 1180], ['10 km', '40:18', 2418, 2385, 2460], ['Semi', '1:29:12', 5352, 5270, 5460], ['Marathon', '3:14:20', 11660, 11400, 12000, 1]];
-  $('#est').innerHTML = E2.map(([l, t, s, lo, hi, g]) => { const sp = s * 0.06, sc = (x) => ((x - (s - sp)) / (2 * sp)) * 100; return `<div class="er ${g ? 'gl' : ''}"><span class="el">${l}</span><span class="rg"><i style="left:${sc(lo).toFixed(1)}%;width:${(sc(hi) - sc(lo)).toFixed(1)}%"></i><b style="left:${sc(s).toFixed(1)}%"></b></span><span class="et">${t}</span></div>`; }).join('');
-  const P2 = [['Endurance', 'E', '4:31–5:03', 'zones 1–2 · < 160 bpm'], ['Marathon', 'M', '4:37', 'ton objectif 3:15 · 4:11 au VDOT'], ['Seuil', 'T', '3:55', 'zone 4 · 170–178 bpm'], ['Intervalle', 'I', '3:34', 'zone 5 · 3 à 5 min'], ['Répétition', 'R', '3:20', 'courtes, récup. complète'], ['Récupération', '—', '5:12+', 'zone 1 · < 150 bpm']];
+  const T = window.TEMPO_A;
+  if (!T) {
+    $$('#s-progres > :not(header):not(.seg)').forEach((n) => { n.hidden = true; });
+    $('#s-progres .seg').hidden = true;
+    $('#s-progres').insertAdjacentHTML('beforeend', '<div class="empty-card"><p>Tes progrès apparaissent dès tes premières sorties : connecte ta montre ou importe ton archive Strava depuis Moi.</p></div>');
+    return;
+  }
+  // niveau (VDOT) des 12 derniers mois : enveloppe des meilleures séances, core/analyse
+  const v = (T.env || []).slice(-12).map((x) => x.v);
+  if (v.length >= 2) {
+    const lo = Math.floor(Math.min(...v)) - 0.5, hi = Math.ceil(Math.max(...v)) + 0.5;
+    const X = (i) => 4 + i * (222 / (v.length - 1)), Y = (x) => 96 - (x - lo) / (hi - lo) * 86;
+    const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('');
+    const g = [Math.ceil(lo), Math.round((lo + hi) / 2), Math.floor(hi)];
+    $('#pg-chart').innerHTML = `<path d="${g.map((y) => `M0 ${Y(y).toFixed(1)}H230`).join('')}" stroke="#C9C6BC"/>${g.map((y) => `<text x="230" y="${(Y(y) - 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="IBM Plex Mono" fill="#5E5E5A">${y}</text>`).join('')}<path class="dl" d="${d}" fill="none" stroke="#111" stroke-width="1.6"/><circle cx="${X(v.length - 1).toFixed(1)}" cy="${Y(v[v.length - 1]).toFixed(1)}" r="3.2" fill="#E8572F"/>`;
+  } else $('#pg-chart').innerHTML = '';
+  // temps estimés : scénario « Réaliste » de core/analyse (Daniels jusqu'au semi, marathon corrigé par le volume)
+  const H0 = ((T.proj || []).find((p) => p.name === 'Réaliste') || (T.proj || [])[0] || {}).h;
+  const h0 = H0 ? H0[0] : null;
+  const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+  const E2 = h0 ? [['5 km', h0.t5], ['10 km', h0.t10], ['Semi', h0.semi], ['Marathon', h0.mar]].filter(([, s]) => s > 0).map(([l, s]) => [l, hms(s), s, s * 0.975, s * 1.025]) : [];
+  $('#est').innerHTML = E2.map(([l, t, s, lo, hi, g]) => { const sp = s * 0.06, sc = (x) => ((x - (s - sp)) / (2 * sp)) * 100; return `<div class="er ${g ? 'gl' : ''}"><span class="el">${l}</span><span class="rg"><i style="left:${sc(lo).toFixed(1)}%;width:${(sc(hi) - sc(lo)).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="et">${t}</span></div>`; }).join('');
+  // allures du VDOT (Daniels)
+  const pc = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const p = T.paces || {}, zb = T.zoneBpm || [];
+  const P2 = [['Endurance', 'E', p.E ? pc(p.E[0]) + '–' + pc(p.E[1]) : '—', zb[1] ? 'zones 1–2 · < ' + zb[1] + ' bpm' : 'zones 1–2'], ['Marathon', 'M', p.M ? pc(p.M) : '—', 'au VDOT'], ['Seuil', 'T', p.T ? pc(p.T) : '—', zb[2] ? 'zone 4 · ' + zb[2] + '–' + zb[3] + ' bpm' : 'zone 4'], ['Intervalle', 'I', p.I ? pc(p.I) : '—', 'zone 5 · 3 à 5 min'], ['Répétition', 'R', p.R ? pc(p.R) : '—', 'courtes, récup. complète']];
   $('#paces').innerHTML = P2.map(([n, k, v, z]) => `<div><div class="pv">${v}<small>/km</small></div><div class="pl2">${n} <span class="mono">${k}</span></div><div class="pz">${z}</div></div>`).join('');
   $('#s-progres .seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $$('#s-progres .seg button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); });
 }
 
 // Moi
 function buildMoi() {
-  const S2 = [['COROS', 'reliée · synchro ce matin 06:51', true], ['Garmin', 'non reliée', false], ['Strava', 'export automatique des séances', true], ['Nolio', 'plan d\'un coach · non relié', false]];
-  $('#services').innerHTML = S2.map(([n, s, on]) => `<li><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
-  const Pd = [['Léa', 62], ['toi', 88, 1], ['Marc', 100], ['Inès', 54], ['Tom', 40], ['Sam', 33], ['Zoé', 25]];
-  $('#podium').innerHTML = Pd.map(([n, h, me]) => `<div class="pp ${me ? 'me' : ''}"><i style="height:${h}%"></i><span translate="no">${n}</span></div>`).join('');
+  const S2 = V.services || [];
+  $('#services').innerHTML = S2.map(([n, s, on]) => `<li data-ob-goto="${n === 'Strava' ? 'strava' : 'montre'}" style="cursor:pointer"><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
+  // groupes et défis : pas encore branchés dans la V2, la carte est masquée (app/src/v2/ecrans.ts)
 }
 FICHES.bilan = () => ({ k: 'Ton bilan', t: 'Chiffré sur ce téléphone', b: `<p>Ton bilan de santé est chiffré ici, avec ton code de secours. Le serveur ne garde qu'un bloc illisible.</p><div class="kv"><span>Blessures</span><span>aucune en cours</span><span>Sommeil</span><span>7 h</span><span>Temps disponible</span><span>6 h / sem.</span><span>Objectif poids</span><span>maintien</span></div><p class="serif">Tes réponses changent le plan : volume de départ, repos, renfo.</p><p class="src">Questions et effets : core/anamnese.ts.</p>` });
 
@@ -515,5 +505,6 @@ addEventListener('resize', fit); fit();
 
 build();
 $$('.k-lines').forEach(splitLines); $$('.k-words').forEach(splitWords); $$('.k-vert').forEach(splitChars);
-go('jour', true);
+let onglet0 = 'jour'; try { onglet0 = sessionStorage.getItem('tempo-onglet') || 'jour'; sessionStorage.removeItem('tempo-onglet'); } catch (e) {}
+go(TABS[onglet0] ? onglet0 : 'jour', true);
 }

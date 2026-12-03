@@ -1,0 +1,143 @@
+// Tempo V2 : les textes et chiffres fixes des écrans du prototype, remplacés par ceux de la personne.
+// Exécuté avant les scripts des écrans (index.html les charge après TempoDonnees.pret()).
+// Règle : une donnée absente ne s'affiche pas (élément masqué ou « — »), jamais un exemple.
+import { DAY } from '../core/util';
+
+const $ = (s: string, r: ParentNode = document) => r.querySelector(s) as HTMLElement | null;
+const $$ = (s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as HTMLElement[];
+const txt = (s: string, v: string) => { const e = $(s); if (e) e.textContent = v; };
+const esc = (s: string) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const fr = (n: number, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+export const mmss = (s: number) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+const hms = (s: number) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
+const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const FAMC: Record<string, string> = { e: 'facile', q: 'seuil', v: 'vo2', l: 'longue', r: 'repos', race: 'course' };
+const FAMT: Record<string, string> = { facile: 'Facile', seuil: 'Seuil', vo2: 'VO2 max', longue: 'Longue', repos: 'Repos', course: 'Course' };
+
+function allure(P: any, p: string): string {
+  if (!P) return '';
+  if (p === 'E') return `${mmss(P.E[0])}–${mmss(P.E[1])}`;
+  return P[p] ? mmss(P[p]) : '';
+}
+/** Étapes de la séance pour la carte du jour (barres et liste) : minutes, type, consigne. */
+export function etapes(day: any, P: any): { m: number; k: string; t: string; s: string }[] {
+  const sp = day && day.spec; if (!sp) return [];
+  const pm = (p: string) => (p === 'E' ? (P.E[0] + P.E[1]) / 2 : P[p] || P.E[1]);
+  const out: { m: number; k: string; t: string; s: string }[] = [];
+  for (const g of sp.seq) {
+    if (g.k === 'wu') out.push({ m: Math.round((g.km * pm('E')) / 60), k: 'e', t: 'Échauffement', s: `${fr(g.km)} km à ${allure(P, 'E')}/km` });
+    else if (g.k === 'cd') out.push({ m: Math.round((g.km * pm('REC')) / 60), k: 'e', t: 'Retour au calme', s: `${fr(g.km)} km très facile` });
+    else if (g.k === 'run') out.push({ m: Math.round((g.km * pm(g.p || 'E')) / 60), k: g.p === 'M' || g.p === 'T' ? 'w' : 'e', t: g.label || `${fr(g.km)} km`, s: g.note || `à ${allure(P, g.p || 'E')}/km` });
+    else if (g.k === 'strides') out.push({ m: 5, k: 'r', t: `${g.n} lignes droites`, s: '80 m en accélérant, retour en marchant' });
+    else if (g.k === 'drills') out.push({ m: 5, k: 'r', t: 'Gammes', s: 'montées de genoux, talons-fesses, pas chassés' });
+    else if (g.k === 'walk') out.push({ m: Math.round((g.n * (g.run + g.walk)) / 60), k: 'e', t: 'Course-marche', s: `${g.n} × ${Math.round(g.run / 60)} min de course, ${Math.round(g.walk / 60)} min de marche` });
+    else if (g.k === 'rep') {
+      const one = g.t ? g.t / 60 : ((g.d / 1000) * pm(g.p)) / 60, rec = g.rec ? (g.rec.t || (g.rec.d ? g.rec.d * 0.34 : 60)) / 60 : 1;
+      const nom = g.d ? `${g.d >= 1000 && g.d % 1000 === 0 ? g.d / 1000 + ' km' : g.d + ' m'}` : `${Math.round(g.t / 60) || 1} min`;
+      const cible = g.p === 'hill' ? 'en côte, effort fort et contrôlé' : g.p === 'fart' ? 'allègre, au ressenti' : `à ${allure(P, g.p)}/km`;
+      for (let i = 0; i < g.n; i++) {
+        out.push({ m: Math.max(1, Math.round(one)), k: 'w', t: g.n > 1 ? `${i + 1} / ${g.n} · ${nom}` : nom, s: cible });
+        if (i < g.n - 1) out.push({ m: Math.max(1, Math.round(rec)), k: 'r', t: 'Récupération', s: g.rec && g.rec.how === 'marche' ? 'en marchant' : 'en trottinant' });
+      }
+    }
+  }
+  return out;
+}
+
+export function remplir(V: any): void {
+  const now = new Date(); const P = V.profil?.EP?.paces || null;
+  // en-tête et prénom
+  txt('#s-jour .top .mono', now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+  const nom = V.prenom || '';
+  const hello = $('#s-jour .hello'); if (hello) hello.innerHTML = `${now.getHours() < 5 ? 'Bonne nuit' : now.getHours() < 12 ? 'Bonjour' : now.getHours() < 18 ? 'Bon après-midi' : 'Bonsoir'}<br>${nom ? esc(nom) + '.' : 'à toi.'}`;
+  $$('.avatar, .me-av').forEach((a) => { a.textContent = nom ? nom[0].toUpperCase() : '·'; });
+  const mn = $('#s-moi .me-n'); if (mn) mn.textContent = nom || 'Toi';
+
+  // état de l'écran : plan en cours, données sans objectif, ou débutant sans montre
+  const st = V.plan && V.plan.wk ? 'plan' : V.A ? 'noobj' : 'deb';
+  const jour = $('#s-jour'); if (jour) jour.dataset.state = st;
+  V.etat = st;
+
+  // disponibilité du jour
+  const dp = $('#s-jour .dispo');
+  if (dp) {
+    if (!V.dispo) { dp.dataset.show = ''; dp.hidden = true; }
+    else {
+      txt('#s-jour .dispo-num', String(V.dispo.score)); txt('#s-jour .dispo-etat', V.dispo.titre); txt('#s-jour .dispo-side > .body-s', V.dispo.phrase);
+      $('#s-jour .sp-on')?.setAttribute('stroke-dasharray', `${V.dispo.score} 100`);
+      const n = $('#s-jour .sp-needle'); if (n) n.style.setProperty('--deg', (V.dispo.score * 1.8).toFixed(1) + 'deg');
+    }
+  }
+
+  // séance du jour et de demain
+  const pl = V.plan;
+  if (pl && pl.wk) {
+    const d = pl.wk.days[pl.jour], dm = pl.jour < 6 ? pl.wk.days[pl.jour + 1] : null;
+    txt('#s-jour .sec-h[data-show="plan"] .mono:last-child', `Semaine ${pl.semaine} sur ${pl.total}${pl.phase ? ' · ' + pl.phase.toLowerCase() : ''}`);
+    const card = $('#card-today');
+    if (card && d) {
+      const fam = FAMC[d.f] || 'facile';
+      card.className = card.className.replace(/fam-\S+/, 'fam-' + fam);
+      txt('#card-today .fam-tag', ''); const ft = $('#card-today .fam-tag'); if (ft) ft.innerHTML = `<i aria-hidden="true"></i>${FAMT[fam]}`;
+      const ct = $('#card-today .card-t'); if (ct) { const parts = String(d.t).split(/\s(?=\d)/); ct.innerHTML = esc(parts[0]) + (parts[1] ? '<br>' + esc(parts.slice(1).join(' ')) : ''); }
+      const main = d.spec?.seq?.find((g: any) => g.k === 'rep') || d.spec?.seq?.find((g: any) => g.k === 'run');
+      const kv = $('#card-today .card-kv');
+      if (kv) kv.innerHTML = d.f === 'r' ? '<div><dt class="mono">Aujourd’hui</dt><dd>repos</dd></div>'
+        : `<div><dt class="mono">Distance</dt><dd>${fr(d.km)} km</dd></div><div><dt class="mono">Durée</dt><dd>${Math.round((d.sec || 0) / 60)} min</dd></div><div><dt class="mono">Allure</dt><dd>${main && P ? (main.p === 'hill' || main.p === 'fart' ? 'au ressenti' : allure(P, main.p || 'E')) : '—'}</dd></div>`;
+      const rl = $('#card-today .renfo-line'); if (rl && !d.renfo) rl.style.display = 'none';
+      if (d.f === 'r') { $$('#card-today .card-more, #card-today .profile, #card-today .card-actions, #card-today .etapes').forEach((e) => { e.style.display = 'none'; }); }
+      V.seg = P ? etapes(d, P) : [];
+      V.seance = { t: d.t, f: fam, km: d.km, min: Math.round((d.sec || 0) / 60), hr: d.spec?.hr || '', zone: d.spec?.zone || '', jour: JOURS[pl.jour], semaine: pl.semaine };
+    }
+    const mc = $('#s-jour .mini-card');
+    if (mc) {
+      if (!dm) mc.hidden = true;
+      else {
+        const fam = FAMC[dm.f] || 'facile'; mc.className = mc.className.replace(/fam-\S+/, 'fam-' + fam);
+        txt('#s-jour .mini-card .mono', `Demain · ${JOURS[pl.jour + 1]}`);
+        const t = $('#s-jour .mini-card .fam-tag'); if (t) t.innerHTML = `<i aria-hidden="true"></i>${FAMT[fam]}`;
+        txt('#s-jour .mini-t', dm.t); txt('#s-jour .mini-v', dm.f === 'r' ? '' : fr(dm.km) + ' km');
+        txt('#s-jour .mini-card .body-s', dm.spec?.hr ? `${dm.spec.zone || ''} · ${dm.spec.hr}` : '');
+      }
+    }
+  }
+
+  // la phrase du coach : seulement si les séances la justifient
+  const coach = $('#s-jour p.coach[data-show="plan"]');
+  if (coach) {
+    const dbf = V.debrief || []; const q = dbf.filter((x: any) => x.f !== 'facile').slice(0, 2);
+    coach.textContent = !dbf.length ? 'Tes séances s’afficheront ici dès ta première synchro.' : q.length && q.every((x: any) => x.vd === 'prod') ? 'Tes deux dernières séances de qualité ont fait leur travail. Garde la même retenue.' : dbf[0].conseil || '';
+  }
+  const n = (V.debrief || []).length;
+  txt('#s-jour .sec-h[data-show="plan"] + .debrief', ''); // (liste remplie par v2.js)
+  $$('#s-jour .sec-h').forEach((h) => { const a = h.querySelector('.mono'), b = h.querySelectorAll('.mono')[1]; if (!a || !b) return;
+    if (/dernières séances|dernières sorties/.test(a.textContent || '')) b.textContent = n ? `${n} jugée${n > 1 ? 's' : ''}` : 'aucune pour l’instant'; });
+
+  // Progrès : niveau, temps estimés, allures (données de core/analyse)
+  const T = (window as any).TEMPO_A;
+  const pg = $('#s-progres');
+  if (pg) {
+    if (!T) { pg.dataset.vide = '1'; }
+    else {
+      const env = (T.env || []).slice(-12); const first = env[0]?.v, last = T.vdot;
+      txt('#s-progres .pg-n', fr(T.vdot, 1)); $('#s-progres .pg-n')?.setAttribute('aria-label', 'VDOT ' + fr(T.vdot, 1));
+      const dv = first != null ? last - first : 0;
+      txt('#s-progres .pg-t', Math.abs(dv) < 0.5 ? 'Stable' : dv > 0 ? 'En progrès' : 'En baisse');
+      txt('#s-progres .pg-side .body-s', first != null ? `${dv >= 0 ? '+' : '−'}${fr(Math.abs(dv), 1)} sur ${env.length} mois. Calculé sur tes meilleures séances et tes courses.` : 'Calculé sur tes meilleures séances et tes courses.');
+      $$('#s-progres .sec-h .mono').forEach((m) => { if (/^issues du VDOT/.test(m.textContent || '')) m.textContent = 'issues du VDOT ' + fr(T.vdot, 1); });
+    }
+  }
+
+  // Moi : ce qui est vraiment relié, rien d'inventé
+  const O = V.profil?.O || {};
+  const g = O.g || {};
+  const sous = $('#s-moi .me .body-s');
+  if (sous) sous.textContent = [g.type === 'course' ? ({ '5k': '5 km', '10k': '10 km', semi: 'Semi-marathon', mara: 'Marathon', trail: 'Trail' } as any)[g.dist] || 'Course' : g.type ? 'Sans course' : '', g.sessions ? `${g.sessions} sorties par semaine` : '', O.brand === 'coros' ? 'montre COROS' : O.brand === 'garmin' ? 'montre Garmin' : ''].filter(Boolean).join(' · ');
+  // bilan chiffré et groupes : pas encore dans la V2 → masqués plutôt qu'un exemple
+  $$('#s-moi .card.bilan, #s-moi .card.defi').forEach((c) => { c.style.display = 'none'; const h = c.previousElementSibling as HTMLElement | null; if (h && h.classList.contains('sec-h')) h.style.display = 'none'; });
+  txt('#s-moi .top .r', '');
+  V.services = [['COROS', V.connecte && O.brand === 'coros' ? 'reliée' + (V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : 'non reliée', !!(V.connecte && O.brand === 'coros')],
+    ['Garmin', V.connecte && O.brand === 'garmin' ? 'reliée' : 'non reliée', !!(V.connecte && O.brand === 'garmin')],
+    ['Strava', V.strava ? 'archive importée' : 'archive non importée', !!V.strava]];
+  void hms; void DAY;
+}
