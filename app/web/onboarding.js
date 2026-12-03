@@ -91,7 +91,7 @@
         else if (s < d[3] || s > d[4]) err = 'Temps peu plausible sur ' + d[1] + ' (entre ' + hms(d[3]) + ' et ' + hms(d[4]) + ').';
       }
       if (!err && v.year && (v.year.length < 4 || +v.year < 1970 || +v.year > yearNow)) err = 'Année entre 1970 et ' + yearNow + '.';
-      if (!err && !v.time && (v.year || (d[0] === 'autre' && v.dist)) && v.touched) err = 'Ajoute le temps correspondant.';
+      // une année (ou une distance) sans chrono n'est pas une erreur : la ligne est simplement ignorée
       return { key: d[0], label: d[1], km, s, err, v, trail: d[0] === 'autre' && +v.dplus > 0 };
     });
     const valid = rows.filter((p) => !p.err && p.s && p.km && !p.trail).sort((a, b) => a.km - b.km);
@@ -124,6 +124,30 @@
   const hdrOnb = (s, extra) => `
     <header class="ob-hdr">${s === 'langue' ? '<span class="ob-wm">Tempo<span>.</span></span>' : '<button type="button" class="ob-link" data-act="back">' + T('← Retour') + '</button>'}${s === 'recap' ? `<span class="ob-mono">${extra || ''}</span>` : s === 'langue' ? '<span class="ob-mono">FR · EN · PT</span>' : '<button type="button" class="ob-link u" data-act="skip">' + T('Passer') + '</button>'}</header>
     ${s === 'recap' || s === 'langue' ? '' : `<div class="ob-prog"><div class="ob-bar" role="progressbar" aria-label="Progression" aria-valuemin="0" aria-valuemax="100" id="ob-bar"><i id="ob-pi"></i></div><div class="ob-pl"><span>${T('Étape')} ${NUM[s]} ${T('sur')} ${TOTAL}${s === 'refs' ? ' · références' : ''}</span><b id="ob-pp">0 %</b></div></div>`}`;
+  // Notes « Comment faire ? » : étapes vérifiées sur les pages d'aide de Garmin (Personal API) et de Strava (Bulk Export)
+  const note = (titre, items, fin, open) => `<details class="ob-note"${open ? ' open' : ''}><summary><span>${titre}</span><i aria-hidden="true">+</i></summary><ol>${items.map((t) => `<li><span>${t}</span></li>`).join('')}</ol>${fin ? `<p>${fin}</p>` : ''}</details>`;
+  const NOTE_COROS = () => note('Comment connecter ta COROS ?', [
+    'Coche la case d’accord, puis touche <b>Connecter COROS</b> en bas : la page de connexion COROS s’ouvre.',
+    'Connecte-toi avec l’adresse e-mail et le mot de passe de ton compte COROS, les mêmes que dans l’appli COROS de ton téléphone.',
+    'Autorise Tempo à lire tes données.',
+    'Touche <b>Retour à l’appli</b> : Tempo récupère tes séances. La première fois, cela prend quelques minutes.'],
+    'Rien à installer, pas de clé à créer. Tu peux retirer l’accès à tout moment dans ton compte COROS.', true);
+  const NOTE_GARMIN = () => note('Comment créer ta clé Garmin ?', [
+    'Dans un navigateur (ordinateur ou téléphone), pas dans l’appli Garmin Connect : connecte-toi sur <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noopener">connect.garmin.com</a>. Le lien ouvre directement la bonne page.',
+    'Sinon : <b>Paramètres</b>, puis <b>Personal API Key</b> (clé d’API personnelle), tout en bas de la liste.',
+    'Touche <b>Create Key</b> (créer une clé) et accepte les conditions.',
+    'Choisis la durée la plus longue, <b>1 an</b>. Sinon la clé expire et il faudra en refaire une.',
+    'Touche <b>Create</b> : la clé s’affiche <b>une seule fois</b>. Copie-la tout de suite.',
+    'Reviens ici, colle-la dans le champ ci-dessous, puis touche <b>Connecter Garmin</b>.'],
+    'Clé perdue ou expirée : crée-en simplement une nouvelle. Chacun crée sa propre clé, pour ses propres données.', true);
+  const NOTE_STRAVA = () => note('Comment récupérer ton archive Strava ?', [
+    'Sur <a href="https://www.strava.com" target="_blank" rel="noopener">strava.com</a>, dans un navigateur : l’appli Strava ne permet pas l’export.',
+    'Touche ta photo de profil en haut à droite, puis <b>Paramètres</b>, puis <b>Mon compte</b>.',
+    'Sous <b>Télécharger ou supprimer ton compte</b>, touche <b>Commencer</b>.',
+    'Touche <b>Demander ton archive</b>. Rien n’est supprimé : seule l’archive est demandée.',
+    'Strava t’envoie un e-mail avec un lien. Cela peut prendre quelques heures.',
+    'Télécharge le fichier .zip, reviens ici et importe-le <b>tel quel, sans le décompresser</b>.'],
+    'Le fichier est lu sur ton téléphone ; il n’est envoyé nulle part. Une seule fois suffit.', false);
   const nextBtn = () => `<button type="button" class="ob-btn" id="ob-next" data-act="next"><span id="ob-nl">${T('Continuer')}</span><span aria-hidden="true">→</span></button>`;
   const segs = (list, sel, act, cls = '') => list.map((x) => `<button type="button" class="ob-seg ${cls}" aria-pressed="${Array.isArray(sel) ? sel.includes(x[0]) : sel === x[0]}" data-act="${act}" data-v="${x[0]}">${esc(x[1])}</button>`).join('');
   const opts = (list, sel, act) => list.map((x) => `<button type="button" class="ob-opt" role="radio" aria-checked="${sel === x[0]}" data-act="${act}" data-v="${x[0]}"><span>${esc(x[1])}</span><span class="d" aria-hidden="true"></span></button>`).join('');
@@ -175,8 +199,8 @@
       return `${svCard('volume')}<span class="ob-lab" id="l-vol" style="margin-top:12px">${rep ? 'Kilomètres par semaine avant ta pause' : 'Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines'}</span>
       ${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:6px 0 0">' + (SDONE() ? 'D’après ton archive Strava : moyenne des 8 dernières semaines. Ajuste si besoin.' : 'D’après ta montre : moyenne des 4 dernières semaines. Ajuste si besoin.') + '</p>' : ''}
       <div class="ob-vol${O.kmUnknown ? ' off' : ''}"><span class="ob-vol-n" id="ob-vol-n" aria-live="polite">${O.kmUnknown ? '?' : v}</span><span class="ob-unit">km<br>par semaine</span></div>
-      <input type="range" class="ob-range" id="ob-vol" min="0" max="150" step="1" value="${v}" data-in="kmv" aria-labelledby="l-vol" ${O.kmUnknown ? 'disabled' : ''}>
-      <div class="ob-vol-scale ob-mono"><span>0</span><span>50</span><span>100</span><span>150</span></div>
+      <input type="range" class="ob-range" id="ob-vol" min="0" max="250" step="1" value="${v}" data-in="kmv" aria-labelledby="l-vol" ${O.kmUnknown ? 'disabled' : ''}>
+      <div class="ob-vol-scale ob-mono"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>250</span></div>
       <span class="ob-msg" id="ob-m-vol" aria-live="polite"></span>
       <div class="ob-grid" style="grid-template-columns:1fr;margin-top:6px">${segs([['unk', 'Je ne sais pas, Tempo estimera']], O.kmUnknown ? 'unk' : null, 'kmunk')}</div>
       <div class="ob-sp"></div>${nextBtn()}`;
@@ -187,8 +211,8 @@
       return `<span class="ob-mono" id="l-montre" style="margin-top:14px;border-bottom:1px solid #111;padding-bottom:4px">Elle peut remplir une partie de ton profil</span>
       <div class="ob-radio" role="radiogroup" aria-labelledby="l-montre">${opts([['garmin', 'Garmin'], ['coros', 'COROS'], ['none', 'Je n’ai pas de montre']], O.brand, 'brand')}</div>
       ${w ? `<label class="ob-consent"><input type="checkbox" data-in="consent" ${O.consent ? 'checked' : ''}><span>J’accepte que Tempo importe mes données ${O.brand === 'garmin' ? 'Garmin' : 'COROS'} : profil, séances, fréquence cardiaque et sommeil. Révocable à tout moment.</span></label>` : ''}
-      ${O.brand === 'garmin' ? `<div class="ob-f" style="margin-top:12px"><label class="ob-lab" for="ob-gkey">Ta clé Garmin personnelle</label><input class="ob-inp" id="ob-gkey" type="password" autocomplete="off" spellcheck="false" data-in="gkey" value="${esc(O.gkey || '')}"><span class="ob-msg">Sur connect.garmin.com : Paramètres › Accès aux données › Créer une clé (durée « 1 an »).</span></div>` : ''}
-      ${O.brand === 'coros' ? '<p class="ob-mono" style="margin:10px 0 0">La page COROS s’ouvre : autorise l’accès, puis reviens ici.</p>' : ''}
+      ${O.brand === 'garmin' ? `${NOTE_GARMIN()}<div class="ob-f" style="margin-top:12px"><label class="ob-lab" for="ob-gkey">Ta clé Garmin personnelle</label><input class="ob-inp" id="ob-gkey" type="password" autocomplete="off" spellcheck="false" data-in="gkey" value="${esc(O.gkey || '')}" placeholder="Colle ta clé ici"></div>` : ''}
+      ${O.brand === 'coros' ? NOTE_COROS() : ''}
       <p class="ob-msg bad" id="ob-m-montre" aria-live="polite">${esc(O.watchErr || '')}</p>
       ${O.connecting ? `<div class="ob-imp"><span class="ob-mono ink" id="ob-wt">${esc(O.watchMsg || 'Connexion…')}</span><div class="ob-bar"><i id="ob-wp" style="width:${O.watchPct || 0}%"></i></div></div>` : ''}
       <div class="ob-sp"></div>${nextBtn()}`;
@@ -197,7 +221,7 @@
       const st = O.stravaState;
       if (st === 'importing') return `<div class="ob-imp"><span class="ob-mono ink">Analyse de ton archive…</span><div class="ob-bar"><i id="ob-ip" style="width:${O.stravaPct}%"></i></div><span class="ob-mono" id="ob-it">${O.stravaPct} %</span></div><div class="ob-sp"></div>${nextBtn()}`;
       if (st === 'done') return `<div class="ob-res"><span class="ob-mono">Archive importée</span><b>${RS && RS.n ? RS.n + ' sortie' + (RS.n > 1 ? 's' : '') + ' de course' : 'Archive lue'}</b><ul><li>Tes allures réelles, séance par séance</li><li>Ton volume et ta régularité</li><li>Tes courses et tes meilleurs efforts</li></ul>${O.sv && Object.keys(O.sv).length ? `<p class="ob-mono ink" style="margin:10px 0 0">Strava a remplacé ${Object.keys(O.sv).length} donnée${Object.keys(O.sv).length > 1 ? 's' : ''} venue${Object.keys(O.sv).length > 1 ? 's' : ''} de ta montre ou de tes réponses. Aux étapes suivantes, tu pourras garder Strava ou revenir à chacune.</p>` : ''}</div><div class="ob-sp"></div>${nextBtn()}`;
-      return `<ol class="ob-how"><li>Sur strava.com : Paramètres › Mon compte › Télécharger ou supprimer ton compte › Demander ton archive.</li><li>Strava t’envoie un lien par e-mail. Télécharge le fichier .zip.</li><li>Importe-le ici, une seule fois. Il est analysé sur ton téléphone.</li></ol>
+      return `${NOTE_STRAVA()}
       <label class="ob-btn ghost" style="margin-top:16px;cursor:pointer"><span>Importer mon archive (.zip)</span><span aria-hidden="true">↑</span><input type="file" accept=".zip,application/zip" data-in="zip" class="sr"></label>
       ${O.stravaErr ? `<p class="ob-msg bad" role="alert">${esc(O.stravaErr)}</p>` : ''}
       <div class="ob-radio" role="radiogroup" aria-label="Autres choix" style="margin-top:4px;border-top:1px solid var(--line)">${opts([['later', 'Je l’importerai plus tard'], ['none', 'Je n’ai pas Strava']], st, 'strava')}</div>
@@ -361,7 +385,7 @@
     const need = k / 10; // environ 6 min/km, ordre de grandeur
     let msg = k === 0 ? 'Aucune course en ce moment : Tempo commencera par une reprise.' : '≈ ' + sorties + ' sortie' + (sorties > 1 ? 's' : '') + ' par semaine, environ ' + (Math.round(need * 2) / 2).toString().replace('.', ',') + ' h de course.', bad = false;
     if (hmax && need > hmax * 1.3) { msg = k + ' km demandent environ ' + (Math.round(need * 2) / 2).toString().replace('.', ',') + ' h de course, plus que tes heures de sport déclarées. Vérifie l’un ou l’autre.'; bad = true; }
-    else if (k > 130) msg += ' Volume de très haut niveau : vérifie.';
+    else if (k > 180) msg += ' Volume de très haut niveau : vérifie.';
     if (m) { m.textContent = msg; m.classList.toggle('bad', bad); }
     setBtn(O.kmv !== null, O.kmv !== null ? T('Continuer') : T('Indique ton volume'));
   }
@@ -544,7 +568,7 @@
     if (k === 'gdplus') { O.g.dplus = digits(i.value, 5); i.value = O.g.dplus; }
     if (k === 'gtarget') { O.g.target = fmtTime(i.value); i.value = O.g.target; }
     if (k === 'kmv' && O.sv && O.sv.kmv) { delete O.sv.kmv; }
-    if (k === 'kmv') { O.kmv = +i.value; O.km = KMB(O.kmv); O.kmUnknown = false; const bars = i.closest('.ob-in'); if (bars) bars.style.setProperty('--fill', (O.kmv / 150 * 100).toFixed(1) + '%'); }
+    if (k === 'kmv') { O.kmv = +i.value; O.km = KMB(O.kmv); O.kmUnknown = false; const bars = i.closest('.ob-in'); if (bars) bars.style.setProperty('--fill', (O.kmv / 250 * 100).toFixed(1) + '%'); }
     if (k === 'gkey') { O.gkey = i.value.trim().slice(0, 200); O.watchErr = ''; sync(); return; }
     if (k === 'prenom') O.prenom = i.value.slice(0, 30);
     else if (k === 'consent') O.consent = i.checked;

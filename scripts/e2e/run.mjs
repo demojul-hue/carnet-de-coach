@@ -37,6 +37,14 @@ const finirOnboarding = async (p) => {
   const vus = [];
   for (let i = 0; i < 20; i++) {
     const s = await step(p); vus.push(s); if (s === 'recap' || !s) break;
+    if (s === 'volume' && !p.__vol) { p.__vol = 1; ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume : jusqu’à 250 km par semaine'); }
+    if (s === 'refs' && !p.__refs) {
+      p.__refs = 1;
+      // chrono effacé, année gardée : l'étape reste franchissable
+      const k = await p.evaluate(() => { const i = [...document.querySelectorAll('.ob input[data-in="time"]')].find((x) => x.value); return i ? i.dataset.k : null; });
+      if (k) { await p.fill(`.ob input[data-in="time"][data-k="${k}"]`, ''); await p.waitForTimeout(400); }
+      ok(!!k && !(await disabled(p)), `références : année sans chrono acceptée (${k || 'aucun chrono prérempli'})`);
+    }
     if (await disabled(p)) {
       await p.evaluate(() => { for (const g of document.querySelectorAll('.ob-body [role=radiogroup], .ob-body .ob-grid')) if (!g.querySelector('[aria-checked=true],[aria-pressed=true]')) g.querySelector('[data-act]')?.click(); });
       await p.waitForTimeout(300);
@@ -92,7 +100,9 @@ ok((await step(p)) === 'langue', 'premier lancement : l’onboarding démarre');
 ok(!(await deborde(p)), 'onboarding : rien ne dépasse à 360 px');
 await act(p, 'lang', 'fr'); await act(p, 'next');
 await p.fill('#ob-prenom', 'Julien'); await act(p, 'next');
-await act(p, 'brand', 'coros'); await p.click('.ob [data-in="consent"]'); await p.waitForTimeout(200);
+await act(p, 'brand', 'coros');
+ok(await p.evaluate(() => /Comment connecter ta COROS/.test(document.querySelector('.ob-note')?.textContent || '')), 'COROS : note explicative affichée');
+await p.click('.ob [data-in="consent"]'); await p.waitForTimeout(200);
 await shot(p, '01-montre');
 await act(p, 'next');
 await p.waitForURL(/\/coros\/callback/, { timeout: 30000 });
@@ -159,7 +169,9 @@ ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 
 const g = await newPhone();
 await g.goto(APP); await g.waitForTimeout(2500);
 await act(g, 'lang', 'fr'); await act(g, 'next'); await g.fill('#ob-prenom', 'Léon'); await act(g, 'next');
-await act(g, 'brand', 'garmin'); await g.click('.ob [data-in="consent"]'); await g.fill('#ob-gkey', 'test-garmin-key-0123'); await g.waitForTimeout(300);
+await act(g, 'brand', 'garmin');
+ok(await g.evaluate(() => /Personal API Key/.test(document.querySelector('.ob-note')?.textContent || '') && !!document.querySelector('.ob-note a[href*="personalApiToken"]')), 'Garmin : note « Comment créer ta clé Garmin ? » avec le lien direct');
+await g.click('.ob [data-in="consent"]'); await g.fill('#ob-gkey', 'test-garmin-key-0123'); await g.waitForTimeout(300);
 await act(g, 'next');
 ok(await waitStep(g, 'strava', 180000), 'Garmin : clé acceptée, séances synchronisées');
 ok((await g.evaluate(() => window.TempoDonnees.etat().sorties)) > 0, 'Garmin : séances gardées sur le téléphone');
@@ -169,6 +181,7 @@ const s = await newPhone();
 await s.goto(APP); await s.waitForTimeout(2500);
 await act(s, 'lang', 'fr'); await act(s, 'next'); await s.fill('#ob-prenom', 'Ana'); await act(s, 'next');
 await act(s, 'brand', 'none'); await act(s, 'next');
+ok(await s.evaluate(() => /Demander ton archive/.test(document.querySelector('.ob-note')?.textContent || '')), 'Strava : note « Comment récupérer ton archive Strava ? »');
 await s.setInputFiles('.ob input[data-in="zip"]', { name: 'export.zip', mimeType: 'application/zip', buffer: STRAVA });
 await s.waitForFunction(() => window.TempoOnboarding.state().stravaState === 'done', null, { timeout: 30000 }).catch(() => {});
 const sv = await s.evaluate(() => ({ st: window.TempoOnboarding.state().stravaState, n: window.TempoDonnees.etat().sorties, ref: window.TempoOnboarding.state().refs['10k'].time }));
