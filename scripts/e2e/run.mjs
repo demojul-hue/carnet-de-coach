@@ -159,6 +159,10 @@ ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').tex
 await onglet(p, 'coach');
 const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length }));
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+// jauge de disponibilité : l'aiguille s'arrête sur le score affiché (et plus sur 78, valeur du prototype)
+await onglet(p, 'progres'); await onglet(p, 'jour'); await p.waitForTimeout(2500);
+const jg = await p.evaluate(() => { const n = document.querySelector('#s-jour .sp-needle'), num = document.querySelector('#s-jour .dispo-num'); if (!n || !num || document.querySelector('#s-jour .dispo').hidden) return null; const m = new DOMMatrix(getComputedStyle(n).transform); let a = Math.atan2(m.b, m.a) * 180 / Math.PI; if (a < -1) a += 360; return { a: Math.round(a), sc: +num.textContent }; });
+ok(!jg || Math.abs(jg.a - jg.sc * 1.8) <= 2, `jauge de disponibilité : aiguille sur le score (${jg ? jg.sc + ' → ' + jg.a + '°' : 'pas de score'})`);
 // la molette fait glisser les écrans (plus de rideau) : pendant qu'on la tourne, deux écrans sont visibles côte à côte
 await onglet(p, 'jour');
 const db = await p.evaluate(() => { const r = document.querySelector('.dial').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.55]; });

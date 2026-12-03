@@ -139,8 +139,10 @@ const SCREENS = {
       vertIn($('.dispo-num', el), d + 350);
       A($('.dispo-etat', el), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 700, delay: d + 650 });
       $$('.dispo-side > .mono, .dispo-side > .body-s, .why', el).forEach((x, i) => A(x, [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d + 700 + i * 80 }));
-      A($('.sp-on', el), [{ strokeDashoffset: 78 }, { strokeDashoffset: 0 }], { d: 1500, delay: d + 800, e: E.io });
-      A($('.sp-needle', el), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(150deg)', offset: .78 }, { transform: 'rotate(140.4deg)' }], { d: 1500, delay: d + 800, e: E.io });
+      // l'arc et l'aiguille montent jusqu'au vrai score (0 à 100 = 0 à 180°), avec un léger dépassement de l'aiguille
+      const sc = Math.max(0, Math.min(100, parseFloat($('.dispo-num', el)?.textContent) || 0)), deg = sc * 1.8;
+      A($('.sp-on', el), [{ strokeDashoffset: sc }, { strokeDashoffset: 0 }], { d: 1500, delay: d + 800, e: E.io });
+      A($('.sp-needle', el), [{ transform: 'rotate(0deg)' }, { transform: `rotate(${Math.min(180, deg + 10)}deg)`, offset: .78 }, { transform: `rotate(${deg}deg)` }], { d: 1500, delay: d + 800, e: E.io });
       $$('.sp-ticks path', el).forEach((t, k) => A(t, [{ opacity: 0 }, { opacity: 1 }], { d: 300, delay: d + 700 + k * 22 }));
       mountGL($('#gl-jour'), 'stride', { tension: jstate === 'deb' ? 0.5 : 0.78 });
       $$('.goal-btn', el).forEach((c) => A(c, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { d: 900, delay: d + 500 }));
