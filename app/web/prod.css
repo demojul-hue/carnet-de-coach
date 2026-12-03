@@ -12,3 +12,4 @@ html,body{height:100%;margin:0;background:var(--paper)}
 .lang-pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 /* glissement entre écrans (v2.js › TempoPager) : les voisins s'affichent pendant que la molette tourne */
 .screen.peek{display:block;will-change:transform}
+.screen.loin{visibility:hidden}

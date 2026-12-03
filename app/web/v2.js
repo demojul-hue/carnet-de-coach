@@ -448,11 +448,12 @@ function follow(x) {
   pagerOn = true;
   ORDER().forEach((id, i) => {
     const el = $('#s-' + id); if (!el) return; const d = i - x;
-    if (Math.abs(d) < 0.999) { el.classList.add('peek'); el.style.transform = `translate3d(${(d * 100).toFixed(3)}%,0,0)`; }
-    else { el.classList.remove('peek'); el.style.transform = ''; }
+    // un écran à plus d'un cran est caché, y compris l'écran de départ (sinon il reste en place sous les autres)
+    if (Math.abs(d) < 0.999) { el.classList.add('peek'); el.classList.remove('loin'); el.style.transform = `translate3d(${(d * 100).toFixed(3)}%,0,0)`; }
+    else { el.classList.remove('peek'); el.classList.add('loin'); el.style.transform = ''; }
   });
 }
-function pagerEnd() { pagerOn = false; $$('.screen').forEach((el) => { el.classList.remove('peek'); el.style.transform = ''; }); }
+function pagerEnd() { pagerOn = false; $$('.screen').forEach((el) => { el.classList.remove('peek', 'loin'); el.style.transform = ''; }); }
 function slide(fromId, toId) {
   const o = ORDER(), a = o.indexOf(fromId), b = o.indexOf(toId);
   if (a < 0 || b < 0 || RM) return Promise.resolve();

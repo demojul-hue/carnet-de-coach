@@ -168,6 +168,9 @@ await p.mouse.up();
 ok(glisse.includes('s-jour') && glisse.includes('s-plan'), `molette : l’écran suivant glisse avec elle (${glisse.join(', ')})`);
 await p.waitForFunction(() => !document.querySelector('.screen.peek'), null, { timeout: 30000 }).catch(() => {});
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#curtain')).display === 'none'), 'plus de page de transition entre les écrans');
+// molette tournée de plus d'un cran : seuls les deux écrans voisins de la molette sont visibles, l'écran de départ est caché
+const vis = await p.evaluate(async () => { window.TempoPager.follow(2.5); for (let k = 0; k < 3; k++) await new Promise((r) => requestAnimationFrame(r)); const v = [...document.querySelectorAll('.screen')].filter((x) => getComputedStyle(x).display !== 'none' && getComputedStyle(x).visibility !== 'hidden').map((x) => x.id + '[' + x.className.replace('screen has-nav','').trim() + ']'); window.TempoPager.end(); return v; });
+ok(vis.length === 2, `molette à 2 crans et demi : deux écrans visibles seulement (${vis.join(', ')})`);
 await toutProgres(p, 'montre');
 // langue : anglais puis portugais depuis Moi, retour au français
 await onglet(p, 'moi');
