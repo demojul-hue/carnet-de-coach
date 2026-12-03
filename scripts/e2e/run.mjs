@@ -11,7 +11,8 @@ const APP = process.env.APP_URL || 'http://localhost:8787/';
 const SHOTS = process.argv[2]; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 let failed = 0;
 const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) { failed++; if (process.env.GITHUB_ACTIONS) console.log(`::error title=e2e::${String(m).replace(/\r?\n/g, ' ').slice(0, 200)}`); } };
-const shot = async (p, n) => { if (SHOTS) await p.screenshot({ path: `${SHOTS}/${n}.png` }); };
+// captures pour relire le parcours : jamais bloquantes (sur la CI, une animation lourde peut retarder la capture)
+const shot = async (p, n) => { if (!SHOTS) return; try { await p.screenshot({ path: `${SHOTS}/${n}.png`, timeout: 15000 }); } catch (e) { console.log(`(capture ${n} non prise : ${e.message.split('\n')[0]})`); } };
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [];
