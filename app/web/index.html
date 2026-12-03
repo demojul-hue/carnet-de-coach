@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="nutrition2.css">
 <link rel="stylesheet" href="progres2.css">
 <link rel="stylesheet" href="prod.css">
+<link rel="stylesheet" href="coach.css">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.js",
@@ -342,6 +343,15 @@
             </ul>
           </section>
 
+          <!-- 07 LE MOT DU COACH -->
+          <section class="screen has-nav" id="s-coach" aria-label="Le mot du coach">
+            <header class="top">
+              <span class="wordmark">Le mot du coach</span>
+              <span class="mono r" id="mc-date"></span>
+            </header>
+            <div id="mot"></div>
+          </section>
+
           <nav class="tabbar6" id="tabbar" aria-label="Navigation principale">
             <button type="button" class="tab" data-tab="jour">Aujourd'hui</button>
             <button type="button" class="tab" data-tab="plan">Plan</button>
@@ -349,6 +359,7 @@
             <button type="button" class="tab" data-tab="nutrition">Nutrition</button>
             <button type="button" class="tab" data-tab="progres">Progrès</button>
             <button type="button" class="tab" data-tab="moi">Moi</button>
+            <button type="button" class="tab" data-tab="coach">Mot du coach</button>
             <i class="tab-bar" id="tab-bar" aria-hidden="true"></i>
           </nav>
 
@@ -385,7 +396,7 @@
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "progres2.js", "dial.js"], i = 0;
+  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "progres2.js", "mots.js", "coach.js", "dial.js"], i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();

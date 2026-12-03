@@ -103,6 +103,7 @@ export function choisir(l: Lang): void {
     document.querySelectorAll('[data-i18n-aria-label],[data-i18n-placeholder],[data-i18n-title]').forEach((e) => ATTRS.forEach((a) => { const o = e.getAttribute('data-i18n-' + a); if (o != null) { e.setAttribute(a, o); (e as any).__i18n = {}; } }));
   }
   ACTIF = l !== 'fr'; if (ACTIF) trTree(document.body);
+  document.dispatchEvent(new Event('tempo-langue'));
 }
 export const locale = () => LOCS[LANG];
 export function lancer(): void { document.documentElement.lang = LANG; demarrer(); ACTIF = LANG !== 'fr'; if (ACTIF) trTree(document.body); }

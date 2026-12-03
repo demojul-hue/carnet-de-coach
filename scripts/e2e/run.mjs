@@ -149,12 +149,25 @@ await shot(p, '05-plan');
 // rechargement : pas de nouvel onboarding, même plan
 await p.reload(); await pret(p);
 ok(!(await step(p)) && (await p.evaluate(() => window.TempoVrai.etat)) === 'plan', 'après rechargement : pas d’onboarding, le plan est toujours là');
-for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi']) {
+for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);
   await shot(p, '06-' + t);
 }
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
+// le mot du coach : une note du jour, sourcée
+await onglet(p, 'coach');
+const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length }));
+ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+// la molette fait glisser les écrans (plus de rideau) : pendant qu'on la tourne, deux écrans sont visibles côte à côte
+await onglet(p, 'jour');
+const db = await p.evaluate(() => { const r = document.querySelector('.dial').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.55]; });
+await p.mouse.move(db[0], db[1]); await p.mouse.down(); for (let k = 1; k <= 6; k++) { await p.mouse.move(db[0] - k * 4, db[1]); await p.waitForTimeout(40); }
+const glisse = await p.evaluate(() => [...document.querySelectorAll('.screen.peek')].map((x) => x.id));
+await p.mouse.up();
+ok(glisse.includes('s-jour') && glisse.includes('s-plan'), `molette : l’écran suivant glisse avec elle (${glisse.join(', ')})`);
+await p.waitForFunction(() => !document.querySelector('.screen.peek'), null, { timeout: 30000 }).catch(() => {});
+ok(await p.evaluate(() => getComputedStyle(document.querySelector('#curtain')).display === 'none'), 'plus de page de transition entre les écrans');
 await toutProgres(p, 'montre');
 // langue : anglais puis portugais depuis Moi, retour au français
 await onglet(p, 'moi');

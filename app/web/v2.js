@@ -5,7 +5,9 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S = 1;
 const E = { out: 'cubic-bezier(.16,1,.3,1)', io: 'cubic-bezier(.7,0,.2,1)', back: 'cubic-bezier(.34,1.56,.64,1)' };
-const A = (el, kf, o = {}) => el ? el.animate(kf, { duration: RM ? 1 : (o.d ?? 600) * S, delay: RM ? 0 : (o.delay ?? 0) * S, easing: o.e || E.out, fill: o.fill || 'both' }) : null;
+let calmeJusqua = 0; // après un glissement d'écran, les entrées animées sont jouées instantanément
+const calme = () => RM || performance.now() < calmeJusqua;
+const A = (el, kf, o = {}) => el ? el.animate(kf, { duration: calme() ? 1 : (o.d ?? 600) * S, delay: calme() ? 0 : (o.delay ?? 0) * S, easing: o.e || E.out, fill: o.fill || 'both' }) : null;
 const easeOutExpo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 const rnd = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
 let enterDelay = 0;
@@ -416,7 +418,7 @@ const extraReveal = (el) => {
 buildPlan(); buildMuscu(); buildNutrition(); buildProgres(); buildMoi();
 
 /* ================= Navigation ================= */
-const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', muscu: 'Muscu', nutrition: 'Nutrition', progres: 'Progrès', moi: 'Moi' };
+const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', muscu: 'Muscu', nutrition: 'Nutrition', progres: 'Progrès', moi: 'Moi', coach: 'Le mot du coach' };
 let cur = null, busy = false, pending = null;
 function show(id) { const el = $('#s-' + id); el.classList.add('active'); el.scrollTop = 0; SCREENS[id] && SCREENS[id].enter(el); if (!SCREENS[id]) { A($('.ph-t', el), [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 900, delay: enterDelay }); } }
 function clean(el) { el.classList.remove('active'); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); $$('.reveal', el).forEach((r) => { r.style.opacity = ''; }); }
@@ -436,6 +438,28 @@ async function curtain(word, mid) {
   const b = A(c, [{ transform: 'translateY(0)' }, { transform: 'translateY(-100%)' }], { d: 560, delay: 300, e: E.io });
   await b.finished; c.style.display = 'none'; c.getAnimations({ subtree: true }).forEach((x) => x.cancel());
 }
+/* ================= Glissement entre écrans =================
+   Plus de rideau : les écrans sont posés côte à côte dans l'ordre de la molette et glissent en suivant son
+   mouvement (TempoPager.follow, appelé par dial.js à chaque image). Un lien vers un autre écran fait le même
+   glissement, en 280 ms. */
+const ORDER = () => $$('#tabbar .tab').map((t) => t.dataset.tab);
+let pagerOn = false;
+function follow(x) {
+  pagerOn = true;
+  ORDER().forEach((id, i) => {
+    const el = $('#s-' + id); if (!el) return; const d = i - x;
+    if (Math.abs(d) < 0.999) { el.classList.add('peek'); el.style.transform = `translate3d(${(d * 100).toFixed(3)}%,0,0)`; }
+    else { el.classList.remove('peek'); el.style.transform = ''; }
+  });
+}
+function pagerEnd() { pagerOn = false; $$('.screen').forEach((el) => { el.classList.remove('peek'); el.style.transform = ''; }); }
+function slide(fromId, toId) {
+  const o = ORDER(), a = o.indexOf(fromId), b = o.indexOf(toId);
+  if (a < 0 || b < 0 || RM) return Promise.resolve();
+  const t0 = performance.now(), dur = Math.min(420, 200 + 80 * Math.abs(b - a)), ease = (t) => 1 - Math.pow(1 - t, 3);
+  return new Promise((res) => { const f = (now) => { const t = Math.min(1, (now - t0) / dur); follow(a + (b - a) * ease(t)); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
+}
+window.TempoPager = { follow, end: pagerEnd };
 async function go(id, instant) {
   if (busy) { if (id !== cur) pending = id; return; } // un appui pendant une transition n'est plus perdu : il est joué juste après
   if (id === cur || !$('#s-' + id)) return;
@@ -443,8 +467,8 @@ async function go(id, instant) {
   const prev = cur ? $('#s-' + cur) : null, prevId = cur; cur = id;
   tabBar(id); panels(id);
   if (prevId && SCREENS[prevId] && SCREENS[prevId].leave) SCREENS[prevId].leave();
-  if (!prev || instant || RM) { enterDelay = 0; if (prev) clean(prev); show(id); }
-  else { enterDelay = 380; try { await curtain(TABS[id], () => { clean(prev); show(id); }); } catch (e) { /* animation annulée : on n'en reste pas bloqué */ const c = $('#curtain'); if (c) c.style.display = 'none'; if (!$('#s-' + id).classList.contains('active')) { clean(prev); show(id); } } }
+  if (!prev || instant || RM) { enterDelay = 0; if (prev) clean(prev); show(id); pagerEnd(); }
+  else { enterDelay = 0; try { if (!pagerOn) await slide(prevId, id); calmeJusqua = performance.now() + 700; clean(prev); show(id); pagerEnd(); } catch (e) { /* animation annulée : on n'en reste pas bloqué */ const c = $('#curtain'); if (c) c.style.display = 'none'; if (!$('#s-' + id).classList.contains('active')) { clean(prev); show(id); } } }
   busy = false;
   if (pending) { const p = pending; pending = null; go(p); }
 }
@@ -479,6 +503,7 @@ function setJState(st) {
 }
 function replayCur() { if (busy || !cur) return; const el = $('#s-' + cur); SCREENS[cur] && SCREENS[cur].leave && SCREENS[cur].leave(); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); enterDelay = 0; el.scrollTop = 0; show(cur); }
 function panels(id) {
+  if (!STEPS.some((x) => x[2] === id)) return; // panneau de présentation du prototype (masqué en production)
   $$('#steps li').forEach((li) => li.classList.toggle('cur', li.dataset.id === id));
   const st = STEPS.find((x) => x[2] === id);
   $('.panel.right .mono').textContent = 'Écran ' + st[0] + ' · à valider';

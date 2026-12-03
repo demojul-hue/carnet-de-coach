@@ -1,0 +1,20 @@
+/* Le mot du coach */
+.mc{margin:6px 20px 0;padding:0 0 22px;border-bottom:1px solid var(--ink)}
+.mc-cat{display:inline-flex;align-items:center;gap:8px;color:var(--ink);margin-top:10px}
+.mc-cat i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.mc-t{margin:12px 0 0;font-size:44px;line-height:.95;letter-spacing:-2px;overflow-wrap:break-word}
+.mc-x{margin:18px 0 0;font-size:18px;line-height:1.45}
+.mc-a{margin:20px 0 0;padding:14px 16px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.mc-a .mono{color:var(--acc)}
+.mc-a p{margin:6px 0 0;font-size:16px;line-height:1.45;font-family:var(--serif, inherit);font-style:italic}
+.mc-src{margin:16px 0 0;font-size:11px;line-height:1.5;color:var(--grey)}
+.mc-list{margin:0 20px}
+.mc-old{border-bottom:1px solid var(--line)}
+.mc-old summary{display:grid;grid-template-columns:78px 1fr 20px;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}
+.mc-old summary::-webkit-details-marker{display:none}
+.mc-old summary b{font-weight:600;font-size:15px;line-height:1.25}
+.mc-old summary i{font-style:normal;color:var(--acc);font-family:var(--mono);transition:transform .25s}
+.mc-old[open] summary i{transform:rotate(45deg)}
+.mc-old p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
+.mc-old .mc-a2{font-style:italic;color:var(--ink)}
+.mc-d{color:var(--grey)}
