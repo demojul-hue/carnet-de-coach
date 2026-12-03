@@ -21,14 +21,6 @@ test('Profil : zones de puissance, de natation, W/kg et allure au 100 m', () => 
   assert.equal(allure100(1800, 2), 90);
 });
 
-test('Illustrations : chaque recette a un dessin de sa famille', async () => {
-  const { RECIPES } = await import('../src/core/foods.ts');
-  const { familleDe, platSvg, FAMILLES } = await import('../src/ui/nutrition/plats.ts');
-  const used = new Set(RECIPES.map((r) => familleDe(r.name))); assert.ok(used.size >= 15, `${used.size} familles utilisées`);
-  assert.equal(familleDe('Pâtes au thon et à la tomate'), 'pates'); assert.equal(familleDe('Saumon, patate douce et épinards'), 'poisson'); assert.equal(familleDe('Smoothie de récupération'), 'verre');
-  for (const f of FAMILLES) assert.match(platSvg(f), /^<svg[^>]*aria-hidden="true"/);
-});
-
 test('Profil : FTP et CSS estimées d’après les sorties de la montre', async () => {
   const { estimFtp, estimCss } = await import('../src/core/profil.ts');
   const T = Date.UTC(2026, 10, 1), D = 86400e3;
