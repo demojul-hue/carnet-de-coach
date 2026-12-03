@@ -337,11 +337,8 @@
             </article>
             <div class="sec-h reveal"><span class="mono">Réglages</span><span class="mono"></span></div>
             <ul class="toggles2 reveal">
-              <li><span><b>Afficher les explications</b><small>textes longs dépliés par défaut</small></span><button type="button" class="sw-t" role="switch" aria-checked="false" aria-label="Afficher les explications"></button></li>
               <li><span><b>Fond de l'appli</b><small id="bg-name-moi">papier</small></span><span class="bg-pick" id="bg-pick-moi" role="group" aria-label="Fond de l'appli"></span></li>
-              <li><span><b>Langue</b><small>français · English · português</small></span><span class="arr" aria-hidden="true">→</span></li>
-              <li><span><b>Sauvegarde</b><small>télécharger ou restaurer un fichier</small></span><span class="arr" aria-hidden="true">→</span></li>
-              <li><span><b>Comment ça marche</b><small>la méthode et les sources</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Langue</b><small>de toute l’appli</small></span><span class="lang-pick" role="group" aria-label="Langue" translate="no"><button type="button" data-langue="fr">FR</button><button type="button" data-langue="en">EN</button><button type="button" data-langue="pt">PT</button></span></li>
             </ul>
           </section>
 
@@ -383,6 +380,7 @@
 </div>
 <script src="vendor/pako.min.js"></script>
 <script src="vendor/d3.min.js"></script>
+<script src="i18n.js"></script>
 <script src="donnees.js"></script>
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */

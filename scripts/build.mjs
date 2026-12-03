@@ -33,6 +33,9 @@ mkdirSync(APP, { recursive: true });
 cpSync(join(ROOT, 'app/web'), APP, { recursive: true });
 cpSync(join(ROOT, 'app/static'), APP, { recursive: true });
 writeFileSync(join(APP, 'donnees.js'), donnees);
+// dictionnaires de traduction (clé = phrase française masquée), lus par app/src/v2/langue.ts
+const I18N = { en: JSON.parse(rd('i18n/en.json')), pt: JSON.parse(rd('i18n/pt.json')) };
+writeFileSync(join(APP, 'i18n.js'), 'window.TEMPO_I18N=' + JSON.stringify(I18N).replace(/<\//g, '<\\/') + ';');
 let html = rd('app/web/index.html').replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tempo-version" content="${version}-${stamp}">`);
 writeFileSync(join(APP, 'index.html'), html);
 // service worker : tous les fichiers de l'appli en cache (hors connexion), nouvelle version à chaque build

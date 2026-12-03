@@ -524,7 +524,7 @@
     if (a === 'cur') O.cur = v;
     if (a === 'dur') O.dur = v;
     if (a === 'km') O.km = v;
-    if (a === 'lang') { O.lang = v; const vp = $('.viewport'); if (vp) vp.setAttribute('lang', v); render('langue'); return; }
+    if (a === 'lang') { O.lang = v; if (window.TempoLangue) window.TempoLangue.choisir(v); const vp = $('.viewport'); if (vp) vp.setAttribute('lang', v); render('langue'); return; }
     if (a === 'kmunk') { O.kmUnknown = !O.kmUnknown; if (O.kmUnknown) { O.kmv = null; O.km = null; } }
     if (a === 'race') O.race = v;
     if (a === 'ter') O.terrain = O.terrain.includes(v) ? O.terrain.filter((x) => x !== v) : O.terrain.concat(v);

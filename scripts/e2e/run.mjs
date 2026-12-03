@@ -19,7 +19,7 @@ const newPhone = async (init) => {
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'fr-FR', deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
-  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('pageerror', (e) => errs.push(e.message + ' (' + String(e.stack || '').split('\n')[1]?.trim() + ')'));
   // polices Google : hors du test (pas de réseau extérieur)
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   return page;
@@ -36,6 +36,8 @@ const finirOnboarding = async (p) => {
       await p.evaluate(() => { for (const g of document.querySelectorAll('.ob-body [role=radiogroup], .ob-body .ob-grid')) if (!g.querySelector('[aria-checked=true],[aria-pressed=true]')) g.querySelector('[data-act]')?.click(); });
       await p.waitForTimeout(300);
     }
+    // étape encore incomplète (date de naissance non fournie par Strava…) : « Passer », comme le ferait la personne
+    if (await disabled(p)) { await act(p, 'skip'); continue; }
     await act(p, 'next');
   }
   return vus;
@@ -44,6 +46,16 @@ const onglet = async (p, t) => { await p.evaluate((t) => document.querySelector(
 const actif = (p) => p.evaluate(() => [...document.querySelectorAll('.screen.active')].map((s) => s.id).join());
 // la page ne défile pas de côté (les écrans coupent ce qui déborde : overflow-x hidden)
 const deborde = (p) => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+
+// Progrès : chaque page et chaque sous-page s'affichent sans erreur (données parfois clairsemées)
+const toutProgres = async (p, nom) => {
+  await onglet(p, 'progres'); const avant = errs.length;
+  for (let i = 0; i < 4; i++) { await p.evaluate((i) => document.querySelectorAll('#s-progres .seg button')[i]?.click(), i); await p.waitForTimeout(600); }
+  for (const k of ['proj', 'stats', 'prog', 'labo']) { await p.evaluate((k) => document.querySelector(`#s-progres [data-sub="${k}"]`)?.click(), k); await p.waitForTimeout(500); }
+  const nan = await p.evaluate(() => /NaN|undefined/.test(document.querySelector('#s-progres').innerText));
+  ok(errs.length === avant && !nan, `${nom} : Progrès, toutes les pages sans erreur ni « NaN »`);
+};
+const finirSansObjectif = async (p) => { await finirOnboarding(p); await act(p, 'finish', null, 200); await p.waitForLoadState('load'); await p.waitForTimeout(8000); };
 
 /* archive Strava minimale : activities.csv dans un .zip (sans compression) */
 function zipStore(files) {
@@ -123,6 +135,17 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi']) {
   await shot(p, '06-' + t);
 }
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
+await toutProgres(p, 'montre');
+// langue : anglais puis portugais depuis Moi, retour au français
+await onglet(p, 'moi');
+await p.click('[data-langue="en"]'); await p.waitForTimeout(800);
+ok(await p.evaluate(() => /Watches and services/.test(document.body.innerText) && document.documentElement.lang === 'en'), 'Moi › Langue : l’appli passe en anglais');
+await p.click('[data-langue="pt"]'); await p.waitForTimeout(800);
+ok(await p.evaluate(() => /Relógios e serviços/.test(document.body.innerText)), 'Moi › Langue : l’appli passe en portugais');
+await p.reload(); await p.waitForTimeout(6000);
+ok(await p.evaluate(() => /Relógios e serviços|Hoje/.test(document.body.innerText)), 'langue gardée après rechargement');
+await onglet(p, 'moi'); await p.click('[data-langue="fr"]'); await p.waitForTimeout(800);
+ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 'retour au français');
 
 // 3. Garmin, par la clé personnelle
 const g = await newPhone();
@@ -144,6 +167,9 @@ const sv = await s.evaluate(() => ({ st: window.TempoOnboarding.state().stravaSt
 ok(sv.st === 'done' && sv.n === 40, `archive Strava importée (${sv.n} sorties)`);
 ok(sv.ref === '41:25', `meilleur temps sur 10 km lu dans l’archive (${sv.ref})`);
 await shot(s, '07-strava');
+await act(s, 'next'); await finirSansObjectif(s);
+ok((await s.evaluate(() => window.TempoVrai.etat)) === 'noobj', 'Strava seul : appli ouverte sans objectif, avec les sorties importées');
+await toutProgres(s, 'Strava seul');
 
 // 5. utilisateur de l'ancienne appli : onboarding obligatoire, séances conservées
 const old = await newPhone(() => {

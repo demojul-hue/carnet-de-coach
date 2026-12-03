@@ -187,6 +187,7 @@ const WEEKS_PLAN = {
 };
 let curWeek = 6;
 function renderWeek(dir) {
+  return; // semaine d'exemple du prototype : l'écran Plan est rendu par plan.js avec le vrai plan
   const W = WEEKS_PLAN[curWeek];
   $('#wk-k').textContent = `Semaine ${curWeek} sur 25` + (curWeek === 6 ? ' · cette semaine' : curWeek < 6 ? ' · passée' : ' · à venir');
   $('#wk-km').textContent = W.km;
@@ -339,6 +340,9 @@ function buildProgres() {
 
 // Moi
 function buildMoi() {
+  // langue de l'appli (app/src/v2/langue.ts, clé coach-lang)
+  const mark = () => $$('[data-langue]').forEach((b) => b.setAttribute('aria-pressed', String(window.TempoLangue && b.dataset.langue === window.TempoLangue.lang)));
+  mark(); document.addEventListener('click', (e) => { const b = e.target.closest('[data-langue]'); if (b && window.TempoLangue) { window.TempoLangue.choisir(b.dataset.langue); mark(); } });
   const S2 = V.services || [];
   $('#services').innerHTML = S2.map(([n, s, on]) => `<li data-ob-goto="${n === 'Strava' ? 'strava' : 'montre'}" style="cursor:pointer"><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
   // groupes et défis : pas encore branchés dans la V2, la carte est masquée (app/src/v2/ecrans.ts)
@@ -355,7 +359,6 @@ Object.assign(SCREENS, {
       $$('.goal-kv > div', el).forEach((x, i) => A(x, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: d + 500 + i * 100 }));
       $$('.ph-b i', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)', transformOrigin: 'left' }, { transform: 'none', transformOrigin: 'left' }], { d: 700, delay: d + 500 + i * 120, e: E.io }));
       A($('.ph-now', el), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: d + 1100 });
-      curWeek = 6; renderWeek(0);
       watchReveals(el);
     }
   },

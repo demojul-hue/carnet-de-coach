@@ -4,6 +4,8 @@
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = $('#s-progres'), D = window.TEMPO_A; if (!root || !D) return;
+  // objectif et plan de la personne (app/src/v2) : les phrases qui en parlent n'apparaissent que s'ils existent
+  const VV = window.TempoVrai || {}, EP = VV.profil && VV.profil.EP, MARA = !!(EP && EP.goalM >= 42000);
   const spd = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
   const anim = (el, k, o) => el && el.animate && el.animate(k, { duration: (o.d || 600) * spd(), delay: (o.delay || 0) * spd(), easing: o.e || 'cubic-bezier(.16,1,.3,1)', fill: 'both' });
   const fr = (n, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
@@ -65,17 +67,26 @@
   const yearTicks = (ts, idx) => { const seen = new Set(); return ts.map((t, i) => [idx ? i : t, new Date(t)]).filter(([, d]) => d.getMonth() === 0 && !seen.has(d.getFullYear()) && seen.add(d.getFullYear())).map(([x, d]) => [x, String(d.getFullYear())]); };
 
   /* ═════ Évolution ═════ */
+  /* échelles tirées des données de la personne (le prototype en avait de fixes, réglées sur le coureur d'exemple) */
+  function ech(vals, pas = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 500], n = 4, padF = 0.12) {
+    const v = vals.filter((x) => Number.isFinite(x)); if (!v.length) return { y0: 0, y1: 1, ticks: [] };
+    let lo = Math.min(...v), hi = Math.max(...v); const pad = Math.max((hi - lo) * padF, Math.abs(hi) * 0.02, 1e-6); lo -= pad; hi += pad;
+    const st = pas.find((x) => (hi - lo) / x <= n) || pas[pas.length - 1]; const ticks = []; for (let t = Math.ceil(lo / st) * st; t <= hi + 1e-9; t += st) ticks.push(Math.round(t * 1000) / 1000);
+    return { y0: lo, y1: hi, ticks };
+  }
+  const echB = (vals) => { const m = Math.max(1, ...vals.filter(Number.isFinite)); const e = ech([0, m], undefined, 3, 0); return { max: m * 1.08, ticks: e.ticks.filter((t) => t > 0 && t < m * 1.08) }; };
   function evolution() {
+    if (!D.env.length || !D.years.length) return `<h2 class="hello pr-h pr-in">Ton évolution.</h2><p class="pr-n pr-in">Pas encore assez de sorties pour tracer ton évolution.</p>`;
     const Y = D.years, rec = (ev, y) => D.records.find((r) => r.ev === ev && r.y === y);
     const first = D.env[0], last = D.env[D.env.length - 1], perY = D.slope * 12, in12 = D.proj[1].h[3].v;
-    const total = Y.reduce((a, y) => a + y.km, 0), dv = (D.km12m / D.km12mPrev - 1) * 100;
+    const total = Y.reduce((a, y) => a + y.km, 0), dv = D.km12mPrev ? (D.km12m / D.km12mPrev - 1) * 100 : 0;
     const semi0 = rec('Semi', Y[0].y), semiN = rec('Semi', Y[Y.length - 1].y);
     const yr = D.months.map((m) => m.t), tEnd = last.t + 365 * 864e5;
     const env = line([{ pts: D.env.map((e) => [e.t, e.v]), c: 'ln' }, { pts: [[last.t, D.vdot], [tEnd, in12]], c: 'ln acc', dash: 1 }, { pts: [[tEnd, in12]], c: 'dt', dots: 1 }],
-      { label: 'VDOT depuis le premier jour et tendance', y0: 45, y1: 58, ticks: [45, 50, 55], x1: tEnd, xt: [...yearTicks(yr), [Date.UTC(2027, 0, 1), '2027']].map(([t, l]) => [typeof t === 'number' && t > 1e11 ? t : Date.parse(l + '-01-01'), l]), h: 160 });
-    const wk = D.weeks, wkBars = bars(wk.map((w, i) => ({ v: w.km, c: i === wk.length - 1 ? 'cur' : w.km >= D.wkMax12m * 0.98 ? 'acc' : '', t: `Semaine du ${new Date(w.t).toLocaleDateString('fr-FR')} : ${fr(w.km, 1)} km` })), { label: 'Kilomètres par semaine sur deux ans', ticks: [20, 40, 60], max: 75, xt: yearTicks(wk.map((w) => w.t), 1) });
-    const mBars = bars(D.months.map((m) => ({ v: m.km, t: `${mois(m.t)} : ${nb(m.km)} km, plus longue ${fr(m.long, 1)} km` })), { label: 'Kilomètres par mois', ticks: [100, 200], max: 280, xt: yearTicks(yr, 1) });
-    const ef = line([{ pts: D.ef.map((e) => [e.t, e.ef]), c: 'ln' }], { label: 'Efficacité aérobie par mois', y0: 1.3, y1: 1.44, ticks: [1.3, 1.35, 1.4], fmt: (v) => fr(v, 2), xt: yearTicks(yr), h: 120 });
+      { label: 'VDOT depuis le premier jour et tendance', ...ech([...D.env.map((e) => e.v), D.vdot, in12], [1, 2, 5, 10]), x1: tEnd, xt: [...yearTicks(yr), [Date.UTC(new Date(tEnd).getUTCFullYear(), 0, 1), String(new Date(tEnd).getUTCFullYear())]].map(([t, l]) => [typeof t === 'number' && t > 1e11 ? t : Date.parse(l + '-01-01'), l]), h: 160 });
+    const wk = D.weeks, wkBars = bars(wk.map((w, i) => ({ v: w.km, c: i === wk.length - 1 ? 'cur' : w.km >= D.wkMax12m * 0.98 ? 'acc' : '', t: `Semaine du ${new Date(w.t).toLocaleDateString('fr-FR')} : ${fr(w.km, 1)} km` })), { label: 'Kilomètres par semaine sur deux ans', ...echB(wk.map((w) => w.km)), xt: yearTicks(wk.map((w) => w.t), 1) });
+    const mBars = bars(D.months.map((m) => ({ v: m.km, t: `${mois(m.t)} : ${nb(m.km)} km, plus longue ${fr(m.long, 1)} km` })), { label: 'Kilomètres par mois', ...echB(D.months.map((m) => m.km)), xt: yearTicks(yr, 1) });
+    const ef = line([{ pts: D.ef.map((e) => [e.t, e.ef]), c: 'ln' }], { label: 'Efficacité aérobie par mois', ...ech(D.ef.map((e) => e.ef)), fmt: (v) => fr(v, 2), xt: yearTicks(yr), h: 120 });
     return `<h2 class="hello pr-h pr-in">Ton évolution.</h2>
       <div class="pr-clair pr-in"><p class="mono">En clair</p><ul>
         ${semi0 && semiN ? `<li>Ton meilleur semi mesuré est passé de <b>${hms(semi0.t)}</b> (${semi0.y}) à <b>${hms(semiN.t)}</b> (${semiN.y}).</li>` : ''}
@@ -99,7 +110,7 @@
         <dl class="rc">${['5 km', '10 km', 'Semi'].map((ev) => { const r = rec(ev, y.y); return `<div><dt>${ev}</dt><dd>${r ? hms(r.t) : '—'}</dd></div>`; }).join('')}<div><dt>Marathon</dt><dd>—</dd></div></dl></article>`).join('')}</div>
       ${Y.length && Y[0].n < 8 ? `<p class="pr-n pr-in">${Y[0].y} ne compte que ${Y[0].n} sortie${Y[0].n > 1 ? 's' : ''} : ses moyennes sont peu parlantes.</p>` : ''}
       <div class="sec-h pr-in"><span class="mono">Efficacité aérobie</span><span class="mono">vitesse ÷ fréquence cardiaque</span></div>
-      <div class="pr-card pr-in">${ef}<p class="pr-n0">De ${fr(D.ef[0].ef, 2)} à ${fr(D.ef[D.ef.length - 1].ef, 2)} : à cœur égal, tu cours plus vite qu’il y a deux ans. Mesuré sur tes footings, à plat.</p></div>
+      <div class="pr-card pr-in">${ef}${D.ef.length >= 2 ? `<p class="pr-n0">De ${fr(D.ef[0].ef, 2)} à ${fr(D.ef[D.ef.length - 1].ef, 2)} : à cœur égal, tu cours ${D.ef[D.ef.length - 1].ef > D.ef[0].ef * 1.01 ? 'plus vite' : D.ef[D.ef.length - 1].ef < D.ef[0].ef * 0.99 ? 'moins vite' : 'aussi vite'} qu’au début. Mesuré sur tes footings, à plat.</p>` : ''}</div>
       ${src('daniels', 'vickers')}`;
   }
 
@@ -115,7 +126,7 @@
     const AL = [['Facile', 'E', `${pace(P.E[0])}–${pace(P.E[1])}`, 'Footings et sortie longue', 'z2'], ['Marathon', 'M', pace(P.M), 'Blocs longs à allure course', 'z3'], ['Seuil', 'T', pace(P.T), 'Tempo, fractions de 5 à 10 min', 'z4'], ['VMA', 'I', pace(P.I), 'Fractions de 3 à 5 min', 'z5'], ['Vitesse', 'R', pace(P.R), '200 à 400 m, récupération complète', 'z5']];
     return `<h2 class="hello pr-h pr-in">Tes allures.</h2>
       <ol class="pr-al pr-in">${AL.map(([n, k, p, u, c]) => `<li class="${c}"><span class="mono">${k}</span><div><b>${n}</b><small>${u}</small></div><strong>${p}<em>/km</em></strong></li>`).join('')}</ol>
-      <p class="pr-n pr-in">L’allure marathon de ton niveau est 4:11/km. Ton plan vise 3:15:00, soit <b>4:37/km</b> : un objectif prudent pour un premier marathon, c’est celui qu’utilisent tes séances.</p>
+      ${EP && EP.goalM ? `<p class="pr-n pr-in">L’allure marathon de ton niveau est ${pace(P.M)}/km. Ton plan vise ${hms(EP.target || EP.pred)}, soit <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est celle qu’utilisent tes séances.</p>` : ''}
       ${src('daniels')}
       <div class="sec-h pr-in"><span class="mono">Tes zones cardiaques</span><span class="mono">FC max ${D.hrMax} · repos ${D.hrRest}</span></div>
       <div class="pr-zbar pr-in">${z.map(([a, b], i) => `<i class="z${i + 1}" style="flex:${b - a + 1}"></i>`).join('')}</div>
@@ -125,7 +136,7 @@
         <div><b>${D.zoneBpm[1]}</b><small>bpm · seuil 1</small><span class="mono">VT1, fin du facile</span></div>
         <div><b>${D.zoneBpm[2]}–${D.zoneBpm[3]}</b><small>bpm · seuil 2</small><span class="mono">VT2, ≈ vitesse critique</span></div>
         <div><b>${fr(vma, 1)}</b><small>km/h · VMA</small><span class="mono">estimée par le VDOT</span></div></div>
-      <p class="pr-n pr-in">FC max <b>mesurée</b> dans tes sorties des 24 derniers mois (la formule 208 − 0,7 × âge donnerait 184). Les seuils sont <b>estimés</b> à partir de ta FC max et de ta FC de repos : un test en laboratoire les placerait à ± 5 bpm près.</p>
+      <p class="pr-n pr-in">FC max ${D.hrMaxSrc === 'mesurée' || D.hrMaxObs ? '<b>mesurée</b> dans tes sorties des 24 derniers mois' : '<b>estimée</b>'}${D.hrMaxPred ? ` (la formule 208 − 0,7 × âge donnerait ${Math.round(D.hrMaxPred)})` : ''}. Les seuils sont <b>estimés</b> à partir de ta FC max et de ta FC de repos : un test en laboratoire les placerait à ± 5 bpm près.</p>
       <div class="sec-h pr-in"><span class="mono">Allures en % de ta VMA</span><span class="mono">${fr(vma, 1)} km/h</span></div>
       <div class="pr-vma pr-in">${[60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((p) => `<div class="${p >= 95 ? 'hi' : p >= 85 ? 'mid' : ''}"><span class="mono">${p} %</span><b>${pace(3600 / (vma * p / 100))}</b></div>`).join('')}</div>
       ${more('Les zones en détail (lactate, % VO2max)', `<table class="pr-t"><thead><tr><th>Zone</th><th>% FC max</th><th>% VO2max</th><th>Lactate</th></tr></thead><tbody>${[['Z1', '60–72', '50–65', '0,8–1,5'], ['Z2', '72–82', '66–80', '1,5–2,5'], ['Z3', '82–87', '81–87', '2,5–4'], ['Z4', '87–92', '88–93', '4–6'], ['Z5', '92–100', '94–100', '6–10']].map((r) => `<tr>${r.map((c, i) => `<td>${c}${i === 1 || i === 2 ? ' %' : i === 3 ? ' mmol/L' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="pr-n0">Repères moyens de la littérature : chez une personne donnée, les écarts sont réels. Seule une mesure en laboratoire les fixe.</p>`)}
@@ -142,8 +153,13 @@
     const best = last.slice().sort((a, b) => b.L - a.L)[0];
     const now = Date.now(), add = (m) => new Date(now + m * 30.44 * 864e5);
     const pot = { '5 km': D.eq['5000'], '10 km': D.eq['10000'], Semi: D.eq['21097.5'], Marathon: D.eq['42195'] };
-    const semiC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.semi]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Semi projeté selon les trois scénarios', inv: 1, y0: 4750, y1: 5160, ticks: [4800, 4950, 5100], fmt: hms, ref: last.find((r) => r.ev === 'Semi').t, xt: [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']], h: 140 });
-    const marC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.mar]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Marathon projeté selon les trois scénarios', inv: 1, y0: 10700, y1: 11550, ticks: [10800, 11100, 11400], fmt: hms, xt: [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']], h: 140 });
+    // échelle tirée des vraies projections (et du record s'il existe), graduations au pas « rond » le plus proche
+    const echelle = (k, rec) => { const v = D.proj.flatMap((p) => p.h.map((h) => h[k])).filter((x) => x > 0).concat(rec ? [rec] : []); const lo = Math.min(...v), hi = Math.max(...v), pad = Math.max(30, (hi - lo) * 0.15);
+      const pas = [30, 60, 120, 300, 600, 900, 1800].find((x) => (hi - lo + 2 * pad) / x <= 4) || 1800, t0 = Math.ceil((lo - pad) / pas) * pas, ticks = []; for (let t = t0; t <= hi + pad; t += pas) ticks.push(t);
+      return { y0: lo - pad, y1: hi + pad, ticks }; };
+    const recSemi = last.find((r) => r.ev === 'Semi'), XT = [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']];
+    const semiC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.semi]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Semi projeté selon les trois scénarios', inv: 1, ...echelle('semi', recSemi && recSemi.t), fmt: hms, ref: recSemi ? recSemi.t : undefined, xt: XT, h: 140 });
+    const marC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.mar]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Marathon projeté selon les trois scénarios', inv: 1, ...echelle('mar'), fmt: hms, xt: XT, h: 140 });
     return `<h2 class="hello pr-h pr-in">Où tu vas.</h2>
       <div class="pr-clair pr-in"><p class="mono">En clair</p><ul>
         <li>Dans 12 mois (scénario réaliste) : <b>${hms(h12.t10)}</b> au 10 km, <b>${hms(h12.semi)}</b> au semi, <b>${hms(h12.mar)}</b> au marathon.</li>
@@ -151,7 +167,7 @@
         <li>Ces temps supposent un parcours plat, peu de vent et une température fraîche.</li></ul></div>
       <div class="pr-seg pr-in" role="radiogroup">${D.proj.map((p, i) => `<button type="button" role="radio" data-sc="${i}" aria-checked="${scen === i}"><b>${p.name}</b><small class="mono">+${fr(p.rate * 12, 1)} VDOT/an</small></button>`).join('')}</div>
       <table class="pr-t big pr-in"><thead><tr><th></th><th>VDOT</th><th>10 km</th><th>Semi</th><th>Marathon</th></tr></thead><tbody>${S.h.map((h) => `<tr><td>${h.m ? add(h.m).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : 'Aujourd’hui'}</td><td>${fr(h.v, 1)}</td><td>${hms(h.t10)}</td><td>${hms(h.semi)}</td><td>${hms(h.mar)}</td></tr>`).join('')}</tbody></table>
-      <div class="sec-h pr-in"><span class="mono">Semi projeté</span><span class="mono">- - ton record ${hms(last.find((r) => r.ev === 'Semi').t)}</span></div>
+      <div class="sec-h pr-in"><span class="mono">Semi projeté</span><span class="mono">${recSemi ? '- - ton record ' + hms(recSemi.t) : ''}</span></div>
       <div class="pr-card pr-in">${semiC}<p class="pr-leg mono"><i class="k g"></i>prudent · <i class="k"></i>réaliste · <i class="k acc"></i>ambitieux</p></div>
       <div class="sec-h pr-in"><span class="mono">Marathon projeté</span><span class="mono">corrigé par ton volume</span></div>
       <div class="pr-card pr-in">${marC}</div>
@@ -161,9 +177,10 @@
       ${src('daniels', 'vickers')}`;
   }
   function stats() {
-    const z = D.z12w, easy = z[0] + z[1], last = D.pmc[D.pmc.length - 1];
-    const pmc = line([{ pts: D.pmc.map((p) => [p.t, p.c]), c: 'ln' }, { pts: D.pmc.map((p) => [p.t, p.a]), c: 'ln g' }, { pts: D.pmc.map((p) => [p.t, p.s]), c: 'ln acc' }], { label: 'Forme de fond, fatigue et fraîcheur sur deux ans', y0: -40, y1: 90, ticks: [-25, 0, 25, 50, 75], xt: yearTicks(D.pmc.map((p) => p.t)), h: 170 });
-    const zm = D.months; const W = 320, H = 120, bw = (W - 30) / zm.length;
+    const z = D.z12w || [0, 0, 0, 0, 0], easy = z[0] + z[1], last = D.pmc[D.pmc.length - 1];
+    const pmc = line([{ pts: D.pmc.map((p) => [p.t, p.c]), c: 'ln' }, { pts: D.pmc.map((p) => [p.t, p.a]), c: 'ln g' }, { pts: D.pmc.map((p) => [p.t, p.s]), c: 'ln acc' }], { label: 'Forme de fond, fatigue et fraîcheur sur deux ans', ...ech(D.pmc.flatMap((p) => [p.c, p.a, p.s]), [5, 10, 25, 50, 100]), xt: yearTicks(D.pmc.map((p) => p.t)), h: 170 });
+    // mois sans fichier détaillé (pas de zones cardio) : colonne vide plutôt qu'une erreur
+    const zm = D.months.map((m) => { const t = m.z ? m.z.reduce((a, b) => a + b, 0) : 0; return { ...m, z: t ? m.z.map((v) => v / t) : [0, 0, 0, 0, 0] }; }); const W = 320, H = 120, bw = (W - 30) / zm.length;
     const stack = `<svg class="pr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Répartition des intensités mois par mois">${zm.map((m, i) => { let y = 8; return m.z.map((v, k) => { const h = v * (H - 28); const r = `<rect x="${(30 + i * bw + bw * .1).toFixed(1)}" y="${y.toFixed(1)}" width="${(bw * .8).toFixed(1)}" height="${h.toFixed(1)}" class="zf${k + 1}"/>`; y += h; return r; }).join(''); }).join('')}<line x1="30" x2="${W}" y1="${8 + 0.8 * (H - 28)}" y2="${8 + 0.8 * (H - 28)}" class="rf"/><text x="26" y="${8 + 0.8 * (H - 28) + 3}" text-anchor="end" class="tl">80 %</text>${yearTicks(zm.map((m) => m.t), 1).map(([i, l]) => `<text x="${30 + (i + .5) * bw}" y="${H - 5}" text-anchor="middle" class="tl">${l}</text>`).join('')}</svg>`;
     /* calendrier 52 semaines */
     const end = Date.now() + 864e5, start = end - 52 * 7 * 864e5 + 864e5, days = {};
@@ -185,32 +202,35 @@
       <div class="sec-h pr-in"><span class="mono">Calendrier · 52 semaines</span><span class="mono">plus c’est foncé, plus c’est long</span></div>
       <div class="pr-card pr-in">${cal}</div>
       <div class="sec-h pr-in"><span class="mono">Meilleurs temps</span><span class="mono">par année</span></div>
-      <div class="pr-best pr-in">${['5 km', '10 km', 'Semi'].map((ev) => { const rs = D.records.filter((r) => r.ev === ev).sort((a, b) => b.y - a.y); return `<article><span class="mono">${ev}</span><b>${hms(rs[0].t)}</b><small class="mono">${pace(rs[0].t / rs[0].L * 1000)}/km · ${rs[0].y}</small><ol>${rs.slice(1).map((r) => `<li><span>${r.y}</span><span>${hms(r.t)}</span></li>`).join('')}</ol></article>`; }).join('')}</div>`;
+      <div class="pr-best pr-in">${['5 km', '10 km', 'Semi'].map((ev) => { const rs = D.records.filter((r) => r.ev === ev).sort((a, b) => b.y - a.y); if (!rs.length) return `<article><span class="mono">${ev}</span><b>—</b><small class="mono">jamais couru</small></article>`; return `<article><span class="mono">${ev}</span><b>${hms(rs[0].t)}</b><small class="mono">${pace(rs[0].t / rs[0].L * 1000)}/km · ${rs[0].y}</small><ol>${rs.slice(1).map((r) => `<li><span>${r.y}</span><span>${hms(r.t)}</span></li>`).join('')}</ol></article>`; }).join('')}</div>`;
   }
   function prog() {
     const P = D.paces, PR = [
-      ['Développer l’endurance spécifique marathon', `Ta plus longue sortie sur 8 semaines : ${fr(D.long8w, 1)} km.`, ['Dans les 10 à 12 semaines avant le marathon : une sortie longue de 28 à 35 km chaque semaine ou toutes les deux semaines.', `Y placer des blocs à allure marathon en fin de sortie : 2 × 20 min, puis 3 × 5 km.`, 'Tester ton ravitaillement de course pendant ces sorties.'], 'daniels'],
+      MARA ? ['Développer l’endurance spécifique marathon', `Ta plus longue sortie sur 8 semaines : ${fr(D.long8w, 1)} km.`, ['Dans les 10 à 12 semaines avant le marathon : une sortie longue de 28 à 35 km chaque semaine ou toutes les deux semaines.', `Y placer des blocs à allure marathon en fin de sortie : 2 × 20 min, puis 3 × 5 km.`, 'Tester ton ravitaillement de course pendant ces sorties.'], 'daniels']
+        : ['Développer l’endurance', `Ta plus longue sortie sur 8 semaines : ${fr(D.long8w, 1)} km.`, ['Une sortie longue chaque semaine, à allure facile, allongée de 1 à 2 km par semaine (10 % au plus).', 'Le volume facile construit la base qui fait tenir les séances dures.'], 'daniels'],
       ['Ajouter de la musculation et de la pliométrie', '', ['2 séances de 30 à 40 min par semaine : squat, soulevé de terre roumain, fentes, mollets, en charges lourdes (3 à 6 répétitions).', 'Pliométrie légère : sauts, bondissements, 5 à 10 min après l’échauffement.', 'Les placer les jours durs pour garder les jours faciles faciles. L’onglet Muscu les prépare.'], 'blagrove'],
       ['Bien affûter le jour J', 'Un gain gratuit le jour de la course.', ['Affûtage d’environ 2 semaines : volume −41 à −60 %, intensité et nombre de séances maintenus.', 'Chaussures à plaque carbone en course : environ 4 % d’énergie en moins chez des coureurs entraînés. Moins documenté à allure lente, et pas indispensable.'], 'bosquet'],
-      ['Garder la répartition des intensités', `${Math.round((D.z12w[0] + D.z12w[1]) * 100)} % de ton temps en facile ces 12 semaines : c’est bien.`, ['Ne pas laisser les footings glisser vers la Z3 quand la forme revient.', `Footing : cœur sous ${D.zoneBpm[1]} bpm, soit ${pace(P.E[0])} à ${pace(P.E[1])}/km.`], 'seiler']];
-    const SEM = [['Lundi', 'Repos ou footing 30–40 min + musculation', 'Z1'], ['Mardi', `Seuil : 5–6 × 6 min à ${pace(P.T)}/km, récup. 1 min`, 'Z4'], ['Mercredi', `Footing 50–70 min sous ${D.zoneBpm[1]} bpm + lignes droites`, 'Z1–Z2'], ['Jeudi', `10 × 1 000 m à ${pace(P.T)} ou 5 × 1 000 m à ${pace(P.I)}/km`, 'Z4–Z5'], ['Vendredi', 'Footing 40–60 min + musculation', 'Z1–Z2'], ['Samedi', 'Footing 45–60 min', 'Z2'], ['Dimanche', 'Sortie longue 1 h 45 à 2 h 30, blocs à allure marathon en préparation', 'Z2 (+Z3)']];
+      D.z12w && ['Garder la répartition des intensités', `${Math.round((D.z12w[0] + D.z12w[1]) * 100)} % de ton temps en facile ces 12 semaines : ${(D.z12w[0] + D.z12w[1]) >= 0.75 ? 'c’est bien.' : 'c’est trop peu, vise environ 80 %.'}`, ['Ne pas laisser les footings glisser vers la Z3 quand la forme revient.', `Footing : cœur sous ${D.zoneBpm[1]} bpm, soit ${pace(P.E[0])} à ${pace(P.E[1])}/km.`], 'seiler']];
+    PR.splice(0, PR.length, ...PR.filter(Boolean));
+    const SEM = [['Lundi', 'Repos ou footing 30–40 min + musculation', 'Z1'], ['Mardi', `Seuil : 5–6 × 6 min à ${pace(P.T)}/km, récup. 1 min`, 'Z4'], ['Mercredi', `Footing 50–70 min sous ${D.zoneBpm[1]} bpm + lignes droites`, 'Z1–Z2'], ['Jeudi', `10 × 1 000 m à ${pace(P.T)} ou 5 × 1 000 m à ${pace(P.I)}/km`, 'Z4–Z5'], ['Vendredi', 'Footing 40–60 min + musculation', 'Z1–Z2'], ['Samedi', 'Footing 45–60 min', 'Z2'], (MARA ? ['Dimanche', 'Sortie longue 1 h 45 à 2 h 30, blocs à allure marathon en préparation', 'Z2 (+Z3)'] : ['Dimanche', 'Sortie longue 1 h 15 à 2 h, allure facile', 'Z2'])];
     return `<h2 class="hello pr-h pr-in">Pour progresser.</h2>
       <ol class="pr-prio">${PR.map(([t, s, l, k], i) => `<li class="pr-in"><span class="n">${i + 1}</span><div><b>${t}</b>${s ? `<p class="s">${s}</p>` : ''}<ul>${l.map((x) => `<li>${x}</li>`).join('')}</ul>${src(k, ...(i === 2 ? ['hoogkamer'] : i === 1 ? ['barnes'] : []))}</div></li>`).join('')}</ol>
       <div class="sec-h pr-in"><span class="mono">Une semaine type</span><span class="mono">hors plan</span></div>
       <ol class="pr-sem pr-in">${SEM.map(([d, s, z]) => `<li><b>${d}</b><span>${s}</span><em class="mono">${z}</em></li>`).join('')}</ol>
-      <p class="pr-n pr-in">Ton plan (onglet Plan) applique déjà ces priorités, semaine par semaine, jusqu’au marathon.</p>`;
+      ${EP ? '<p class="pr-n pr-in">Ton plan (onglet Plan) applique déjà ces priorités, semaine par semaine, jusqu’à ton objectif.</p>' : ''}`;
   }
   function labo() {
-    const L = D.lab, dec = line([{ pts: L.dec.map((d) => [d.t, d.d * 100]), c: 'dt', dots: 1 }], { label: 'Découplage des sorties longues sur 18 mois', y0: -1, y1: 6, ticks: [0, 2, 4], fmt: (v) => v + ' %', ref: 5, xt: yearTicks(L.dec.map((d) => d.t)), h: 130 });
+    const L = D.lab, dN = L.decNow, spikes12 = L.spikeCats ? L.spikeCats.filter((c) => c.h).reduce((a, c) => a + c.n, 0) : null;
+    const dec = line([{ pts: L.dec.map((d) => [d.t, d.d * 100]), c: 'dt', dots: 1 }], { label: 'Découplage des sorties longues sur 18 mois', ...ech([...L.dec.map((d) => d.d * 100), 0, 5], [1, 2, 5, 10]), fmt: (v) => v + ' %', ref: 5, xt: yearTicks(L.dec.map((d) => d.t)), h: 130 });
     const DUR = [['60', '1 min'], ['180', '3 min'], ['300', '5 min'], ['600', '10 min'], ['1200', '20 min'], ['1800', '30 min'], ['3600', '1 h'], ['5400', '1 h 30'], ['7200', '2 h']];
     const pk = (v) => v ? pace(1000 / v) : '—';
     return `<h2 class="hello pr-h pr-in">Le labo.</h2>
-      <div class="pr-clair pr-in"><p class="mono">En clair</p><ul><li>Ta prochaine sortie ne devrait pas dépasser <b>${fr(L.nextMax, 1)} km</b> : c’est la règle anti-blessure la mieux démontrée à ce jour.</li><li>Tu tiens très bien la fin de tes sorties longues : ton endurance est solide.</li></ul></div>
+      <div class="pr-clair pr-in"><p class="mono">En clair</p><ul>${L.longest30 ? `<li>Ta prochaine sortie ne devrait pas dépasser <b>${fr(L.nextMax, 1)} km</b> : c’est la règle anti-blessure la mieux démontrée à ce jour.</li>` : ''}${dN != null ? `<li>${dN < 0.05 ? 'Tu tiens bien la fin de tes sorties longues : ton endurance est solide.' : 'Ton cœur dérive en fin de sortie longue : l’endurance de fond est à construire.'}</li>` : ''}</ul></div>
       <div class="pr-lab pr-in">
-        <article><span class="mono">Prochaine sortie, au plus</span><b>${fr(L.nextMax, 1)}<small> km</small></b><p>Plus longue des 30 derniers jours : ${fr(L.longest30, 1)} km, + 10 %. Aucun pic de séance en 12 mois.</p></article>
-        <article><span class="mono">Durabilité · découplage</span><b>${fr(L.decNow * 100, 1)}<small> %</small></b><p>Base aérobie solide (sous 5 %). Il y a un an : ${fr(L.decPrev * 100, 1)} %.</p></article>
-        <article><span class="mono">Exposant de fatigue</span><b>${fr(L.exp, 2)}</b><p>Profil endurant : tu perds peu de vitesse quand la distance double (moyenne de Riegel : 1,06). Calculé sur 4 distances.</p></article>
-        <article><span class="mono">Pénalité estivale</span><b>+${fr(L.heat * 100, 1)}<small> %</small></b><p>Ton efficacité de juin à août contre décembre à février : ≈ ${Math.round(D.eq['21097.5'] * L.heat)} s sur un semi.</p></article>
+        <article><span class="mono">Prochaine sortie, au plus</span><b>${L.longest30 ? fr(L.nextMax, 1) : '—'}<small> km</small></b><p>${L.longest30 ? `Plus longue des 30 derniers jours : ${fr(L.longest30, 1)} km, + 10 %.` : 'Aucune sortie ces 30 derniers jours.'}${spikes12 === 0 ? ' Aucun pic de séance en 12 mois.' : spikes12 ? ` ${spikes12} pic${spikes12 > 1 ? 's' : ''} de séance en 12 mois.` : ''}</p></article>
+        <article><span class="mono">Durabilité · découplage</span><b>${dN != null ? fr(dN * 100, 1) : '—'}<small> %</small></b><p>${dN == null ? 'Pas encore assez de sorties longues régulières pour le mesurer.' : dN < 0.05 ? 'Base aérobie solide (sous 5 %).' : 'Au-dessus de 5 % : la base aérobie peut progresser.'}${L.decPrev != null ? ` Il y a un an : ${fr(L.decPrev * 100, 1)} %.` : ''}</p></article>
+        <article><span class="mono">Exposant de fatigue</span><b>${L.exp != null ? fr(L.exp, 2) : '—'}</b><p>${L.exp == null ? 'Il faut des meilleurs temps sur au moins 3 distances.' : (L.exp < 1.06 ? 'Profil endurant : tu perds peu de vitesse quand la distance double' : 'Profil plutôt rapide : tu perds de la vitesse quand la distance double') + ` (moyenne de Riegel : 1,06). Calculé sur ${(L.expPts || []).length} distances.`}</p></article>
+        <article><span class="mono">Pénalité estivale</span><b>${L.heat != null ? (L.heat >= 0 ? '+' : '−') + fr(Math.abs(L.heat) * 100, 1) : '—'}<small> %</small></b><p>${L.heat != null ? `Ton efficacité de juin à août contre décembre à février : ≈ ${Math.round(D.eq['21097.5'] * Math.abs(L.heat))} s sur un semi.` : 'Il faut des sorties en été et en hiver pour la mesurer.'}</p></article>
       </div>${src('frandsen', 'friel', 'riegel', 'ely')}
       <div class="sec-h pr-in"><span class="mono">Pics de séance · 12 mois</span><span class="mono">vs plus longue des 30 j</span></div>
       <table class="pr-t pr-in"><thead><tr><th>Écart</th><th>Sorties</th><th>Risque</th></tr></thead><tbody>${L.spikeCats.map((c) => `<tr><td>${c.l}</td><td>${c.n}</td><td>${c.h ? '× ' + fr(c.h, 1) : 'référence'}</td></tr>`).join('')}</tbody></table>
