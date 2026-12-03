@@ -97,7 +97,7 @@ const STRAVA = zipStore([['export/activities.csv', csv.join('\n')]]);
 
 // 1. téléphone neuf, montre COROS
 const p = await newPhone();
-await p.goto(APP); await p.waitForTimeout(2500);
+await p.goto(APP, { waitUntil: 'domcontentloaded', timeout: 60000 }); await waitStep(p, 'langue', 60000);
 ok((await step(p)) === 'langue', 'premier lancement : l’onboarding démarre');
 ok(!(await deborde(p)), 'onboarding : rien ne dépasse à 360 px');
 await act(p, 'lang', 'fr'); await act(p, 'next');
@@ -167,9 +167,11 @@ ok(await p.evaluate(() => /Relógios e serviços|Hoje/.test(document.body.innerT
 await onglet(p, 'moi'); await p.click('[data-langue="fr"]'); await p.waitForTimeout(800);
 ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 'retour au français');
 
+// téléphone précédent fermé : sur la CI, plusieurs appareils ouverts saturent la machine
+await p.context().close();
 // 3. Garmin, par la clé personnelle
 const g = await newPhone();
-await g.goto(APP); await g.waitForTimeout(2500);
+await g.goto(APP, { waitUntil: 'domcontentloaded', timeout: 60000 }); await waitStep(g, 'langue', 60000);
 await act(g, 'lang', 'fr'); await act(g, 'next'); await g.fill('#ob-prenom', 'Léon'); await act(g, 'next');
 await act(g, 'brand', 'garmin');
 ok(await g.evaluate(() => /Personal API Key/.test(document.querySelector('.ob-note')?.textContent || '') && !!document.querySelector('.ob-note a[href*="personalApiToken"]')), 'Garmin : note « Comment créer ta clé Garmin ? » avec le lien direct');
@@ -178,9 +180,10 @@ await act(g, 'next');
 ok(await waitStep(g, 'strava', 180000), 'Garmin : clé acceptée, séances synchronisées');
 ok((await g.evaluate(() => window.TempoDonnees.etat().sorties)) > 0, 'Garmin : séances gardées sur le téléphone');
 
+await g.context().close();
 // 4. sans montre, archive Strava
 const s = await newPhone();
-await s.goto(APP); await s.waitForTimeout(2500);
+await s.goto(APP, { waitUntil: 'domcontentloaded', timeout: 60000 }); await waitStep(s, 'langue', 60000);
 await act(s, 'lang', 'fr'); await act(s, 'next'); await s.fill('#ob-prenom', 'Ana'); await act(s, 'next');
 await act(s, 'brand', 'none'); await act(s, 'next');
 ok(await s.evaluate(() => /Demander ton archive/.test(document.querySelector('.ob-note')?.textContent || '')), 'Strava : note « Comment récupérer ton archive Strava ? »');
@@ -194,6 +197,7 @@ await act(s, 'next'); await finirSansObjectif(s);
 ok((await s.evaluate(() => window.TempoVrai.etat)) === 'noobj', 'Strava seul : appli ouverte sans objectif, avec les sorties importées');
 await toutProgres(s, 'Strava seul');
 
+await s.context().close();
 // 5. utilisateur de l'ancienne appli : onboarding obligatoire, séances conservées
 const old = await newPhone(() => {
   if (localStorage.getItem('e2e-init')) return; localStorage.setItem('e2e-init', '1');
