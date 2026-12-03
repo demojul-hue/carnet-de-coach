@@ -874,7 +874,7 @@ body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px)
 /* ===================== Piste (2026-11) : une seule ambiance sombre, premium et épurée =====================
    Noir profond, panneaux anthracite, un seul accent orange pour l'action ; titres condensés en capitales
    (Barlow Condensed), chiffres à chasse fixe (JetBrains Mono). Maquettes : planche « Tempo — refonte UX/UI », section 4-5. */
-:root:not(#_){
+:root[data-fond="nuit"]:not(#_){
   --paper:#070708; --panel:#111214; --panel-2:#18191D; --ink:#F5F5F7; --ink-2:#B8BCC4; --line:#1E1F23; --line-2:#2A2B30;
   --tartan:#6FA0FF; --tartan-deep:#9DBEFF; --tartan-ink:#070708; --tint:#121A2A; --lane:#18191D; --gold:#F0CF73;
   --action:#FF6A2B; --action-deep:#FF8A4C; --action-ink:#1A0A02;
@@ -884,7 +884,7 @@ body.app-ready .wrap{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px)
   --f-data:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
   --f-cond:"Barlow Condensed","Arial Narrow","Inter",sans-serif;
   --muted:#8A8F98; color-scheme:dark}
-body{background:radial-gradient(120% 40% at 50% -8%,#24110A 0%,var(--paper) 55%) fixed,var(--paper)}
+[data-fond="nuit"] body{background:radial-gradient(120% 40% at 50% -8%,#24110A 0%,var(--paper) 55%) fixed,var(--paper)}
 h2,.tabhead h2{font-family:var(--f-cond);font-stretch:normal;text-transform:uppercase;font-weight:700;letter-spacing:.005em;line-height:.95;font-size:clamp(32px,7vw,46px)}
 .eyebrow,.tabhead .eyebrow,.ac-date{font-family:var(--f-data);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:24px}
@@ -899,8 +899,8 @@ body.app-ready .lanes button[aria-selected="true"]{background:var(--ink);color:v
 .tabbar .tb-go{box-shadow:0 8px 24px -6px color-mix(in srgb,var(--action) 85%,transparent)}
 /* Aujourd'hui : un nom, la séance, une ligne d'état ; le reste derrière « Plus de détails » */
 .ac-nom{font-family:var(--f-cond);text-transform:uppercase;font-weight:700;font-size:30px;line-height:1;letter-spacing:.005em}
-.ac-seance{background:var(--panel);border:1px solid var(--line);border-radius:30px;box-shadow:0 30px 70px -40px color-mix(in srgb,var(--action) 70%,transparent);
-  background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px);background-size:7px 7px}
+.ac-seance{background:var(--panel);border:1px solid var(--line);border-radius:30px;box-shadow:0 30px 70px -40px color-mix(in srgb,var(--action) 70%,transparent)}
+[data-fond="nuit"] .ac-seance{background-image:radial-gradient(rgba(255,255,255,.045) 1px,transparent 1.2px);background-size:7px 7px}
 .ac-seance .td-s.big .td-title{font-family:var(--f-cond);text-transform:uppercase;font-weight:700;font-size:44px;line-height:.92;letter-spacing:.005em}
 .ac-ligne{display:flex;align-items:center;gap:14px;width:100%;min-height:64px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:var(--panel);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .ac-ligne b{font-family:var(--f-data);font-size:26px;font-weight:700;color:var(--ac-c,var(--ink-2));min-width:2.4ch}
@@ -913,6 +913,28 @@ body.app-ready .lanes button[aria-selected="true"]{background:var(--ink);color:v
 .ac-plusd>summary::-webkit-details-marker{display:none}
 .ac-plusd>summary::after{content:"＋";color:var(--muted)}.ac-plusd[open]>summary::after{content:"−"}
 .theme-btn,#themeBtn{display:none!important}
+:root:not([data-fond="nuit"]):not(#_){
+  --panel:#FFFFFF; --ink:#111111; --ink-2:#4F4F4B; --muted:#6E6E69;
+  --tartan:#2F5BEA; --tartan-deep:#1E40B8; --tartan-ink:#FFFFFF; --tint:#E8EEFE; --lane:#FFFFFF; --gold:#A8791A;
+  --action:#C2470F; --action-deep:#A33B0C; --action-ink:#FFFFFF;
+  --cobalt:#2F5BEA; --grass:#0F8A57; --amber:#A86A0C; --bad:#C62F3B;
+  --ok-bg:#E3F5EC; --warn-bg:#FBF0DC; --bad-bg:#FBE3E5; --hero-1:#E8EEFE;
+  --night:#0B0C0F; --night-2:#14161B; --trackc:#FF7A3D;
+  --f-data:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  --f-cond:"Barlow Condensed","Arial Narrow","Inter",sans-serif; color-scheme:light}
+:root[data-fond="papier"]:not(#_){--paper:#EFEDE6;--panel-2:#E5E2D9;--line:#DAD7CD;--line-2:#C9C6BC}
+:root[data-fond="craie"]:not(#_){--paper:#F7F6F2;--panel-2:#ECEAE4;--line:#E0DED7;--line-2:#D3D1CA}
+:root[data-fond="sable"]:not(#_){--paper:#E9E1D3;--panel:#F5F0E7;--panel-2:#DED4C3;--line:#D8CDBA;--line-2:#CBBFAB}
+:root[data-fond="beton"]:not(#_){--paper:#E3E4E1;--panel:#F2F3F0;--panel-2:#D7D9D5;--line:#CFD2CD;--line-2:#C2C5C0}
+:root[data-fond="sauge"]:not(#_){--paper:#E1E7DE;--panel:#F1F4EF;--panel-2:#D3DCCF;--line:#CBD5C7;--line-2:#BFCABA}
+:root:not([data-fond="nuit"]) .ac-seance{box-shadow:0 24px 50px -36px rgba(0,0,0,.35)}
+.moi-fond{display:flex;flex-direction:column;gap:8px;padding:12px 0}
+.fond-pick{display:flex;flex-wrap:wrap;gap:6px}
+.fond-sw{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:48px;min-height:44px;padding:4px 2px;background:none;border:0;color:var(--ink-2);font:500 11.5px var(--f-body);cursor:pointer}
+.fond-sw i{display:block;width:30px;height:30px;border-radius:50%;border:1px solid var(--line-2)}
+.fond-sw[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.fond-sw[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--action)}
+
 /* Progrès épuré : seules les cartes « Piste » sont montrées ; le détail d'origine reste dans « Toutes les statistiques » */
 .pi-simple>:not(.tabhead):not(.fo-hote){display:none!important}
 .fo-hote{display:flex;flex-direction:column;gap:14px}

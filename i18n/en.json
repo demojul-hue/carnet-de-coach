@@ -5170,5 +5170,13 @@
 "reprise après une pause": "returning after a break",
 "signaux de manque d’énergie": "signs of low energy availability",
 "Montée progressive (+{0} à +{1} %/sem) : pas assez de semaines": "Gradual increase (+{0} to +{1} %/week): not enough weeks",
-"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Gradual increase ({0} to {1} %/week): not enough weeks"
+"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Gradual increase ({0} to {1} %/week): not enough weeks",
+"Fond de l’appli": "App background",
+"Papier": "Paper",
+"Craie": "Chalk",
+"Sable": "Sand",
+"Béton": "Concrete",
+"Sauge": "Sage",
+"Nuit": "Night",
+"Une pause de {0} semaines fait baisser la VO{1}max d’environ {2} % chez des coureurs de fond : le moteur de plan baisse le niveau après une pause de {3} à {4} semaines.": "A {0}-week break lowers VO{1}max by about {2} % in distance runners: the plan engine lowers your level after a break of {3} to {4} weeks."
 }

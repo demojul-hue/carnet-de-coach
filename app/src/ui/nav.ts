@@ -7,6 +7,8 @@
 // Les pages restent celles de toujours (#forme, #plan…) et selectTab(id) reste le seul moyen d'en changer.
 import { cachees, onProfil, profil, setProfil } from './sport';
 import { PROFILS } from '../core/profil.ts';
+import { FONDS } from '../core/fond';
+import { setFond } from './theme';
 import { $, HOOKS, store } from '../core/util';
 import { render, selectTab } from './render';
 
@@ -89,6 +91,7 @@ function buildMoi() {
         <li><button type="button" data-gobilan><b>Mon bilan d’athlète</b><span class="small muted">Santé, blessures, emploi du temps, sommeil : ce qui adapte ton plan</span></button></li>
         <li class="moi-acct" hidden><button type="button" data-gotab="equipe"><b>Mon compte</b><span class="small muted">Photo, nom d’utilisateur, passkeys, amis</span></button></li>
         <li><button type="button" data-gotab="methode"><b>Comment ça marche</b><span class="small muted">La méthode, et l’étude derrière chaque calcul</span></button></li>
+        <li class="moi-fond"><div><b>Fond de l’appli</b></div><div class="fond-pick" role="group" aria-label="Fond de l’appli">${FONDS.map((f) => `<button type="button" class="fond-sw" data-fond="${f.id}" aria-pressed="${document.documentElement.dataset.fond === f.id}"><i style="background:${f.c}"></i><span>${f.nom}</span></button>`).join('')}</div></li>
         <li class="moi-prefs"><div><b>Langue</b></div></li>
         ${install ? '<li class="moi-install" hidden><button type="button" data-install><b>Installer l’appli</b><span class="small muted">Sur l’écran d’accueil, comme une vraie appli</span></button></li>' : ''}
       </ul>
@@ -99,6 +102,8 @@ function buildMoi() {
     moi.addEventListener('click', (e) => {
       const g = (e.target as HTMLElement).closest('[data-gotab]') as HTMLElement | null; if (g) { selectTab(g.dataset.gotab!); window.scrollTo({ top: 0 }); }
       if ((e.target as HTMLElement).closest('[data-install]') && install) install.click();
+      const fb = (e.target as HTMLElement).closest('.fond-sw') as HTMLElement | null;
+      if (fb) { setFond(fb.dataset.fond); moi.querySelectorAll('.fond-sw').forEach((b) => b.setAttribute('aria-pressed', String(b === fb))); }
       const pb = (e.target as HTMLElement).closest('[data-profil]') as HTMLElement | null;
       if (pb) { setProfil(pb.dataset.profil as never); moi.querySelectorAll('[data-profil]').forEach((b) => b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.profil === pb.dataset.profil))); }
     });

@@ -5170,5 +5170,13 @@
 "reprise après une pause": "regresso após uma pausa",
 "signaux de manque d’énergie": "sinais de falta de energia",
 "Montée progressive (+{0} à +{1} %/sem) : pas assez de semaines": "Subida progressiva (+{0} a +{1} %/sem): semanas insuficientes",
-"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Subida progressiva ({0} a {1} %/sem): semanas insuficientes"
+"Montée progressive ({0} à {1} %/sem) : pas assez de semaines": "Subida progressiva ({0} a {1} %/sem): semanas insuficientes",
+"Fond de l’appli": "Fundo da app",
+"Papier": "Papel",
+"Craie": "Giz",
+"Sable": "Areia",
+"Béton": "Betão",
+"Sauge": "Sálvia",
+"Nuit": "Noite",
+"Une pause de {0} semaines fait baisser la VO{1}max d’environ {2} % chez des coureurs de fond : le moteur de plan baisse le niveau après une pause de {3} à {4} semaines.": "Uma pausa de {0} semanas baixa o VO{1}máx em cerca de {2} % em corredores de fundo: o motor do plano baixa o nível após uma pausa de {3} a {4} semanas."
 }
