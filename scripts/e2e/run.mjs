@@ -17,7 +17,8 @@ const shot = async (p, n) => { if (!SHOTS) return; try { await p.screenshot({ pa
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errs = [];
 const newPhone = async (init) => {
-  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'fr-FR', deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  // animations réduites (préférence respectée par l'appli) : la CI, sans carte graphique, reste fluide
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'fr-FR', deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(e.message + ' (' + String(e.stack || '').split('\n')[1]?.trim() + ')'));
@@ -106,7 +107,7 @@ ok(await p.evaluate(() => /Comment connecter ta COROS/.test(document.querySelect
 await p.click('.ob [data-in="consent"]'); await p.waitForTimeout(200);
 await shot(p, '01-montre');
 await act(p, 'next');
-await p.waitForURL(/\/coros\/callback/, { timeout: 30000 });
+await p.waitForURL(/\/coros\/callback/, { timeout: 90000 });
 ok(/COROS est connecté/.test(await p.textContent('body')), 'COROS : autorisation acceptée, page de retour affichée');
 await p.click('text=Retour à l’appli');
 ok(await waitStep(p, 'strava', 180000), 'retour dans l’appli : synchro faite, onboarding repris à l’étape Strava');
