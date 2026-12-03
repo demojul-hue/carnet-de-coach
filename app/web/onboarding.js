@@ -668,13 +668,13 @@
     if (step === 'goaldet') {
       const r = evalGoal();
       const md = $('#ob-m-gdate'); if (md) { md.textContent = r.mDate; md.classList.toggle('bad', r.badDate); $('#ob-gdate').classList.toggle('bad', r.badDate); }
-      const mt = $('#ob-m-gt'); mt.textContent = r.mT; mt.classList.toggle('bad', r.badT); $('#ob-gtarget').classList.toggle('bad', r.badT);
+      const mt = $('#ob-m-gt'); if (mt) { mt.textContent = r.mT; mt.classList.toggle('bad', r.badT); $('#ob-gtarget').classList.toggle('bad', r.badT); }
       const es = $('#ob-est'); if (es) { es.hidden = !r.est; es.innerHTML = !r.est ? '' : r.est.none ? '<span class="ob-mono">Ce que tu peux viser</span><b>À venir</b><span class="ob-mono">Pas de référence récente : Tempo te donnera une estimation après 2 à 3 semaines de séances.</span>' : '<span class="ob-mono">Ce que tu peux viser aujourd’hui · estimation Tempo</span><b>' + r.est.range + '</b><span class="ob-mono">D’après ton ' + esc(r.est.from) + ' (formule de Riegel). Réajustée chaque semaine selon tes séances.</span>'; }
       syncMeteo();
       setBtn(r.ok, r.ok ? 'Continuer' : 'Complète ton objectif');
     }
-    if (step === 'dispo') { const r = evalDispo(); const m = $('#ob-m-dispo'); m.textContent = r.m; m.classList.toggle('bad', !!r.m && !r.m.startsWith('Le biquotidien') && !r.m.startsWith('Piste et sortie')); setBtn(r.ok, r.ok ? 'Continuer' : 'Complète tes disponibilités'); }
-    if (step === 'cross') { const r = evalCross(); const m = $('#ob-m-cx'); m.textContent = r.m; m.classList.toggle('bad', !!r.bad); setBtn(r.ok, r.ok ? 'Créer mon plan' : 'Complète ton à-côté'); }
+    if (step === 'dispo') { const r = evalDispo(); const m = $('#ob-m-dispo'); if (m) m.textContent = r.m; if (m) m.classList.toggle('bad', !!r.m && !r.m.startsWith('Le biquotidien') && !r.m.startsWith('Piste et sortie')); setBtn(r.ok, r.ok ? 'Continuer' : 'Complète tes disponibilités'); }
+    if (step === 'cross') { const r = evalCross(); const m = $('#ob-m-cx'); if (m) { m.textContent = r.m; m.classList.toggle('bad', !!r.bad); } setBtn(r.ok, r.ok ? 'Créer mon plan' : 'Complète ton à-côté'); }
   }
   function actGoal(a, v) {
     const g = O.g;

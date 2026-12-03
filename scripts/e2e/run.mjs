@@ -25,7 +25,12 @@ const newPhone = async (init) => {
   return page;
 };
 const step = (p) => p.evaluate(() => document.querySelector('.ob-scr')?.dataset.step || null);
-const act = async (p, a, v, wait = 350) => { await p.click(`.ob [data-act="${a}"]${v ? `[data-v="${v}"]` : ''}`); await p.waitForTimeout(wait); };
+// clic direct dans la page : les boutons de l'onboarding sont animés en continu, Playwright les jugerait « instables » sur une machine lente (CI)
+const act = async (p, a, v, wait = 350) => {
+  const sel = `.ob [data-act="${a}"]${v ? `[data-v="${v}"]` : ''}`;
+  await p.waitForSelector(sel, { state: 'attached', timeout: 30000 });
+  await p.evaluate((sel) => document.querySelector(sel).click(), sel); await p.waitForTimeout(wait);
+};
 const disabled = (p) => p.evaluate(() => document.querySelector('#ob-next')?.getAttribute('aria-disabled') === 'true');
 const waitStep = async (p, s, ms = 120000) => { const t = Date.now(); while (Date.now() - t < ms) { if ((await step(p)) === s) return true; await p.waitForTimeout(500); } return false; };
 const finirOnboarding = async (p) => {
