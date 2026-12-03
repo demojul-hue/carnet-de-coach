@@ -60,7 +60,10 @@ const toutProgres = async (p, nom) => {
   const nan = await p.evaluate(() => /NaN|undefined/.test(document.querySelector('#s-progres').innerText));
   ok(errs.length === avant && !nan, `${nom} : Progrès, toutes les pages sans erreur ni « NaN »`);
 };
-const finirSansObjectif = async (p) => { await finirOnboarding(p); await act(p, 'finish', null, 200); await p.waitForLoadState('load'); await p.waitForTimeout(8000); };
+// appli prête après un rechargement : données chargées et tous les écrans en place (CI plus lente que le poste local)
+const marquer = (p) => p.evaluate(() => { window.__e2eAvant = 1; });
+const pret = async (p) => { await p.waitForTimeout(1500); await p.waitForFunction(() => !window.__e2eAvant && window.TempoVrai && window.TempoPlan && document.querySelector('.screen.active'), null, { timeout: 90000 }); await p.waitForTimeout(2500); };
+const finirSansObjectif = async (p) => { await finirOnboarding(p); await marquer(p); await act(p, 'finish', null, 200); await pret(p); };
 
 /* archive Strava minimale : activities.csv dans un .zip (sans compression) */
 function zipStore(files) {
@@ -105,8 +108,8 @@ ok(taille === '178', `profil prérempli par la montre (taille ${taille} cm), rie
 await shot(p, '02-profil');
 const vus = await finirOnboarding(p);
 ok(vus.includes('volume') && (await step(p)) === 'recap', 'onboarding parcouru jusqu’au récapitulatif');
-await act(p, 'finish', null, 200);
-await p.waitForLoadState('load'); await p.waitForTimeout(9000);
+await marquer(p); await act(p, 'finish', null, 200);
+await pret(p);
 ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil')), 'onboarding terminé : réponses gardées (tempo-profil)');
 ok((await p.evaluate(() => window.TempoVrai.etat)) === 'noobj', 'Aujourd’hui : sans objectif, avec les données de la montre');
 const v = await p.evaluate(() => ({ cases: (TempoVrai.cases || []).length, dispo: TempoVrai.dispo && TempoVrai.dispo.score, dbf: (TempoVrai.debrief || []).length, txt: document.querySelector('#s-jour .dispo-num').textContent }));
@@ -125,14 +128,14 @@ await act(p, 'gpiste', 'non'); await act(p, 'glong', 'di'); await act(p, 'gdur',
 await act(p, 'gcx', 'non'); await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
 await shot(p, '04-construction');
-await p.evaluate(() => document.querySelector('#ob-see').click());
-await p.waitForTimeout(1500); await p.waitForLoadState('load'); await p.waitForTimeout(6000);
+await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click());
+await pret(p);
 ok((await actif(p)) === 's-plan', 'plan construit : l’appli s’ouvre sur le Plan');
 const pl = await p.evaluate(() => window.TempoVrai.plan && [TempoVrai.plan.semaine, TempoVrai.plan.total]);
 ok(pl && pl[0] === 1 && pl[1] >= 8, `plan sur mesure : semaine ${pl && pl[0]} sur ${pl && pl[1]}`);
 await shot(p, '05-plan');
 // rechargement : pas de nouvel onboarding, même plan
-await p.reload(); await p.waitForTimeout(6000);
+await p.reload(); await pret(p);
 ok(!(await step(p)) && (await p.evaluate(() => window.TempoVrai.etat)) === 'plan', 'après rechargement : pas d’onboarding, le plan est toujours là');
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi']) {
   await onglet(p, t);
@@ -147,7 +150,7 @@ await p.click('[data-langue="en"]'); await p.waitForTimeout(800);
 ok(await p.evaluate(() => /Watches and services/.test(document.body.innerText) && document.documentElement.lang === 'en'), 'Moi › Langue : l’appli passe en anglais');
 await p.click('[data-langue="pt"]'); await p.waitForTimeout(800);
 ok(await p.evaluate(() => /Relógios e serviços/.test(document.body.innerText)), 'Moi › Langue : l’appli passe en portugais');
-await p.reload(); await p.waitForTimeout(6000);
+await p.reload(); await pret(p);
 ok(await p.evaluate(() => /Relógios e serviços|Hoje/.test(document.body.innerText)), 'langue gardée après rechargement');
 await onglet(p, 'moi'); await p.click('[data-langue="fr"]'); await p.waitForTimeout(800);
 ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 'retour au français');
