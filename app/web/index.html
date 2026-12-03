@@ -402,6 +402,14 @@
 })();
 </script>
 <script type="module" src="gl.js"></script>
-<script>if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+<script>
+/* Mise à jour : la nouvelle version (service worker) prend la main en arrière-plan ; on recharge alors la page une fois,
+   sinon l'appli rouverte depuis les applis récentes garde l'ancien code. Recherche d'une mise à jour à chaque retour au premier plan. */
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  const avait=!!navigator.serviceWorker.controller;let fait=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(avait&&!fait){fait=true;location.reload()}});
+  navigator.serviceWorker.register('sw.js').then((r)=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})}).catch(()=>{});
+}
+</script>
 </body>
 </html>
