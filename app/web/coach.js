@@ -15,6 +15,29 @@
   // « En détail » (mots-plus.js, même ordre que mots.js) : plus de contexte, dans la langue de l'appli
   const PLUS = window.TEMPO_MOTS_PLUS || [];
   const plus = (m) => { const x = PLUS[M.indexOf(m)]; return x ? x[lang()] || x.fr : ''; };
+  // l'article de la semaine (articles.js) : un par semaine depuis le lundi 30 novembre 2026, 104 prévus sur 2 ans
+  const AR = window.TEMPO_ARTICLES || [];
+  const DEBUT = Date.UTC(2026, 10, 30);
+  const semaine = (d) => Math.max(0, Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - DEBUT) / (7 * 864e5)));
+  const mots = (a) => [a.intro, ...a.parts.flatMap((x) => [x.h, ...x.p]), a.toi].join(' ').split(/\s+/).length;
+  const minutes = (a) => Math.max(1, Math.round(mots(a) / 200)); // environ 200 mots par minute de lecture
+  const corps = (a) => `${a.parts.map((x) => `<h3 class="ar-h" translate="no">${esc(x.h)}</h3>${x.p.map((p) => `<p translate="no">${esc(p)}</p>`).join('')}`).join('')}
+    <div class="mc-a"><span class="mono">Pour toi</span><p translate="no">${esc(a.toi)}</p></div>
+    <p class="mc-src mono"><span>Sources</span> · <span translate="no">${a.src.map(esc).join(' ; ')}</span></p>`;
+  function articleHTML(auj) {
+    if (!AR.length) return '';
+    const w = semaine(auj), a = AR[w % AR.length], fr = lang() === 'fr';
+    const prec = Array.from({ length: Math.min(w, AR.length - 1, 8) }, (_, i) => AR[(w - i - 1) % AR.length]);
+    return `<section class="ar" aria-label="L’article de la semaine">
+      <div class="sec-h"><span class="mono">L’article de la semaine</span><span class="mono">${minutes(a)} min de lecture</span></div>
+      <span class="mc-cat mono"><i></i><span>${CAT[a.c] || ''}</span></span>
+      <h2 class="ar-t" translate="no">${esc(a.t)}</h2>
+      ${fr ? '' : '<p class="ar-fr mono">Article en français : la traduction arrive.</p>'}
+      <p class="ar-intro" translate="no">${esc(a.intro)}</p>
+      <details class="ar-d"><summary><span>Lire l’article</span><span class="mono">${minutes(a)} min</span></summary>${corps(a)}</details>
+      ${prec.length ? `<div class="ar-prec"><p class="mono">Les articles précédents</p>${prec.map((x) => `<details class="mc-old"><summary><span class="mono mc-d">${minutes(x)} min</span><b translate="no">${esc(x.t)}</b><i aria-hidden="true">+</i></summary><p class="ar-intro" translate="no">${esc(x.intro)}</p>${corps(x)}</details>`).join('')}</div>` : ''}
+    </section>`;
+  }
   function rendre() {
     const auj = new Date(), n = jour(auj), m = note(n), t = txt(m);
     $('#mc-date').textContent = auj.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -28,6 +51,7 @@
         <div class="mc-a"><span class="mono">Pour toi</span><p translate="no">${esc(t.a)}</p></div>
         <p class="mc-src mono"><span>Source</span> · <span translate="no">${esc(m.s)}</span></p>
       </article>
+      ${articleHTML(auj)}
       <div class="sec-h"><span class="mono">Les jours précédents</span><span class="mono">un mot par jour</span></div>
       <div class="mc-list">${avant.map(({ d, m: mm }) => { const tt = txt(mm); return `<details class="mc-old"><summary><span class="mono mc-d">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(tt.t)}</b><i aria-hidden="true">+</i></summary><p translate="no">${esc(tt.x)}</p>${plus(mm) ? `<p class="mc-p2" translate="no">${esc(plus(mm))}</p>` : ''}<p class="mc-a2" translate="no">${esc(tt.a)}</p><p class="mc-src mono" translate="no">${esc(mm.s)}</p></details>`; }).join('')}</div>`;
   }
@@ -35,5 +59,5 @@
   document.addEventListener('tempo-langue', rendre);
   // passage de minuit, appli restée ouverte
   document.addEventListener('visibilitychange', () => { if (!document.hidden) rendre(); });
-  window.TempoMot = { rendre, note, jour };
+  window.TempoMot = { rendre, note, jour, semaine, minutes };
 })();

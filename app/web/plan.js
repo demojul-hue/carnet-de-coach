@@ -814,8 +814,32 @@
     const maj = vieux ? `<div class="goal-maj"><p><b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span></p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
     const TO = window.TempoOnboarding, av = TO && TO.planAvant ? TO.planAvant() : null;
     const avant = av ? `<button type="button" class="goal-edit" data-plan-avant><span>Revenir à mon plan d’avant la mise à jour (${av.EP.weeks[0].vol} → ${Math.max(...av.EP.weeks.map((w) => w.vol))} km/sem)</span><span aria-hidden="true">↩</span></button>` : '';
-    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
+    // volume de départ : d'où il vient, et les vrais kilomètres des 4 dernières semaines ; corrigeable
+    const SRCV = { montre: 'mesuré par ta montre (moyenne des 4 dernières semaines)', Strava: 'mesuré dans ton archive Strava (4 dernières semaines)', 'déclaré': 'ce que tu as déclaré', 'déclaré (tranche)': 'ta tranche déclarée', 'ton choix': 'ton choix' };
+    const vd = pl.kmNow != null ? `<div class="goal-vol"><p><span class="mono">Volume de départ</span><b>${Math.round(pl.kmNow)} km/sem</b></p><p class="grey"><span>${SRCV[pl.src && pl.src.kmWeek] || 'estimé'}</span>${semainesReelles()}</p><button type="button" class="goal-edit" data-plan-vol><span>Ce n’est pas mon volume : le corriger</span><span aria-hidden="true">→</span></button></div>` : '';
+    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${vd}${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
   }
+  // kilomètres courus les 4 dernières semaines complètes (du lundi au dimanche), d'après tes séances
+  function semainesReelles() {
+    const TD = window.TempoDonnees, L = TD && TD.historique ? TD.historique() : []; if (!L.length) return '';
+    const d = new Date(), l0 = new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).getTime();
+    const W4 = [4, 3, 2, 1].map((k) => { const a = l0 - k * 7 * 864e5, b = a + 7 * 864e5; return Math.round(L.filter((r) => r.date >= a && r.date < b).reduce((t, r) => t + r.km, 0)); });
+    return ` · <span>tes 4 dernières semaines : ${W4.join(', ')} km</span>`;
+  }
+  plan.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-plan-vol]')) return;
+    const cur = (ENGINE && Math.round(ENGINE.kmNow)) || 40;
+    openSheet('Ton volume actuel', 'Le plan repart de ce volume', `<p><span>Indique combien de kilomètres tu cours vraiment par semaine en ce moment.</span> <span>Tempo refait le plan à partir de ce volume ; ton objectif ne change pas.</span></p>
+      <div class="pv-row"><input type="range" min="10" max="250" step="1" value="${cur}" id="pv-r" aria-label="Volume par semaine"><output id="pv-o">${cur} km</output></div>
+      <p class="src"><span>Repère : les volumes montent ensuite d’environ 7 % par semaine au plus, avec une semaine allégée toutes les 3 ou 4 semaines.</span></p>
+      <div class="ph-act"><button type="button" class="pill" data-pv="ok">Refaire le plan avec ce volume</button>${ENGINE && ENGINE.src && ENGINE.src.kmWeek === 'ton choix' ? '<button type="button" class="pill ghost" data-pv="mesure">Revenir au volume mesuré</button>' : ''}</div>`);
+  });
+  document.addEventListener('input', (e) => { if (e.target.id === 'pv-r') { const o = document.getElementById('pv-o'); if (o) o.textContent = e.target.value + ' km'; } });
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pv]'); if (!b || !window.TempoOnboarding) return;
+    if (b.dataset.pv === 'ok') { const v = +(document.getElementById('pv-r') || {}).value; if (!window.TempoOnboarding.volumeDepart(v)) toast('Impossible de refaire le plan : vérifie la date de ta course.'); }
+    else if (!window.TempoOnboarding.volumeMesure()) toast('Impossible de refaire le plan : vérifie la date de ta course.');
+  });
   plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-avant]') && window.TempoOnboarding) window.TempoOnboarding.revenirPlan(); });
   plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-maj]') && window.TempoOnboarding && !window.TempoOnboarding.majPlan()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };

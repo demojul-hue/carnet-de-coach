@@ -95,3 +95,11 @@ test('Moteur : 200 profils avec une course intermédiaire (5 km, 10 km ou semi) 
   }
   assert.deepEqual(bad, []);
 });
+
+test('Moteur : le volume de départ corrigé par la personne passe devant la mesure', () => {
+  const base = { year: 2026, watch: { km4w: 40, long30: 12 }, declared: { kmv: 85, refs: { '10k': { s: 37 * 60, year: 2026 } } }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 90 } };
+  const a = buildPlan(base), b = buildPlan({ ...base, declared: { ...base.declared, kmvForce: 85 } });
+  assert.equal(a.kmNow, 40); assert.equal(b.kmNow, 85); assert.equal(b.src.kmWeek, 'ton choix');
+  assert.ok(b.weeks[0].vol >= 80, `semaine 1 : ${b.weeks[0].vol} km`);
+  assert.deepEqual(check(b, { ...base, declared: { ...base.declared, kmvForce: 85 } }), []);
+});

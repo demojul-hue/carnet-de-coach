@@ -23,3 +23,16 @@
 .mc-p .mono{color:var(--grey);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
 .mc-p p{margin:6px 0 0;font-size:16px;line-height:1.55}
 .mc-p2{font-size:14px;line-height:1.5;color:var(--grey)}
+/* L'article de la semaine */
+.ar{margin:28px 0 0}
+.ar-t{margin:10px 0 8px;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+.ar-intro{margin:0;font-size:17px;line-height:1.55}
+.ar-fr{margin:0 0 8px;font-size:10px;color:var(--grey)}
+.ar-d{margin:14px 0 0;border-top:1px solid var(--ink)}
+.ar-d > summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
+.ar-d > summary::-webkit-details-marker{display:none}
+.ar-d[open] > summary{border-bottom:1px solid var(--line);margin-bottom:6px}
+.ar-h{margin:22px 0 6px;font-size:18px;line-height:1.25}
+.ar-d p,.ar-prec details p{font-size:16px;line-height:1.6;margin:0 0 12px}
+.ar-prec{margin:20px 0 0}
+.ar-prec > .mono{font-size:10px;color:var(--grey);text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}

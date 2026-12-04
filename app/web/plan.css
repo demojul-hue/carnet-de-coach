@@ -178,3 +178,10 @@
 .goal-maj p.mono{margin:8px 0 0;font-size:10px;color:var(--grey)}
 .goal-edit{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-top:1px solid var(--ink);color:inherit;font:inherit;font-weight:600;font-size:14px;text-align:left}
 .goal-nolio{margin:0;font-size:13px;line-height:1.45;color:var(--grey)}
+/* Volume de départ (corrigeable) */
+.goal-vol p{margin:0 0 4px;font-size:13px;line-height:1.45}
+.goal-vol p:first-child{display:flex;justify-content:space-between;align-items:baseline}
+.goal-vol b{font-size:18px}
+.pv-row{display:flex;align-items:center;gap:12px;margin:16px 0 6px}
+.pv-row input{flex:1;min-height:44px;accent-color:var(--acc)}
+.pv-row output{min-width:4.5em;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}

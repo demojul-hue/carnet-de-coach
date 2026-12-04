@@ -182,6 +182,15 @@ ok(pm.v >= pv.v * 0.9 && pm.b, `mise à jour du plan : volume de départ ${pv.v}
 await marquer(p); await p.evaluate(() => document.querySelector('#s-plan [data-plan-avant]').click()); await pret(p);
 const pr = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
 ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d’avant : plan restauré à l’identique');
+// volume de départ : affiché avec sa source, corrigeable (le plan repart du volume choisi), puis retour au mesuré
+const vb = await p.evaluate(() => document.querySelector('#s-plan .goal-vol')?.textContent.replace(/\s+/g, ' ') || '');
+await p.evaluate(() => document.querySelector('#s-plan [data-plan-vol]').click()); await p.waitForTimeout(1000);
+await p.evaluate(() => { const r = document.getElementById('pv-r'); r.value = '60'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+await marquer(p); await p.evaluate(() => document.querySelector('[data-pv="ok"]').click()); await pret(p);
+const vc = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { k: EP.kmNow, s: EP.src.kmWeek, w: EP.weeks[0].vol }; });
+ok(/Volume de départ/.test(vb) && /km/.test(vb) && vc.k === 60 && vc.s === 'ton choix' && vc.w >= 50, `volume de départ corrigé : ${vc.k} km/sem (${vc.s}), semaine 1 = ${vc.w} km`);
+await marquer(p); await p.evaluate(() => window.TempoOnboarding.volumeMesure()); await pret(p);
+ok(await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-profil')).EP.src.kmWeek !== 'ton choix'), 'retour au volume mesuré');
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);
@@ -190,7 +199,8 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
-const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length }));
+const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
+ok(mot.ar.length > 5 && mot.arMin >= 5 && mot.arH >= 5, `article de la semaine : « ${mot.ar} », ${mot.arMin} min de lecture`);
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
 // toutes les séances : la liste, puis le détail d'une séance
 await onglet(p, 'jour');

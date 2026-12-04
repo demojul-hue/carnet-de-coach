@@ -41,8 +41,12 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   pick('age', [['déclaré', D.ed && D.ed.naiss ? D.age : undefined], ['montre', W.age], ['déclaré', D.age]]);
   pick('sexe', [['déclaré', D.ed && D.ed.sexe ? D.sexe : undefined], ['montre', W.sexe], ['déclaré', D.sexe]]);
   pick('poids', [['déclaré', D.ed && D.ed.poids ? D.poids : undefined], ['montre', W.poids], ['déclaré', D.poids]]);
-  pick('kmWeek', [['montre', W.km4w], ['Strava', S.km4w], ['déclaré', D.kmv], ['déclaré (tranche)', D.km != null ? KMB[D.km] : undefined]]);
+  // « ton choix » : volume de départ corrigé par la personne dans le Plan ; il passe devant les mesures
+  const force = Number.isFinite(+D.kmvForce) && +D.kmvForce > 0 ? Math.round(+D.kmvForce) : undefined;
+  pick('kmWeek', [['ton choix', force], ['montre', W.km4w], ['Strava', S.km4w], ['déclaré', D.kmv], ['déclaré (tranche)', D.km != null ? KMB[D.km] : undefined]]);
   pick('long30', [['montre', W.long30], ['Strava', S.long30]]);
+  // volume corrigé plus haut que le mesuré : la sortie longue de référence suit, sans dépasser 30 % du volume
+  if (force && out.long30 !== undefined && out.long30 < force * 0.25) { out.long30 = Math.round(force * 0.25); src.long30 = 'ajusté à ton volume'; }
   if (out.long30 === undefined && out.kmWeek !== undefined) { const nS = Math.max(1, +(o.goal && o.goal.sessions) || 3); out.long30 = Math.round(Math.max(out.kmWeek * 0.3, out.kmWeek / nS * 1.2)); src.long30 = 'estimé d’après ton volume et tes séances'; }
   // une plus longue sortie incompatible avec le volume (2 km pour 90 km par semaine) est corrigée : au moins 1/10 du volume
   if (out.long30 !== undefined && out.kmWeek) out.long30 = Math.max(out.long30, Math.round(out.kmWeek / 10), out.kmWeek >= 10 ? 4 : 0);
@@ -100,7 +104,7 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   out.health = D.sante || {};
   // conflit de volume : déclaré très différent du mesuré
   const mk = W.km4w ?? S.km4w;
-  if (mk !== undefined && D.kmv != null && Math.abs(mk - D.kmv) > Math.max(8, mk * 0.3)) warn.push(`Tu as déclaré ${D.kmv} km par semaine, ta ${W.km4w !== undefined ? 'montre' : 'Strava'} en mesure ${Math.round(mk)} : Tempo part du mesuré.`);
+  if (!force && mk !== undefined && D.kmv != null && Math.abs(mk - D.kmv) > Math.max(8, mk * 0.3)) warn.push(`Tu as déclaré ${D.kmv} km par semaine, ta ${W.km4w !== undefined ? 'montre' : 'Strava'} en mesure ${Math.round(mk)} : Tempo part du mesuré.`);
   return { profile: out, src, warn };
 }
 export const lbl = (m: number): string => ({ 800: '800 m', 1500: '1 500 m', 3000: '3 000 m', 5000: '5 km', 10000: '10 km', 21097.5: 'semi', 42195: 'marathon' })[m] || `${fr(m / 1000)} km`;
