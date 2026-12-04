@@ -256,8 +256,10 @@ export async function seanceTours(date: number) {
   }
   return seance(date);
 }
+/** Toutes les séances de course, de la plus récente à la plus ancienne (200 au plus), pour la liste et le détail. */
+export const historique = () => (DATA?.runs || []).slice(-200).reverse().map((r) => ({ date: r.date, name: String(r.name || 'Course à pied'), km: r.km, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1 }));
 export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
 
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { pret, sorties, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, sorties, historique, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

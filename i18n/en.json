@@ -7036,5 +7036,8 @@
 "Le plan de ton coach, lu sur Nolio et affiché tel quel. Tempo ne le modifie pas.": "Your coach’s plan, read from Nolio and shown as it is. Tempo does not change it.",
 "Les séances prévues par ton coach.": "The sessions planned by your coach.",
 "Plan du coach": "Coach’s plan",
-"La clé Nolio commence par nolio_sk_ : copie-la en entier.": "The Nolio key starts with nolio_sk_: copy all of it."
+"La clé Nolio commence par nolio_sk_ : copie-la en entier.": "The Nolio key starts with nolio_sk_: copy all of it.",
+"Toutes tes séances": "All your sessions",
+"Tes séances": "Your sessions",
+"Aucune pour l’instant": "None yet"
 }

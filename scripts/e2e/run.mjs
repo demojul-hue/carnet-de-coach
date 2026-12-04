@@ -184,6 +184,14 @@ ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').tex
 await onglet(p, 'coach');
 const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length }));
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+// toutes les séances : la liste, puis le détail d'une séance
+await onglet(p, 'jour');
+await p.evaluate(() => document.querySelector('#s-jour [data-histo]').click()); await p.waitForTimeout(1500);
+const hs = await p.evaluate(() => document.querySelectorAll('#sheet-b .hs-r').length);
+await p.evaluate(() => document.querySelector('#sheet-b .hs-r')?.click()); await p.waitForTimeout(2500);
+const hd = await p.evaluate(() => document.querySelectorAll('#sheet-b .dt .kv span').length);
+ok(hs >= 10 && hd >= 4, `toutes tes séances : ${hs} dans la liste, détail ouvert depuis la liste`);
+await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
 // six cases : une explication en mots simples quand on touche une case
 await onglet(p, 'jour');
 await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p.waitForTimeout(1500);

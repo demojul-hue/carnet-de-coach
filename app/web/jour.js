@@ -101,6 +101,30 @@
     if (det && det.montre && det.source !== 'tours' && TD.seanceTours) TD.seanceTours(x.date).then((d2) => { const el = $('#sheet-b .dt'); if (d2 && el && d2.source === 'tours') { el.outerHTML = detailHTML(d2); } });
   }, true);
 
+  // toutes les séances : liste par mois ; une séance touchée ouvre son détail (résumé, tours ou temps au km)
+  const MOISL = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const JOURC = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+  const dureeC = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+  function histo() {
+    const TD = window.TempoDonnees, L = TD && TD.historique ? TD.historique() : [];
+    if (!L.length) { openDetail('Tes séances', 'Aucune pour l’instant', '<p>Tes séances s’afficheront ici dès ta première synchro.</p>'); return; }
+    let mois = '', h = '';
+    L.forEach((r) => { const d = new Date(r.date), m = MOISL[d.getMonth()] + ' ' + d.getFullYear();
+      if (m !== mois) { if (mois) h += '</div>'; mois = m; h += `<p class="hs-m mono">${m}</p><div class="hs-l">`; }
+      h += `<button type="button" class="hs-r" data-sd="${r.date}"><span class="mono">${JOURC[d.getDay()]} ${d.getDate()}</span><b translate="no">${esc(r.name)}</b><span>${String(Math.round(r.km * 10) / 10).replace('.', ',')} km${r.mov ? ' · ' + dureeC(r.mov) : ''}</span></button>`; });
+    openDetail('Tes séances', `${L.length} séance${L.length > 1 ? 's' : ''}`, h + '</div>');
+  }
+  function uneSeance(date) {
+    const TD = window.TempoDonnees, det = TD && TD.seance ? TD.seance(date) : null; if (!det) return;
+    const d = new Date(date);
+    openDetail(`${JOURC[d.getDay()]} ${d.getDate()} ${MOISL[d.getMonth()]}`, det.titre, `${detailHTML(det)}<button type="button" class="link-row" data-histo style="width:100%;margin:6px 0 0"><span>Toutes tes séances</span><span class="arr" aria-hidden="true">←</span></button>`);
+    if (det.montre && det.source !== 'tours' && TD.seanceTours) TD.seanceTours(date).then((d2) => { const el = $('#sheet-b .dt'); if (d2 && el && d2.source === 'tours') el.outerHTML = detailHTML(d2); });
+  }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-histo]')) { e.stopPropagation(); histo(); return; }
+    const r = e.target.closest('[data-sd]'); if (r) { e.stopPropagation(); uneSeance(+r.dataset.sd); }
+  }, true);
+
   // entrée animée quand Aujourd'hui s'ouvre
   const enter = () => {
     $$('.wk7-b, .wk7-r', jour).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: 500 + i * 60, e: 'cubic-bezier(.34,1.56,.64,1)' }));

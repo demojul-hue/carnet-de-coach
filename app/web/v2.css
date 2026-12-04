@@ -414,3 +414,11 @@
 .nl-lab{display:block;margin:14px 0 6px;font-size:12px;color:var(--grey)}
 .nl-inp{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--ink);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:16px}
 .nl-err{margin:8px 0 0;color:var(--acc);font-size:13px}
+
+/* Toutes tes séances (jour.js) */
+.hs-m{margin:16px 0 4px;font-size:10px;color:var(--grey);text-transform:uppercase;letter-spacing:.05em}
+.hs-l{border-top:1px solid var(--ink)}
+.hs-r{display:grid;grid-template-columns:4.2em 1fr auto;gap:10px;align-items:baseline;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;text-align:left}
+.hs-r .mono{font-size:11px;color:var(--grey)}
+.hs-r b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-r > span:last-child{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
