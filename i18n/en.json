@@ -7039,5 +7039,6 @@
 "La clé Nolio commence par nolio_sk_ : copie-la en entier.": "The Nolio key starts with nolio_sk_: copy all of it.",
 "Toutes tes séances": "All your sessions",
 "Tes séances": "Your sessions",
-"Aucune pour l’instant": "None yet"
+"Aucune pour l’instant": "None yet",
+"Revenir à mon plan d’avant la mise à jour ({0} → {1} km/sem)": "Back to my plan from before the update ({0} → {1} km/wk)"
 }

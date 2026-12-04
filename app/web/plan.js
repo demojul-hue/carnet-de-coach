@@ -812,8 +812,11 @@
     const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
     const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 2);
     const maj = vieux ? `<div class="goal-maj"><p><b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span></p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
-    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
+    const TO = window.TempoOnboarding, av = TO && TO.planAvant ? TO.planAvant() : null;
+    const avant = av ? `<button type="button" class="goal-edit" data-plan-avant><span>Revenir à mon plan d’avant la mise à jour (${av.EP.weeks[0].vol} → ${Math.max(...av.EP.weeks.map((w) => w.vol))} km/sem)</span><span aria-hidden="true">↩</span></button>` : '';
+    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
   }
+  plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-avant]') && window.TempoOnboarding) window.TempoOnboarding.revenirPlan(); });
   plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-maj]') && window.TempoOnboarding && !window.TempoOnboarding.majPlan()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   // plan enregistré sur le téléphone (clé tempo-profil) : ce que la personne coche ou adapte est gardé

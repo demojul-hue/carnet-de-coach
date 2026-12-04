@@ -174,6 +174,14 @@ await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click
 const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
   return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
 ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc' && ga.li === 1 && ga.v >= 2 && ga.edit, `course de préparation dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
+// « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), et retour possible au plan d'avant
+const pv = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length }; });
+await marquer(p); await p.evaluate(() => window.TempoOnboarding.majPlan()); await pret(p);
+const pm = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
+ok(pm.v >= pv.v * 0.9 && pm.b, `mise à jour du plan : volume de départ ${pv.v} → ${pm.v} km, retour au plan d’avant proposé`);
+await marquer(p); await p.evaluate(() => document.querySelector('#s-plan [data-plan-avant]').click()); await pret(p);
+const pr = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
+ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d’avant : plan restauré à l’identique');
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);

@@ -451,6 +451,16 @@
   // Vraies données (window.TempoDonnees) : ce que la montre ne dit pas reste vide, jamais inventé.
   const D = () => window.TempoDonnees;
   let RW = null, RS = null; // résumés montre et Strava
+  // plan refait plus tard (objectif modifié, mise à jour) : le volume récent se calcule sur TOUTES les séances, montre et
+  // Strava réunies (sans doublon). Lire chaque source à part sous-estimait le volume : l'archive Strava s'arrête à son export
+  // et ne contient pas les séances déjà reçues de la montre.
+  function rafraichirMesures() {
+    try {
+      const all = D().resume(), mo = D().resume('montre');
+      if (O.fromWatch) RW = { ...all, profil: mo.profil };
+      if (SDONE()) RS = { ...all, profil: {} };
+    } catch (e) { /* données pas prêtes : on garde ce qu'on a */ }
+  }
   function prefillFromWatch() {
     O.fromWatch = true; RW = D().resume('montre');
     const set = (k, v) => { if (v != null && v !== '' && !O[k]) O[k] = v; };
@@ -516,12 +526,16 @@
     return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, hrMaxMeasured: pr.hrMax || R.hrMaxMeasured || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
   const WATCH_DEMO = null, STRAVA_DEMO = null; // retirés : remplacés par mesures(RW / RS)
   // ce que le moteur reçoit : les réponses, puis les mesures (engine.js décide de l'ordre de priorité)
+  const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined } : {}; } catch (e) { return {}; } };
   function engineInput() {
     const g = O.g || {}, pe = profilEval(), refs = {};
     refsEval().rows.forEach((r) => { if (!r.err && r.s && r.key !== 'autre') refs[r.key] = { s: r.s, year: +r.v.year || null }; });
     return { year: new Date().getFullYear(),
       // volume gardé de Strava → ses mesures passent devant celles de la montre ; « Revenir » → la montre reprend la main
-      watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : mesures(RW, true)) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? mesures(RS) : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
+      // volume des 4 dernières semaines et plus longue sortie : toujours sur toutes les séances réunies (montre + Strava, sans
+      // doublon). Pris dans une seule source, il était sous-estimé : l'archive Strava ne garde pas les séances déjà reçues de la
+      // montre, et s'arrête à la date de l'export.
+      watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
       declared: { age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
@@ -792,8 +806,7 @@
   function openGoal() {
     const pre = { course: 'course', progres: 'progres', plaisir: 'regulier', forme: 'regulier', complement: 'regulier', blessure: 'reprise', analyse: 'analyse' };
     const sess = { '0': '3', '10': '3', '25': '4', '40': '5', '60': '6' };
-    if (O.fromWatch) { try { RW = D().resume('montre'); } catch (e) {} }
-    if (SDONE()) { try { RS = D().resume('strava'); } catch (e) {} }
+    rafraichirMesures();
     if (O.g && !O.g.autres) O.g.autres = [];
     if (!O.g) O.g = { autres: [], type: pre[O.att] || null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
     root.hidden = false; render('goal');
@@ -883,10 +896,11 @@
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   function majPlan() {
     if (!O.g || !O.g.type) return false;
-    if (O.fromWatch) { try { RW = D().resume('montre'); } catch (e) {} }
-    if (SDONE()) { try { RS = D().resume('strava'); } catch (e) {} }
+    rafraichirMesures();
     if (O.g.type === 'course' && (!O.g.date || gWeeksOf(O.g.date) < 1)) return false;
     let EP = null; try { EP = window.TempoEngine.buildPlan(engineInput()); } catch (e) { console.error(e); return false; }
+    // l'ancien plan est gardé : « Revenir à mon plan d'avant » dans le Plan
+    try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.EP) localStorage.setItem('tempo-plan-avant', JSON.stringify({ at: Date.now(), EP: j.EP })); } catch (e) {}
     marquerPlan(EP); persist(EP, 'plan'); location.reload(); return true;
   }
   function buildPlan() {
@@ -1090,7 +1104,16 @@
   const slow = () => { window.TempoSpeed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1; };
   ['#slowmo', '#mini-slow'].forEach((s) => { const el = $(s); if (el) el.addEventListener('click', () => setTimeout(slow, 0)); });
 
-  window.TempoOnboarding = { start, openGoal, majPlan, PLAN_V: 2, state: () => O, engineInput };
+  // revenir au plan d'avant la mise à jour (gardé 30 jours)
+  function planAvant() {
+    try { const a = JSON.parse(localStorage.getItem('tempo-plan-avant') || 'null'); return a && a.EP && Date.now() - a.at < 30 * 864e5 ? a : null; } catch (e) { return null; }
+  }
+  function revenirPlan() {
+    const a = planAvant(); if (!a) return false;
+    try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
+    persist(a.EP, 'plan'); location.reload(); return true;
+  }
+  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 2, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place
