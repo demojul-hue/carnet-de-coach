@@ -7088,5 +7088,15 @@
 "Importer ton archive": "Importar o arquivo",
 "Choisir une autre archive (.zip)": "Escolher outro arquivo (.zip)",
 "Choisir l’archive (.zip)": "Escolher o arquivo (.zip)",
-"Terminé": "Concluído"
+"Terminé": "Concluído",
+"{0} nouvelles séances reçues": "{0} sessões novas recebidas",
+"Nouvelle séance reçue": "Nova sessão recebida",
+"Synchroniser maintenant": "Sincronizar agora",
+"dernière synchro il y a {0} min": "última sincronização há {0} min",
+"dernière synchro il y a {0} h": "última sincronização há {0} h",
+"dernière synchro il y a {0} j": "última sincronização há {0} d",
+"dernière synchro à l’instant": "última sincronização agora mesmo",
+"dernière synchro jamais": "nunca sincronizado",
+"synchronisation…": "a sincronizar…",
+"à jour · aucune nouvelle séance": "atualizado · nenhuma sessão nova"
 }

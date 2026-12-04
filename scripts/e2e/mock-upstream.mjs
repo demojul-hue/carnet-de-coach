@@ -114,6 +114,8 @@ http.createServer(async (req, res) => {
     if (p.startsWith('/nolio/') && req.headers.authorization !== 'Bearer nolio_sk_e2etest1234') return send(res, 401, { error: { code: 'authentication_failed' } });
     if (p === '/nolio/sports/') return send(res, 200, { data: [{ id: 'spt_run', name: 'Course à pied' }, { id: 'spt_bike', name: 'Vélo' }], has_more: false });
     if (p === '/nolio/real/trainings/') return send(res, 200, { data: [], has_more: false });
+    // séance enregistrée aujourd'hui, après l'onboarding (contrôle de la synchro automatique)
+    if (p === '/_new' && req.method === 'POST') { const t = Date.now() - 2 * 3600e3; RUNS.push({ id: 7999999, k: 0, t, km: 9.1, pace: 300, dow: new Date(t).getUTCDay(), coros: true }); return send(res, 200, { ok: true }); }
     if (p === '/_nolio/plan' && req.method === 'POST') { nolioPlanOn = body === '1'; return send(res, 200, { ok: true }); }
     if (p === '/nolio/planned/trainings/ptrn_s/') return send(res, 200, { id: 'ptrn_s', workout: [{ kind: 'step', intensity: 'warmup', duration: { value: 900, unit: 's' }, targets: [{ type: 'no_target' }] }, { kind: 'repeat', times: 6, steps: [{ kind: 'step', intensity: 'work', distance: { value: 1000, unit: 'm' }, targets: [{ type: 'raw', value: '3:50', value_max: '3:55', unit: '/km' }] }, { kind: 'step', intensity: 'rest', duration: { value: 90, unit: 's' }, targets: [{ type: 'no_target' }] }] }] });
     if (p === '/nolio/planned/trainings/' && req.method === 'GET') {

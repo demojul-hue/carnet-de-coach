@@ -7088,5 +7088,15 @@
 "Importer ton archive": "Import your archive",
 "Choisir une autre archive (.zip)": "Choose another archive (.zip)",
 "Choisir l’archive (.zip)": "Choose the archive (.zip)",
-"Terminé": "Done"
+"Terminé": "Done",
+"{0} nouvelles séances reçues": "{0} new sessions received",
+"Nouvelle séance reçue": "New session received",
+"Synchroniser maintenant": "Sync now",
+"dernière synchro il y a {0} min": "last sync {0} min ago",
+"dernière synchro il y a {0} h": "last sync {0} h ago",
+"dernière synchro il y a {0} j": "last sync {0} d ago",
+"dernière synchro à l’instant": "last sync just now",
+"dernière synchro jamais": "never synced",
+"synchronisation…": "syncing…",
+"à jour · aucune nouvelle séance": "up to date · no new sessions"
 }

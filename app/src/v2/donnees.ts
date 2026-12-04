@@ -239,6 +239,16 @@ export async function pret(): Promise<any> {
   return V;
 }
 
+/** Synchronisation automatique : à l'ouverture et au retour au premier plan (au plus toutes les 10 min), ou à la demande.
+ *  Avant (V2), la montre n'était synchronisée que pendant l'onboarding : les séances suivantes n'arrivaient jamais. */
+let syncEnCours: Promise<any> | null = null;
+export function synchroAuto(force = false): Promise<{ nouvelles: number } | { erreur: string } | null> {
+  if (syncEnCours) return syncEnCours;
+  if (!connecte()) return Promise.resolve(null);
+  if (!force && Date.now() - (cfg().last || 0) < 10 * 60e3) return Promise.resolve(null);
+  syncEnCours = synchroniser().catch((e: any) => ({ erreur: String(e && e.message || e) })).finally(() => { syncEnCours = null; });
+  return syncEnCours;
+}
 /** Sorties de course (date, km) pour marquer les jours du plan. */
 /** Détail d'une séance (résumé, tours, temps au km), retrouvée par sa date (core/detail). */
 const trouver = (date: number) => (DATA?.runs || []).find((r) => r.date === date);
@@ -271,4 +281,4 @@ export function stravaImport(): { at: number | null; n: number | null; ajoutees:
 }
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!stravaImport(), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { pret, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

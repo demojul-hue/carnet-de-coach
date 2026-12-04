@@ -247,6 +247,14 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 await p.setInputFiles('#me-photo', { name: 'moi.png', mimeType: 'image/png', buffer: PNG }); await p.waitForTimeout(1500);
 const ph = await p.evaluate(() => ({ moi: document.querySelector('#s-moi .me-av').classList.contains('photo'), jour: document.querySelector('#s-jour .avatar').classList.contains('photo'), kb: Math.round((localStorage.getItem('tempo-photo') || '').length / 1024) }));
 ok(ph.moi && ph.jour && ph.kb > 0 && ph.kb < 120, `photo de profil : dans Moi et Aujourd’hui, gardée sur le téléphone (${ph.kb} Ko)`);
+// séance enregistrée après l'onboarding : « Synchroniser maintenant » dans Moi la fait arriver (avant : jamais synchronisée)
+await fetch('http://127.0.0.1:8790/_new', { method: 'POST' });
+await onglet(p, 'moi');
+const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
+ok(await p.evaluate(() => /dernière synchro/.test(document.querySelector('#sync-now')?.textContent || '')), 'Moi : « Synchroniser maintenant » et heure de la dernière synchro');
+await marquer(p); await p.evaluate(() => document.querySelector('#sync-now').click()); await pret(p);
+const ns = await p.evaluate(() => ({ n: window.TempoDonnees.etat().sorties, km: (window.TempoDonnees.historique()[0] || {}).km }));
+ok(ns.n === n0 + 1 && Math.abs(ns.km - 9.1) < 0.05, `séance d’aujourd’hui synchronisée après l’onboarding (${n0} → ${ns.n} séances, ${ns.km} km)`);
 // Strava depuis Moi : importer l'archive à tout moment (sans repasser par l'onboarding), import gardé et affiché
 await onglet(p, 'moi');
 const st0 = await p.evaluate(() => document.querySelector('#services [data-strava]')?.textContent.replace(/\s+/g, ' ') || '');
