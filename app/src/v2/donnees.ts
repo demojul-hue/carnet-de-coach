@@ -173,7 +173,7 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
 }
 
 /** Archive Strava (.zip complet du compte) : sorties du fichier activities.csv, fichiers .fit lus seconde par seconde. */
-export async function importerStrava(file: Blob, msg: Msg = () => {}): Promise<{ sorties: number }> {
+export async function importerStrava(file: Blob, msg: Msg = () => {}): Promise<{ sorties: number; ajoutees: number }> {
   await charger();
   msg('Ouverture du .zip…', 0.02);
   const zip = await openZip(file);
@@ -191,9 +191,13 @@ export async function importerStrava(file: Blob, msg: Msg = () => {}): Promise<{
     done++; if (done % 6 === 0 || done === todo.length) { msg(`Lecture des fichiers .fit : ${done} / ${todo.length}`, 0.05 + 0.95 * (done / todo.length)); await new Promise((r) => setTimeout(r, 0)); }
   }
   runs.forEach((r: any) => { r.src = 'strava'; });
-  const D = DATA!; D.runs = mergeRuns(D.runs, runs); D.lastDate = Math.max(D.lastDate || 0, D.runs[D.runs.length - 1].date);
+  const D = DATA!, avant = D.runs.length; D.runs = mergeRuns(D.runs, runs); D.lastDate = Math.max(D.lastDate || 0, D.runs[D.runs.length - 1].date);
   await sauver();
-  return { sorties: runs.length };
+  // l'import est gardé : si toutes les séances étaient déjà venues de la montre, aucune n'est marquée « strava », mais l'archive
+  // est bien importée (Moi l'affichait « non importée »)
+  const ajoutees = Math.max(0, D.runs.length - avant);
+  store.set('coach-strava-import', { at: Date.now(), n: runs.length, ajoutees });
+  return { sorties: runs.length, ajoutees };
 }
 
 /** Ce que les séances disent, pour préremplir l'onboarding ; src limite aux séances d'une source. */
@@ -229,7 +233,7 @@ export async function pret(): Promise<any> {
   const V = construire(DATA, montre);
   const P = lireProfil();
   (window as any).TEMPO_A = P && DATA && DATA.runs.length ? (() => { try { return progres(profilAnalyse(P.O, montre)); } catch (e) { console.error(e); return null; } })() : null;
-  Object.assign(V, { connecte: connecte(), derniere: cfg().last || null, strava: !!DATA?.runs.some((r) => r.src === 'strava') });
+  Object.assign(V, { connecte: connecte(), derniere: cfg().last || null, strava: stravaImport() });
   (window as any).TempoVrai = V;
   try { remplir(V); } catch (e) { console.error('écrans', e); }
   return V;
@@ -260,6 +264,11 @@ export async function seanceTours(date: number) {
 export const historique = () => (DATA?.runs || []).slice(-200).reverse().map((r) => ({ date: r.date, name: String(r.name || 'Course à pied'), km: r.km, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1 }));
 export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
 
-export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
+/** Archive Strava importée : date, courses lues, nouvelles séances (null si jamais importée). */
+export function stravaImport(): { at: number | null; n: number | null; ajoutees: number | null } | null {
+  const j = store.get('coach-strava-import'); if (j && j.at) return j;
+  return DATA?.runs.some((r) => r.src === 'strava') ? { at: null, n: null, ajoutees: null } : null;
+}
+export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!stravaImport(), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { pret, sorties, historique, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

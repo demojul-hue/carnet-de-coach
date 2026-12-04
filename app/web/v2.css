@@ -423,3 +423,8 @@
 .hs-r b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs-r > span:last-child{font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ob-edit-n{margin:6px 20px 0;font-size:10px;color:var(--grey)}
+/* Strava dans Moi (strava.js) */
+.st-file{position:relative;cursor:pointer}
+.st-ok{margin:0 0 10px;padding:10px 12px;border:1px solid var(--ink);border-radius:12px;font-size:14px;line-height:1.45}
+.st-prog{min-height:1em;margin:8px 0 0;font-size:11px;color:var(--grey)}
+.busy{opacity:.5;pointer-events:none}

@@ -247,6 +247,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 await p.setInputFiles('#me-photo', { name: 'moi.png', mimeType: 'image/png', buffer: PNG }); await p.waitForTimeout(1500);
 const ph = await p.evaluate(() => ({ moi: document.querySelector('#s-moi .me-av').classList.contains('photo'), jour: document.querySelector('#s-jour .avatar').classList.contains('photo'), kb: Math.round((localStorage.getItem('tempo-photo') || '').length / 1024) }));
 ok(ph.moi && ph.jour && ph.kb > 0 && ph.kb < 120, `photo de profil : dans Moi et Aujourd’hui, gardée sur le téléphone (${ph.kb} Ko)`);
+// Strava depuis Moi : importer l'archive à tout moment (sans repasser par l'onboarding), import gardé et affiché
+await onglet(p, 'moi');
+const st0 = await p.evaluate(() => document.querySelector('#services [data-strava]')?.textContent.replace(/\s+/g, ' ') || '');
+await p.evaluate(() => document.querySelector('#services [data-strava]').click()); await p.waitForTimeout(1000);
+await p.setInputFiles('#st-zip', { name: 'export.zip', mimeType: 'application/zip', buffer: STRAVA });
+await p.waitForSelector('#sheet-b .st-ok', { timeout: 60000 });
+const st1 = await p.evaluate(() => document.querySelector('#sheet-b .st-ok').textContent.replace(/\s+/g, ' '));
+await marquer(p); await p.evaluate(() => document.querySelector('[data-st="fin"]').click()); await pret(p);
+const st2 = await p.evaluate(() => document.querySelector('#services [data-strava]')?.textContent.replace(/\s+/g, ' ') || '');
+ok(/non importée/.test(st0) && /Import terminé/.test(st1) && /archive importée le/.test(st2), `Strava depuis Moi : ${st1.trim()} → « ${st2.trim()} »`);
 // Nolio : relier la clé (Moi), le plan du coach remplace celui de Tempo, puis on revient au plan de Tempo
 await fetch('http://127.0.0.1:8790/_nolio/plan', { method: 'POST', body: '1' });
 await onglet(p, 'moi');
