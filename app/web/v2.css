@@ -375,3 +375,35 @@
 .goal-btn:hover .arr{transform:translateX(4px)}
 .goal-btn:active{transform:scale(.98)}
 .goal-btn:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+
+/* Ressenti : accès depuis la séance du jour vers le dos de la carte dans le Plan */
+.feel-link{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:10px;padding:10px 0 2px;background:none;border:0;border-top:1px solid var(--line);text-align:left;color:inherit;font:inherit}
+.feel-link > span:first-child{display:flex;flex-direction:column;gap:2px}
+.feel-link b{font-size:14px}
+.feel-link .grey{font-size:12px}
+
+/* Détail d'une séance : résumé, tours, temps au km */
+.dt{margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.dt-k{margin:0 0 8px;color:var(--grey)}
+.dt-h{display:flex;justify-content:space-between;gap:8px;margin:16px 0 6px;font-size:10px;color:var(--grey)}
+.dt-tab{display:grid;font-variant-numeric:tabular-nums;font-size:14px}
+.dt-r{display:grid;grid-template-columns:2.6em 1.3fr 1fr 1fr 2.8em;gap:6px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.dt-tab.km .dt-r{grid-template-columns:2.6em 1fr 1fr}
+.dt-r > span:not(:first-child){text-align:right}
+.dt-hd{font-family:var(--mono, monospace);font-size:10px;color:var(--grey);text-transform:uppercase;letter-spacing:.04em}
+.dt-r.fast{background:color-mix(in srgb, var(--acc) 12%, transparent)}
+.dt-r.fast > span:nth-child(4){color:var(--acc);font-weight:600}
+
+/* Explications des six cases, en mots simples */
+.ex{margin:16px 0 4px;padding-top:4px;border-top:1px solid var(--ink)}
+.ex-h{margin:14px 0 4px;font-size:10px;color:var(--grey);text-transform:uppercase;letter-spacing:.05em}
+.ex p{margin:0;font-size:15px;line-height:1.45}
+.ex ul{margin:0;padding:0;list-style:none}
+.ex li{position:relative;padding:5px 0 5px 14px;font-size:15px;line-height:1.4;border-bottom:1px solid var(--line)}
+.ex li::before{content:"";position:absolute;left:0;top:13px;width:6px;height:1.5px;background:var(--acc)}
+
+/* Photo de profil (photo.js) : la lettre s'efface derrière la photo */
+.me-av{cursor:pointer;background-size:cover;background-position:center}
+.me-av.photo,.avatar.photo{color:transparent;background-size:cover;background-position:center}
+.avatar.photo{border-color:var(--line)}
+.ph-act{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}

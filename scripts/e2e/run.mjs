@@ -46,6 +46,14 @@ const finirOnboarding = async (p) => {
       const k = await p.evaluate(() => { const i = [...document.querySelectorAll('.ob input[data-in="time"]')].find((x) => x.value); return i ? i.dataset.k : null; });
       if (k) { await p.fill(`.ob input[data-in="time"][data-k="${k}"]`, ''); await p.waitForTimeout(400); }
       ok(!!k && !(await disabled(p)), `références : année sans chrono acceptée (${k || 'aucun chrono prérempli'})`);
+      // un vieux 800 m aberrant (5:24 en 2021) ne bloque pas l'étape et c'est lui qui est signalé, pas les bons temps
+      await p.fill('.ob input[data-in="time"][data-k="800"]', '5:24'); await p.fill('.ob input[data-in="year"][data-k="800"]', '2021');
+      await p.fill('.ob input[data-in="time"][data-k="5k"]', '18:23'); await p.fill('.ob input[data-in="year"][data-k="5k"]', '2025');
+      await p.fill('.ob input[data-in="time"][data-k="10k"]', '37:00'); await p.fill('.ob input[data-in="year"][data-k="10k"]', '2025'); await p.waitForTimeout(400);
+      const r8 = await p.evaluate(() => ({ i800: document.querySelector('[data-info="800"]').textContent, e5: document.querySelector('[data-err="5k"]').textContent }));
+      ok(!(await disabled(p)) && /ne colle pas/.test(r8.i800) && !r8.e5, 'références : un vieux 800 m incohérent est signalé sans bloquer l’étape');
+      for (const k2 of ['800', '5k', '10k']) { await p.fill(`.ob input[data-in="time"][data-k="${k2}"]`, ''); await p.fill(`.ob input[data-in="year"][data-k="${k2}"]`, ''); }
+      await p.waitForTimeout(300);
     }
     if (await disabled(p)) {
       await p.evaluate(() => { for (const g of document.querySelectorAll('.ob-body [role=radiogroup], .ob-body .ob-grid')) if (!g.querySelector('[aria-checked=true],[aria-pressed=true]')) g.querySelector('[data-act]')?.click(); });
@@ -159,10 +167,41 @@ ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').tex
 await onglet(p, 'coach');
 const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length }));
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+// six cases : une explication en mots simples quand on touche une case
+await onglet(p, 'jour');
+await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p.waitForTimeout(1500);
+const ex = await p.evaluate(() => { const e = document.querySelector('#sheet-b .ex'); return e ? { h: e.querySelectorAll('.ex-h').length, li: e.querySelectorAll('li').length } : null; });
+ok(ex && ex.h === 3 && ex.li >= 2, 'six cases : « C’est quoi ? », « Comment lire le chiffre », « Pourquoi ça compte » dans la fiche');
+await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
+// détail d'une séance : résumé et tours (ou temps au km) dans la fiche des dernières séances
+await onglet(p, 'jour');
+await p.evaluate(() => { const i = (window.TempoVrai.debrief || []).findIndex((x) => x.date); document.querySelectorAll('#debrief .dcard')[Math.max(0, i)]?.click(); }); await p.waitForTimeout(3000);
+const det = await p.evaluate(() => { const d = document.querySelector('#sheet-b .dt'); return d ? { kv: d.querySelectorAll('.kv span').length, rows: d.querySelectorAll('.dt-r:not(.dt-hd)').length, t: d.textContent.slice(0, 80) } : null; });
+ok(det && det.kv >= 4 && det.rows >= 2, `détail d’une séance : résumé et ${det ? det.rows : 0} lignes (tours ou km)`);
+await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
+// ressenti depuis Aujourd'hui : malade avec fièvre → la séance du jour et les 2 suivantes passent en repos, gardé après rechargement
+await onglet(p, 'jour');
+await p.evaluate(() => document.querySelector('#s-jour [data-ressenti]').click()); await p.waitForTimeout(4000);
+const fl = await p.evaluate(() => { const li = document.querySelector('#days > li.flipped'); return li && !!li.querySelector('.feel [data-v="mal"]'); });
+ok(fl, 'Ton ressenti : depuis Aujourd’hui, le dos de la carte du jour s’ouvre sur le ressenti');
+await p.evaluate(() => { const li = document.querySelector('#days > li.flipped'); li.querySelector('[data-act="sig"][data-v="mal"]').click(); li.querySelector('[data-act="malt"][data-v="bas"]').click(); li.querySelector('[data-act="save"]').click(); });
+await p.waitForTimeout(1500);
+const ad = await p.evaluate(() => document.querySelector('#s-plan .adapt')?.textContent || '');
+ok(/malade/i.test(ad) && /Eichner/.test(ad), `malade (fièvre) : le plan s’adapte et cite sa source (${ad.slice(0, 70)}…)`);
+await marquer(p); await p.reload({ waitUntil: 'domcontentloaded' }); await pret(p);
+await onglet(p, 'plan');
+const ad2 = await p.evaluate(() => document.querySelector('#s-plan .adapt')?.textContent || '');
+ok(/malade/i.test(ad2), 'adaptation pour maladie gardée après rechargement');
 // jauge de disponibilité : l'aiguille s'arrête sur le score affiché (et plus sur 78, valeur du prototype)
 await onglet(p, 'progres'); await onglet(p, 'jour'); await p.waitForTimeout(2500);
 const jg = await p.evaluate(() => { const n = document.querySelector('#s-jour .sp-needle'), num = document.querySelector('#s-jour .dispo-num'); if (!n || !num || document.querySelector('#s-jour .dispo').hidden) return null; const m = new DOMMatrix(getComputedStyle(n).transform); let a = Math.atan2(m.b, m.a) * 180 / Math.PI; if (a < -1) a += 360; return { a: Math.round(a), sc: +num.textContent }; });
 ok(!jg || Math.abs(jg.a - jg.sc * 1.8) <= 2, `jauge de disponibilité : aiguille sur le score (${jg ? jg.sc + ' → ' + jg.a + '°' : 'pas de score'})`);
+// photo de profil : choisie dans Moi, réduite et gardée sur le téléphone, affichée dans les deux ronds
+await onglet(p, 'moi');
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANBAEBjU3PbAAAAABJRU5ErkJggg==', 'base64');
+await p.setInputFiles('#me-photo', { name: 'moi.png', mimeType: 'image/png', buffer: PNG }); await p.waitForTimeout(1500);
+const ph = await p.evaluate(() => ({ moi: document.querySelector('#s-moi .me-av').classList.contains('photo'), jour: document.querySelector('#s-jour .avatar').classList.contains('photo'), kb: Math.round((localStorage.getItem('tempo-photo') || '').length / 1024) }));
+ok(ph.moi && ph.jour && ph.kb > 0 && ph.kb < 120, `photo de profil : dans Moi et Aujourd’hui, gardée sur le téléphone (${ph.kb} Ko)`);
 // la molette fait glisser les écrans (plus de rideau) : pendant qu'on la tourne, deux écrans sont visibles côte à côte
 await onglet(p, 'jour');
 const db = await p.evaluate(() => { const r = document.querySelector('.dial').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.55]; });

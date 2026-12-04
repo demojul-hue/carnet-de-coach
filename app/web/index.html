@@ -140,6 +140,7 @@
                   <button type="button" class="pill" data-fiche="fit">Vers la montre</button>
                   <button type="button" class="pill ghost" data-fiche="seance">Détail</button>
                 </div>
+                <button type="button" class="feel-link" data-ressenti><span><b>Ton ressenti</b><span class="grey">fatigue, douleur, pas le temps, malade, blessé</span></span><span class="arr" aria-hidden="true">→</span></button>
               </div>
             </article>
 
@@ -396,7 +397,7 @@
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "progres2.js", "mots.js", "coach.js", "dial.js"], i = 0;
+  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "progres2.js", "mots.js", "coach.js", "photo.js", "dial.js"], i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();

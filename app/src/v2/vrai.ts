@@ -2,7 +2,7 @@
 // Remplace les « données d'exemple » du prototype (v2.js, jour.js, progres-data.js). Une donnée absente donne
 // un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
 import { analyse } from '../core/analyse';
-import { casesAccueil, entreesAccueil } from '../core/accueil';
+import { casesAccueil, entreesAccueil, EXPLICATIONS } from '../core/accueil';
 import { dispo, VERDICT_TXT } from '../core/dispo';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
@@ -88,7 +88,7 @@ export function construire(DATA: any, montre: any): any {
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
     V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,
       e: ETAT[c.etat] || 'none', w: c.etat === 'none' ? 'pas assez de données' : c.estime ? 'estimation' : c.etat === 'ok' ? 'bon' : c.etat === 'warn' ? 'à surveiller' : 'attention',
-      dit: c.dit, c: c.conseil, kv: [], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
+      dit: c.dit, c: c.conseil, kv: [], ex: EXPLICATIONS[c.id], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
     // les 7 dernières séances, jugées sur ce qu'elles ont apporté (core/qualite)
     const all = [...runs.map((r: any) => ({ sport: 'run', r })), ...(DATA.other || []).map((o: any) => ({ sport: o.sport, r: o }))]
       .filter((x) => x.r.date <= today + DAY).sort((a, b) => b.r.date - a.r.date).slice(0, 7);
@@ -96,7 +96,7 @@ export function construire(DATA: any, montre: any): any {
       const q = x.sport === 'run' ? qualite(x.r, { paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow } as any) : qualiteAutre(x.r, { hrMax: A.hrMax, css: null });
       const why = pourquoi(q); const d = new Date(x.r.date);
       const f = q.type === 'longue' ? 'longue' : q.type === 'fractionne' ? 'vo2' : q.type === 'seuil' ? 'seuil' : q.type === 'course' ? 'course' : 'facile';
-      return { d: JOURS_C[d.getDay()] + ' ' + d.getDate(), t: q.nom, v: x.sport === 'swim' ? Math.round(x.r.km * 1000) + ' m' : fr1(x.r.km) + ' km', f,
+      return { date: x.sport === 'run' ? x.r.date : null, d: JOURS_C[d.getDay()] + ' ' + d.getDate(), t: q.nom, v: x.sport === 'swim' ? Math.round(x.r.km * 1000) + ' m' : fr1(x.r.km) + ' km', f,
         vd: q.verdict === 'productive' ? 'prod' : q.verdict === 'correcte' ? 'part' : 'peu', w: q.verdict === 'productive' ? 'Productive' : q.verdict === 'correcte' ? 'Correcte' : 'Peu productive',
         r: (why.ok[0] || why.ko[0] || q.conseil || '').replace(/\.$/, '') + '.', conseil: q.conseil, plus: q.plus, moins: q.moins };
     });

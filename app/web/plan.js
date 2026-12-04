@@ -39,6 +39,8 @@
     terrain: 'Règle de terrain de Tempo : +7 % par semaine au plus, une semaine allégée sur quatre',
     h48: 'Règle de terrain : un jour facile entre deux séances dures',
     rattrape: 'Règle de terrain de Tempo : une séance manquée n’est pas rattrapée',
+    cou: 'Eichner 1993, Phys Sportsmed 21:125-135 (« règle du cou », règle de terrain)',
+    reprise: 'Règle de terrain de Tempo : après un arrêt, autant de jours faciles que de jours sans courir',
     recup: 'Daniels : récupération d’environ 1 min pour 5 min au seuil, égale ou un peu plus courte que l’effort en VO2 max'
   };
   const src = (ks) => `<p class="src mono">Source${ks.length > 1 ? 's' : ''} : ${[...new Set(ks)].map((k) => SRC[k]).join(' · ')}</p>`;
@@ -387,7 +389,7 @@
     v: (s) => ({ why: /Côtes/.test(s.t) ? 'Force et VO2 max avec moins de choc qu’en descente ou sur piste.' : /Vitesse/.test(s.t) ? 'Vitesse et économie de course : courir vite en restant relâché. Récupération complète, en marchant.' : 'Du temps proche de la VO2 max, le stimulus qui la relève.', ok: /Vitesse/.test(s.t) ? 'Chaque répétition à ±1 s, foulée relâchée jusqu’au bout.' : 'Répétitions à ±3 s, la dernière aussi rapide que la première.', s2: /Côtes/.test(s.t) ? ['barnes'] : [] }),
     l: (s) => ({ why: /allure marathon/.test(s.t) ? 'L’endurance du marathon et l’allure de course quand la fatigue arrive.' : 'L’endurance du marathon, sans dépasser de plus de 10 % ta plus longue sortie récente.', ok: 'Dérive cardio sous 5 % (repère de terrain), fin de sortie sans chute d’allure.', s2: ['friel', 'frandsen'] }),
     r: () => ({ why: 'Une journée sans course : la fatigue redescend avant la séance suivante.' }),
-    race: () => ({ why: 'Le jour J.', ok: 'Écart d’allure entre les deux semis sous 2 %.' })
+    race: (s) => ({ why: s.prio === 'B' ? 'Course de préparation : un test grandeur nature de ton allure, de ton échauffement et de ton ravitaillement.' : 'Le jour J.', ok: 'Allure régulière : écart sous 2 % entre la première et la seconde moitié.' })
   };
   const backHTML = (s, i, w) => {
     const x = Object.assign({}, (GEN[s.f] || GEN.e)(s), DET[s.det] && !s.adapted && !ENGINE ? DET[s.det] : {}), f = FAM[s.f] || FAM.e;
@@ -412,6 +414,10 @@
     const send = !past && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
     const canSkip = w === NOW && i <= TODAY;
     const act = past || s.f === 'r' ? '' : s.skipped ? `<button type="button" class="bk-done off" data-act="unskip">✕ Pas faite · annuler</button>` : s.cancel ? '' : s.manual ? `<button type="button" class="bk-done on" data-act="undo">✓ Faite · annuler</button>` : `<button type="button" class="bk-done" data-act="done">Séance faite</button>${canSkip ? '<button type="button" class="bk-done no" data-act="skip">Pas faite</button>' : ''}`;
+    // ressenti : jours passés et semaine en cours (effort, fatigue, douleur, pas le temps, malade, blessé)
+    const canFeel = !s.cancel && (w < NOW || w === NOW) && !(s.f === 'r' && w < NOW);
+    const isDone = s.f !== 'r' && ((past && s.st !== 'miss') || (s.manual && !s.skipped));
+    if (canFeel) body += feelHTML(s, isDone, !past && !s.manual && s.f !== 'r');
     return `<div class="bk-top"><span class="mono">${JOURS[i]} ${d.getDate()} ${MOIS[d.getMonth()]}${stt ? ' · ' + stt[1].toLowerCase() : today ? ' · aujourd’hui' : ''}</span><button type="button" class="bk-flip" data-act="flip" aria-label="Retourner la carte">↺</button></div>
       <p class="bk-t">${s.t}</p>${body}<div class="bk-act">${act}${send}<button type="button" class="bk-back" data-act="flip">Retourner</button></div>`;
   };
@@ -419,7 +425,7 @@
   /* ═════════ Ressenti manuel ═════════ */
   const RPE = ['Très facile', 'Facile', 'Correct', 'Dur', 'Très dur'];
   const ZONES = ['Pied', 'Cheville', 'Mollet', 'Tibia', 'Genou', 'Cuisse', 'Hanche', 'Dos'];
-  const TPS = [['20 min', 20], ['30 min', 30], ['45 min', 45], ['Aucun', 0]];
+  const TPS = [['20 min', 20], ['30 min', 30], ['45 min', 45], ['1 h', 60], ['Aucun', 0]];
   function feelHTML(s, isDone, planned) {
     const F = s.feel || {}, P = F.pain || {};
     const chip = (act, v, label, on) => `<button type="button" class="ch3" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${label}</button>`;
@@ -427,7 +433,9 @@
       <p class="bk-h mono">Ton ressenti${F.saved ? ' · enregistré' : ''}</p>
       ${isDone ? `<p class="fl-l">Effort perçu</p><div class="chips3 rpe">${RPE.map((l, j) => chip('rpe', j + 1, l, F.rpe === j + 1)).join('')}</div>` : ''}
       <p class="fl-l">${isDone ? 'Et depuis ?' : 'Avant la séance'}</p>
-      <div class="chips3">${chip('sig', 'fat', 'Fatigue', F.fat)}${chip('sig', 'pain', 'Douleur', P.on)}${planned ? chip('sig', 'tps', 'Pas le temps', F.tps != null) : ''}</div>
+      <div class="chips3">${chip('sig', 'fat', 'Fatigue', F.fat)}${chip('sig', 'pain', 'Douleur', P.on)}${planned ? chip('sig', 'tps', 'Pas le temps', F.tps != null) : ''}${chip('sig', 'mal', 'Malade', !!F.mal)}${chip('sig', 'bless', 'Blessé', F.bless)}</div>
+      <div class="fl-x mal-x" ${F.mal ? '' : 'hidden'}><p class="fl-l">Tes symptômes</p><div class="chips3">${chip('malt', 'haut', 'Nez, gorge seulement', F.mal === 'haut')}${chip('malt', 'bas', 'Fièvre, toux, courbatures', F.mal === 'bas')}</div></div>
+      <div class="fl-x bless-x" ${F.bless ? '' : 'hidden'}><p class="fl-l">Tempo arrête la course cette semaine et prépare une reprise douce la suivante.</p></div>
       <div class="fl-x pain-x" ${P.on ? '' : 'hidden'}>
         <p class="fl-l">Où ?</p><div class="chips3">${ZONES.map((z) => chip('zone', z, z, P.zone === z)).join('')}</div>
         <label class="fl-l fl-r">Intensité <b class="pv">${P.lvl || 3}</b> / 10<input type="range" class="pain-r" min="1" max="10" value="${P.lvl || 3}" aria-label="Intensité de la douleur sur 10"></label>
@@ -439,9 +447,9 @@
   }
   const readFeel = (root) => {
     const on = (sel) => $$(sel, root).find((b) => b.getAttribute('aria-pressed') === 'true');
-    const rp = on('[data-act=rpe]'), z = on('[data-act=zone]'), t = on('[data-act=tps]');
+    const rp = on('[data-act=rpe]'), z = on('[data-act=zone]'), t = on('[data-act=tps]'), mt = on('[data-act=malt]');
     const sig = (v) => $(`[data-act=sig][data-v=${v}]`, root)?.getAttribute('aria-pressed') === 'true';
-    return { rpe: rp ? +rp.dataset.v : null, fat: sig('fat'), pain: { on: sig('pain'), zone: z ? z.dataset.v : null, lvl: +($('.pain-r', root)?.value || 3) }, tps: sig('tps') ? (t ? +t.dataset.v : 30) : null, note: $('.fl-n', root).value.trim(), saved: true };
+    return { rpe: rp ? +rp.dataset.v : null, fat: sig('fat'), pain: { on: sig('pain'), zone: z ? z.dataset.v : null, lvl: +($('.pain-r', root)?.value || 3) }, tps: sig('tps') ? (t ? +t.dataset.v : 30) : null, mal: sig('mal') ? (mt ? mt.dataset.v : 'bas') : null, bless: sig('bless'), note: $('.fl-n', root).value.trim(), saved: true };
   };
 
   /* ═════════ Adapter la semaine (la structure de la séance suit) ═════════ */
@@ -491,6 +499,35 @@
       else F2.filter(({ s }) => isQual(s)).slice(0, 1).forEach(({ s, k }) => change(s, k, why + ' : prochaine séance dure allégée.', lighten));
       notes.push(lvl >= 6 ? 'Douleur forte : on arrête de courir 48 h. Si elle dure plus de 3 jours, augmente en courant ou te fait boiter, consulte. Tempo n’est pas un médecin.' : lvl >= 3 ? 'Douleur modérée : on garde du facile, sans intensité 48 h. Une douleur qui reste sous 5/10 et ne s’aggrave pas le lendemain permet en général de continuer, selon le modèle de suivi de la douleur.' : 'Douleur légère : tu peux courir. Si elle monte pendant la séance ou est plus forte le lendemain matin, signale-la de nouveau.');
       srcs.push('silbernagel');
+    }
+    // malade : « règle du cou » (Eichner 1993, règle de terrain) ; blessé : plus de course cette semaine, reprise douce la suivante
+    const NX = W[w + 1];
+    const nextOpen = () => NX ? NX.days.map((s, k) => ({ s, k })).filter(({ s }) => !isPastS(s) && !s.manual && !s.adapted && s.f !== 'r' && s.f !== 'race' && !s.cancel) : [];
+    const changeN = (s, k, why, fn) => { if (s.adapted) return; const before = JSON.parse(JSON.stringify(s)), was = `${s.t}${s.km ? ' ' + fr(s.km) + ' km' : ''}`; fn(s); s.adapted = why; changes.push({ s, before, k, txt: `<b>${JOURS[k]} (sem. ${w + 1})</b> · ${was} → ${s.t}${s.km ? ' ' + fr(s.km) + ' km' : ''}` }); };
+    const offRun = (s) => swapIn(s, { ...S_.repos(), t: 'Repos · pas de course' });
+    if (F.bless) {
+      const why = 'Blessure déclarée';
+      if (selfPlanned && self.f !== 'r' && self.f !== 'race') change(self, pos, why + ' : pas de course.', offRun);
+      fut().forEach(({ s, k }) => { if (s.f !== 'r' && s.f !== 'race') change(s, k, why + ' : pas de course cette semaine.', offRun); });
+      nextOpen().forEach(({ s, k }, j) => changeN(s, k, why + ' : reprise douce, sans intensité.', (x) => j < 2 ? toEasy(x, Math.min(x.km || 5, 5)) : toEasy(x, Math.min(x.km || 6, x.f === 'l' ? x.km * 0.6 : 8))));
+      notes.push('Blessure : pas de course cette semaine. Une activité qui ne fait pas mal (vélo, natation) entretient la forme. Consulte si la douleur dure plus de 3 jours, te fait boiter ou te réveille la nuit. Tempo n’est pas un médecin. Indique « Douleur » sur une séance quand tu reprends : le plan suivra.');
+      srcs.push('silbernagel', 'reprise');
+    } else if (F.mal) {
+      const bas = F.mal === 'bas';
+      if (bas) {
+        const why = 'Malade (fièvre ou symptômes sous le cou)';
+        if (selfPlanned && self.f !== 'r' && self.f !== 'race') change(self, pos, why + ' : pas de course.', offRun);
+        const F2 = fut(); F2.slice(0, 2).forEach(({ s, k }) => { if (s.f !== 'r' && s.f !== 'race') change(s, k, why + ' : repos.', offRun); });
+        F2.slice(2).forEach(({ s, k }) => { if (s.f !== 'race' && s.f !== 'r') change(s, k, why + ' : reprise en facile.', (x) => toEasy(x, Math.min(x.km || 6, x.f === 'l' ? x.km * 0.6 : 7))); });
+        nextOpen().filter(({ s }) => isHard(s)).slice(0, 1).forEach(({ s, k }) => changeN(s, k, why + ' : première séance dure allégée.', lighten));
+        notes.push('Fièvre, toux, courbatures ou symptômes sous le cou : pas de course tant qu’ils durent. Courir avec de la fièvre est à éviter. Ensuite, autant de jours faciles que de jours malade avant de reprendre l’intensité.');
+      } else {
+        const why = 'Rhume (symptômes au-dessus du cou)';
+        if (selfPlanned && isHard(self)) change(self, pos, why + ' : footing facile à la place.', (x) => toEasy(x, Math.min(x.km || 6, 7)));
+        fut().slice(0, 2).forEach(({ s, k }) => { if (isHard(s)) change(s, k, why + ' : pas d’intensité pendant 48 h.', (x) => toEasy(x, x.f === 'l' ? x.km * 0.7 : Math.min(x.km, 8))); });
+        notes.push('Nez qui coule ou mal de gorge seulement : un footing facile est possible si tu te sens bien, sans intensité pendant 48 h. Si la fièvre arrive ou si les symptômes descendent sous le cou, indique-le : Tempo arrête la course.');
+      }
+      srcs.push('cou', 'reprise');
     }
     if (F.fat || F.rpe === 5) {
       const why = F.fat ? 'Fatigue déclarée' : 'Séance ressentie très dure';
@@ -587,7 +624,7 @@
       if (a === 'skip') return skip(i);
       if (a === 'unskip') return unskip(i);
       if (a === 'done' || a === 'undo') { s.manual = a === 'done'; render(0, [i]); toast(a === 'done' ? 'Séance notée comme faite. Sans données de montre, Tempo ne peut pas la juger.' : 'Séance remise à « prévue ».'); return; }
-      if (a === 'rpe' || a === 'zone' || a === 'tps') { $$(`[data-act=${a}]`, act.parentElement).forEach((b) => b.setAttribute('aria-pressed', b === act && b.getAttribute('aria-pressed') !== 'true')); return; }
+      if (a === 'rpe' || a === 'zone' || a === 'tps' || a === 'malt') { $$(`[data-act=${a}]`, act.parentElement).forEach((b) => b.setAttribute('aria-pressed', b === act && b.getAttribute('aria-pressed') !== 'true')); return; }
       if (a === 'sig') {
         const on = act.getAttribute('aria-pressed') !== 'true'; act.setAttribute('aria-pressed', on);
         const x = $(`.${act.dataset.v}-x`, li); if (x) { x.hidden = !on; if (on) anim(x, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { d: 350 }); }
@@ -595,9 +632,9 @@
       }
       if (a === 'save') {
         const F = readFeel($('.feel', li)); s.feel = F;
-        if (!F.rpe && !F.fat && !F.pain.on && F.tps == null) { s.feel.saved = !!F.note; flip(li, false); toast(F.note ? 'Ressenti noté. Rien à changer dans ta semaine.' : 'Choisis au moins un ressenti à enregistrer.'); return; }
-        const r = adaptWeek(cur, i, F);
-        const title = `${JOURS[i]} · ${[F.rpe ? 'effort ' + RPE[F.rpe - 1].toLowerCase() : '', F.fat ? 'fatigue' : '', F.pain.on ? `douleur ${F.pain.lvl}/10${F.pain.zone ? ' (' + F.pain.zone.toLowerCase() + ')' : ''}` : '', F.tps != null ? (F.tps ? `${F.tps} min disponibles` : 'pas le temps') : ''].filter(Boolean).join(', ')}`;
+        if (!F.rpe && !F.fat && !F.pain.on && F.tps == null && !F.mal && !F.bless) { s.feel.saved = !!F.note; flip(li, false); toast(F.note ? 'Ressenti noté. Rien à changer dans ta semaine.' : 'Choisis au moins un ressenti à enregistrer.'); return; }
+        const r = adaptWeek(cur, i, F); setTimeout(savePlan, 0);
+        const title = `${JOURS[i]} · ${[F.rpe ? 'effort ' + RPE[F.rpe - 1].toLowerCase() : '', F.fat ? 'fatigue' : '', F.pain.on ? `douleur ${F.pain.lvl}/10${F.pain.zone ? ' (' + F.pain.zone.toLowerCase() + ')' : ''}` : '', F.tps != null ? (F.tps ? `${F.tps} min disponibles` : 'pas le temps') : '', F.mal ? (F.mal === 'bas' ? 'malade (fièvre ou sous le cou)' : 'rhume') : '', F.bless ? 'blessé' : ''].filter(Boolean).join(', ')}`;
         (LOG[cur] = LOG[cur] || []).push({ id: ++logId, title, ...r });
         render(0, r.changes.map((c) => W[cur].days.indexOf(c.s)));
         const box = $('.adapt', plan); if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); anim(box, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { d: 500 }); }
@@ -735,7 +772,7 @@
       });
       W[wk.w] = { days: wk.days };
     });
-    if (pl.log) Object.assign(LOG, pl.log);
+    if (pl.log) { Object.assign(LOG, pl.log); logId = Math.max(0, ...Object.values(LOG).flat().map((l) => l.id || 0)); }
     Object.assign(window.TempoPlan, { NOW, TODAY });
     tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
     const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
@@ -746,5 +783,14 @@
   let saveT = 0;
   const savePlan = () => { if (!ENGINE) return; clearTimeout(saveT); saveT = setTimeout(() => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { ENGINE.log = LOG; j.EP = ENGINE; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch (e) {} }, 400); };
   plan.addEventListener('click', savePlan); plan.addEventListener('pointerup', savePlan);
-  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, RF_MIN, RF_T, phaseOf, load };
+  // ouvre le dos de la carte du jour sur le ressenti (bouton « Ton ressenti » d'Aujourd'hui)
+  const ressenti = () => {
+    if (cur !== NOW) { cur = NOW; render(0); }
+    const li = $$('#days > li')[TODAY]; if (!li) return;
+    li.scrollIntoView({ block: 'center' });
+    if (!li.classList.contains('flipped')) flip(li, true);
+    setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; const t = $('#tabbar .tab[data-tab="plan"]'); if (t) t.click(); setTimeout(ressenti, 450); });
+  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, RF_MIN, RF_T, phaseOf, load, ressenti };
 })();

@@ -65,7 +65,7 @@ function build() {
   // fiches
   document.addEventListener('click', (e) => {
     const f = e.target.closest('[data-fiche]'); if (f) { const F = FICHES[f.dataset.fiche](); openSheet(F.k, F.t, F.b); return; }
-    const c = e.target.closest('.case'); if (c) { const x = CASES[+c.dataset.case]; openSheet(x.t, x.w.charAt(0).toUpperCase() + x.w.slice(1), `<div class="big">${fmtCase(x)}</div><p>${x.dit}</p><div class="kv">${x.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="serif">${x.c}</p><p class="src">${x.src}</p>`); return; }
+    const c = e.target.closest('.case'); if (c) { const x = CASES[+c.dataset.case]; openSheet(x.t, x.w.charAt(0).toUpperCase() + x.w.slice(1), `<div class="big">${fmtCase(x)}</div><p>${x.dit}</p><div class="kv">${x.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="serif">${x.c}</p>${x.ex ? `<div class="ex"><p class="ex-h mono">C’est quoi ?</p><p>${x.ex.quoi}</p><p class="ex-h mono">Comment lire le chiffre</p><ul>${x.ex.lire.map((l) => `<li>${l}</li>`).join('')}</ul><p class="ex-h mono">Pourquoi ça compte</p><p>${x.ex.pourquoi}</p></div>` : ''}<p class="src">${x.src}</p>`); return; }
     const js = e.target.closest('[data-jstate]'); if (js) { setJState(js.dataset.jstate); return; }
     if (e.target.closest('#mini-state')) { const o = ['plan', 'noobj', 'deb']; setJState(o[(o.indexOf(jstate) + 1) % 3]); return; }
     const ck = e.target.closest('.ck'); if (ck) { $$('.ck', ck.parentElement).forEach((b) => b.setAttribute('aria-checked', b === ck)); A(ck, [{ transform: 'scale(.96)' }, { transform: 'none' }], { d: 400, e: E.back }); return; }
@@ -335,7 +335,7 @@ function buildProgres() {
   const E2 = h0 ? [['5 km', h0.t5], ['10 km', h0.t10], ['Semi', h0.semi], ['Marathon', h0.mar]].filter(([, s]) => s > 0).map(([l, s]) => [l, hms(s), s, s * 0.975, s * 1.025]) : [];
   $('#est').innerHTML = E2.map(([l, t, s, lo, hi, g]) => { const sp = s * 0.06, sc = (x) => ((x - (s - sp)) / (2 * sp)) * 100; return `<div class="er ${g ? 'gl' : ''}"><span class="el">${l}</span><span class="rg"><i style="left:${sc(lo).toFixed(1)}%;width:${(sc(hi) - sc(lo)).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="et">${t}</span></div>`; }).join('');
   // allures du VDOT (Daniels)
-  const pc = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const pc = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   const p = T.paces || {}, zb = T.zoneBpm || [];
   const P2 = [['Endurance', 'E', p.E ? pc(p.E[0]) + '–' + pc(p.E[1]) : '—', zb[1] ? 'zones 1–2 · < ' + zb[1] + ' bpm' : 'zones 1–2'], ['Marathon', 'M', p.M ? pc(p.M) : '—', 'au VDOT'], ['Seuil', 'T', p.T ? pc(p.T) : '—', zb[2] ? 'zone 4 · ' + zb[2] + '–' + zb[3] + ' bpm' : 'zone 4'], ['Intervalle', 'I', p.I ? pc(p.I) : '—', 'zone 5 · 3 à 5 min'], ['Répétition', 'R', p.R ? pc(p.R) : '—', 'courtes, récup. complète']];
   $('#paces').innerHTML = P2.map(([n, k, v, z]) => `<div><div class="pv">${v}<small>/km</small></div><div class="pl2">${n} <span class="mono">${k}</span></div><div class="pz">${z}</div></div>`).join('');

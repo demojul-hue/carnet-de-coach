@@ -11,6 +11,7 @@ import { resumer, type Resume } from '../core/resume';
 import { analyse } from '../core/analyse';
 import { construire, lireProfil, profilAnalyse } from './vrai';
 import { remplir } from './ecrans';
+import { detailSeance } from '../core/detail';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any };
 type Msg = (texte: string, part?: number) => void;
@@ -205,8 +206,28 @@ export async function pret(): Promise<any> {
 }
 
 /** Sorties de course (date, km) pour marquer les jours du plan. */
+/** Détail d'une séance (résumé, tours, temps au km), retrouvée par sa date (core/detail). */
+const trouver = (date: number) => (DATA?.runs || []).find((r) => r.date === date);
+export const seance = (date: number) => { const r = trouver(date); return r ? { ...detailSeance(r), date: r.date, montre: !!r.srcId } : null; };
+/** Séance synchronisée avant que Tempo garde les tours : on relit son fichier de la montre (une fois), puis le détail. */
+export async function seanceTours(date: number) {
+  const r = trouver(date); if (!r) return null;
+  if (r.srcId && !r.lapsV && connecte()) {
+    try {
+      const f = await fetch(`${base()}/activity/${encodeURIComponent(r.srcId)}/fit`, { headers: H(), cache: 'no-store' });
+      if (f.ok) {
+        let b = new Uint8Array(await f.arrayBuffer());
+        if (b[0] === 0x1f && b[1] === 0x8b) b = await gunzip(b);
+        if (b[0] === 0x50 && b[1] === 0x4b) { const z = await openZip(new Blob([b])); const fn = z.names.find((n: string) => /\.fit$/i.test(n)); if (fn) b = await z.read(fn); }
+        const st = decodeFit(b); if (st) { Object.assign(r, streamStats(st, hrG())); r.hasStream = true; }
+        r.lapsV = 1; r.fitPending = false; await sauver();
+      }
+    } catch { /* hors connexion : le détail reste celui qu'on a */ }
+  }
+  return seance(date);
+}
 export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
 
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { pret, sorties, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, sorties, seance, seanceTours, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

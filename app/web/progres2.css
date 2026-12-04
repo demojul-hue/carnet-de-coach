@@ -142,3 +142,6 @@ p.pr-leg.pr-in{margin:6px 20px 0}
 .pr-vol .pv-b.sel .ez{fill:#3a3a37}
 .pr-vol .pv-b.sel rect:first-child{fill:color-mix(in srgb,var(--ink) 6%,transparent)}
 .pv-d{margin:8px 0 0;font-size:13px;line-height:1.45;min-height:38px}
+
+/* Allures : ce que veut dire chaque allure, sous son nom */
+.pr-al-x{grid-column:2 / -1;margin:-4px 0 0;font-size:13px;line-height:1.45;color:var(--grey)}

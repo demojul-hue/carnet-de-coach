@@ -32,7 +32,7 @@ export const estime = (p: Pas) => p.dureeS ?? Math.round(((p.distM ?? 0) / 1000)
 export const totalS = (ps: Pas[]) => ps.reduce((a, p) => a + estime(p), 0);
 
 /** Allure « 4:37 » (secondes par km). */
-export const allure = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+export const allure = (s: number) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
 const duree = (s: number) => s >= 60 && s % 60 === 0 ? (s === 60 ? '1 minute' : `${s / 60} minutes`) : s > 90 ? `${Math.floor(s / 60)} minutes ${s % 60}` : `${s} secondes`;
 const dist = (m: number) => m >= 1000 ? `${String(Math.round(m / 100) / 10).replace('.', ',')} kilomètre${m >= 2000 ? 's' : ''}` : `${Math.round(m)} mètres`;
 

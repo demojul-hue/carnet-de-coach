@@ -30,7 +30,7 @@
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
   const kv = $('#card-today .card-kv');
   const x = V.seance, P = V.profil && V.profil.EP && V.profil.EP.paces;
-  const mm = (v) => `${Math.floor(v / 60)}:${String(Math.round(v % 60)).padStart(2, '0')}`;
+  const mm = (v) => { v = Math.round(v); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
   const WHY = {
     facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km` : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
     longue: ['La sortie longue développe l’endurance musculaire et l’économie de course.', ['Départ lent, allure facile tout du long', x && x.hr ? x.hr : 'Cardio stable', 'Tu finis sans avoir puisé dans tes réserves']],
@@ -68,7 +68,17 @@
     friel: 'Friel 2016, The Triathlete’s Training Bible (repère de terrain)'
   };
   // détail des dernières séances : ce qui a fonctionné, ce qui a manqué, le conseil (core/qualite.ts)
-  const D = (V.debrief || []).map((x) => ({ k: x.d + ' · ' + x.t.toLowerCase(), plus: x.plus || [], moins: x.moins || [], why: x.conseil || '' }));
+  const D = (V.debrief || []).map((x) => ({ k: x.d + ' · ' + x.t.toLowerCase(), plus: x.plus || [], moins: x.moins || [], why: x.conseil || '', date: x.date }));
+  // le détail de la séance : résumé, tours de la montre (ou temps au km), comme dans l'appli de la montre (core/detail.ts)
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const detailHTML = (x) => {
+    if (!x) return '';
+    const res = x.resume.length ? `<div class="kv">${x.resume.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>` : '';
+    const tours = x.source === 'tours' ? `<p class="dt-h mono"><span>Tours</span><span>${x.tours.length} tours enregistrés par ta montre</span></p><div class="dt-tab" role="table" aria-label="Tours"><div class="dt-r dt-hd" role="row"><span role="columnheader">Tour</span><span role="columnheader">Temps</span><span role="columnheader">km</span><span role="columnheader">Allure</span><span role="columnheader">FC</span></div>${x.tours.map((t) => `<div class="dt-r${t.rapide ? ' fast' : ''}" role="row"><span role="cell">${t.n}</span><span role="cell">${t.temps}</span><span role="cell">${t.dist}</span><span role="cell">${t.allure}</span><span role="cell">${t.fc}</span></div>`).join('')}</div><p class="src">En couleur : tours au moins 10 % plus rapides que la moyenne de tes tours (repère d’affichage).</p>` : '';
+    const km = x.source === 'km' ? `<p class="dt-h mono"><span>Temps au kilomètre</span><span>d’après ton fichier de montre</span></p><div class="dt-tab km" role="table" aria-label="Temps au kilomètre"><div class="dt-r dt-hd" role="row"><span role="columnheader">km</span><span role="columnheader">Temps</span><span role="columnheader">Écart</span></div>${x.km.map((k) => `<div class="dt-r" role="row"><span role="cell">${k.n}</span><span role="cell">${k.temps}</span><span role="cell">${k.ecart > 0 ? '+' : k.ecart < 0 ? '−' : ''}${Math.abs(k.ecart)} s</span></div>`).join('')}</div>` : '';
+    const none = x.source === 'aucun' ? `<p class="grey">${x.montre ? 'Pas de tours ni de temps au kilomètre dans le fichier de ta montre pour cette séance.' : 'Pas de fichier détaillé pour cette séance : seul le résumé est connu.'}</p>` : '';
+    return `<div class="dt"><p class="dt-k mono">Le détail · <span translate="no">${esc(x.titre)}</span></p>${res}${tours}${km}${none}</div>`;
+  };
   const DF = D;
   const sheet = $('#sheet'), scrim = $('#scrim');
   function openDetail(title, verdict, body) {
@@ -85,7 +95,10 @@
     const free = !!c.closest('#debrief-free'), i = $$('.dcard', c.parentElement).indexOf(c);
     const x = (free ? DF : D)[i]; if (!x) return;
     const verdict = (c.querySelector('.verdict-w') || {}).textContent || '';
-    openDetail(x.k, verdict, `${x.plus.map((t) => `<p>✓ ${t}</p>`).join('')}${x.moins.map((t) => `<p>! ${t}</p>`).join('')}${x.why ? `<p class="serif">${x.why}</p>` : ''}<p class="src">Type de séance déduit de tes données (cardio, allures, durée). Repères : Seiler 2010, Billat 2001, Jones et Carter 2000 ; seuils de dérive et de durée : règles de terrain.</p>`);
+    const TD = window.TempoDonnees, det = x.date && TD && TD.seance ? TD.seance(x.date) : null;
+    openDetail(x.k, verdict, `${detailHTML(det)}${x.plus.map((t) => `<p>✓ ${t}</p>`).join('')}${x.moins.map((t) => `<p>! ${t}</p>`).join('')}${x.why ? `<p class="serif">${x.why}</p>` : ''}<p class="src">Type de séance déduit de tes données (cardio, allures, durée). Repères : Seiler 2010, Billat 2001, Jones et Carter 2000 ; seuils de dérive et de durée : règles de terrain.</p>`);
+    // séance synchronisée avant que Tempo garde les tours : relecture du fichier de la montre, puis mise à jour de la fiche
+    if (det && det.montre && det.source !== 'tours' && TD.seanceTours) TD.seanceTours(x.date).then((d2) => { const el = $('#sheet-b .dt'); if (d2 && el && d2.source === 'tours') { el.outerHTML = detailHTML(d2); } });
   }, true);
 
   // entrée animée quand Aujourd'hui s'ouvre

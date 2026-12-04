@@ -11,7 +11,7 @@
   const fr = (n, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
   const nb = (n) => Math.round(n).toLocaleString('fr-FR');
   const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-  const pace = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const pace = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
   const mois = (t, y = true) => new Date(t).toLocaleDateString('fr-FR', y ? { month: 'short', year: 'numeric' } : { month: 'short' });
   /* Daniels & Gilbert : VDOT → temps sur une distance (même formule que core/analyse.ts) */
   const vo2 = (v) => -4.6 + 0.182258 * v + 0.000104 * v * v;
@@ -124,10 +124,19 @@
   function allures() {
     const P = D.paces, zp = D.zonePace, z = Z(), vma = 1000 / P.I * 3.6;
     const AL = [['Facile', 'E', `${pace(P.E[0])}–${pace(P.E[1])}`, 'Footings et sortie longue', 'z2'], ['Marathon', 'M', pace(P.M), 'Blocs longs à allure course', 'z3'], ['Seuil', 'T', pace(P.T), 'Tempo, fractions de 5 à 10 min', 'z4'], ['VMA', 'I', pace(P.I), 'Fractions de 3 à 5 min', 'z5'], ['Vitesse', 'R', pace(P.R), '200 à 400 m, récupération complète', 'z5']];
+    // ce que veut dire chaque allure, en mots simples (repères de Daniels ; durée tenue à la VMA : Billat 2001)
+    const ALX = {
+      E: 'Une allure où tu peux parler en phrases complètes. C’est là que se construit l’endurance : la plupart de tes kilomètres se courent ici.',
+      M: 'L’allure que ton niveau permet de tenir sur un marathon (42 km). Soutenue mais confortable : tu peux encore dire quelques mots.',
+      T: 'L’allure la plus rapide que tu peux tenir environ une heure en course. Effort dur mais contrôlé : quelques mots seulement. Elle repousse le moment où la fatigue s’installe.',
+      I: 'Vitesse maximale aérobie : l’allure où ton cœur et tes poumons apportent le plus d’oxygène possible. Tenable environ 6 minutes à fond, d’où les fractions courtes. Elle agrandit ton moteur.',
+      R: 'Plus vite que la VMA, sur 200 à 400 m, avec une récupération complète. Elle rend la foulée plus efficace et plus relâchée, sans épuiser le cœur.',
+    };
+    const distTxt = (m) => ({ 1500: '1 500 m', 3000: '3 000 m', 5000: '5 km', 10000: '10 km', 21097.5: 'semi-marathon' })[m] || `${String(Math.round(m / 100) / 10).replace('.', ',')} km`;
     return `<h2 class="hello pr-h pr-in">Tes allures.</h2>
-      <ol class="pr-al pr-in">${AL.map(([n, k, p, u, c]) => `<li class="${c}"><span class="mono">${k}</span><div><b>${n}</b><small>${u}</small></div><strong>${p}<em>/km</em></strong></li>`).join('')}</ol>
-      ${EP && EP.goalM ? `<p class="pr-n pr-in">L’allure marathon de ton niveau est ${pace(P.M)}/km. Ton plan vise ${hms(EP.target || EP.pred)}, soit <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est celle qu’utilisent tes séances.</p>` : ''}
-      ${src('daniels')}
+      <ol class="pr-al pr-in">${AL.map(([n, k, p, u, c]) => `<li class="${c}"><span class="mono">${k}</span><div><b>${n}</b><small>${u}</small></div><strong>${p}<em>/km</em></strong><p class="pr-al-x">${ALX[k]}</p></li>`).join('')}</ol>
+      ${EP && EP.goalM ? `<p class="pr-n pr-in">${EP.goalM >= 42000 && EP.goalM <= 42300 ? `L’allure marathon de ton niveau est ${pace(P.M)}/km. Ton plan vise ${hms(EP.target || EP.pred)}, soit <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est celle qu’utilisent tes séances.` : `Ton objectif, ${distTxt(EP.goalM)} en ${hms(EP.target || EP.pred)}, demande <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est l’allure de course qu’utilisent tes séances.`}</p>` : ''}
+      ${src('daniels', 'billat')}
       <div class="sec-h pr-in"><span class="mono">Tes zones cardiaques</span><span class="mono">FC max ${D.hrMax} · repos ${D.hrRest}</span></div>
       <div class="pr-zbar pr-in">${z.map(([a, b], i) => `<i class="z${i + 1}" style="flex:${b - a + 1}"></i>`).join('')}</div>
       <ol class="pr-zones pr-in">${z.map(([a, b], i) => `<li class="z${i + 1}"><details><summary><span class="zt mono">${ZINFO[i][0]}</span><span class="zn"><b>${ZINFO[i][1]}</b><small class="mono">${a}–${b} bpm · ${pace(zp[i][0])}–${pace(zp[i][1])}/km</small></span><i>+</i></summary>

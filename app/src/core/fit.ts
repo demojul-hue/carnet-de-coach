@@ -108,5 +108,7 @@ export function streamStats(st,hrG){
   let asc=0;{let ref=null;for(const a of st.AL||[]){if(a==null)continue;if(ref==null){ref=a;continue}if(a-ref>=3){asc+=a-ref;ref=a}else if(ref-a>=3)ref=a}}
   const kmT=d[n-1]/1000;const vallonne=kmT>0&&asc/kmT>15;
   let rp=null;try{rp=repsDeTours(st.L||[])||(vallonne?null:repsDuFlux(t,d,st.H))}catch(e){rp=null}
-  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,asc:Math.round(asc),...(st.pos?{pos:st.pos}:{})};
+  // tours enregistrés par la montre (temps, distance, cardio moyen), gardés pour le détail de la séance
+  const laps=(st.L||[]).filter(l=>l.t>0).slice(0,300).map(l=>({t:Math.round(l.t*10)/10,d:Math.round(l.d),...(l.hr?{hr:l.hr}:{})}));
+  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,laps,lapsV:1,asc:Math.round(asc),...(st.pos?{pos:st.pos}:{})};
 }

@@ -76,7 +76,7 @@
     if (p[p.length - 1] >= 60 || (p.length === 3 && p[1] >= 60)) return NaN;
     return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
   }
-  const hms = (s) => { const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60); return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
+  const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60); return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
   function refsEval() {
     const yearNow = new Date().getFullYear();
     const rows = REFS.map((d) => {
@@ -95,7 +95,13 @@
       return { key: d[0], label: d[1], km, s, err, v, trail: d[0] === 'autre' && +v.dplus > 0 };
     });
     const valid = rows.filter((p) => !p.err && p.s && p.km && !p.trail).sort((a, b) => a.km - b.km);
-    for (let i = 1; i < valid.length; i++) for (let j = 0; j < i; j++) if (valid[i].km > valid[j].km && valid[i].s / valid[i].km < (valid[j].s / valid[j].km) * 0.97) { valid[i].err = 'Plus rapide au km que ton ' + valid[j].label + ' : vérifie.'; break; }
+    // cohérence : une distance plus longue courue plus vite au km qu'une plus courte. Le temps suspect est celui qui
+    // contredit le plus d'autres temps (souvent une vieille sortie mal étiquetée) ; simple avertissement, jamais bloquant :
+    // le moteur garde de toute façon ta meilleure performance.
+    const viol = valid.map(() => 0);
+    for (let i = 1; i < valid.length; i++) for (let j = 0; j < i; j++) if (valid[i].km > valid[j].km && valid[i].s / valid[i].km < (valid[j].s / valid[j].km) * 0.97) { viol[i]++; viol[j]++; }
+    const worst = Math.max(0, ...viol);
+    if (worst) { const k = viol.indexOf(worst); valid[k].warn = valid.length > 2 && worst >= 2 ? 'Ce temps ne colle pas avec tes autres temps : vérifie. Tempo s’appuie sur tes meilleures performances.' : 'Ce temps et un autre ne collent pas ensemble : vérifie. Tempo s’appuie sur ta meilleure performance.'; }
     rows.forEach((p) => { p.shown = !!p.err && (p.v.touched || (p.v.time.length >= 5 && !/^Ajoute/.test(p.err))); });
     return { rows, anyErr: rows.some((p) => p.err && (p.v.touched || p.v.time || p.v.year)), filled: rows.filter((p) => p.v.time && !p.err).length };
   }
@@ -357,7 +363,7 @@
     if (step === 'refs') {
       const r = refsEval();
       const Y = new Date().getFullYear();
-      r.rows.forEach((p) => { const el = $(`[data-err="${p.key}"]`); el.textContent = p.shown ? p.err : ''; const inf = $(`[data-info="${p.key}"]`); inf.textContent = !p.err && p.v.time && p.v.year.length === 4 && +p.v.year < Y - 1 ? 'Plus de 24 mois : prise en compte à titre indicatif seulement.' : ''; $$(`[data-k="${p.key}"]`).forEach((i) => i.classList.toggle('bad', p.shown && (i.dataset.in === 'time' || (i.dataset.in === 'year' && /Année/.test(p.err)) || (i.dataset.in === 'dist' && /Distance/.test(p.err)) || (i.dataset.in === 'dplus' && /D\+/.test(p.err))))); });
+      r.rows.forEach((p) => { const el = $(`[data-err="${p.key}"]`); el.textContent = p.shown ? p.err : ''; const inf = $(`[data-info="${p.key}"]`); inf.textContent = [p.warn || '', !p.err && p.v.time && p.v.year.length === 4 && +p.v.year < Y - 1 ? 'Plus de 24 mois : prise en compte à titre indicatif seulement.' : ''].filter(Boolean).join(' '); $$(`[data-k="${p.key}"]`).forEach((i) => i.classList.toggle('bad', p.shown && (i.dataset.in === 'time' || (i.dataset.in === 'year' && /Année/.test(p.err)) || (i.dataset.in === 'dist' && /Distance/.test(p.err)) || (i.dataset.in === 'dplus' && /D\+/.test(p.err))))); });
       setBtn(!r.anyErr, r.anyErr ? 'Corrige tes temps' : r.filled ? 'Continuer' : 'Je n’ai pas de référence');
     }
     if (step === 'sante') {

@@ -60,6 +60,43 @@ export const TEXTES: Record<string, Partial<Record<Etat, [string, string]>>> = {
   },
 };
 
+/**
+ * Explications en mots simples, affichées quand on touche une case : ce que c'est, comment lire le chiffre, pourquoi ça compte.
+ * Les repères chiffrés reprennent exactement les seuils de couleur de casesAccueil.
+ */
+export const EXPLICATIONS: Record<Case['id'], { quoi: string; lire: string[]; pourquoi: string }> = {
+  fraicheur: {
+    quoi: 'Ta forme de fond moins ta fatigue des derniers jours. Elle dit si ton corps a récupéré de l’entraînement récent.',
+    lire: ['Au-dessus de 0 : tu es reposé.', 'De 0 à −10 : normal, tu peux t’entraîner.', 'De −10 à −30 : fatigue d’entraînement. C’est elle qui fait progresser.', 'Sous −30 : trop de fatigue, il faut lever le pied.'],
+    pourquoi: 'Avant une course, on cherche un chiffre positif : c’est le but de l’affûtage.',
+  },
+  forme: {
+    quoi: 'La quantité d’entraînement que ton corps encaisse en moyenne, sur environ 6 semaines. Plus le chiffre est haut, plus tu es entraîné.',
+    lire: ['Ce chiffre n’a pas d’unité : compare-le seulement à toi-même.', 'Tempo le compare à ton meilleur chiffre de l’année.', 'Vert à 90 % ou plus de ce meilleur, orange de 75 à 90 %, rouge en dessous.'],
+    pourquoi: 'Il monte lentement quand tu t’entraînes régulièrement et baisse quand tu arrêtes : c’est ta réserve d’endurance.',
+  },
+  charge: {
+    quoi: 'Tes 7 derniers jours comparés à ta semaine moyenne des 4 dernières semaines.',
+    lire: ['1,0 : une semaine comme d’habitude.', 'Jusqu’à 1,3 : hausse raisonnable.', 'De 1,3 à 1,5 : hausse rapide.', 'Au-delà de 1,5 : grosse hausse, prudence.', 'Sous 0,8 : tu cours moins que d’habitude.'],
+    pourquoi: 'Augmenter trop vite d’une semaine à l’autre est souvent cité parmi les causes de blessure. Le lien exact est débattu : prends ce chiffre comme un repère, pas comme une règle.',
+  },
+  coeur: {
+    quoi: 'Le nombre de battements de ton cœur par minute quand tu es au repos, mesuré par ta montre pendant la nuit.',
+    lire: ['Tempo le compare à ta moyenne habituelle, pas à celle des autres.', '5 battements de plus que d’habitude : à surveiller.', '8 de plus : attention.'],
+    pourquoi: 'Quand il monte de plusieurs battements, c’est souvent un signe de fatigue, de manque de sommeil, de stress ou d’une maladie qui arrive.',
+  },
+  jambes: {
+    quoi: 'Sur tes sorties longues régulières, Tempo compare la première et la seconde moitié : à la même allure, ton cœur bat-il plus vite à la fin ?',
+    lire: ['Sous 5 % : ton endurance tient jusqu’au bout.', 'De 5 à 8 % : tes jambes fatiguent en fin de sortie.', 'Plus de 8 % : l’endurance manque encore.'],
+    pourquoi: 'Plus ce chiffre est bas, mieux tu tiens la distance. Il baisse avec les sorties longues faciles.',
+  },
+  niveau: {
+    quoi: 'Une note de ta vitesse en course, calculée avec la méthode de l’entraîneur Jack Daniels (le VDOT) à partir de tes meilleures courses et séances.',
+    lire: ['Plus la note est haute, plus tu cours vite.', 'Repères : 40 ≈ 10 km en 50 min, 45 ≈ 10 km en 45 min, 50 ≈ 10 km en 41 min.', 'Vert si tu es à 97 % ou plus de ton meilleur niveau.'],
+    pourquoi: 'C’est elle qui fixe les allures de ton plan : footing, seuil, fractionné.',
+  },
+};
+
 // seuils de couleur propres à Tempo (la fraîcheur et la charge reprennent ceux de la page Détails)
 const ESTIME = new Set<Case['id']>(['forme', 'coeur', 'jambes', 'niveau']);
 
