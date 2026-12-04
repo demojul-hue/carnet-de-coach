@@ -18,3 +18,8 @@
 .mc-old p{margin:0 0 10px;font-size:14.5px;line-height:1.45}
 .mc-old .mc-a2{font-style:italic;color:var(--ink)}
 .mc-d{color:var(--grey)}
+/* « En détail » : plus de contexte sous le texte de la note */
+.mc-p{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.mc-p .mono{color:var(--grey);font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+.mc-p p{margin:6px 0 0;font-size:16px;line-height:1.55}
+.mc-p2{font-size:14px;line-height:1.5;color:var(--grey)}

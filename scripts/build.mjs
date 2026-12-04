@@ -14,11 +14,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'dist'), APP = join(DIST, 'app');
 const rd = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-async function bundle(entry) {
+async function bundle(entry, name = 'TempoDonnees') {
   const res = await build({
     configFile: false, logLevel: 'warn', root: ROOT,
     build: { write: false, minify: false, target: 'es2020', emptyOutDir: false, copyPublicDir: false,
-      lib: { entry: join(ROOT, entry), formats: ['iife'], name: 'TempoDonnees', fileName: () => 'donnees.js' } },
+      lib: { entry: join(ROOT, entry), formats: ['iife'], name, fileName: () => 'out.js' } },
   });
   return (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk').code;
 }
@@ -33,6 +33,8 @@ mkdirSync(APP, { recursive: true });
 cpSync(join(ROOT, 'app/web'), APP, { recursive: true });
 cpSync(join(ROOT, 'app/static'), APP, { recursive: true });
 writeFileSync(join(APP, 'donnees.js'), donnees);
+// moteur de plan : une seule source, app/src/core/engine.ts (testée), servie aux écrans comme window.TempoEngine
+writeFileSync(join(APP, 'engine.js'), await bundle('app/src/core/engine.ts', 'TempoEngine'));
 // dictionnaires de traduction (clé = phrase française masquée), lus par app/src/v2/langue.ts
 const I18N = { en: JSON.parse(rd('i18n/en.json')), pt: JSON.parse(rd('i18n/pt.json')) };
 writeFileSync(join(APP, 'i18n.js'), 'window.TEMPO_I18N=' + JSON.stringify(I18N).replace(/<\//g, '<\\/') + ';');

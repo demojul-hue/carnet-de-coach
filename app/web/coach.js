@@ -12,6 +12,9 @@
   const pas = (() => { const g = (a, b) => (b ? g(b, a % b) : a); let k = 7; while (g(k, M.length) !== 1) k++; return k; })();
   const note = (n) => M[((n * pas) % M.length + M.length) % M.length];
   const txt = (m) => m[lang()] || m.fr;
+  // « En détail » (mots-plus.js, même ordre que mots.js) : plus de contexte, dans la langue de l'appli
+  const PLUS = window.TEMPO_MOTS_PLUS || [];
+  const plus = (m) => { const x = PLUS[M.indexOf(m)]; return x ? x[lang()] || x.fr : ''; };
   function rendre() {
     const auj = new Date(), n = jour(auj), m = note(n), t = txt(m);
     $('#mc-date').textContent = auj.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
@@ -21,11 +24,12 @@
         <span class="mc-cat mono"><i></i><span>${CAT[m.c] || ''}</span></span>
         <h1 class="hello mc-t" translate="no">${esc(t.t)}</h1>
         <p class="mc-x" translate="no">${esc(t.x)}</p>
+        ${plus(m) ? `<div class="mc-p"><span class="mono">En détail</span><p translate="no">${esc(plus(m))}</p></div>` : ''}
         <div class="mc-a"><span class="mono">Pour toi</span><p translate="no">${esc(t.a)}</p></div>
         <p class="mc-src mono"><span>Source</span> · <span translate="no">${esc(m.s)}</span></p>
       </article>
       <div class="sec-h"><span class="mono">Les jours précédents</span><span class="mono">un mot par jour</span></div>
-      <div class="mc-list">${avant.map(({ d, m: mm }) => { const tt = txt(mm); return `<details class="mc-old"><summary><span class="mono mc-d">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(tt.t)}</b><i aria-hidden="true">+</i></summary><p translate="no">${esc(tt.x)}</p><p class="mc-a2" translate="no">${esc(tt.a)}</p><p class="mc-src mono" translate="no">${esc(mm.s)}</p></details>`; }).join('')}</div>`;
+      <div class="mc-list">${avant.map(({ d, m: mm }) => { const tt = txt(mm); return `<details class="mc-old"><summary><span class="mono mc-d">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(tt.t)}</b><i aria-hidden="true">+</i></summary><p translate="no">${esc(tt.x)}</p>${plus(mm) ? `<p class="mc-p2" translate="no">${esc(plus(mm))}</p>` : ''}<p class="mc-a2" translate="no">${esc(tt.a)}</p><p class="mc-src mono" translate="no">${esc(mm.s)}</p></details>`; }).join('')}</div>`;
   }
   rendre();
   document.addEventListener('tempo-langue', rendre);

@@ -165,8 +165,8 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
-const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length }));
-ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length }));
+ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
 // six cases : une explication en mots simples quand on touche une case
 await onglet(p, 'jour');
 await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p.waitForTimeout(1500);

@@ -28,9 +28,9 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 - `app/web/` — les écrans (JS sans module, un fichier par écran) : `index.html` (structure, ordre de chargement), `v2.js` (navigation, Aujourd'hui,
   fiches), `jour.js` (semaine, pourquoi de la séance, détail des séances jugées), `onboarding.js` (premier lancement : langue, prénom, montre,
   Strava avec « Garder Strava / Revenir », profil, expérience, références, santé, objectif, plan), `plan.js` (plan : cartes retournables,
-  garde-fous derrière la barre de semaine, « Pas faite » qui adapte la semaine suivante, renfo au dos), `engine.js` (moteur de plan, copie de
-  core/engine.ts), `renfo.js` + `renfo-core.js` (Muscu = renfo du coureur, personnages animés), `body.js` (« Dans ton corps »), `nutrition2.js` +
-  `nutri-core.js` + `recettes-plus.js` (250 recettes), `progres2.js` (Évolution, Allures, Plus), `dial.js` (molette du bas, style Fil),
+  garde-fous derrière la barre de semaine, « Pas faite » qui adapte la semaine suivante, renfo au dos), `engine.js` (moteur de plan : **généré au build** depuis
+  core/engine.ts, seule source, testée), `renfo.js` + `renfo-core.js` (Muscu = renfo du coureur, personnages animés), `body.js` (« Dans ton corps »), `nutrition2.js` +
+  `nutri-core.js` + `recettes-plus.js` (250 recettes), `progres2.js` (Évolution, Allures, Plus), `mots.js` + `mots-plus.js` + `coach.js` (Le mot du coach, « En détail »), `photo.js` (photo de profil, gardée sur le téléphone), `dial.js` (molette du bas, style Fil),
   `theme.js` (fonds), `gl.js` (objets 3D, three.js en local dans `app/static/vendor/three`), `prod.css` (plein écran, sans la scène de présentation).
   **Aucune donnée d'exemple ne doit s'afficher** : une donnée absente = écran vide ou « — ».
 - `app/src/v2/` — le pont vers les vraies données, assemblé en `donnees.js` (`window.TempoDonnees`) : `donnees.ts` (séances dans IndexedDB

@@ -6,7 +6,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /* Moteur de plan de Tempo v2 : profil (onboarding + montre + Strava) → plan semaine par semaine.
  Fonctions pures, sans DOM : utilisées par l'appli (plan.js) et par les tests (scripts/audit-200). */
-const fr = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
+export const fr = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
 export const mmss = (s: number): string => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export const hms = (s: number): string => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
 const clamp = (x: number, a: number, b: number): number => Math.max(a, Math.min(b, x));
@@ -142,6 +142,21 @@ export function kit(P: Paces, hr: { vt1: number; vt2: number } | null): any {
       return mk(`Footing et ${n} × 1 min allègres`, 'e', [wu(w), g, cd(Math.max(1, K(km - core - w)))], { zone: ZONE.fart, hr: HR.fart, renfo: o.renfo }); },
     allure: (km: any, n: any, dkm: any, p: any, o: any = {}) => { const g = { k: 'rep', n, d: dkm * 1000, p, rec: { t: p === 'M' ? 120 : 90, how: 'trot' } }; const core = repKm(g); const w = Math.max(2, Math.round((km - core) / 2)), c = Math.max(1, K(km - core - w));
       return mk(`Allure ${o.label || 'marathon'} ${n} × ${fr(dkm)} km`, 'q', [wu(w), { k: 'strides', n: 3 }, g, cd(c)], { zone: ZONE[p], hr: HR[p], renfo: o.renfo }); },
+    // plusieurs blocs dans une séance (pyramide, échelle, 30/30, fartlek Mona…) : chaque bloc est un groupe « rep » ;
+    // « apres » = trot entre deux blocs (en secondes), écrit comme un segment de récupération
+    blocs: (km: any, title: any, f: any, groups: any[], o: any = {}) => {
+      const seq: any[] = []; let core = 0;
+      groups.forEach((g0: any, i: number) => {
+        const { apres, ...g1 } = g0; const G = { k: 'rep', rec: null, ...(g1.d ? { lap: true } : {}), ...g1 }; seq.push(G); core += repKm(G);
+        if (apres && i < groups.length - 1) { const kr = apres / (P.REC + 30); seq.push({ k: 'run', km: Math.round(kr * 100) / 100, p: 'REC', label: 'Récupération', note: `${tps(apres)} de trot` }); core += kr; }
+      });
+      const w = Math.max(2, Math.round((km - core) / 2)), c = Math.max(1, K(km - core - w));
+      const warm = f === 'e' ? [wu(w)] : [wu(w), { k: 'drills' }, { k: 'strides', n: 3 }];
+      return mk(title, f, [...warm, ...seq, cd(c)], { zone: o.zone, hr: o.hr, piste: !!o.piste, renfo: o.renfo, jeu: o.jeu || null });
+    },
+    // footing progressif : facile, puis allure marathon, puis seuil sur la fin
+    progressif: (km: any, o: any = {}) => { km = K(km); const a = Math.max(2, Math.round(km * 0.5)), b = Math.max(1, Math.round(km * 0.3)), c = Math.max(1, km - a - b);
+      return mk('Footing progressif', 'q', [{ k: 'run', km: a, p: 'E', label: `${fr(a)} km facile` }, { k: 'run', km: b, p: 'M', label: `${fr(b)} km plus soutenu` }, { k: 'run', km: c, p: 'T', label: `${fr(c)} km au seuil` }, cd(1)], { zone: 'Z2 → Z4', hr: `${HR.E}, puis ${HR.T}`, renfo: o.renfo }); },
     repos: () => ({ t: 'Repos', f: 'r', spec: null, km: 0, sec: 0, renfo: false }),
     race: (m: any, name: any, goal: any) => ({ t: name, f: 'race', km: Math.round(m / 100) / 10, sec: goal, spec: { seq: [{ k: 'run', km: m / 1000, p: m >= 21000 ? 'M' : 'T' }], zone: 'course', hr: '' } })
   };
@@ -236,7 +251,7 @@ function core(input: any): any {
   const piste = G.piste === 'oui';
   const runDays = [...new Set([longDay, ...qDays, ...days])].slice(0, n).sort((a: any, b: any) => dayIdx(a) - dayIdx(b));
   const weeksOut = [];
-  let rwStep = 0, prevActual = 0;
+  let rwStep = 0, prevActual = 0, qWeek = 0; // qWeek : semaines avec séances de qualité, pour faire tourner les formes
   for (let w = 1; w <= weeks; w++) {
     const ph = phaseOf(w), light = LIGHT.has(w);
     // la hausse part de ce qui a vraiment été placé la semaine d'avant (pas seulement de la cible)
@@ -268,16 +283,58 @@ function core(input: any): any {
     const qual: any[] = [];
     const qKm = (share: any, mn: any, d: any) => Math.max(mn, Math.min(V * share, durOf(d) / KT.paceMid('E') * 1.05));
     const capI = Math.min(V * 0.08, 10), capT = Math.min(V * 0.1, 16), capR = Math.min(V * 0.05, 8), capM = Math.min(V * 0.2, 29); // limites de Daniels
+    // variété : chaque type de séance a plusieurs formes (pyramide, échelle, 30/30, tempo continu, fartlek Mona…), qui
+    // tournent d'une semaine à l'autre ; la même forme ne revient jamais deux semaines de suite au même jour.
+    // Les volumes restent dans les limites de Daniels (capI, capT, capR). Règle de terrain pour la rotation elle-même.
+    const r30 = (x: number) => Math.max(30, Math.round(x / 30) * 30);
     const mkQ = (kind: any, slot: any) => {
       const km = qKm(0.17, 3, qDays[slot]);
       const opts = { piste: piste && G.pisteDays && G.pisteDays.includes(qDays[slot]) };
+      const pick = (n: number) => (ph === 3 ? 0 : (qWeek + slot * 2) % n); // affûtage : la forme classique, la plus simple
+      const I = KT.paceMid('I'), T = KT.paceMid('T');
       if (kind === 'strides') return S.footing(km, { strides: 6, title: 'Footing et lignes droites' });
-      if (kind === 'hill') return S.cotes(km, clamp(Math.round(6 + V / 15), 6, 12), V > 60 ? 45 : 30);
-      if (kind === 'fart') return S.fartlek(km, clamp(Math.round(5 + V / 15), 5, 12));
-      if (kind === 'I') { const d = V >= 70 ? 1000 : 800; const reps = clamp(Math.floor(capI * 1000 / d), 3, 10); return S.vma(Math.max(km, reps * d / 1000 + 4), reps, d, opts); }
-      if (kind === 'R') { const d = 200 + (V >= 50 ? 200 : 0); const reps = clamp(Math.floor(capR * 1000 / d), 6, 16); return S.vitesse(Math.max(km, reps * d / 1000 * 1.6 + 4), reps, d, opts); }
-      if (kind === 'T') { const tot = clamp(capT * KT.paceMid('T') / 60, 12, 60); const blk = tot >= 40 ? 10 : tot >= 24 ? 8 : 6; const reps = clamp(Math.floor(tot / blk), 2, 6); return S.seuil(Math.max(km, reps * blk * 60 / KT.paceMid('T') + 4), reps, blk); }
-      if (kind === 'M' || kind === 'SEMI') { const p = kind === 'M' ? 'M' : 'T'; const tot = kind === 'M' ? clamp(capM * 0.5, 4, 16) : clamp(capT, 4, 12); const reps = tot >= 9 ? 3 : 2; const d = Math.round(tot / reps); return S.allure(Math.max(km, reps * d + 4), reps, d, p, { label: kind === 'M' ? 'marathon' : 'semi' }); }
+      if (kind === 'hill') {
+        if (pick(2) === 1 && V >= 25) { const n = clamp(Math.round(4 + V / 20), 4, 8); return S.cotes(km, n, 60); }
+        return S.cotes(km, clamp(Math.round(6 + V / 15), 6, 12), V > 60 ? 45 : 30);
+      }
+      if (kind === 'fart') {
+        const v = pick(3);
+        if (v === 1) return S.blocs(km, 'Fartlek pyramide 1-2-3-2-1 min', 'e', [60, 120, 180, 120, 60].map((t) => ({ n: 1, t, p: 'fart', apres: t })), { zone: KT.ZONE.fart, hr: KT.HR.fart, jeu: 'pyramide' });
+        if (v === 2) { const n = clamp(Math.round(8 + V / 10), 8, 15); return S.blocs(km, `Footing et ${n} × 30 s allègres`, 'e', [{ n, t: 30, p: 'fart', rec: { t: 60, how: 'trot' } }], { zone: KT.ZONE.fart, hr: KT.HR.fart }); }
+        return S.fartlek(km, clamp(Math.round(5 + V / 15), 5, 12));
+      }
+      if (kind === 'I') {
+        const big = capI >= 3.6, v = pick(5), zo = { zone: KT.ZONE.I, hr: KT.HR.I, ...opts };
+        if (v === 1) { const st = big ? [400, 800, 1200, 800, 400] : [200, 400, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Pyramide ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'pyramide' }); }
+        if (v === 2) { const sets = capI >= 3 ? 2 : 1, n = capI >= 5 ? 10 : capI >= 3 ? 8 : 6;
+          return S.blocs(Math.max(km, sets * n * 30 / I * 2 + 4), `30/30 · ${sets} × ${n}`, 'v', Array.from({ length: sets }, () => ({ n, t: 30, p: 'I', rec: { t: 30, how: 'trot' }, apres: 180 })), { ...zo, jeu: '30-30' }); }
+        if (v === 3) { const st = capI >= 4 ? [1200, 1000, 800, 600, 400] : [800, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Échelle descendante ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'echelle' }); }
+        if (v === 4) { const n = clamp(Math.floor(capI * I / 60 / 3), 3, 8);
+          return S.blocs(Math.max(km, n * 180 / I * 1.6 + 4), `VMA ${n} × 3 min`, 'v', [{ n, t: 180, p: 'I', rec: { t: 120, how: 'trot' } }], zo); }
+        const d = V >= 70 ? 1000 : 800; const reps = clamp(Math.floor(capI * 1000 / d), 3, 10); return S.vma(Math.max(km, reps * d / 1000 + 4), reps, d, opts);
+      }
+      if (kind === 'R') {
+        const v = pick(4), zo = { zone: KT.ZONE.R, hr: KT.HR.R, ...opts };
+        if (v === 1) { const reps = clamp(Math.floor(capR * 1000 / 300), 5, 12); return S.vitesse(Math.max(km, reps * 0.3 * 1.6 + 4), reps, 300, opts); }
+        if (v === 2 && V >= 35) return S.blocs(Math.max(km, 9), 'Fartlek Mona · 20 min', 'v', [{ n: 2, t: 90, p: 'T', rec: { t: 90, how: 'footing soutenu' }, apres: 90 }, { n: 4, t: 60, p: 'I', rec: { t: 60, how: 'footing soutenu' }, apres: 60 }, { n: 4, t: 30, p: 'I', rec: { t: 30, how: 'footing soutenu' }, apres: 30 }, { n: 4, t: 15, p: 'R', rec: { t: 15, how: 'footing soutenu' } }], { ...zo, zone: 'Z3–Z5', hr: 'au ressenti, de soutenu à très vite', jeu: 'mona' });
+        if (v === 3) { const n = clamp(Math.floor(capR * 1000 / 600), 3, 6); return S.blocs(Math.max(km, n * 0.6 * 1.8 + 4), `Vitesse ${n} × (200 + 400 m)`, 'v', [{ n, d: 200, p: 'R', rec: { d: 200, how: 'marche' }, apres: 0 }, { n, d: 400, p: 'R', rec: { d: 400, how: 'trot' } }], zo); }
+        const d = 200 + (V >= 50 ? 200 : 0); const reps = clamp(Math.floor(capR * 1000 / d), 6, 16); return S.vitesse(Math.max(km, reps * d / 1000 * 1.6 + 4), reps, d, opts);
+      }
+      if (kind === 'T') {
+        const v = pick(5), zo = { zone: KT.ZONE.T, hr: KT.HR.T };
+        if (v === 1) { const n = clamp(Math.floor(capT * 0.8), 3, 8); return S.blocs(Math.max(km, n * 1.3 + 4), `Seuil ${n} × 1 km`, 'q', [{ n, d: 1000, p: 'T', rec: { t: 60, how: 'trot' } }], zo); }
+        if (v === 2) { const min = clamp(Math.round(capT * T / 60 * 0.6 / 5) * 5, 15, 30); return S.blocs(Math.max(km, min * 60 / T + 4), `Tempo continu ${min} min`, 'q', [{ n: 1, t: min * 60, p: 'T' }], zo); }
+        if (v === 3) { const n = clamp(Math.round(V / 12), 4, 8); return S.blocs(Math.max(km, n * 4 * 60 / T + 4), `Changements d’allure ${n} × (2 min vite, 2 min facile)`, 'q', [{ n, t: 120, p: 'T', rec: { t: 120, how: 'footing' } }], { ...zo, jeu: 'changements' }); }
+        if (v === 4 && km >= 7) return S.progressif(km);
+        const tot = clamp(capT * T / 60, 12, 60); const blk = tot >= 40 ? 10 : tot >= 24 ? 8 : 6; const reps = clamp(Math.floor(tot / blk), 2, 6); return S.seuil(Math.max(km, reps * blk * 60 / T + 4), reps, blk);
+      }
+      if (kind === 'M' || kind === 'SEMI') {
+        const p = kind === 'M' ? 'M' : 'T', lab = kind === 'M' ? 'marathon' : 'semi'; const tot = kind === 'M' ? clamp(capM * 0.5, 4, 16) : clamp(capT, 4, 12);
+        if (pick(2) === 1 && tot >= 6) { const n = clamp(Math.round(tot / 2), 2, 6); return S.blocs(Math.max(km, n * 3 + 3), `Allure ${lab} alternée ${n} × (2 km vite + 1 km facile)`, 'q', [{ n, d: 2000, p, rec: { d: 1000, how: 'footing' } }], { zone: KT.ZONE[p], hr: KT.HR[p] }); }
+        const reps = tot >= 9 ? 3 : 2; const d = Math.round(tot / reps); return S.allure(Math.max(km, reps * d + 4), reps, d, p, { label: lab });
+      }
     };
     // une séance de semaine ne dépasse pas la durée disponible : on retire des répétitions, sinon on passe à une forme plus courte
     const fit = (kind: any, slot: any) => {
@@ -302,6 +359,7 @@ function core(input: any): any {
       return [goalM >= 21000 ? (goalM >= 42000 ? 'M' : 'SEMI') : 'T'];
     })();
     qDays.forEach((d: any, i: any) => { if (plan[i]) qual.push([d, fit(plan[i], i)]); });
+    if (!light && plan.some((k: any) => k !== 'strides')) qWeek++;
     // en spécifique marathon : l'allure marathon passe dans la sortie longue une semaine sur deux
     let longS = S.longue(L), longAm = null;
     if (ph === 2 && goalM >= 21000 && goalM <= 42195 && !light && w % 2 === 0 && L >= 14 && !stop && !pregnant && !qDays.some((q: any) => adj(q, longDay))) { const p = goalM >= 42000 ? 'M' : 'T'; const blk = clamp(Math.round(L * (p === 'M' ? 0.35 : 0.25)), 3, p === 'M' ? 16 : 8); longAm = { n: blk >= 8 ? 2 : 1, km: blk >= 8 ? Math.round(blk / 2) : blk, p }; longS = S.longue(L, longAm); }

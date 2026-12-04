@@ -49,3 +49,14 @@ test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {
     assert.ok(pl.weeks.length >= 1 && pl.weeks.every((w: any) => w.days.every((s: any) => s.km >= 0 && !Number.isNaN(s.sec))));
   }
 });
+
+test('Moteur : plan 5 km varié — plusieurs formes de séance, jamais la même deux semaines de suite au même jour', () => {
+  const input = { year: 2026, declared: { kmv: 85, refs: { '5k': { s: 16 * 60 + 30, year: 2026 } } }, goal: { type: 'course', dist: '5k', weeks: 12, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 90 } };
+  const pl = buildPlan(input);
+  assert.deepEqual(check(pl, input), []);
+  const q = pl.weeks.filter((w: any) => !w.light && w.ph < 3).map((w: any) => w.days.map((s: any) => (['q', 'v'].includes(s.f) ? s.t.replace(/\d+ ×/g, '# ×') : '')));
+  const formes = new Set(q.flat().filter(Boolean));
+  assert.ok(formes.size >= 6, `${formes.size} formes : ${[...formes].join(' | ')}`);
+  for (let i = 1; i < q.length; i++) q[i].forEach((t: string, d: number) => { if (t) assert.notEqual(t, q[i - 1][d], `semaine ${i + 1}, jour ${d} : ${t}`); });
+  assert.ok([...formes].some((t: any) => /Pyramide|Échelle|30\/30|Mona/.test(t)));
+});
