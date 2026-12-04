@@ -348,7 +348,7 @@ function buildMoi() {
   const mark = () => $$('[data-langue]').forEach((b) => b.setAttribute('aria-pressed', String(window.TempoLangue && b.dataset.langue === window.TempoLangue.lang)));
   mark(); document.addEventListener('click', (e) => { const b = e.target.closest('[data-langue]'); if (b && window.TempoLangue) { window.TempoLangue.choisir(b.dataset.langue); mark(); } });
   const S2 = V.services || [];
-  $('#services').innerHTML = S2.map(([n, s, on]) => `<li data-ob-goto="${n === 'Strava' ? 'strava' : 'montre'}" style="cursor:pointer"><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
+  $('#services').innerHTML = S2.map(([n, s, on]) => `<li ${n === 'Nolio' ? 'data-nolio' : `data-ob-goto="${n === 'Strava' ? 'strava' : 'montre'}"`} style="cursor:pointer"><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
   // groupes et défis : pas encore branchés dans la V2, la carte est masquée (app/src/v2/ecrans.ts)
 }
 FICHES.bilan = () => ({ k: 'Ton bilan', t: 'Chiffré sur ce téléphone', b: `<p>Ton bilan de santé est chiffré ici, avec ton code de secours. Le serveur ne garde qu'un bloc illisible.</p><div class="kv"><span>Blessures</span><span>aucune en cours</span><span>Sommeil</span><span>7 h</span><span>Temps disponible</span><span>6 h / sem.</span><span>Objectif poids</span><span>maintien</span></div><p class="serif">Tes réponses changent le plan : volume de départ, repos, renfo.</p><p class="src">Questions et effets : core/anamnese.ts.</p>` });

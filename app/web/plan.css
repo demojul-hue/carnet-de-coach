@@ -177,3 +177,4 @@
 .goal-maj p{margin:0 0 8px;font-size:14px;line-height:1.4}
 .goal-maj p.mono{margin:8px 0 0;font-size:10px;color:var(--grey)}
 .goal-edit{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-top:1px solid var(--ink);color:inherit;font:inherit;font-weight:600;font-size:14px;text-align:left}
+.goal-nolio{margin:0;font-size:13px;line-height:1.45;color:var(--grey)}

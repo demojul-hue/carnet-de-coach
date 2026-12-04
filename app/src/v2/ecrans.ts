@@ -138,6 +138,7 @@ export function remplir(V: any): void {
   txt('#s-moi .top .r', '');
   V.services = [['COROS', V.connecte && O.brand === 'coros' ? 'reliée' + (V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : 'non reliée', !!(V.connecte && O.brand === 'coros')],
     ['Garmin', V.connecte && O.brand === 'garmin' ? 'reliée' : 'non reliée', !!(V.connecte && O.brand === 'garmin')],
-    ['Strava', V.strava ? 'archive importée' : 'archive non importée', !!V.strava]];
+    ['Strava', V.strava ? 'archive importée' : 'archive non importée', !!V.strava],
+    ['Nolio', V.planNolio ? 'reliée · plan de ton coach affiché' : (() => { try { return JSON.parse(localStorage.getItem('coach-nolio-on') || 'false'); } catch { return false; } })() ? 'reliée · aucune séance prévue' : 'non reliée · plan de ton coach', !!V.planNolio]];
   void hms; void DAY;
 }

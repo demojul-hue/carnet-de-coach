@@ -3,6 +3,7 @@
 // un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
 import { analyse } from '../core/analyse';
 import { casesAccueil, entreesAccueil, EXPLICATIONS } from '../core/accueil';
+import { nolioVersPlan } from './nolio.ts';
 import { dispo, VERDICT_TXT } from '../core/dispo';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
@@ -59,7 +60,11 @@ export function dansLePlan(EP: any, now = Date.now()) {
 export function construire(DATA: any, montre: any): any {
   const P = lireProfil(); const V: any = { profil: P, prenom: P?.O?.prenom?.trim() || '', A: null };
   const today = new Date(new Date().toDateString()).getTime();
-  V.plan = P ? dansLePlan(P.EP) : null;
+  // Nolio connecté avec des séances prévues : le plan affiché est celui du coach (app/src/v2/nolio.ts)
+  let EPn: any = null; try { const j = JSON.parse(localStorage.getItem('coach-nolio-plan') || 'null'); EPn = j && JSON.parse(localStorage.getItem('coach-nolio-on') || 'false') ? nolioVersPlan(j.rows) : null; } catch { EPn = null; }
+  V.planNolio = !!EPn;
+  const EPu = EPn || P?.EP || null;
+  V.plan = P ? dansLePlan(EPu) : null;
   const runs = DATA?.runs || [];
   // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
   if (V.plan && V.plan.wk) {
@@ -67,7 +72,7 @@ export function construire(DATA: any, montre: any): any {
     const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
     V.semaine = V.plan.wk.days.map((x: any, i: number) => {
       const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
-      const cree = P?.EP?.cree ? new Date(new Date(P.EP.cree).toDateString()).getTime() : 0;
+      const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
       const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
       return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
     });

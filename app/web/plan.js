@@ -424,10 +424,10 @@
     }
     body += `<div class="sci"><span class="mono">La philosophie</span><p>${f.p}</p></div>${src([...f.s, ...(x.s2 || [])])}`;
     const send = !past && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
-    const canSkip = w === NOW && i <= TODAY;
+    const canSkip = w === NOW && i <= TODAY && !s.nolio;
     const act = past || s.f === 'r' ? '' : s.skipped ? `<button type="button" class="bk-done off" data-act="unskip">✕ Pas faite · annuler</button>` : s.cancel ? '' : s.manual ? `<button type="button" class="bk-done on" data-act="undo">✓ Faite · annuler</button>` : `<button type="button" class="bk-done" data-act="done">Séance faite</button>${canSkip ? '<button type="button" class="bk-done no" data-act="skip">Pas faite</button>' : ''}`;
     // ressenti : jours passés et semaine en cours (effort, fatigue, douleur, pas le temps, malade, blessé)
-    const canFeel = !s.cancel && (w < NOW || w === NOW) && !(s.f === 'r' && w < NOW);
+    const canFeel = !s.cancel && !s.nolio && (w < NOW || w === NOW) && !(s.f === 'r' && w < NOW);
     const isDone = s.f !== 'r' && ((past && s.st !== 'miss') || (s.manual && !s.skipped));
     if (canFeel) body += feelHTML(s, isDone, !past && !s.manual && s.f !== 'r');
     return `<div class="bk-top"><span class="mono">${JOURS[i]} ${d.getDate()} ${MOIS[d.getMonth()]}${stt ? ' · ' + stt[1].toLowerCase() : today ? ' · aujourd’hui' : ''}</span><button type="button" class="bk-flip" data-act="flip" aria-label="Retourner la carte">↺</button></div>
@@ -661,7 +661,7 @@
   }, true);
 
   /* ═════════ Appui long : échanger deux jours ═════════ */
-  const movable = (i) => { const s = W[cur].days[i]; return s && !isPastS(s) && !s.manual && s.f !== 'race'; };
+  const movable = (i) => { const s = W[cur].days[i]; return s && !isPastS(s) && !s.manual && s.f !== 'race' && !s.nolio; };
   const LONG = 420;
   daysEl.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.dc'); if (!c || c.hidden || e.button > 0) return;
@@ -751,8 +751,8 @@
   function load(pl) {
     ENGINE = pl;
     const r = (x) => Math.round(x);
-    Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: r(pl.paces.REC), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) });
-    Object.assign(HR, pl.kit.HR);
+    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: r(pl.paces.REC), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) });
+    if (pl.kit && pl.kit.HR) Object.assign(HR, pl.kit.HR);
     const now = new Date(); const dow = (now.getDay() + 6) % 7;
     const lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
     // plan enregistré : il démarre le lundi de sa création ; la semaine en cours se déduit de la date du jour
@@ -761,7 +761,7 @@
     START = new Date(pl.debut); TOTAL = pl.weeks.length; TODAY = dow;
     NOW = Math.max(1, Math.min(TOTAL, Math.floor((lundi - START) / (7 * 864e5) + 0.5) + 1));
     RACE_TXT = pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
-    const TXT = { Base: ['Monter le volume facile par paliers et habituer tendons et muscles.', 'Footings, sortie longue, lignes droites, côtes courtes.', ['seiler', 'terrain']], Développement: ['Relever le seuil et la VO2 max, sur une base facile qui continue de grandir.', 'Seuil en blocs, VMA, côtes.', ['jones', 'billat']], Spécifique: ['Rendre l’allure de course facile à tenir. Le volume atteint son pic.', 'Séances à l’allure de course, seuil, sortie longue.', ['daniels', 'maunder']], Affûtage: ['Faire disparaître la fatigue sans perdre la forme : volume réduit, intensité gardée.', 'Séances courtes à l’allure de course.', ['bosquet']] };
+    const TXT = { Base: ['Monter le volume facile par paliers et habituer tendons et muscles.', 'Footings, sortie longue, lignes droites, côtes courtes.', ['seiler', 'terrain']], Développement: ['Relever le seuil et la VO2 max, sur une base facile qui continue de grandir.', 'Seuil en blocs, VMA, côtes.', ['jones', 'billat']], Spécifique: ['Rendre l’allure de course facile à tenir. Le volume atteint son pic.', 'Séances à l’allure de course, seuil, sortie longue.', ['daniels', 'maunder']], Affûtage: ['Faire disparaître la fatigue sans perdre la forme : volume réduit, intensité gardée.', 'Séances courtes à l’allure de course.', ['bosquet']], 'Plan du coach': ['Le plan de ton coach, lu sur Nolio et affiché tel quel. Tempo ne le modifie pas.', 'Les séances prévues par ton coach.', []] };
     PH = pl.phases.map((p) => ({ n: p.n, c: p.n === 'Développement' && pl.phases.length > 3 ? 'Dévelop.' : p.n === 'Affûtage' ? 'Affût.' : p.n, a: p.a, b: p.b, but: TXT[p.n][0], cle: TXT[p.n][1], s: TXT[p.n][2] }));
     VOL = pl.weeks.map((w) => w.vol); LIGHT = new Set(pl.weeks.filter((w) => w.light).map((w) => w.w)); MAX = Math.max(...VOL);
     Object.keys(W).forEach((k) => delete W[k]);
@@ -797,6 +797,16 @@
   function goalExtras(pl) {
     $$('.goal-x', plan).forEach((x) => x.remove());
     const anchor = $('.goal-st', plan) || $('.goal-kv', plan); if (!anchor) return;
+    if (pl.nolio) {
+      const c = pl.course, gt = $('.goal-t', plan), lab = $('.goal-l > .mono', plan), kv = $('.goal-kv', plan);
+      if (lab) lab.textContent = 'Plan de ton coach';
+      if (gt) gt.innerHTML = c ? `<span translate="no">${esc(c.name)}</span><br><span class="grey">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>` : 'Séances de ton coach<br><span class="grey">lues sur Nolio</span>';
+      if (kv) kv.hidden = true;
+      const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>plan Nolio · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · relu à chaque synchro`;
+      anchor.insertAdjacentHTML('afterend', '<div class="goal-x"><p class="goal-nolio"><span>Ton coach a préparé ce plan sur Nolio : Tempo l’affiche tel quel, sans le modifier ni le déplacer.</span> <span>Pour revenir au plan de Tempo, déconnecte Nolio dans Moi.</span></p></div>');
+      return;
+    }
+    const kv0 = $('.goal-kv', plan); if (kv0) kv0.hidden = false;
     const nolio = window.TempoVrai && window.TempoVrai.planNolio;
     const cs = (pl.courses || []).filter((c) => c && c.date);
     const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
@@ -808,7 +818,7 @@
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   // plan enregistré sur le téléphone (clé tempo-profil) : ce que la personne coche ou adapte est gardé
   let saveT = 0;
-  const savePlan = () => { if (!ENGINE) return; clearTimeout(saveT); saveT = setTimeout(() => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { ENGINE.log = LOG; j.EP = ENGINE; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch (e) {} }, 400); };
+  const savePlan = () => { if (!ENGINE || ENGINE.nolio) return; /* le plan du coach (Nolio) n'est jamais enregistré à la place du tien */ clearTimeout(saveT); saveT = setTimeout(() => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { ENGINE.log = LOG; j.EP = ENGINE; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch (e) {} }, 400); };
   plan.addEventListener('click', savePlan); plan.addEventListener('pointerup', savePlan);
   // ouvre le dos de la carte du jour sur le ressenti (bouton « Ton ressenti » d'Aujourd'hui)
   const ressenti = () => {

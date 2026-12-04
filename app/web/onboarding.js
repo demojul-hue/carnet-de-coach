@@ -965,7 +965,10 @@
     if (!j || j.v !== 2) return false;
     O = Object.assign(fresh(), j.O); personalize();
     if (O.g && O.g.type) { try { applyPlan(); } catch (e) { console.error(e); } }
-    if (j.EP && window.TempoPlan && window.TempoPlan.load) { window.TempoPlan.load(j.EP); setNoPlan(false); } else if (!O.g || !O.g.type) setNoPlan(true);
+    // Nolio connecté avec des séances prévues : le plan affiché est celui du coach, à la place de celui de Tempo
+    let N = null; try { N = window.TempoDonnees && window.TempoDonnees.nolioConnecte && window.TempoDonnees.nolioConnecte() ? window.TempoDonnees.planNolioEP() : null; } catch (e) { N = null; }
+    if (N && window.TempoPlan && window.TempoPlan.load) { window.TempoPlan.load(N); setNoPlan(false); }
+    else if (j.EP && window.TempoPlan && window.TempoPlan.load) { window.TempoPlan.load(j.EP); setNoPlan(false); } else if (!O.g || !O.g.type) setNoPlan(true);
     return true;
   }
   window.TempoProfil = { fait: () => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return !!(j && j.v === 2); } catch (e) { return false; } } };

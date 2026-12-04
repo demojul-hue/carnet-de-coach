@@ -19,6 +19,7 @@ Chaque point ci-dessous vient d’une source officielle ou du code d’un client
   | FC max | `/biometric-service/heartRateZones/v2` | |
 
 - **Pas d’envoi de séances :** l’API Training de Garmin est réservée aux partenaires professionnels.
+- **Pas de lecture du calendrier :** l’API personnelle ne donne ni les séances programmées ni les plans (par exemple ceux envoyés par Nolio sur la montre) ; les séances n’y sont lisibles que rattachées à une activité faite (`/activity-service/activity/{id}/workouts`, client officiel garmin/connect-personal-api-python). Pour un plan de coach Nolio, passer par le connecteur Nolio (Moi › Nolio).
 - **Sources :** [présentation de l’API personnelle](https://developer.garmin.com/gc-developer-program/personal/personal-api), [documentation Swagger](https://developer.garmin.com/gc-developer-program/personal/swagger-docs/), client officiel [garmin/connect-personal-api-python](https://github.com/garmin/connect-personal-api-python).
 
 ## COROS : serveur MCP officiel

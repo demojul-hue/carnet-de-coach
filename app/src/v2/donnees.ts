@@ -12,6 +12,7 @@ import { analyse } from '../core/analyse';
 import { construire, lireProfil, profilAnalyse } from './vrai';
 import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
+import { nolioVersPlan } from './nolio.ts';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any };
 type Msg = (texte: string, part?: number) => void;
@@ -81,6 +82,34 @@ export async function connecterGarmin(key: string): Promise<void> {
   const j = await r.json(); const c = cfg(); if (j.token) c.token = j.token; store.set('coach-sync', c);
 }
 export const connecte = () => !!cfg().token;
+/* ——— Nolio : plan du coach. Clé personnelle (nolio_sk_…) vérifiée par le serveur ; le calendrier est gardé sur le téléphone ——— */
+const NK = 'coach-nolio-plan';
+export async function connecterNolio(key: string): Promise<void> {
+  const k = key.trim(); if (!/^nolio_sk_\S{8,}$/.test(k)) throw new Error('La clé Nolio commence par nolio_sk_ : copie-la en entier.');
+  const r = await fetch(base() + '/nolio/connect', { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ key: k }) });
+  if (!r.ok) throw new Error((await r.text()) || `Le serveur répond avec l’erreur ${r.status}.`);
+  const j = await r.json(); const c = cfg(); if (j.token) c.token = j.token; store.set('coach-sync', c);
+  store.set('coach-nolio-on', true);
+  await chargerPlanNolio();
+}
+export async function deconnecterNolio(): Promise<void> {
+  try { await fetch(base() + '/nolio/disconnect', { method: 'POST', headers: H() }); } catch { /* hors connexion : on oublie quand même ici */ }
+  store.set(NK, null); store.set('coach-nolio-on', false);
+}
+/** Relit le calendrier Nolio (de la semaine dernière à 16 semaines). 409 = Nolio pas connecté : on oublie le plan gardé. */
+export async function chargerPlanNolio(): Promise<any> {
+  if (!connecte() || !store.get('coach-nolio-on')) return null;
+  const o = iso(Date.now() - 7 * DAY), n = iso(Date.now() + 112 * DAY);
+  try {
+    const r = await fetch(`${base()}/nolio/plan?oldest=${o}&newest=${n}`, { headers: H(), cache: 'no-store' });
+    if (r.status === 409) { store.set(NK, null); store.set('coach-nolio-on', false); return null; }
+    if (!r.ok) return store.get(NK);
+    const j = await r.json(); store.set(NK, j); return j;
+  } catch { return store.get(NK); }
+}
+export const nolioConnecte = () => !!store.get('coach-nolio-on');
+/** Le plan du coach au format du plan de Tempo, ou null (pas de Nolio, ou aucune séance prévue). */
+export const planNolioEP = () => { const j = store.get(NK); return j ? nolioVersPlan(j.rows) : null; };
 export async function deconnecter(): Promise<void> {
   try { await fetch(base() + '/logout', { method: 'POST', headers: H() }); } catch { /* hors connexion */ }
   const c = cfg(); delete c.token; store.set('coach-sync', c); await IDB.set('sync', null).catch(() => {});
@@ -139,6 +168,7 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
     if (k % 10 === 0) await sauver();
   }
   c.last = Date.now(); store.set('coach-sync', { ...cfg(), last: c.last }); await sauver();
+  await chargerPlanNolio();
   return { nouvelles: fresh.length };
 }
 
@@ -230,4 +260,4 @@ export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: 
 
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!DATA?.runs.some((r) => r.src === 'strava'), derniere: cfg().last || null });
 
-(window as any).TempoDonnees = { pret, sorties, seance, seanceTours, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, sorties, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

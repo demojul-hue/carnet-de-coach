@@ -219,6 +219,20 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
 await p.setInputFiles('#me-photo', { name: 'moi.png', mimeType: 'image/png', buffer: PNG }); await p.waitForTimeout(1500);
 const ph = await p.evaluate(() => ({ moi: document.querySelector('#s-moi .me-av').classList.contains('photo'), jour: document.querySelector('#s-jour .avatar').classList.contains('photo'), kb: Math.round((localStorage.getItem('tempo-photo') || '').length / 1024) }));
 ok(ph.moi && ph.jour && ph.kb > 0 && ph.kb < 120, `photo de profil : dans Moi et Aujourd’hui, gardée sur le téléphone (${ph.kb} Ko)`);
+// Nolio : relier la clé (Moi), le plan du coach remplace celui de Tempo, puis on revient au plan de Tempo
+await fetch('http://127.0.0.1:8790/_nolio/plan', { method: 'POST', body: '1' });
+await onglet(p, 'moi');
+await p.evaluate(() => document.querySelector('#services [data-nolio]').click()); await p.waitForTimeout(1200);
+ok(await p.evaluate(() => /nolio_sk_/.test(document.querySelector('#sheet-b')?.textContent || '') && !!document.querySelector('#nl-key')), 'Nolio : note pour trouver la clé et champ de saisie');
+await p.fill('#nl-key', 'nolio_sk_e2etest1234'); await marquer(p);
+await p.evaluate(() => document.querySelector('[data-nl="on"]').click()); await pret(p);
+const nl = await p.evaluate(() => ({ v: window.TempoVrai.planNolio, lab: document.querySelector('#s-plan .goal-l > .mono')?.textContent || '', today: document.querySelector('#card-today .card-t')?.textContent || '', saved: !!JSON.parse(localStorage.getItem('tempo-profil')).EP && !JSON.parse(localStorage.getItem('tempo-profil')).EP.nolio }));
+ok(nl.v && /coach/.test(nl.lab) && /Footing du coach/.test(nl.today.replace(/\s+/g, ' ')) && nl.saved, `Nolio relié : plan du coach affiché (« ${nl.today.replace(/\s+/g, ' ').trim()} »), plan de Tempo gardé de côté`);
+await onglet(p, 'moi');
+await p.evaluate(() => document.querySelector('#services [data-nolio]').click()); await p.waitForTimeout(1200); await marquer(p);
+await p.evaluate(() => document.querySelector('[data-nl="off"]').click()); await pret(p);
+ok(await p.evaluate(() => !window.TempoVrai.planNolio && !/coach/.test(document.querySelector('#s-plan .goal-l > .mono')?.textContent || '')), 'Nolio déconnecté : le plan de Tempo revient');
+await fetch('http://127.0.0.1:8790/_nolio/plan', { method: 'POST', body: '0' });
 // la molette fait glisser les écrans (plus de rideau) : pendant qu'on la tourne, deux écrans sont visibles côte à côte
 await onglet(p, 'jour');
 const db = await p.evaluate(() => { const r = document.querySelector('.dial').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.55]; });
