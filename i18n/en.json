@@ -7060,5 +7060,12 @@
 "Repère : les volumes montent ensuite d’environ {0} % par semaine au plus, avec une semaine allégée toutes les {1} ou {2} semaines.": "Guide: volume then rises by about {0} % a week at most, with a lighter week every {1} or {2} weeks.",
 "Refaire le plan avec ce volume": "Rebuild the plan with this volume",
 "Revenir au volume mesuré": "Back to the measured volume",
-"Impossible de refaire le plan : vérifie la date de ta course.": "Cannot rebuild the plan: check your race date."
+"Impossible de refaire le plan : vérifie la date de ta course.": "Cannot rebuild the plan: check your race date.",
+"Tes réponses": "Your answers",
+"onboarding": "onboarding",
+"Modifier mes réponses : profil, volume, références": "Edit my answers: profile, volume, references",
+"Ton plan est refait à la fin, avec le même objectif.": "Your plan is rebuilt at the end, with the same goal.",
+"Enregistrer et refaire mon plan": "Save and rebuild my plan",
+"Continuer · COROS déjà reliée": "Continue · COROS already linked",
+"Continuer · Garmin déjà reliée": "Continue · Garmin already linked"
 }

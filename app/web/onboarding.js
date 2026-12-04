@@ -334,7 +334,7 @@
         <h1 class="ob-h1 m" style="margin-top:18px">${basic ? 'Mode basique.' : 'Ton profil' + (name ? ', ' + esc(name) : '') + '.'}</h1>
         ${basic ? '<p class="ob-mono" style="margin:8px 0 0">Tempo fait au mieux avec ce qu’il sait. Complète quand tu veux.</p>' : ''}
         <div style="margin-top:16px;border-top:1px solid #111">${rows}</div>
-        <div class="ob-sp"></div><button type="button" class="ob-btn" data-act="finish"><span>${basic ? 'Commencer en mode basique' : 'Entrer dans Tempo'}</span><span aria-hidden="true">→</span></button>`;
+        <div class="ob-sp"></div><button type="button" class="ob-btn" data-act="finish"><span>${O.g && O.g.type ? 'Enregistrer et refaire mon plan' : basic ? 'Commencer en mode basique' : 'Entrer dans Tempo'}</span><span aria-hidden="true">→</span></button>`;
     }
   };
 
@@ -346,7 +346,7 @@
     if (step === 'langue') setBtn(!!O.lang, O.lang ? LANGS.find((l) => l[0] === O.lang)[2].replace('.', '') : 'Langue · Language · Língua');
     if (step === 'volume') syncVol();
     if (step === 'prenom') setBtn(!!O.prenom.trim(), T('Continuer'));
-    if (step === 'montre') { const w = O.brand === 'garmin' || O.brand === 'coros'; const nm = O.brand === 'garmin' ? 'Garmin' : 'COROS'; setBtn(O.brand === 'none' || (w && O.consent && !O.connecting && (O.brand !== 'garmin' || (O.gkey || '').trim().length >= 16)), O.connecting ? 'Connexion à ' + nm + '…' : w ? 'Connecter ' + nm : O.brand === 'none' ? 'Continuer sans montre' : 'Continuer'); if (O.connecting) $('#ob-nl').insertAdjacentHTML('beforeend', '<i class="ob-busy" aria-hidden="true"></i>'); }
+    if (step === 'montre') { const w = O.brand === 'garmin' || O.brand === 'coros'; const nm = O.brand === 'garmin' ? 'Garmin' : 'COROS'; setBtn(O.brand === 'none' || (w && O.consent && !O.connecting && (O.brand !== 'garmin' || (O.gkey || '').trim().length >= 16 || D().connecte())), O.connecting ? 'Connexion à ' + nm + '…' : w && D().connecte() ? 'Continuer · ' + nm + ' déjà reliée' : w ? 'Connecter ' + nm : O.brand === 'none' ? 'Continuer sans montre' : 'Continuer'); if (O.connecting) $('#ob-nl').insertAdjacentHTML('beforeend', '<i class="ob-busy" aria-hidden="true"></i>'); }
     if (step === 'profil') {
       const e = profilEval();
       const md = $('#ob-m-date'); md.textContent = e.dateErr ? e.date.err : e.dateInc ? 'Date incomplète : JJ / MM / AAAA.' : ''; md.classList.toggle('bad', !!md.textContent);
@@ -482,6 +482,7 @@
   async function connectWatch() {
     O.watchErr = '';
     try {
+      if (O.brand === 'garmin' && !O.gkey && D().connecte()) return syncWatchThen(); // déjà reliée (réponses modifiées depuis Moi)
       if (O.brand === 'garmin') { O.connecting = true; watchMsg('Vérification de la clé auprès de Garmin…', 0); rerender(); await D().connecterGarmin(O.gkey || ''); O.gkey = ''; return syncWatchThen(); }
       if (D().connecte()) return syncWatchThen();
       saveState('montre'); await D().connecterCoros(coroRegion());
@@ -536,7 +537,7 @@
       // doublon). Pris dans une seule source, il était sous-estimé : l'archive Strava ne garde pas les séances déjà reçues de la
       // montre, et s'arrête à la date de l'export.
       watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
-      declared: { kmvForce: O.kmvForce || null, age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
+      declared: { age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
         others: g.type === 'course' ? autresValides().map((a) => { const w = gWeeksOf(a.date); return { m: gaKm(a) * 1000, w, d: dowOf(a.date), prio: a.prio === 'A' ? 'A' : 'B', target: secs(a.target) || null, name: a.name.trim() || null }; }) : [], target: secs(g.target) || null, sessions: +g.sessions || 3, days: g.days, long: g.long, dur: +g.dur || 60, piste: g.piste, pisteDays: g.pisteDays, bi: g.bi, doubles: +g.doubles || 0 } };
@@ -987,7 +988,13 @@
   }
   window.TempoProfil = { fait: () => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return !!(j && j.v === 2); } catch (e) { return false; } } };
   function finish() {
-    persist(null);
+    // réponses modifiées depuis Moi : le plan est refait avec le même objectif et les réponses à jour (avant : il était effacé)
+    let EP = null;
+    if (O.g && O.g.type && (O.g.type !== 'course' || (O.g.date && gWeeksOf(O.g.date) >= 1)) && window.TempoEngine) {
+      rafraichirMesures();
+      try { EP = window.TempoEngine.buildPlan(engineInput()); marquerPlan(EP); } catch (e) { console.error(e); EP = null; }
+    }
+    persist(EP, EP ? 'plan' : 'jour');
     personalize();
     if (!O.g || !O.g.type) setNoPlan(true);
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -1113,10 +1120,7 @@
     try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
     persist(a.EP, 'plan'); location.reload(); return true;
   }
-  // volume de départ corrigé dans le Plan : le plan est refait à partir de ce volume (il passe devant la mesure)
-  function volumeDepart(v) { v = Math.round(+v); if (!(v >= 5 && v <= 250)) return false; O.kmvForce = v; return majPlan(); }
-  function volumeMesure() { O.kmvForce = null; return majPlan(); }
-  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, volumeDepart, volumeMesure, PLAN_V: 2, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 2, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

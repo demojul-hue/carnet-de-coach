@@ -24,10 +24,10 @@ test('Moteur : un débutant qui vise un marathon reçoit une distance atteignabl
   assert.ok(pl.weeks.slice(0, 4).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))));
 });
 
-test('Moteur : le mesuré passe devant le déclaré, et l’écart est signalé', () => {
+test('Moteur : volume réglé dans l’onboarding prioritaire ; un chrono déclaré qui ne colle pas reste signalé', () => {
   const r = merge({ year: 2026, watch: { km4w: 40, perfs: [{ m: 10000, s: 2710, year: 2026, month: 11 }] }, declared: { kmv: 20, refs: { '10k': { s: 2500, year: 2026, month: 11 } } } });
-  assert.equal(r.profile.kmWeek, 40); assert.equal(r.src.kmWeek, 'montre');
-  assert.equal(r.profile.vdot, 45.1); assert.equal(r.warn.length, 2);
+  assert.equal(r.profile.kmWeek, 20); assert.equal(r.src.kmWeek, 'déclaré');
+  assert.equal(r.profile.vdot, 45.1); assert.equal(r.warn.length, 1);
 });
 
 test('Moteur : une performance ancienne n’est pas périmée d’office ; elle suit l’entraînement depuis', () => {
@@ -96,10 +96,10 @@ test('Moteur : 200 profils avec une course intermédiaire (5 km, 10 km ou semi) 
   assert.deepEqual(bad, []);
 });
 
-test('Moteur : le volume de départ corrigé par la personne passe devant la mesure', () => {
+test('Moteur : le volume réglé dans l’onboarding est le volume de départ, devant la mesure', () => {
   const base = { year: 2026, watch: { km4w: 40, long30: 12 }, declared: { kmv: 85, refs: { '10k': { s: 37 * 60, year: 2026 } } }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 90 } };
-  const a = buildPlan(base), b = buildPlan({ ...base, declared: { ...base.declared, kmvForce: 85 } });
-  assert.equal(a.kmNow, 40); assert.equal(b.kmNow, 85); assert.equal(b.src.kmWeek, 'ton choix');
-  assert.ok(b.weeks[0].vol >= 80, `semaine 1 : ${b.weeks[0].vol} km`);
-  assert.deepEqual(check(b, { ...base, declared: { ...base.declared, kmvForce: 85 } }), []);
+  const a = buildPlan(base), b = buildPlan({ ...base, declared: { ...base.declared, kmv: null } });
+  assert.equal(a.kmNow, 85); assert.equal(a.src.kmWeek, 'déclaré'); assert.ok(a.weeks[0].vol >= 80, `semaine 1 : ${a.weeks[0].vol} km`);
+  assert.equal(b.kmNow, 40); assert.equal(b.src.kmWeek, 'montre');
+  assert.deepEqual(check(a, base), []);
 });
