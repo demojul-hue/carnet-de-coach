@@ -108,7 +108,7 @@
   };
   const brief = (s) => {
     const sp = s.spec; if (!sp) return '';
-    if (s.f === 'race') return RACE_TXT;
+    if (s.f === 'race') return s.inter ? `${s.prio === 'A' ? 'course principale' : 'course de préparation'} · objectif ${hmsT(s.sec)} · départ à ${mmss(s.sec / s.km)}/km` : RACE_TXT;
     const rep = sp.seq.find((g) => g.k === 'rep'), wu = sp.seq.find((g) => g.k === 'wu');
     // séance en plusieurs blocs (pyramide, échelle, 30/30, Mona…) : le titre dit la forme, on ajoute l'allure et le cardio
     if (sp.seq.filter((g) => g.k === 'rep').length > 1) return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'fart' || sp.jeu === 'mona' ? 'au ressenti' : `à ${mmss(PACE[rep.p] || 0)}/km`, sp.hr].filter(Boolean).join(' · ');
@@ -220,12 +220,12 @@
   const oldPh = $('.phases', plan); if (oldPh) oldPh.hidden = true;
   const goalKv = $('.goal-kv', plan);
   if (goalKv && !$('.goal-st', plan)) goalKv.insertAdjacentHTML('afterend', '<p class="goal-st mono"><i></i>temps visé réaliste · plan de 25 semaines · 52 → 86 km/sem</p>');
-  let MAX = 86;
+  let MAX = 86, RACEW = new Set();
   const tl = document.createElement('section');
   tl.className = 'tl';
   const tlHTML = () => `<div class="sec-h"><span class="mono">Ton plan en ${TOTAL} semaine${TOTAL > 1 ? 's' : ''}</span><span class="mono">touche une semaine</span></div>
     <div class="tl-ch">${PH.map((p) => `<div class="pg" style="flex:${p.b - p.a + 1}">${Array.from({ length: p.b - p.a + 1 }, (_, k) => { const w = p.a + k, v = VOL[w - 1];
-      const cl = [w < NOW ? 'done' : w === NOW ? 'now' : 'next', LIGHT.has(w) ? 'light' : '', w === TOTAL && RACE_TXT ? 'race' : ''].join(' ');
+      const cl = [w < NOW ? 'done' : w === NOW ? 'now' : 'next', LIGHT.has(w) ? 'light' : '', (w === TOTAL && RACE_TXT) || RACEW.has(w) ? 'race' : ''].join(' ');
       return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${w === NOW ? '<b class="mono">auj.</b>' : ''}${v === MAX && !VOL.slice(0, w - 1).includes(MAX) ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''}</button>`; }).join('')}</div>`).join('')}
     </div>
     <div class="tl-ph">${PH.map((p, i) => `<button type="button" class="tl-p" style="flex:${p.b - p.a + 1}" aria-pressed="false" data-p="${i}"><i></i><span>${p.c}</span></button>`).join('')}</div>
@@ -786,10 +786,25 @@
     });
     if (pl.log) { Object.assign(LOG, pl.log); logId = Math.max(0, ...Object.values(LOG).flat().map((l) => l.id || 0)); }
     Object.assign(window.TempoPlan, { NOW, TODAY });
+    RACEW = new Set(pl.weeks.filter((wk) => wk.days.some((x) => x.f === 'race')).map((wk) => wk.w));
     tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
     const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
+    goalExtras(pl);
     cur = NOW; render(0);
   }
+  // sous l'objectif : les autres courses, « Modifier l'objectif », et la mise à jour d'un plan fait par un ancien moteur
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  function goalExtras(pl) {
+    $$('.goal-x', plan).forEach((x) => x.remove());
+    const anchor = $('.goal-st', plan) || $('.goal-kv', plan); if (!anchor) return;
+    const nolio = window.TempoVrai && window.TempoVrai.planNolio;
+    const cs = (pl.courses || []).filter((c) => c && c.date);
+    const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
+    const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 2);
+    const maj = vieux ? `<div class="goal-maj"><p><b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span></p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
+    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
+  }
+  plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-maj]') && window.TempoOnboarding && !window.TempoOnboarding.majPlan()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   // plan enregistré sur le téléphone (clé tempo-profil) : ce que la personne coche ou adapte est gardé
   let saveT = 0;

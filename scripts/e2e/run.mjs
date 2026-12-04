@@ -157,6 +157,23 @@ await shot(p, '05-plan');
 // rechargement : pas de nouvel onboarding, même plan
 await p.reload(); await pret(p);
 ok(!(await step(p)) && (await p.evaluate(() => window.TempoVrai.etat)) === 'plan', 'après rechargement : pas d’onboarding, le plan est toujours là');
+// course posée à sa vraie date (jour de la semaine choisi), et pas une semaine trop tôt
+const rd = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const EP = j.EP, d = new Date(j.O.g.date + 'T12:00:00'); const last = EP.weeks[EP.weeks.length - 1];
+  const due = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)) + 1; return { idx: last.days.findIndex((x) => x.f === 'race'), dow: (d.getDay() + 6) % 7, n: EP.weeks.length, due }; });
+ok(rd.idx === rd.dow && rd.n === rd.due, `course principale à sa date : semaine ${rd.n} (attendue ${rd.due}), jour ${rd.idx} (attendu ${rd.dow})`);
+// modifier l'objectif depuis le Plan : ajout d'un 10 km de préparation dans 6 semaines
+await onglet(p, 'plan');
+await p.evaluate(() => document.querySelector('#s-plan [data-goal-open]').click()); await p.waitForTimeout(1200);
+await act(p, 'next'); await act(p, 'gaadd'); await act(p, 'gadist', '0:10k');
+const d10 = new Date(Date.now() + 42 * 86400e3).toISOString().slice(0, 10);
+await p.fill('.ob input[data-in="ga-name"][data-i="0"]', '10 km du parc'); await p.fill('.ob input[data-in="ga-date"][data-i="0"]', d10); await p.waitForTimeout(400);
+ok(!(await disabled(p)), 'objectif : une course de préparation se remplit et se valide');
+await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
+await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
+await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click()); await pret(p);
+const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
+  return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
+ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc' && ga.li === 1 && ga.v >= 2 && ga.edit, `course de préparation dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);

@@ -60,3 +60,38 @@ test('Moteur : plan 5 km varié — plusieurs formes de séance, jamais la même
   for (let i = 1; i < q.length; i++) q[i].forEach((t: string, d: number) => { if (t) assert.notEqual(t, q[i - 1][d], `semaine ${i + 1}, jour ${d} : ${t}`); });
   assert.ok([...formes].some((t: any) => /Pyramide|Échelle|30\/30|Mona/.test(t)));
 });
+
+test('Moteur : la course principale est posée le jour choisi, pas forcément le jour de la sortie longue', () => {
+  const input = { year: 2026, declared: { kmv: 50, refs: { '10k': { s: 2700, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 10, raceDay: 5, sessions: 4, days: ['ma', 'je', 'sa', 'di'], long: 'di', dur: 60 } };
+  const pl = buildPlan(input), last = pl.weeks[pl.weeks.length - 1];
+  assert.equal(last.days.findIndex((s: any) => s.f === 'race'), 5);
+  assert.notEqual(last.days[6].f, 'l');
+  assert.deepEqual(check(pl, input), []);
+});
+
+test('Moteur : courses intermédiaires — posées à leur date, allégé avant, récupération après, plan toujours sûr', () => {
+  const input = { year: 2026, declared: { kmv: 60, refs: { semi: { s: 5700, year: 2026 } } }, goal: { type: 'course', dist: 'mara', weeks: 18, sessions: 5, days: ['ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 75,
+    others: [{ m: 10000, w: 6, d: 6, prio: 'B', name: '10 km du parc' }, { m: 21097.5, w: 12, d: 6, prio: 'A', name: 'Semi de printemps', target: 5500 }] } };
+  const pl = buildPlan(input);
+  const r1 = pl.weeks[5].days[6], r2 = pl.weeks[11].days[6];
+  assert.equal(r1.f, 'race'); assert.equal(r1.t, '10 km du parc'); assert.equal(r1.prio, 'B');
+  assert.equal(r2.f, 'race'); assert.equal(r2.sec, 5500); assert.equal(r2.prio, 'A');
+  // veille facile, et 7 jours sans intensité après le semi (21 km / 3)
+  assert.ok(!['q', 'v', 'l'].includes(pl.weeks[11].days[5].f));
+  for (let g = 11 * 7 + 7; g <= 11 * 7 + 6 + 7; g++) { const s = pl.weeks[Math.floor(g / 7)].days[g % 7]; assert.ok(!['q', 'v', 'l'].includes(s.f), `jour ${g}`); }
+  assert.ok(pl.notes.some((x: any) => x.k === 'courses'));
+  assert.deepEqual(check(pl, input), []);
+  assert.equal(pl.weeks[pl.weeks.length - 1].days.filter((s: any) => s.f === 'race').length, 1);
+});
+
+test('Moteur : 200 profils avec une course intermédiaire (5 km, 10 km ou semi) et un jour de course choisi passent toutes les règles', () => {
+  const bad: string[] = [];
+  for (const p of PROFILS) {
+    const G = (p.input as any).goal || {}; if (G.type !== 'course' || !(G.weeks >= 8)) continue;
+    for (const [m, prio, f] of [[10000, 'B', 0.5], [21097.5, 'A', 0.6], [5000, 'B', 0.3]] as const) {
+      const input = { ...p.input, goal: { ...G, others: [{ m, w: Math.max(1, Math.floor(G.weeks * f)), d: 6, prio }], raceDay: (String(p.id).length * 3) % 7 } };
+      const c = check(buildPlan(input), input); if (c.length) bad.push(`${p.id} ${m} ${c[0].msg}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});

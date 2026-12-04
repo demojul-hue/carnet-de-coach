@@ -241,3 +241,9 @@ input[type="date"].ob-inp{font-size:20px;letter-spacing:-.3px}
 .ob-note li::before{content:counter(h,decimal-leading-zero);font:11px/1.6 var(--mono);color:var(--acc)}
 .ob-note a{color:var(--ink);text-decoration:underline;text-underline-offset:2px}
 .ob-note p{margin:0 0 12px;font:11.5px/1.45 var(--mono);color:var(--grey)}
+
+/* Objectif : autres courses avant la course principale */
+.ob-autres{gap:10px}
+.ob-ga{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #D9D6CC;border-radius:14px}
+.ob-ga-h{display:flex;justify-content:space-between;align-items:center}
+.ob-ga-h b{font-size:14px}

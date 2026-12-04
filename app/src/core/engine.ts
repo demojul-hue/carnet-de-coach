@@ -250,7 +250,7 @@ function core(input: any): any {
   if (qDays.length < nQual) notes.push({ k: 'jours', t: `Avec tes jours disponibles, Tempo ne peut placer que ${qDays.length} séance${qDays.length > 1 ? 's' : ''} de qualité sans deux jours durs d’affilée.` });
   const piste = G.piste === 'oui';
   const runDays = [...new Set([longDay, ...qDays, ...days])].slice(0, n).sort((a: any, b: any) => dayIdx(a) - dayIdx(b));
-  const weeksOut = [];
+  const weeksOut: any[] = [];
   let rwStep = 0, prevActual = 0, qWeek = 0; // qWeek : semaines avec séances de qualité, pour faire tourner les formes
   for (let w = 1; w <= weeks; w++) {
     const ph = phaseOf(w), light = LIGHT.has(w);
@@ -397,6 +397,65 @@ function core(input: any): any {
     if (ph < 3 && !light) prevActual = volW;
     longs.push(Math.max(0, ...out.filter((s: any) => s.f !== 'race').map((s: any) => s.km)));
   }
+  /* —— courses à leur vraie date : la course principale (jour de la semaine choisi) et les autres courses (goal.others) ——
+     Avant : pas de séance dure les 2 jours précédents (3 pour une course principale), footing court la veille.
+     Après : un jour facile par 3 km de course, sans intensité ni sortie longue (Daniels, Daniels' Running Formula).
+     Une course posée un jour de repos prend la place du plus petit footing de la semaine (nombre de séances inchangé). */
+  const at = (g: number) => { const wk = weeksOut[Math.floor(g / 7)]; return g >= 0 && wk ? { wk, i: g % 7 } : null; };
+  // footing de remplacement : jamais plus long que le temps disponible ce jour-là
+  const easyAt = (s: any, f: number, o: any, i: number) => S.footing(Math.max(Math.min(3, Math.floor(durOf(DAYS[i]) / KT.paceMid('E'))), Math.min(Math.round(Math.min(s.km || 6, 10) * f), Math.floor(durOf(DAYS[i]) / KT.paceMid(o.rec ? 'REC' : 'E')))), o);
+  const touches = new Set<number>(); // semaines modifiées par une course : comptées comme allégées par les contrôles
+  const placeRace = (g0: number, race: any, A: boolean) => {
+    const c0 = at(g0); if (!c0) return false;
+    for (let k = -3; k <= Math.ceil((race.km || 5) / 3); k++) { const c = at(g0 + k); if (c) touches.add(c.wk.w); }
+    const was = c0.wk.days[c0.i]; c0.wk.days[c0.i] = race;
+    const km = race.km || 5;
+    for (let k = 1; k <= (A ? 3 : 2); k++) { const c = at(g0 - k); if (!c) break; const s = c.wk.days[c.i]; if (s.f === 'race' || s.f === 'r') continue;
+      if (['q', 'v', 'l'].includes(s.f) || k === 1) c.wk.days[c.i] = easyAt(s, k === 1 ? 0.5 : 0.7, k === 1 ? { strides: 4, title: 'Footing court et lignes droites' } : { title: 'Footing facile' }, c.i); }
+    for (let k = 1; k <= Math.ceil(km / 3); k++) { const c = at(g0 + k); if (!c) break; const s = c.wk.days[c.i]; if (s.f === 'race') break; if (s.f === 'r') continue;
+      if (['q', 'v', 'l'].includes(s.f) || k === 1) c.wk.days[c.i] = easyAt(s, s.f === 'l' ? (km >= 21 ? 0.5 : 0.7) : 0.7, { rec: true, title: 'Footing de récupération' }, c.i); }
+    if (was.f === 'r') { const runs = c0.wk.days.map((s: any, i: number) => ({ s, i })).filter(({ s, i }: any) => i !== c0.i && s.f === 'e'); if (c0.wk.days.filter((s: any) => s.f !== 'r').length > n && runs.length) { const m = runs.sort((a: any, b: any) => a.s.km - b.s.km)[0]; c0.wk.days[m.i] = S.repos(); } }
+    return true;
+  };
+  const revol = () => weeksOut.forEach((wk: any) => { wk.vol = Math.round(wk.days.reduce((a: number, s: any) => a + (s.f === 'race' ? 0 : s.km), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.km, 0)); });
+  if (course && !input.noRace && Number.isInteger(G.raceDay) && G.raceDay >= 0 && G.raceDay <= 6 && G.raceDay !== dayIdx(longDay) && weeksOut.length) {
+    const last = weeksOut[weeksOut.length - 1], li = dayIdx(longDay), main = last.days[li];
+    if (main && main.f === 'race') { last.days[li] = G.raceDay < li ? S.footing(Math.max(Math.min(3, Math.floor(durOf(DAYS[li]) / KT.paceMid('REC'))), Math.min(Math.round(goalM / 1000 * 0.4), 8, Math.floor(durOf(DAYS[li]) / KT.paceMid('REC')))), { rec: true, title: 'Footing de récupération' }) : S.repos(); placeRace((weeksOut.length - 1) * 7 + G.raceDay, main, true); }
+  }
+  const autres = (Array.isArray(G.others) ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1 && o.d >= 0 && o.d <= 6 && o.w <= weeksOut.length && !(course && !input.noRace && o.w === weeksOut.length))
+    .sort((a: any, b: any) => (a.w * 7 + a.d) - (b.w * 7 + b.d));
+  const posees: any[] = [];
+  autres.forEach((o: any) => {
+    const race = S.race(o.m, o.name || lbl(o.m), o.target || predict(vd, o.m, kmNow)); race.prio = o.prio === 'A' ? 'A' : 'B'; race.inter = true;
+    if (placeRace((o.w - 1) * 7 + o.d, race, race.prio === 'A')) { posees.push(o); const wk = weeksOut[o.w - 1]; wk.race = true; wk.light = true; const nx = weeksOut[o.w]; if (nx && o.m >= 21000) nx.light = true; }
+  });
+  if (posees.length) {
+    weeksOut.forEach((wk: any) => { if (touches.has(wk.w) && wk.ph < 3) wk.light = true; });
+    // après une course, la sortie longue repart de ce qui a vraiment été couru : plafond +10 % sur 4 semaines (Frandsen 2025)
+    const lg: number[] = [Pf.long30 || Math.round(kmNow * 0.3) || 0];
+    weeksOut.forEach((wk: any) => {
+      const cap = Math.max(...lg.slice(-4)) * 1.1;
+      wk.days.forEach((s: any, i: number) => { if (s.f === 'l' && cap && s.km > cap + 0.5) { const t = s.t; wk.days[i] = S.longue(Math.floor(cap)); if (/allure/.test(t)) wk.days[i].t = 'Sortie longue'; } });
+      lg.push(Math.max(0, ...wk.days.filter((s: any) => s.f !== 'race').map((s: any) => s.km)));
+    });
+  }
+  if (posees.length) {
+    // après une course, le volume ne remonte pas d'un coup : au plus +10 % sur la dernière semaine complète (règle de terrain)
+    revol(); let pf = 0;
+    weeksOut.forEach((wk: any) => {
+      if (wk.ph >= 3 || wk.light) return;
+      const lim = pf ? Math.floor(Math.max(pf * 1.1, pf + 2)) : Infinity;
+      if (wk.vol > lim) {
+        let over = wk.vol - lim;
+        const es = wk.days.map((x: any, i: number) => ({ x, i })).filter(({ x }: any) => x.f === 'e').sort((a: any, b: any) => b.x.km - a.x.km);
+        for (const { x, i } of es) { if (over <= 0) break; const k = Math.max(3, Math.round(x.km - over)); if (k < x.km) { over -= x.km - k; wk.days[i] = S.footing(k, { rec: /récupération/.test(x.t), title: x.t }); } }
+        wk.vol = Math.round(wk.days.reduce((a: number, x: any) => a + (x.f === 'race' ? 0 : x.km), 0) + (wk.doubles || []).reduce((a: number, [, x]: any) => a + x.km, 0));
+      }
+      pf = wk.vol;
+    });
+  }
+  if (posees.length) notes.push({ k: 'courses', t: `${posees.length} autre${posees.length > 1 ? 's' : ''} course${posees.length > 1 ? 's' : ''} dans ton plan : séances allégées les jours d’avant, récupération facile après (un jour par 3 km de course).` });
+  revol();
   // faisabilité : la plus longue sortie atteinte avant l'affûtage doit couvrir une part de la distance (règle de terrain)
   // marathon : 26 km, ou ce qui tient en 3 h à allure facile pour les coureurs lents (Hudson, Fitzgerald : pas de sortie de plus de 3 h)
   const need = Math.min({ 5000: 4, 10000: 7, 21097.5: 14, 42195: 26 }[goalM] || Math.min(26, goalM / 1000 * 0.6), Math.floor(3 * 3600 / KT.paceMid('E')) - 1);
@@ -427,10 +486,10 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
   const hard = (s: any) => ['q', 'v', 'race'].includes(s.f) || (s.f === 'l' && s.spec && s.spec.seq.some((g: any) => g.k === 'rep'));
   let prevFull: number | null = null, longs = [plan.profile.long30 || Math.round(plan.kmNow * 0.3) || 0];
   W.forEach((wk: any) => {
-    const runs = wk.days.filter((s: any) => s.f !== 'r');
+    const runs = wk.days.filter((s: any) => s.f !== 'r' && !s.inter); // une course choisie par la personne est imposée
     if (runs.length > plan.n) add('séances', wk.w, `${runs.length} séances pour ${plan.n} disponibles`);
     const dayN = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
-    wk.days.forEach((s: any, i: any) => { if (s.f !== 'r' && G.days && G.days.length && !G.days.includes(dayN[i])) add('jours', wk.w, `séance un jour non disponible (${dayN[i]})`); });
+    wk.days.forEach((s: any, i: any) => { if (s.f !== 'r' && s.f !== 'race' && G.days && G.days.length && !G.days.includes(dayN[i])) add('jours', wk.w, `séance un jour non disponible (${dayN[i]})`); });
     const walk = wk.days.some((s: any) => s.spec && s.spec.seq.some((g: any) => g.k === 'walk'));
     if (!walk && wk.ph < 3 && !wk.light && prevFull && wk.vol > Math.max(prevFull * 1.12 + 1, prevFull + 3)) add('hausse', wk.w, `volume ${wk.vol} km après ${prevFull} (+${Math.round((wk.vol / prevFull - 1) * 100)} %)`);
     if (wk.ph < 3 && !wk.light) prevFull = wk.vol;
