@@ -145,3 +145,9 @@ p.pr-leg.pr-in{margin:6px 20px 0}
 
 /* Allures : ce que veut dire chaque allure, sous son nom */
 .pr-al-x{grid-column:2 / -1;margin:-4px 0 0;font-size:13px;line-height:1.45;color:var(--grey)}
+/* FC max saisie (zones cardiaques) */
+.pr-fc{margin:12px 20px 0}
+.pr-fc label{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
+.pr-fc input{width:96px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);font:inherit;font-size:16px}
+.pr-fc button{margin-top:8px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:22px;background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pr-fc-n{margin-top:6px}

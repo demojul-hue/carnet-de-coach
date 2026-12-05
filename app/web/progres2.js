@@ -25,6 +25,16 @@
     billat: 'Billat 2001, Sports Med 31:13-31 (VMA et durée de maintien)', jones: 'Jones & Carter 2000, Sports Med 29:373-386 (seuils)', bosquet: 'Bosquet et al. 2007, Med Sci Sports Exerc 39:1358-1365 (affûtage)',
     blagrove: 'Blagrove et al. 2018, Sports Med 48:1117-1149 (musculation et économie de course)', hoogkamer: 'Hoogkamer et al. 2018, Sports Med 48:1009-1019 (chaussures à plaque)', barnes: 'Barnes & Kilding 2015, Sports Med 45:37-56 (économie de course)'
   };
+  // FC max : d'où elle vient (core/fcmax.ts) ; la valeur saisie ici est gardée sur le téléphone (clé tempo-fcmax)
+  const FCSRC = { saisie: 'FC max saisie par toi.', 'mesurée': 'FC max mesurée dans tes sorties des 24 derniers mois.', montre: 'FC max réglée sur ta montre.', 'estimée': 'FC max estimée par la formule d’âge.' };
+  const FCSAISIE = (() => { try { const v = +localStorage.getItem('tempo-fcmax'); return v >= 120 && v <= 230 ? v : null; } catch (e) { return null; } })();
+  document.addEventListener('submit', (e) => {
+    const f = e.target.closest && e.target.closest('[data-fcmax]'); if (!f) return; e.preventDefault();
+    const inp = f.querySelector('input'), raw = inp.value.trim(), v = Math.round(+raw);
+    if (raw && !(v >= 120 && v <= 230)) { const msg = 'Entre 120 et 230 bpm'; inp.setCustomValidity(window.TempoLangue ? window.TempoLangue.tr(msg) : msg); inp.reportValidity(); inp.setCustomValidity(''); return; }
+    try { if (raw) localStorage.setItem('tempo-fcmax', String(v)); else localStorage.removeItem('tempo-fcmax'); } catch (err) { return; }
+    location.reload(); // les zones, la charge et le niveau par le cardio sont recalculés au chargement
+  });
   const src = (...k) => `<p class="pr-src mono">${k.map((x) => SRC[x]).join(' · ')}.</p>`;
   const more = (t, body) => `<details class="pr-more"><summary><span>${t}</span><i>+</i></summary><div>${body}</div></details>`;
 
@@ -145,7 +155,9 @@
         <div><b>${D.zoneBpm[1]}</b><small>bpm · seuil 1</small><span class="mono">VT1, fin du facile</span></div>
         <div><b>${D.zoneBpm[2]}–${D.zoneBpm[3]}</b><small>bpm · seuil 2</small><span class="mono">VT2, ≈ vitesse critique</span></div>
         <div><b>${fr(vma, 1)}</b><small>km/h · VMA</small><span class="mono">estimée par le VDOT</span></div></div>
-      <p class="pr-n pr-in">FC max ${D.hrMaxSrc === 'mesurée' || D.hrMaxObs ? '<b>mesurée</b> dans tes sorties des 24 derniers mois' : '<b>estimée</b>'}${D.hrMaxPred ? ` (la formule 208 − 0,7 × âge donnerait ${Math.round(D.hrMaxPred)})` : ''}. Les seuils sont <b>estimés</b> à partir de ta FC max et de ta FC de repos : un test en laboratoire les placerait à ± 5 bpm près.</p>
+      <p class="pr-n pr-in"><span>${FCSRC[D.hrMaxSrc] || FCSRC['estimée']}</span>${D.hrMaxEcartee && D.hrMaxObs ? ` <span>La FC max vue dans tes sorties (${D.hrMaxObs}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.</span>` : ''}${D.hrMaxPred && D.hrMaxSrc !== 'estimée' ? ` <span>La formule d’âge donnerait ${Math.round(D.hrMaxPred)}.</span>` : ''} <span>Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± 5 bpm près.</span></p>
+      <form class="pr-fc pr-in" data-fcmax><label><span>Tu connais ta FC max ?</span><input type="number" inputmode="numeric" min="120" max="230" step="1" value="${FCSAISIE || ''}" aria-label="FC max en bpm" placeholder="bpm"></label><button type="submit">Enregistrer</button></form>
+      <p class="pr-n pr-in pr-fc-n"><span>Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.</span></p>
       <div class="sec-h pr-in"><span class="mono">Allures en % de ta VMA</span><span class="mono">${fr(vma, 1)} km/h</span></div>
       <div class="pr-vma pr-in">${[60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((p) => `<div class="${p >= 95 ? 'hi' : p >= 85 ? 'mid' : ''}"><span class="mono">${p} %</span><b>${pace(3600 / (vma * p / 100))}</b></div>`).join('')}</div>
       ${more('Les zones en détail (lactate, % VO2max)', `<table class="pr-t"><thead><tr><th>Zone</th><th>% FC max</th><th>% VO2max</th><th>Lactate</th></tr></thead><tbody>${[['Z1', '60–72', '50–65', '0,8–1,5'], ['Z2', '72–82', '66–80', '1,5–2,5'], ['Z3', '82–87', '81–87', '2,5–4'], ['Z4', '87–92', '88–93', '4–6'], ['Z5', '92–100', '94–100', '6–10']].map((r) => `<tr>${r.map((c, i) => `<td>${c}${i === 1 || i === 2 ? ' %' : i === 3 ? ' mmol/L' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="pr-n0">Repères moyens de la littérature : chez une personne donnée, les écarts sont réels. Seule une mesure en laboratoire les fixe.</p>`)}

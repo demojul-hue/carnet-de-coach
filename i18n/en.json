@@ -7105,5 +7105,16 @@
 "Ta sortie a laissé de la fatigue : récupère bien, mange et dors.": "Your run left some fatigue: recover well, eat and sleep.",
 "Sortie du jour comptée. Récupère : la suite se joue demain.": "Today's run is counted. Recover: the next step is tomorrow.",
 "Fraîcheur après la séance": "Freshness after the session",
-"faite": "done"
+"faite": "done",
+"FC max saisie par toi.": "HRmax entered by you.",
+"FC max mesurée dans tes sorties des {0} derniers mois.": "HRmax measured in your runs over the last {0} months.",
+"FC max réglée sur ta montre.": "HRmax set on your watch.",
+"FC max estimée par la formule d’âge.": "HRmax estimated from the age formula.",
+"La FC max vue dans tes sorties ({0}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.": "The HRmax seen in your runs ({0}) is too low to be your true HRmax: without an all-out effort, the watch doesn’t see it.",
+"La formule d’âge donnerait {0}.": "The age formula would give {0}.",
+"Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± {0} bpm près.": "The thresholds are estimated as a % of your HRmax: a lab test would place them within ± {0} bpm.",
+"Tu connais ta FC max ?": "Do you know your HRmax?",
+"FC max en bpm": "HRmax in bpm",
+"Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.": "The heart-rate targets of your current plan don’t change: they’ll follow in your next plan.",
+"Entre {0} et {1} bpm": "Between {0} and {1} bpm"
 }

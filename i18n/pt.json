@@ -7105,5 +7105,16 @@
 "Ta sortie a laissé de la fatigue : récupère bien, mange et dors.": "A tua corrida deixou alguma fadiga: recupera bem, come e dorme.",
 "Sortie du jour comptée. Récupère : la suite se joue demain.": "Corrida de hoje registada. Recupera: o resto joga-se amanhã.",
 "Fraîcheur après la séance": "Frescura depois do treino",
-"faite": "feita"
+"faite": "feita",
+"FC max saisie par toi.": "FC máx. introduzida por ti.",
+"FC max mesurée dans tes sorties des {0} derniers mois.": "FC máx. medida nas tuas corridas dos últimos {0} meses.",
+"FC max réglée sur ta montre.": "FC máx. definida no teu relógio.",
+"FC max estimée par la formule d’âge.": "FC máx. estimada pela fórmula da idade.",
+"La FC max vue dans tes sorties ({0}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.": "A FC máx. vista nas tuas corridas ({0}) é baixa demais para ser a tua verdadeira FC máx.: sem um esforço máximo, o relógio não a vê.",
+"La formule d’âge donnerait {0}.": "A fórmula da idade daria {0}.",
+"Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± {0} bpm près.": "Os limiares são estimados em % da tua FC máx.: um teste em laboratório situá-los-ia com ± {0} bpm de precisão.",
+"Tu connais ta FC max ?": "Conheces a tua FC máx.?",
+"FC max en bpm": "FC máx. em bpm",
+"Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.": "Os alvos cardíacos do plano em curso não mudam: serão aplicados no próximo plano.",
+"Entre {0} et {1} bpm": "Entre {0} e {1} bpm"
 }

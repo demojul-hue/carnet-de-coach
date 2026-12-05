@@ -19,13 +19,18 @@ export function lireProfil(): Profil | null {
   try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return j && j.v === 2 ? j : null; } catch { return null; }
 }
 
+/** FC max saisie par la personne (Progrès › zones), ou null. */
+export function fcMaxSaisie(): number | null {
+  try { const v = +(localStorage.getItem('tempo-fcmax') || ''); return v >= 120 && v <= 230 ? Math.round(v) : null; } catch { return null; }
+}
+
 /** Profil au format de core/analyse, depuis les réponses de l'onboarding et la montre. */
 export function profilAnalyse(O: any, montre: any): any {
   const y = +O.aaaa, m = +O.mm, d = +O.jj;
   const age = y > 1900 ? Math.floor((Date.now() - Date.UTC(y, (m || 1) - 1, d || 1)) / (365.25 * DAY)) : montre.naissance ? Math.floor((Date.now() - Date.parse(montre.naissance)) / (365.25 * DAY)) : 35;
   const num = (v: unknown) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
   return { months: 24, age, sex: O.sexe === 'f' ? 'F' : 'M', weight: num(O.poids) || montre.poids || 70, height: num(O.taille) || montre.taille || 175,
-    hrMax: montre.hrMax || null, hrRest: montre.hrRest || null, name: O.prenom || '' };
+    hrMax: fcMaxSaisie(), hrMaxMontre: montre.hrMaxMontre || null, hrRest: montre.hrRest || null, name: O.prenom || '' };
 }
 
 /** VFC et FC de repos : tendance 7 jours contre les semaines d'avant (Vesterinen 2016, Plews 2013). */
