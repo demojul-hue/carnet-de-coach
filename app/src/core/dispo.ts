@@ -33,3 +33,19 @@ export function dispo(x: DispoIn): Dispo {
   score = Math.max(0, Math.min(100, score));
   return { score, verdict: score >= 70 ? 'pret' : score >= 40 ? 'doucement' : 'repos', used, missing, src };
 }
+
+/** Sortie déjà faite aujourd'hui (jour local [debut, debut + 24 h[) : km et minutes cumulés, ou null. */
+export interface Faite { km: number; min: number; n: number }
+export function sortieDuJour(runs: Array<{ date: number; km?: number; mov?: number; dur?: number }>, debut: number): Faite | null {
+  const R = (runs || []).filter((r) => r && r.date >= debut && r.date < debut + 864e5);
+  if (!R.length) return null;
+  const km = R.reduce((a, r) => a + (r.km || 0), 0), sec = R.reduce((a, r) => a + (r.mov || r.dur || 0), 0);
+  return { km, min: Math.round(sec / 60), n: R.length };
+}
+
+/** Après la sortie du jour, le verdict ne dit plus « prêt à courir » : il parle de récupération, selon la fraîcheur après la séance. */
+export function texteApres(v: Verdict): { titre: string; phrase: string } {
+  return v === 'repos' ? { titre: 'Séance faite', phrase: 'Grosse fatigue après ta sortie : demain, repos ou très facile.' }
+    : v === 'doucement' ? { titre: 'Séance faite', phrase: 'Ta sortie a laissé de la fatigue : récupère bien, mange et dors.' }
+    : { titre: 'Séance faite', phrase: 'Sortie du jour comptée. Récupère : la suite se joue demain.' };
+}

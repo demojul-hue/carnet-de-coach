@@ -4,7 +4,7 @@
 import { analyse } from '../core/analyse';
 import { casesAccueil, entreesAccueil, EXPLICATIONS } from '../core/accueil';
 import { nolioVersPlan } from './nolio.ts';
-import { dispo, VERDICT_TXT } from '../core/dispo';
+import { dispo, VERDICT_TXT, sortieDuJour, texteApres } from '../core/dispo';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
@@ -66,6 +66,7 @@ export function construire(DATA: any, montre: any): any {
   const EPu = EPn || P?.EP || null;
   V.plan = P ? dansLePlan(EPu) : null;
   const runs = DATA?.runs || [];
+  V.faite = sortieDuJour(runs, today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
   // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
   if (V.plan && V.plan.wk) {
     const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
@@ -85,9 +86,13 @@ export function construire(DATA: any, montre: any): any {
     const H = vfc(DATA.wellness || [], today);
     const R = readinessFrom(A.pmc, H);
     const E = entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R);
+    // après la sortie du jour : fraîcheur après la séance (charge du jour comprise), plus « prêt à courir »
+    const apres = !!V.faite && E.dispo.tsb != null && A.pmc?.length ? A.pmc[A.pmc.length - 1].tsb : null;
+    if (apres != null) E.dispo.tsb = apres;
     const D = dispo(E.dispo);
-    V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, titre: VERDICT_TXT[D.verdict].titre, phrase: VERDICT_TXT[D.verdict].phrase,
-      kv: [['Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
+    const TX = apres != null ? texteApres(D.verdict) : VERDICT_TXT[D.verdict];
+    V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, apres: apres != null, titre: TX.titre, phrase: TX.phrase,
+      kv: [[apres != null ? 'Fraîcheur après la séance' : 'Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
         ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—']] };
     const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };

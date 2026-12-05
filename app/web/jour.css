@@ -45,3 +45,9 @@
 /* séance prévue et pas faite (V2, vraies données) */
 .wk7-d.missed .wk7-b{background:none;border:1.5px dashed var(--grey);border-bottom:0;opacity:.6}
 .wk7-d.missed small{text-decoration:line-through}
+/* Séance du jour déjà faite : bande pleine, verdict sous les chiffres */
+#card-today.faite .card-band{opacity:1}
+#card-today.faite .card-kv dd:nth-of-type(1){color:var(--grey)}
+.fait-v{margin:12px 0 0;line-height:1.4}
+.fait-v b{margin-right:4px}
+.fait-v .vd-peu{color:var(--acc)}

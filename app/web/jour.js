@@ -39,7 +39,7 @@
     course: ['Le jour J : tout ce qui a été construit.', ['Départ à l’allure prévue, pas plus vite', 'Ravitaillement testé à l’entraînement']]
   };
   const wy = x && WHY[x.f];
-  if (kv && wy) kv.insertAdjacentHTML('afterend', `
+  if (kv && wy && !V.faite) kv.insertAdjacentHTML('afterend', `
     <div class="why-box">
       <div class="why-k"><span class="mono">Pourquoi</span><p>${wy[0]}</p></div>
       <div class="why-k"><span class="mono">Réussie si</span><ul>${wy[1].map((t) => `<li>${t}</li>`).join('')}</ul></div>

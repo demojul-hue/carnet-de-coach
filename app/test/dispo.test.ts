@@ -67,3 +67,12 @@ test('Disponibilité : chaque verdict a un titre et une phrase', () => {
   for (const v of ['pret', 'doucement', 'repos', 'inconnu'] as const) assert.ok(VERDICT_TXT[v].titre && VERDICT_TXT[v].phrase.length > 10);
   assert.equal(VERDICT_TXT.pret.titre, 'Prêt à courir');
 });
+
+test('Sortie du jour : comptée sur le jour local, plus de « prêt à courir » après', async () => {
+  const { sortieDuJour, texteApres } = await import('../src/core/dispo.ts');
+  const j0 = new Date(2026, 11, 5).getTime();
+  const runs = [{ date: j0 - 3600e3, km: 8, mov: 2400 }, { date: j0 + 10 * 3600e3, km: 11, mov: 3300 }];
+  assert.deepEqual(sortieDuJour(runs, j0), { km: 11, min: 55, n: 1 });
+  assert.equal(sortieDuJour(runs, j0 + 864e5), null);
+  for (const v of ['pret', 'doucement', 'repos'] as const) assert.equal(texteApres(v).titre, 'Séance faite');
+});

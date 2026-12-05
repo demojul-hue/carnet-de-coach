@@ -86,6 +86,18 @@ export function remplir(V: any): void {
         : `<div><dt class="mono">Distance</dt><dd>${fr(d.km)} km</dd></div><div><dt class="mono">Durée</dt><dd>${Math.round((d.sec || 0) / 60)} min</dd></div><div><dt class="mono">Allure</dt><dd>${main && P ? (main.p === 'hill' || main.p === 'fart' ? 'au ressenti' : allure(P, main.p || 'E')) : '—'}</dd></div>`;
       const rl = $('#card-today .renfo-line'); if (rl && !d.renfo) rl.style.display = 'none';
       if (d.f === 'r') { $$('#card-today .card-more, #card-today .profile, #card-today .card-actions, #card-today .etapes').forEach((e) => { e.style.display = 'none'; }); }
+      // séance déjà faite aujourd'hui : la carte le dit, avec ce qui a été couru et le verdict, plus d'envoi vers la montre
+      const F = V.faite;
+      if (F) {
+        card.classList.add('faite');
+        const lab = $('#card-today .row-between .mono'); if (lab) lab.innerHTML = '<span>Aujourd’hui</span> · <span>faite</span>';
+        if (kv) kv.innerHTML = (d.f === 'r' ? '<div><dt class="mono">Prévu</dt><dd>repos</dd></div>' : `<div><dt class="mono">Prévu</dt><dd>${fr(d.km)} km</dd></div>`)
+          + `<div><dt class="mono">Fait</dt><dd>${fr(F.km, 1)} km</dd></div><div><dt class="mono">Durée</dt><dd>${F.min ? F.min + ' min' : '—'}</dd></div>`;
+        $$('#card-today .card-more, #card-today .profile, #card-today .etapes, #card-today .card-actions [data-fiche="fit"]').forEach((e) => { e.style.display = 'none'; });
+        const j0 = new Date(new Date().toDateString()).getTime();
+        const q = (V.debrief || []).find((x: any) => x.date != null && x.date >= j0 && x.date < j0 + DAY);
+        if (q && kv) kv.insertAdjacentHTML('afterend', `<p class="fait-v body-s"><b class="vd-${q.vd}">${esc(q.w)}</b> <span>${esc(q.r)}</span></p>`);
+      }
       V.seg = P ? etapes(d, P) : [];
       V.seance = { t: d.t, f: fam, km: d.km, min: Math.round((d.sec || 0) / 60), hr: d.spec?.hr || '', zone: d.spec?.zone || '', jour: JOURS[pl.jour], semaine: pl.semaine };
     }
