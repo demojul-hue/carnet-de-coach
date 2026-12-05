@@ -237,10 +237,10 @@ await marquer(p); await p.reload({ waitUntil: 'domcontentloaded' }); await pret(
 await onglet(p, 'plan');
 const ad2 = await p.evaluate(() => document.querySelector('#s-plan .adapt')?.textContent || '');
 ok(/malade/i.test(ad2), 'adaptation pour maladie gardée après rechargement');
-// jauge de disponibilité : l'aiguille s'arrête sur le score affiché (et plus sur 78, valeur du prototype)
+// jauge de disponibilité (batterie) : remplie jusqu'au score affiché (et plus sur 78, valeur du prototype)
 await onglet(p, 'progres'); await onglet(p, 'jour'); await p.waitForTimeout(2500);
-const jg = await p.evaluate(() => { const n = document.querySelector('#s-jour .sp-needle'), num = document.querySelector('#s-jour .dispo-num'); if (!n || !num || document.querySelector('#s-jour .dispo').hidden) return null; const m = new DOMMatrix(getComputedStyle(n).transform); let a = Math.atan2(m.b, m.a) * 180 / Math.PI; if (a < -1) a += 360; return { a: Math.round(a), sc: +num.textContent }; });
-ok(!jg || Math.abs(jg.a - jg.sc * 1.8) <= 2, `jauge de disponibilité : aiguille sur le score (${jg ? jg.sc + ' → ' + jg.a + '°' : 'pas de score'})`);
+const jg = await p.evaluate(() => { const f = document.querySelector('#s-jour .batt-fill'), num = document.querySelector('#s-jour .dispo-num'); if (!f || !num || document.querySelector('#s-jour .dispo').hidden) return null; const w = f.getBoundingClientRect().width, W = f.parentElement.clientWidth - 6; return { pc: Math.round(w / W * 100), sc: +num.textContent }; });
+ok(!jg || Math.abs(jg.pc - jg.sc) <= 3, `jauge de disponibilité : batterie remplie au score (${jg ? jg.sc + ' → ' + jg.pc + ' %' : 'pas de score'})`);
 // photo de profil : choisie dans Moi, réduite et gardée sur le téléphone, affichée dans les deux ronds
 await onglet(p, 'moi');
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8DAwMDAxMDAwMDAAAANBAEBjU3PbAAAAABJRU5ErkJggg==', 'base64');

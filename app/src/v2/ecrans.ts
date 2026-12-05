@@ -64,8 +64,8 @@ export function remplir(V: any): void {
     if (!V.dispo) { dp.dataset.show = ''; dp.hidden = true; }
     else {
       txt('#s-jour .dispo-num', String(V.dispo.score)); txt('#s-jour .dispo-etat', V.dispo.titre); txt('#s-jour .dispo-side > .body-s', V.dispo.phrase);
-      $('#s-jour .sp-on')?.setAttribute('stroke-dasharray', `${V.dispo.score} 100`);
-      const n = $('#s-jour .sp-needle'); if (n) n.style.setProperty('--deg', (V.dispo.score * 1.8).toFixed(1) + 'deg');
+      const bt = $('#s-jour .batt'); if (bt) bt.dataset.v = V.dispo.verdict;
+      const bf = $('#s-jour .batt-fill') as HTMLElement | null; if (bf) bf.style.width = Math.max(0, Math.min(100, V.dispo.score)) + '%';
     }
   }
 
