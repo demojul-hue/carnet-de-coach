@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vdotOf, timeOf, pacesOf, merge, buildPlan, check } from '../src/core/engine.ts';
+import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss } from '../src/core/engine.ts';
 import { PROFILS } from './profils200.ts';
 
 test('Moteur : VDOT de Daniels (10 km en 45:10 → 45,1 ; 2:00:35 au marathon → ≈ 85,5)', () => {
@@ -122,4 +122,30 @@ test('Moteur : une séance aberrante qui donne des « meilleurs temps » sur plu
   const r = merge(input);
   assert.ok(r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
   assert.equal(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length, 3);
+});
+
+test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km → sortie longue jamais plus rapide)', () => {
+  const now = Date.UTC(2026, 11, 5);
+  const runs = Array.from({ length: 12 }, (_, i) => ({ t: now - (i + 1) * 4 * 864e5, km: 12, sec: 12 * 300, hr: 140 })); // Z2 : 140 bpm, 5:00/km
+  const refs = { semi: { s: 4766, year: 2025 }, '10k': { s: 2220, year: 2025 } };
+  const input = { year: 2026, now, watch: { km4w: 85, hrMaxMeasured: 190, hrRest: 48, runs }, declared: { kmv: 85, refs }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
+  const pl = buildPlan(input);
+  assert.ok(pl.paces.E[0] >= 290, `borne rapide ${mmss(pl.paces.E[0])}`);
+  assert.ok(pl.paces.E[1] >= 320 && pl.paces.REC > pl.paces.E[1]);
+  assert.ok(pl.paces.T < 240 && pl.paces.I < 220, 'séances rapides inchangées (Daniels)');
+  assert.ok(pl.notes.some((n: any) => n.k === 'allures'));
+  assert.deepEqual(check(pl, input), []);
+  // sans cardio : allures de Daniels telles quelles
+  const sans = buildPlan({ ...input, watch: { km4w: 85 } });
+  assert.ok(sans.paces.E[0] < 270);
+});
+
+test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course est écartée grâce au cardio', () => {
+  const now = Date.UTC(2026, 11, 5);
+  const runs = Array.from({ length: 20 }, (_, i) => ({ t: now - (i + 1) * 3 * 864e5, km: 10, sec: 10 * 300, hr: 145 }));
+  const input = { year: 2026, now, watch: { km4w: 60, hrMaxMeasured: 190, hrRest: 50, runs,
+    perfs: [{ m: 1500, s: 260, year: 2026, month: 11 }, { m: 3000, s: 530, year: 2026, month: 11 }, { m: 5000, s: 900, year: 2026, month: 11 }, { m: 10000, s: 1840, year: 2026, month: 11 }] }, declared: { kmv: 60 } };
+  const r = merge(input);
+  assert.ok(!r.profile.vdot || r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
+  assert.ok(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length >= 3, r.warn.join(' | '));
 });

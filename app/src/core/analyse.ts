@@ -161,9 +161,10 @@ export function analyse(D,p){
   if(hrRuns.length>=15){const xs=hrRuns.map(r=>r.hrAvg),ys=hrRuns.map(r=>r.km*1000/r.mov);const mx=d3.mean(xs),my=d3.mean(ys);const sxy=d3.sum(xs.map((x,i)=>(x-mx)*(ys[i]-my))),sxx=d3.sum(xs.map(x=>(x-mx)**2)),syy=d3.sum(ys.map(y=>(y-my)**2));const b=sxy/sxx,rr=sxy/Math.sqrt(sxx*syy);if(b>0&&rr>0.45)A.hrReg={a:my-b*mx,b,r:rr,n:hrRuns.length}}
   const vv=velAtVO2(v)/60;const pHR=h=>A.hrReg?1000/(A.hrReg.a+A.hrReg.b*h):null;
   let eF=A.hrReg?pHR(A.zoneBpm[1]):1000/(vv*0.73);eF=Math.max(eF,A.paces.M*1.08);
-  let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.25):1000/(vv*0.65);eS=Math.max(eS,eF*1.08);
+  // plage facile : 10 % de largeur au plus (comme Daniels) ; Z1 : 8 % (avant : jusqu'à 25 % et 15 %, plages illisibles)
+  let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.10):1000/(vv*0.65);eS=Math.min(Math.max(eS,eF*1.06),eF*1.10);
   A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
-  A.zonePace=[[eS,eS*1.15],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
+  A.zonePace=[[eS,eS*1.08],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
   // temps réalistes : Daniels jusqu'au semi ; au-delà, corrigé par le volume habituel (Vickers 2016) ou par ton propre marathon (core/predire.ts)
