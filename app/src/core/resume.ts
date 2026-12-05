@@ -14,6 +14,8 @@ export interface Resume {
   km4w: number | null; long30: number | null; kmv: number | null;
   perfs: Perf[]; refs: Record<string, { time: string; year: string }>;
   hrMaxMeasured: number | null;
+  /** séances des 120 derniers jours avec cardio (date, km, durée, FC moyenne) : niveau et allures faciles d'après le cardio */
+  runs: { t: number; km: number; sec: number; hr: number }[];
   cur: 'reg' | 'occ' | 'rep' | null; dur: 'lt6' | '6-24' | '2-5' | '5p' | null;
   h: '0' | '1' | '3' | '6' | '10' | null; sports: string[]; terrain: string[];
 }
@@ -33,6 +35,8 @@ export function meilleursTemps(runs: Run[]): Perf[] {
   for (const m of Object.values(REF_M)) {
     let best: { s: number; date: number } | null = null;
     for (const r of runs) {
+      // séance de 3 km ou plus courue en moyenne sous 2:40/km (plus vite que le record du monde du 10 km) : vélo ou erreur
+      if (r.km >= 3 && r.mov > 0 && r.mov / r.km < 160) continue;
       let s = r.best && r.best[String(m)] != null ? +r.best[String(m)] : NaN;
       if (!Number.isFinite(s) && Math.abs(r.km * 1000 - m) <= 0.03 * m && r.mov > 0) s = r.mov * (m / (r.km * 1000));
       if (!Number.isFinite(s) || s <= 0) continue;
@@ -75,5 +79,6 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
     long30: r30.length ? Math.round(Math.max(...r30.map((r) => r.km))) : null,
     kmv: rs.length ? Math.round(km(r8) / 8) : null,
     perfs, refs, hrMaxMeasured, cur, dur, h, sports, terrain,
+    runs: rs.filter((r) => r.date > now - 120 * DAY && +(r as any).hrAvg > 0 && r.mov > 0).map((r) => ({ t: r.date, km: r.km, sec: r.mov, hr: +(r as any).hrAvg })),
   };
 }

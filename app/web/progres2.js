@@ -132,7 +132,13 @@
     ['Z4', 'Seuil', '7–8', 'Quelques mots', 'Fractionné au seuil (5 × 6 min, 10 × 1 000 m, 25–30 min de tempo). Fait reculer le seuil.'],
     ['Z5', 'VO2max', '9–10', 'Impossible de parler', 'Fractions de 2 à 5 min à allure 3–5 km. Une séance par semaine au plus.']];
   function allures() {
-    const P = D.paces, zp = D.zonePace, z = Z(), vma = 1000 / P.I * 3.6;
+    // allures du plan quand il y en a un (Daniels + facile calé sur le cardio) : Progrès et Plan disent la même chose.
+    // Zones : plages contiguës construites sur ces allures (Z5 VMA, Z4 seuil, Z3 marathon → facile, Z2 facile, Z1 plus lent),
+    // facile limité à 10 % de largeur (comme Daniels), Z1 à 8 %.
+    const EPp = EP && EP.paces && !EP.nolio ? EP.paces : null;
+    const P = EPp ? { E: [EPp.E[0], Math.min(EPp.E[1], EPp.E[0] * 1.10)], M: EPp.M, T: EPp.T, I: EPp.I, R: EPp.R } : { ...D.paces, E: [D.paces.E[0], Math.min(D.paces.E[1], D.paces.E[0] * 1.10)] };
+    const zp = [[P.E[1], P.E[1] * 1.08], [P.E[0], P.E[1]], [P.M, P.E[0]], [P.T * 0.985, P.M], [P.I * 0.97, P.T * 0.985]];
+    const z = Z(), vma = 1000 / P.I * 3.6;
     const AL = [['Facile', 'E', `${pace(P.E[0])}–${pace(P.E[1])}`, 'Footings et sortie longue', 'z2'], ['Marathon', 'M', pace(P.M), 'Blocs longs à allure course', 'z3'], ['Seuil', 'T', pace(P.T), 'Tempo, fractions de 5 à 10 min', 'z4'], ['VMA', 'I', pace(P.I), 'Fractions de 3 à 5 min', 'z5'], ['Vitesse', 'R', pace(P.R), '200 à 400 m, récupération complète', 'z5']];
     // ce que veut dire chaque allure, en mots simples (repères de Daniels ; durée tenue à la VMA : Billat 2001)
     const ALX = {

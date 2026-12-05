@@ -525,7 +525,7 @@
   }
   // mesures de démonstration renvoyées par la montre et par Strava (dans l'appli : 4 dernières semaines d'activités)
   const mesures = (R, profil) => { if (!R) return {}; const pr = profil ? R.profil || {} : {}; const age = pr.naissance ? Math.floor((Date.now() - Date.parse(pr.naissance)) / (365.25 * 864e5)) : undefined;
-    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
+    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
   const WATCH_DEMO = null, STRAVA_DEMO = null; // retirés : remplacés par mesures(RW / RS)
   // ce que le moteur reçoit : les réponses, puis les mesures (engine.js décide de l'ordre de priorité)
   const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined } : {}; } catch (e) { return {}; } };
@@ -888,7 +888,7 @@
     return { list: out, weeks };
   }
   // ce que le Plan affiche en plus du moteur : les autres courses (dates) et la version du moteur qui a fait le plan
-  const PLAN_V = 3; // 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
+  const PLAN_V = 4; // 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
   function marquerPlan(EP) {
     const g = O.g || {};
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
@@ -1121,7 +1121,7 @@
     try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
     persist(a.EP, 'plan'); location.reload(); return true;
   }
-  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 3, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 4, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

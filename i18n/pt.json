@@ -7116,5 +7116,8 @@
 "Tu connais ta FC max ?": "Conheces a tua FC máx.?",
 "FC max en bpm": "FC máx. em bpm",
 "Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.": "Os alvos cardíacos do plano em curso não mudam: serão aplicados no próximo plano.",
-"Entre {0} et {1} bpm": "Entre {0} e {1} bpm"
+"Entre {0} et {1} bpm": "Entre {0} e {1} bpm",
+"Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone {0}.": "Rodagens e longão agora seguem a tua frequência cardíaca: o ritmo a que corres de facto na zona {0}.",
+"Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.": "E uma sessão mal medida (GPS, bicicleta gravada como corrida) já não fixa um nível alto demais.",
+"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Ritmo fácil calibrado pela tua frequência cardíaca: em Z{0} (FC de {1} a {2}), corres em média a {3}/km ({4} sessões, últimos {5} dias). Rodagens e longão: {6} a {7}/km."
 }

@@ -7116,5 +7116,8 @@
 "Tu connais ta FC max ?": "Do you know your HRmax?",
 "FC max en bpm": "HRmax in bpm",
 "Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.": "The heart-rate targets of your current plan don’t change: they’ll follow in your next plan.",
-"Entre {0} et {1} bpm": "Between {0} and {1} bpm"
+"Entre {0} et {1} bpm": "Between {0} and {1} bpm",
+"Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone {0}.": "Easy runs and the long run now follow your heart rate: the pace you actually run in zone {0}.",
+"Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.": "And a badly measured session (GPS, a bike ride saved as a run) no longer sets a level that is too high.",
+"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Easy pace set from your heart rate: in Z{0} (HR {1} to {2}), you run on average at {3}/km ({4} sessions, last {5} days). Easy runs and long run: {6} to {7}/km."
 }

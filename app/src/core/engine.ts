@@ -110,7 +110,9 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   // d'entre eux est douteux (une seule séance aberrante donne souvent des « meilleurs temps » sur plusieurs distances à la fois)
   const declRec = scored.filter((p: any) => p.from === 'déclaré' && p.age <= 24);
   const plafond = declRec.length ? Math.max(...declRec.map((q: any) => q.raw)) * 1.08 : Infinity;
-  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond));
+  // et le cardio à l'entraînement (Swain) : un temps mesuré plus de 15 % au-dessus du niveau qu'il indique est écarté
+  const vCardio = cardio(now), plafondC = vCardio ? vCardio * 1.15 : Infinity;
+  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond || p.raw > plafondC));
   ecartees.forEach((p: any) => warn.push(`Ton ${lbl(p.m)} en ${hms(p.s)} (${p.from}) est bien plus rapide que tous tes autres temps : probablement une erreur de mesure, Tempo ne s’en sert pas.`));
   const measured = scored.filter((p: any) => p.from !== 'déclaré' && !ecartees.includes(p)), declared = scored.filter((p: any) => p.from === 'déclaré');
   const best = (arr: any) => arr.slice().sort((a: any, b: any) => b.vd - a.vd)[0];
@@ -220,6 +222,23 @@ function core(input: any): any {
   const P = pacesOf(vd);
   const hrMax = Pf.hrMax || 190, hrRest = Pf.hrRest || 60;
   const hr = Pf.hrMax ? { vt1: Math.round(hrRest + 0.72 * (hrMax - hrRest)), vt2: Math.round(hrRest + 0.86 * (hrMax - hrRest)) } : null; // Karvonen, repères de terrain
+  // allures faciles calées sur le cardio : allure médiane des séances régulières courues en Z2 (FC entre 60 % de la FC de
+  // réserve et le premier seuil), 120 derniers jours, 5 séances au moins. Les footings, la récupération et la sortie longue
+  // ne sont jamais plus rapides que ça ; seule la borne rapide bouge (jamais plus vite que Daniels). Règle de Tempo
+  // (demande de Julien : les allures de Daniels tirées des chronos peuvent être plus rapides que l'endurance réelle).
+  const runsHR: any[] = ((input.watch && input.watch.runs && input.watch.runs.length ? input.watch.runs : input.strava && input.strava.runs) || []);
+  const nowC = input.now || Date.now();
+  if (hr && Pf.hrMax) { // FC de repos : celle de la montre, sinon 60 (comme les seuils affichés dans le plan)
+    const lo = hrRest + 0.6 * (hrMax - hrRest);
+    const z2 = runsHR.filter((r: any) => r && r.hr >= lo && r.hr < hr.vt1 && r.km >= 5 && r.sec >= 1500 && r.t > nowC - 120 * 864e5 && r.t <= nowC).map((r: any) => r.sec / r.km).filter((x: number) => x > 150 && x < 600).sort((a: number, b: number) => a - b);
+    if (z2.length >= 5) {
+      const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
+      if (obs > P.E[0] + 5) {
+        P.E = [Math.max(P.E[0], obs - 10), Math.max(P.E[1], obs + 25)]; P.REC = Math.max(P.REC, P.E[1] + 10);
+        notes.push({ k: 'allures', t: `Allure facile calée sur ton cardio : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), tu cours en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km.` });
+      }
+    }
+  }
   const KT = kit(P, hr), S = KT.S;
   // objectif de temps
   const pred = predict(vd, goalM, kmNow);
