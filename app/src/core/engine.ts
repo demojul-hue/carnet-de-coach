@@ -91,7 +91,17 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
     return { f, why: f < 1 ? `−${fr((1 - f) * 100)} % : ${months > 12 ? 'performance de plus d’un an' : ''}${D.since === 'moins' ? (months > 12 ? ', ' : '') + 'entraînement en baisse depuis' : ''}` : '' };
   };
   const scored = perfs.map((p: any) => { const raw = vdotOf(p.m, p.s), a = adjust(p); return { ...p, raw, vd: raw * a.f, why: a.why, age: (now - tOf(p)) / (30.44 * DAY) }; }).filter((p: any) => p.raw > 15 && p.raw < 90 && p.vd > 0);
-  const measured = scored.filter((p: any) => p.from !== 'déclaré'), declared = scored.filter((p: any) => p.from === 'déclaré');
+  // cohérence : une performance mesurée isolée, nettement au-dessus de toutes les autres (mesurées ou déclarées, sur d'autres
+  // distances), est une erreur probable (GPS qui saute, vélo enregistré en course, temps mal lu) : écartée et signalée.
+  // Seuil de 6 % : règle de terrain de Tempo (les VDOT d'un même coureur sur des distances différentes restent proches).
+  const isolee = (p: any) => { const autres = scored.filter((q: any) => q !== p && q.m !== p.m); if (!autres.length) return false; return p.raw > Math.max(...autres.map((q: any) => q.raw)) * 1.06; };
+  // les temps validés dans l'onboarding (moins de 2 ans) font référence : un temps mesuré plus de 8 % au-dessus du meilleur
+  // d'entre eux est douteux (une seule séance aberrante donne souvent des « meilleurs temps » sur plusieurs distances à la fois)
+  const declRec = scored.filter((p: any) => p.from === 'déclaré' && p.age <= 24);
+  const plafond = declRec.length ? Math.max(...declRec.map((q: any) => q.raw)) * 1.08 : Infinity;
+  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond));
+  ecartees.forEach((p: any) => warn.push(`Ton ${lbl(p.m)} en ${hms(p.s)} (${p.from}) est bien plus rapide que tous tes autres temps : probablement une erreur de mesure, Tempo ne s’en sert pas.`));
+  const measured = scored.filter((p: any) => p.from !== 'déclaré' && !ecartees.includes(p)), declared = scored.filter((p: any) => p.from === 'déclaré');
   const best = (arr: any) => arr.slice().sort((a: any, b: any) => b.vd - a.vd)[0];
   const bm = best(measured), bd = best(declared);
   if (bm && bd && Math.abs(bm.raw - bd.raw) / bm.raw > 0.05 && Math.abs(bm.age - bd.age) < 6) warn.push(`Ton ${lbl(bd.m)} déclaré (${hms(bd.s)}) ne colle pas avec tes données mesurées (${lbl(bm.m)} en ${hms(bm.s)}) : Tempo garde le niveau mesuré.`);

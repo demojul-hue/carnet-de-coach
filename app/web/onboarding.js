@@ -456,9 +456,10 @@
   // et ne contient pas les séances déjà reçues de la montre.
   function rafraichirMesures() {
     try {
-      const all = D().resume(), mo = D().resume('montre');
-      if (O.fromWatch) RW = { ...all, profil: mo.profil };
-      if (SDONE()) RS = { ...all, profil: {} };
+      // performances lues par source, comme à la création du plan (une séance aberrante de l'archive ne fixe plus le niveau) ;
+      // seuls le volume et la sortie longue combinent les deux sources (volTout dans engineInput)
+      if (O.fromWatch) RW = D().resume('montre');
+      if (SDONE()) RS = D().resume('strava');
     } catch (e) { /* données pas prêtes : on garde ce qu'on a */ }
   }
   function prefillFromWatch() {
@@ -887,7 +888,7 @@
     return { list: out, weeks };
   }
   // ce que le Plan affiche en plus du moteur : les autres courses (dates) et la version du moteur qui a fait le plan
-  const PLAN_V = 2; // 2 : séances variées, course à sa vraie date, autres courses (décembre 2026)
+  const PLAN_V = 3; // 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
   function marquerPlan(EP) {
     const g = O.g || {};
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
@@ -1120,7 +1121,7 @@
     try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
     persist(a.EP, 'plan'); location.reload(); return true;
   }
-  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 2, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V: 3, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

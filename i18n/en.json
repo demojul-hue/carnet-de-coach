@@ -7098,5 +7098,7 @@
 "dernière synchro à l’instant": "last sync just now",
 "dernière synchro jamais": "never synced",
 "synchronisation…": "syncing…",
-"à jour · aucune nouvelle séance": "up to date · no new sessions"
+"à jour · aucune nouvelle séance": "up to date · no new sessions",
+"Allures corrigées.": "Paces corrected.",
+"Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.": "A badly measured session (GPS glitch, ride recorded as a run) could set a far too high level and impossible paces. Tempo now leaves it out."
 }

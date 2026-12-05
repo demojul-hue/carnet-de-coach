@@ -103,3 +103,23 @@ test('Moteur : le volume réglé dans l’onboarding est le volume de départ, d
   assert.equal(b.kmNow, 40); assert.equal(b.src.kmWeek, 'montre');
   assert.deepEqual(check(a, base), []);
 });
+
+test('Moteur : une performance mesurée aberrante (GPS, vélo) ne fixe pas le niveau ; elle est signalée', () => {
+  const input = { year: 2026, watch: { km4w: 80, perfs: [
+    { m: 1500, s: 245, year: 2026, month: 11 }, // 1500 m en 4:05 « mesuré » : erreur (VDOT ≈ 70+)
+    { m: 5000, s: 18 * 60 + 23, year: 2026, month: 10 }, { m: 10000, s: 37 * 60 + 40, year: 2026, month: 9 } ] },
+    declared: { kmv: 80, refs: { '3k': { s: 10 * 60 + 29, year: 2025 } } } };
+  const r = merge(input);
+  assert.ok(r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
+  assert.ok(r.warn.some((w: string) => /1 500 m|1500/.test(w) && /erreur de mesure/.test(w)), r.warn.join(' | '));
+  const ok = merge({ ...input, watch: { ...input.watch, perfs: input.watch.perfs.slice(1) } });
+  assert.equal(ok.warn.filter((w: string) => /erreur de mesure/.test(w)).length, 0);
+});
+
+test('Moteur : une séance aberrante qui donne des « meilleurs temps » sur plusieurs distances ne fixe pas le niveau', () => {
+  const input = { year: 2026, watch: { km4w: 80, perfs: [{ m: 1500, s: 230, year: 2026, month: 11 }, { m: 3000, s: 480, year: 2026, month: 11 }, { m: 5000, s: 820, year: 2026, month: 11 }] },
+    declared: { kmv: 80, refs: { '5k': { s: 18 * 60 + 23, year: 2025 }, '3k': { s: 10 * 60 + 29, year: 2025 } } } };
+  const r = merge(input);
+  assert.ok(r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
+  assert.equal(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length, 3);
+});

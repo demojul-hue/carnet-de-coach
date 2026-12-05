@@ -7098,5 +7098,7 @@
 "dernière synchro à l’instant": "última sincronização agora mesmo",
 "dernière synchro jamais": "nunca sincronizado",
 "synchronisation…": "a sincronizar…",
-"à jour · aucune nouvelle séance": "atualizado · nenhuma sessão nova"
+"à jour · aucune nouvelle séance": "atualizado · nenhuma sessão nova",
+"Allures corrigées.": "Ritmos corrigidos.",
+"Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.": "Uma sessão mal medida (GPS, bicicleta registada como corrida) podia fixar um nível alto demais e ritmos impossíveis. O Tempo agora deixa-a de fora."
 }
