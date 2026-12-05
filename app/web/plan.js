@@ -221,12 +221,21 @@
   const goalKv = $('.goal-kv', plan);
   if (goalKv && !$('.goal-st', plan)) goalKv.insertAdjacentHTML('afterend', '<p class="goal-st mono"><i></i>temps visé réaliste · plan de 25 semaines · 52 → 86 km/sem</p>');
   let MAX = 86, RACEW = new Set();
+  // chaque barre de semaine est découpée en ses sorties (de bas en haut, du lundi au dimanche) :
+  // rouge = qualité (seuil, VMA, course), noir = facile et sortie longue ; pleine = faite, contour = à venir
+  const segs = (w) => {
+    const D = (W[w] && W[w].days) || [];
+    const R = D.filter((x) => x.km > 0 && !x.cancel && !x.skipped);
+    if (!R.length) return '';
+    return `<span class="sg">${R.map((x) => { const q = ['q', 'v'].includes(x.f), race = x.f === 'race', past = ['ok', 'mid', 'rok'].includes(x.st) || x.manual, miss = x.st === 'miss';
+      return `<i class="${q ? 'q' : ''}${race ? ' rc' : ''}${past ? ' f' : ''}${miss ? ' m' : ''}" style="flex:${x.km}"></i>`; }).join('')}</span>`;
+  };
   const tl = document.createElement('section');
   tl.className = 'tl';
   const tlHTML = () => `<div class="sec-h"><span class="mono">Ton plan en ${TOTAL} semaine${TOTAL > 1 ? 's' : ''}</span><span class="mono">touche une semaine</span></div>
     <div class="tl-ch">${PH.map((p) => `<div class="pg" style="flex:${p.b - p.a + 1}">${Array.from({ length: p.b - p.a + 1 }, (_, k) => { const w = p.a + k, v = VOL[w - 1];
       const cl = [w < NOW ? 'done' : w === NOW ? 'now' : 'next', LIGHT.has(w) ? 'light' : '', (w === TOTAL && RACE_TXT) || RACEW.has(w) ? 'race' : ''].join(' ');
-      return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${w === NOW ? '<b class="mono">auj.</b>' : ''}${v === MAX && !VOL.slice(0, w - 1).includes(MAX) ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''}</button>`; }).join('')}</div>`).join('')}
+      return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${segs(w)}${w === NOW ? '<b class="mono">auj.</b>' : ''}${v === MAX && !VOL.slice(0, w - 1).includes(MAX) ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''}</button>`; }).join('')}</div>`).join('')}
     </div>
     <div class="tl-ph">${PH.map((p, i) => `<button type="button" class="tl-p" style="flex:${p.b - p.a + 1}" aria-pressed="false" data-p="${i}"><i></i><span>${p.c}</span></button>`).join('')}</div>
     <div class="ph-info wk-back" aria-live="polite" hidden></div>`;
@@ -266,7 +275,7 @@
   ['wk-prev', 'wk-next'].forEach((id) => { const o = document.getElementById(id), n = o.cloneNode(true); o.replaceWith(n); });
   $('#wk-prev').addEventListener('click', () => { if (cur > 1) go(cur - 1, -1); });
   $('#wk-next').addEventListener('click', () => { if (cur < TOTAL) go(cur + 1, 1); });
-  const split = document.createElement('p'); split.className = 'wk-split mono'; $('#wk-bar').before(split);
+  const split = document.createElement('p'); split.className = 'wk-split mono'; $('#wk-bar').before(split); $('#wk-bar').hidden = true; // un seul graphique : les sorties sont dans les barres des semaines
   const FAMC = { e: 'facile', q: 'seuil', v: 'vo2', l: 'longue', r: 'repos', race: 'longue' };
   const isPastS = (s) => ['ok', 'mid', 'miss', 'rok'].includes(s.st);
   const isHard = (s) => ['q', 'v', 'l', 'race'].includes(s.f) && !s.cancel;
@@ -311,7 +320,7 @@
     $('#wk-km').textContent = w === 25 ? `${fr(weekKm(w))} km + la course` : `${fr(weekKm(w))} km · ${runs(w)} sorties`;
     const q = D.reduce((a, s) => a + qualKm(s), 0), tot = weekKm(w);
     split.textContent = `${fr(Math.max(0, tot - q))} km faciles · ${fr(q)} km de qualité · ${dur(D.reduce((a, s) => a + (s.cancel ? 0 : specSec(s.spec)), 0))} de course`;
-    $('#wk-bar').innerHTML = D.map((s) => `<i class="${isQual(s) ? 'q' : ''} ${isPastS(s) || s.manual ? '' : 'p'}" style="height:${s.km && !s.cancel ? Math.max(8, Math.min(s.km, 42) / 32 * 100) : 3}%"></i>`).join('');
+    const tb = $(`.tl-ch button[data-w="${w}"]`, tl); if (tb) { const og = $('.sg', tb); if (og) og.outerHTML = segs(w); else tb.insertAdjacentHTML('afterbegin', segs(w)); }
     $('#days').innerHTML = D.map((s, i) => card(s, i, w)).join('');
     const co = $('.coach', plan); if (co) co.textContent = COACH(w);
     $('#wk-prev').disabled = w === 1; $('#wk-next').disabled = w === TOTAL;
@@ -320,7 +329,7 @@
     const dx = dir ? dir * 40 : 0;
     if (changed.length) changed.forEach((i) => { const li = $$('#days > li')[i]; if (li) anim(li, [{ transform: 'scale(.97)' }, { transform: 'none' }], { d: 520, delay: 80 }); });
     else $$('#days li').forEach((li, i) => anim(li, [{ opacity: 0, transform: `translateX(${dx}px) translateY(${dir ? 0 : 18}px)` }, { opacity: 1, transform: 'none' }], { d: 600, delay: 60 + i * 45 }));
-    $$('#wk-bar i').forEach((b, i) => anim(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 650, delay: i * 45, e: 'cubic-bezier(.34,1.4,.64,1)' }));
+    if (tb) $$('.sg i', tb).forEach((b, i) => anim(b, [{ opacity: 0 }, { opacity: 1 }], { d: 400, delay: i * 50 }));
   };
   const go = (w, dir) => { cur = w; render(dir); };
 

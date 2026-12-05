@@ -198,6 +198,9 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);
   await shot(p, '06-' + t);
 }
+await onglet(p, 'plan');
+const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
+ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
