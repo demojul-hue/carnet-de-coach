@@ -146,9 +146,9 @@ await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
 await act(p, 'gsess', '4'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 've', 'di']) await act(p, 'gday', d);
 await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60'); await act(p, 'next');
-// volume au pic : proposition de Tempo (6 derniers mois, niveau) ou volume choisi par le coureur
+// volume au pic : proposition de Tempo (12 derniers mois, niveau) ou volume choisi par le coureur
 const vp = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '' }));
-ok(vp.s === 'volplan' && /6 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
+ok(vp.s === 'volplan' && /12 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
 await act(p, 'gvol', 'moi');
 await p.evaluate(() => { const r = document.getElementById('ob-pv'); r.value = '240'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
 const pvm = await p.evaluate(() => document.getElementById('ob-m-pv')?.textContent || '');

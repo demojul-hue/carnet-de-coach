@@ -308,7 +308,7 @@
       const v = g.peakMoi || P.conseil;
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
         <div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt">
-          <li>${P.moy6m != null ? `<span>6 derniers mois${P.sem6m < 26 ? ` (${P.sem6m} semaines de séances)` : ''} : ${P.moy6m} km par semaine en moyenne, jusqu’à ${P.haut6m} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 6 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
+          <li>${P.moyAn != null ? `<span>12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
           ${P.vdot ? `<li><span>Ton niveau (VDOT ${String(P.vdot).replace('.', ',')}) et ta distance : environ ${P.niveau} km par semaine au pic chez les coureurs de ce niveau.</span></li>` : ''}
           <li><span>Avec tes ${g.sessions} sorties et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
         </ul></div>
@@ -319,7 +319,7 @@
           <span class="ob-msg" id="ob-m-pv" aria-live="polite">${pvMsg(v, P)}</span>`
         : `<div class="ob-vol"><span class="ob-vol-n">${P.conseil}</span><span class="ob-unit">km<br>par semaine</span></div>
           <span class="ob-msg"><span>Fourchette conseillée : ${P.bas} à ${P.haut} km par semaine.</span> <span>Le plan y monte par paliers, avec une semaine plus légère toutes les 4 semaines.</span></span>`}
-        <span class="ob-msg"><span>C’est toi qui choisis : Tempo propose, d’après tes 6 derniers mois et ton niveau.</span></span>
+        <span class="ob-msg"><span>C’est toi qui choisis : Tempo propose, d’après tes 12 derniers mois et ton niveau.</span></span>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     cross: () => {
@@ -547,10 +547,10 @@
   }
   // mesures de démonstration renvoyées par la montre et par Strava (dans l'appli : 4 dernières semaines d'activités)
   const mesures = (R, profil) => { if (!R) return {}; const pr = profil ? R.profil || {} : {}; const age = pr.naissance ? Math.floor((Date.now() - Date.parse(pr.naissance)) / (365.25 * 864e5)) : undefined;
-    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], vol6m: R.vol6m || undefined, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
+    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], volAn: R.volAn || undefined, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
   const WATCH_DEMO = null, STRAVA_DEMO = null; // retirés : remplacés par mesures(RW / RS)
   // ce que le moteur reçoit : les réponses, puis les mesures (engine.js décide de l'ordre de priorité)
-  const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined, vol6m: R.vol6m || undefined } : {}; } catch (e) { return {}; } };
+  const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined, volAn: R.volAn || undefined } : {}; } catch (e) { return {}; } };
   function engineInput(sansPic) {
     const g = O.g || {}, pe = profilEval(), refs = {};
     refsEval().rows.forEach((r) => { if (!r.err && r.s && r.key !== 'autre') refs[r.key] = { s: r.s, year: +r.v.year || null }; });
@@ -655,7 +655,7 @@
   const MINW = { '1500': 4, '3000': 4, '5k': 4, '10k': 6, semi: 8, mara: 12, trail: 10, autre: 6 };
   const BOUNDS = { '1500': [200, 900], '3000': [420, 1800], '5k': [750, 3600], '10k': [1560, 7200], semi: [3420, 14400], mara: [7200, 25200] };
   const GOAL_STEPS = ['goal', 'goaldet', 'dispo', 'volplan', 'cross'];
-  // volume au pic : proposé par Tempo (6 derniers mois, niveau, limites de sécurité), ou choisi par le coureur
+  // volume au pic : proposé par Tempo (12 derniers mois, niveau, limites de sécurité), ou choisi par le coureur
   const needVol = () => O.g && (O.g.type === 'course' || O.g.type === 'progres') && O.cur !== 'jamais';
   let PV = null, PVk = '';
   function propVol() {
@@ -908,7 +908,7 @@
     const KMV = { '0': '0–10', '10': '10–25', '25': '25–40', '40': '40–60', '60': '60 +' };
     out.push({ t: 'Volume de départ', d: O.km ? 'On part de ton volume actuel (' + (O.kmv !== null ? O.kmv : KMV[O.km]) + ' km/semaine), pas d’un modèle générique. Hausse progressive, avec une semaine plus légère toutes les 3 à 4 semaines.' : 'Volume de départ prudent faute de données ; il s’ajuste dès tes premières séances synchronisées.' });
     if (needVol()) { const P = propVol(), pk = g.vol === 'moi' && +g.peakMoi > 0 ? +g.peakMoi : P && P.conseil;
-      if (pk) out.push({ t: 'Volume au plus haut : ' + pk + ' km/semaine', d: g.vol === 'moi' ? 'Ton choix.' + (P ? ' Proposition de Tempo : ' + P.bas + ' à ' + P.haut + ' km.' : '') : 'Proposition de Tempo, d’après tes 6 derniers mois et ton niveau. Tu peux la changer à l’étape « Jusqu’où monter ».' }); }
+      if (pk) out.push({ t: 'Volume au plus haut : ' + pk + ' km/semaine', d: g.vol === 'moi' ? 'Ton choix.' + (P ? ' Proposition de Tempo : ' + P.bas + ' à ' + P.haut + ' km.' : '') : 'Proposition de Tempo, d’après tes 12 derniers mois et ton niveau. Tu peux la changer à l’étape « Jusqu’où monter ».' }); }
     if (course && weeks >= 8) {
       const taper = ['semi', 'mara', 'trail'].includes(g.dist) ? (g.dist === 'mara' ? 3 : 2) : 1, r = weeks - taper, base = Math.round(r * 0.35), spec = Math.round(r * 0.3), dev = r - base - spec;
       out.push({ t: 'Découpage en ' + weeks + ' semaines', d: 'Base ' + base + ' sem. (endurance, régularité) → développement ' + dev + ' sem. (seuil, VMA) → spécifique ' + spec + ' sem. (allure de course) → affûtage ' + taper + ' sem. (on réduit pour arriver frais).' });

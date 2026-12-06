@@ -74,15 +74,15 @@ export function plafondAvecCible(pk: number, cible: number, cap0: number): numbe
 
 /**
  * Volume au pic proposé par Tempo (km/sem), à comparer au volume que le coureur souhaite : c'est lui qui choisit.
- * - `histo` : ce que le coureur a déjà tenu sur 6 mois (meilleure moyenne sur 8 semaines, sinon moyenne, sinon volume actuel) ;
+ * - `histo` : ce que le coureur a déjà tenu sur 12 mois (meilleure moyenne sur 8 semaines, sinon moyenne, sinon volume actuel) ;
  * - `niveau` : volume de référence au pic pour son niveau (VDOT) et sa distance (volumeCible : Vickers 2016, Tanda 2011) ;
  * - la proposition va vers `niveau`, sans descendre sous `histo` ni dépasser `histo` + 25 % (règle de terrain de Tempo),
  *   ni la limite de sécurité `secu` (1,7 × le volume actuel + 10 km, Nielsen 2014 ; temps disponible ; montée de 7 %/sem).
  * Fourchette : ± 8 % autour de la proposition, dans la même limite.
  */
-export function volumePropose(x: { kmNow: number; moy6m?: number | null; haut6m?: number | null; vdot: number; dist: number; secu: number }) {
+export function volumePropose(x: { kmNow: number; moyAn?: number | null; hautAn?: number | null; vdot: number; dist: number; secu: number }) {
   const kmNow = Math.max(0, x.kmNow || 0);
-  const histo = Math.max(kmNow, x.haut6m || 0, x.moy6m || 0);
+  const histo = Math.max(kmNow, x.hautAn || 0, x.moyAn || 0);
   const niveau = volumeCible({ dist: x.dist, vdot: x.vdot }) || histo;
   const secu = Math.max(kmNow, x.secu);
   const conseil = Math.round(Math.min(clamp(niveau, histo, histo * 1.25), secu));

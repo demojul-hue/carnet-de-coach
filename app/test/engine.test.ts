@@ -246,7 +246,7 @@ test('Moteur : « Changer de séance » propose d’autres séances de qualité 
   assert.ok(n > 1000, String(n)); assert.deepEqual(bad.slice(0, 5), []);
 });
 
-const marathonien = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 6), watch: { km4w: 85, long30: 26, perfs: [], hrMaxMeasured: 188, hrRest: 48, age: 35, sexe: 'h', vol6m: { moy: 80, haut: 90, sem: 26 } }, strava: {},
+const marathonien = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 6), watch: { km4w: 85, long30: 26, perfs: [], hrMaxMeasured: 188, hrRest: 48, age: 35, sexe: 'h', volAn: { moy: 80, haut: 90, sem: 26 } }, strava: {},
   declared: { age: 35, sexe: 'h', kmv: 85, cur: 'reg', refs: { semi: { s: 4800, year: 2026 } }, sante: {}, sports: [] },
   goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90, piste: 'non', pisteDays: [], bi: 'non', doubles: 0, ...o } });
 
@@ -262,7 +262,7 @@ test('Moteur : le volume au pic choisi par le coureur est respecté (dans les li
 
 test('Moteur : proposition de volume (6 mois, niveau, sécurité) que le plan sait atteindre', () => {
   const pr = proposeVolume(marathonien());
-  assert.ok(pr && pr.haut6m === 90 && pr.bas <= pr.conseil && pr.conseil <= pr.haut && pr.haut <= pr.secu, JSON.stringify(pr));
+  assert.ok(pr && pr.hautAn === 90 && pr.bas <= pr.conseil && pr.conseil <= pr.haut && pr.haut <= pr.secu, JSON.stringify(pr));
   const pl = buildPlan(marathonien({ peak: pr.conseil, peakSrc: 'tempo' }));
   assert.ok(Math.abs(Math.max(...pl.weeks.map((w: any) => w.vol)) - pr.conseil) <= 3);
   assert.ok(pl.notes.some((n: any) => n.k === 'volume' && /proposition de Tempo/.test(n.t)));
