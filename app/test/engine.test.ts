@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss } from '../src/core/engine.ts';
+import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss, proposeVolume } from '../src/core/engine.ts';
 import { PROFILS } from './profils200.ts';
 
 test('Moteur : VDOT de Daniels (10 km en 45:10 → 45,1 ; 2:00:35 au marathon → ≈ 85,5)', () => {
@@ -154,8 +154,8 @@ test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km 
   const refs = { semi: { s: 4766, year: 2025 }, '10k': { s: 2220, year: 2025 } };
   const input = { year: 2026, now, watch: { km4w: 85, hrMaxMeasured: 190, hrRest: 48, runs }, declared: { kmv: 85, refs }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
   const pl = buildPlan(input);
-  assert.ok(pl.paces.E[0] >= 290, `borne rapide ${mmss(pl.paces.E[0])}`);
-  assert.ok(pl.paces.E[1] >= 320 && pl.paces.REC > pl.paces.E[1]);
+  assert.ok(Math.abs((pl.paces.E[0] + pl.paces.E[1]) / 2 - 300) <= 2 && pl.paces.E[0] >= 285, `plage centrée sur 5:00, borne rapide ${mmss(pl.paces.E[0])}`);
+  assert.ok(pl.paces.E[1] >= 312 && pl.paces.REC > pl.paces.E[1]);
   assert.ok(pl.paces.T < 240 && pl.paces.I < 220, 'séances rapides inchangées (Daniels)');
   assert.ok(pl.notes.some((n: any) => n.k === 'allures'));
   assert.deepEqual(check(pl, input), []);
@@ -172,4 +172,110 @@ test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course
   const r = merge(input);
   assert.ok(!r.profile.vdot || r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
   assert.ok(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length >= 3, r.warn.join(' | '));
+});
+
+test('Moteur : le jour de piste choisi ne porte que des séances sur la piste', () => {
+  const D = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const g = p.input.goal; if (g.piste !== 'oui' || !g.pisteDays.length || g.pisteDays[0] === g.long) continue;
+    const sante = (p.input.declared && p.input.declared.sante) || {};
+    if (Object.values(sante).includes('oui')) continue; // blessure, cœur… : pas d'intensité au départ, voulu
+    const pl = buildPlan(p.input), d = D.indexOf(g.pisteDays[0]);
+    for (const wk of pl.weeks) { const s = wk.days[d]; n++; if (s.f === 'race' || s.f === 'r' || /lignes droites$|course/.test(s.t) && !s.spec.piste && wk.days.some((x: any) => x.f === 'race')) continue; if (!s.spec || !s.spec.piste) bad.push(`${p.id} s${wk.w} ${s.t}`); }
+  }
+  assert.ok(n > 300); assert.deepEqual(bad, []);
+});
+
+test('Moteur : le jour de piste reste sur la piste même à côté de la sortie longue', () => {
+  const p = PROFILS.find((x) => x.ci >= 4 && !Object.values((x.input.declared && x.input.declared.sante) || {}).includes('oui'))!;
+  const input = { ...p.input, goal: { ...p.input.goal, days: ['ma', 'je', 'sa', 'di'], sessions: 4, long: 'di', piste: 'oui', pisteDays: ['sa'] } };
+  const pl = buildPlan(input);
+  const q = pl.weeks.filter((w: any) => !w.light && w.ph < 3).map((w: any) => w.days[5]);
+  assert.ok(q.length && q.every((s: any) => s.spec && s.spec.piste && s.spec.seq.some((g: any) => g.k === 'rep' || g.k === 'strides')), q.map((s: any) => s.t).join(' | '));
+});
+
+test('Moteur : « Changer de séance » propose d’autres séances de qualité qui gardent toutes les règles', () => {
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const pl = buildPlan(p.input);
+    for (const wk of pl.weeks) wk.days.forEach((s: any, i: number) => {
+      if (!s.alt) return;
+      for (const a of s.alt) {
+        n++;
+        if (a.t === s.t) bad.push(`${p.id} même titre ${a.t}`);
+        if (!!a.spec.piste !== !!s.spec.piste) bad.push(`${p.id} piste ${a.t}`);
+        if (!a.spec.seq.some((g: any) => g.k === 'rep' || ['M', 'T'].includes(g.p))) bad.push(`${p.id} pas de qualité ${a.t}`);
+        wk.days[i] = a; const c = check(pl, p.input); wk.days[i] = s;
+        if (c.length) bad.push(`${p.id} ${a.t} : ${c[0]}`);
+      }
+    });
+  }
+  assert.ok(n > 1000, String(n)); assert.deepEqual(bad.slice(0, 5), []);
+});
+
+const marathonien = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 6), watch: { km4w: 85, long30: 26, perfs: [], hrMaxMeasured: 188, hrRest: 48, age: 35, sexe: 'h', vol6m: { moy: 80, haut: 90, sem: 26 } }, strava: {},
+  declared: { age: 35, sexe: 'h', kmv: 85, cur: 'reg', refs: { semi: { s: 4800, year: 2026 } }, sante: {}, sports: [] },
+  goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90, piste: 'non', pisteDays: [], bi: 'non', doubles: 0, ...o } });
+
+test('Moteur : le volume au pic choisi par le coureur est respecté (dans les limites de sécurité)', () => {
+  const p110 = buildPlan(marathonien({ peak: 110 })), max = Math.max(...p110.weeks.map((w: any) => w.vol));
+  assert.ok(Math.abs(max - 110) <= 3, `pic ${max}`); assert.deepEqual(check(p110, marathonien({ peak: 110 })), []);
+  const p80 = buildPlan(marathonien({ peak: 80 }));
+  assert.ok(Math.max(...p80.weeks.map((w: any) => w.vol)) <= 83, 'un pic plus bas que le volume actuel est respecté aussi');
+  const p300 = buildPlan(marathonien({ peak: 300 }));
+  assert.ok(Math.max(...p300.weeks.map((w: any) => w.vol)) <= 85 * 1.7 + 10);
+  assert.ok(p300.notes.some((n: any) => n.k === 'volume' && /Tu vises 300/.test(n.t)), 'la note dit pourquoi le plan s’arrête plus bas');
+});
+
+test('Moteur : proposition de volume (6 mois, niveau, sécurité) que le plan sait atteindre', () => {
+  const pr = proposeVolume(marathonien());
+  assert.ok(pr && pr.haut6m === 90 && pr.bas <= pr.conseil && pr.conseil <= pr.haut && pr.haut <= pr.secu, JSON.stringify(pr));
+  const pl = buildPlan(marathonien({ peak: pr.conseil, peakSrc: 'tempo' }));
+  assert.ok(Math.abs(Math.max(...pl.weeks.map((w: any) => w.vol)) - pr.conseil) <= 3);
+  assert.ok(pl.notes.some((n: any) => n.k === 'volume' && /proposition de Tempo/.test(n.t)));
+  let n = 0;
+  for (const p of PROFILS) { const q = proposeVolume(p.input); if (!q) continue; n++; const i2 = { ...p.input, goal: { ...p.input.goal, peak: q.conseil } }; const c = check(buildPlan(i2), i2); assert.deepEqual(c, [], `profil ${p.id} : ${c[0] && c[0].msg}`); }
+  assert.ok(n > 120, String(n));
+});
+
+test('Moteur : marathon, allure marathon dans les sorties longues et répétition générale 3 semaines avant', () => {
+  const pl = buildPlan(marathonien({ peak: 110 }));
+  const spe = pl.weeks.filter((w: any) => w.ph === 2 && !w.light);
+  assert.ok(spe.length >= 3 && spe.every((w: any) => w.days.some((s: any) => s.f === 'l' && /allure marathon/.test(s.t))), spe.map((w: any) => w.days[6].t).join(' | '));
+  const rep = pl.weeks[pl.weeks.length - 4].days.find((s: any) => s.f === 'l');
+  assert.match(rep.t, /Répétition générale/);
+  const mp = rep.spec.seq.filter((g: any) => g.k === 'rep' && g.p === 'M').reduce((a: number, g: any) => a + g.n * g.d / 1000, 0);
+  assert.ok(mp >= 18 && mp <= Math.min(Math.max(...pl.weeks.map((w: any) => w.vol)) * 0.2, 29) + 0.2, `${mp} km à l’allure marathon`);
+  assert.ok(pl.weeks.filter((w: any) => w.ph === 1).some((w: any) => w.days.some((s: any) => /fin à l’allure marathon/.test(s.t))));
+});
+
+test('Moteur : semaine avec piste, l’autre séance de qualité se fait au temps ou à l’allure de course, pas en mètres', () => {
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const g = p.input.goal; if (g.piste !== 'oui' || !g.pisteDays.length) continue;
+    for (const wk of buildPlan(p.input).weeks) {
+      if (!wk.days.some((s: any) => s.spec && s.spec.piste && s.k)) continue;
+      const dist = (x: any) => x.spec.seq.some((q: any) => q.k === 'rep' && q.d && !['M', 'T'].includes(q.p)) || (x.k === 'T' && x.spec.seq.some((q: any) => q.k === 'rep' && q.d));
+      for (const s of wk.days) {
+        if (!s.k || (s.spec && s.spec.piste)) continue; n++;
+        if (['I', 'R'].includes(s.k) || dist(s)) bad.push(`${p.id} s${wk.w} ${s.t}`);
+        for (const a of s.alt || []) if (['I', 'R'].includes(a.k) || dist(a)) bad.push(`${p.id} s${wk.w} autre : ${a.t}`);
+      }
+    }
+  }
+  assert.ok(n > 50, String(n)); assert.deepEqual(bad.slice(0, 6), []);
+});
+
+test('Moteur : après un changement sur la piste, l’autre séance de qualité a toujours une autre forme à proposer', () => {
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const g = p.input.goal; if (g.piste !== 'oui' || !g.pisteDays.length) continue;
+    for (const wk of buildPlan(p.input).weeks) {
+      const tr = wk.days.find((s: any) => s.spec && s.spec.piste && s.alt), ro = wk.days.find((s: any) => s.k && !(s.spec && s.spec.piste) && ['q', 'v'].includes(s.f));
+      if (!tr || !ro) continue;
+      for (const a of tr.alt) { if (a.k !== ro.k) continue; n++; if (!(ro.alt || []).some((x: any) => x.k && x.k !== a.k)) bad.push(`${p.id} s${wk.w} ${a.t} / ${ro.t}`); }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 5), []); assert.ok(n > 10, String(n));
 });

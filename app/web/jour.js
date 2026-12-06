@@ -34,8 +34,8 @@
   const WHY = {
     facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km` : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
     longue: ['La sortie longue développe l’endurance musculaire et l’économie de course.', ['Départ lent, allure facile tout du long', x && x.hr ? x.hr : 'Cardio stable', 'Tu finis sans avoir puisé dans tes réserves']],
-    seuil: ['Courir autour du seuil le fait reculer : tu tiendras une allure plus rapide plus longtemps.', [P ? `Blocs à ${mm(P.T)}/km ±5 s` : 'Blocs réguliers', x && x.hr ? x.hr : 'Cardio stable sur les blocs', 'Le dernier bloc n’est pas plus rapide']],
-    vo2: ['Des répétitions près de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', [P ? `Répétitions à ${mm(P.I)}/km ±3 s` : 'Répétitions régulières', 'Récupérations respectées', 'Tu pourrais en faire une de plus']],
+    seuil: ['Courir autour du seuil le fait reculer : tu tiendras une allure plus rapide plus longtemps.', [P ? `Blocs entre ${mm(P.T * 0.985)} et ${mm(P.T * 1.015)}/km` : 'Blocs réguliers', x && x.hr ? x.hr : 'Cardio stable sur les blocs', 'Le dernier bloc n’est pas plus rapide']],
+    vo2: ['Des répétitions près de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', [P ? `Répétitions entre ${mm(P.I * 0.98)} et ${mm(P.I * 1.02)}/km` : 'Répétitions régulières', 'Récupérations respectées', 'Tu pourrais en faire une de plus']],
     course: ['Le jour J : tout ce qui a été construit.', ['Départ à l’allure prévue, pas plus vite', 'Ravitaillement testé à l’entraînement']]
   };
   const wy = x && WHY[x.f];
