@@ -427,3 +427,4 @@
 .sync-b[hidden]{display:none}
 .sync-b b{color:var(--acc)}
 .sync-l{display:block;font-size:10px;color:var(--grey);margin-top:2px}
+.dispo-recup{display:block;margin-top:8px;font-size:11px;letter-spacing:.02em;opacity:.8}

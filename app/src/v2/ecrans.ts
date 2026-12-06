@@ -65,6 +65,10 @@ export function remplir(V: any): void {
     else {
       txt('#s-jour .dispo-num', String(V.dispo.score)); txt('#s-jour .dispo-etat', V.dispo.titre); txt('#s-jour .dispo-side > .body-s', V.dispo.phrase);
       const bt = $('#s-jour .batt'); if (bt) bt.dataset.v = V.dispo.verdict;
+      // moment où la récupération sera complète, sous la batterie
+      let rc = $('#s-jour .dispo-recup') as HTMLElement | null;
+      if (!rc && bt) { rc = document.createElement('span'); rc.className = 'dispo-recup mono'; bt.after(rc); }
+      if (rc) { rc.textContent = V.dispo.recup || ''; rc.hidden = !V.dispo.recup; }
       const bf = $('#s-jour .batt-fill') as HTMLElement | null; if (bf) bf.style.width = Math.max(0, Math.min(100, V.dispo.score)) + '%';
     }
   }

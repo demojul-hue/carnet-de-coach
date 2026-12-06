@@ -50,12 +50,18 @@
   const HR = { E: 'FC < 160', REC: 'FC < 150', M: 'FC 158–168', T: 'FC 170–178', I: 'FC ≥ 179 en fin de bloc', R: 'cardio sans objet, trop court', hill: 'effort fort, contrôlé', fart: 'au ressenti' };
   const ZONE = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4' };
   const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-  const pace = (k) => k === 'E' ? `${mmss(PACE.E[0])}–${mmss(PACE.E[1])}/km` : k === 'REC' ? `${mmss(PACE.REC)}/km ou plus lent` : `${mmss(PACE[k])}/km`;
+  // séances de qualité : toujours une fourchette autour de l'allure de Daniels — ±1,5 % à l'allure marathon et au seuil,
+  // ±2 % en VMA et en vitesse (règle de terrain de Tempo : l'allure exacte varie avec le vent, le terrain, la forme du jour)
+  const BAND = { M: 0.015, T: 0.015, I: 0.02, R: 0.02 };
+  const rng = (k) => { const v = PACE[k] || 0, d = BAND[k] || 0.015; return [v * (1 - d), v * (1 + d)]; };
+  const tR = (sec0, k) => { const [a, b] = rng(k); return `${mmss(sec0 * a / PACE[k])}–${mmss(sec0 * b / PACE[k])}`; };
+  const paceR = (k) => { const [a, b] = rng(k); return `${mmss(a)}–${mmss(b)}/km`; };
+  const pace = (k) => k === 'E' ? `${mmss(PACE.E[0])}–${mmss(PACE.E[1])}/km` : k === 'REC' ? `${mmss(PACE.REC)}/km ou plus lent` : paceR(k);
   const paceMid = (k) => k === 'E' ? (PACE.E[0] + PACE.E[1]) / 2 : k === 'REC' ? PACE.REC + 13 : k === 'hill' ? PACE.E[0] + 13 : k === 'fart' ? (PACE.E[0] + PACE.T) / 2 : PACE[k];
   const dur = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
   const tps = (sec) => sec < 60 ? `${sec} s` : sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`;
   const recTxt = (r) => r.how === 'descente' ? 'redescente en trottinant' : r.d ? `${r.d} m de ${r.how}` : `${tps(r.t)} de ${r.how}`;
-  const lapTxt = (d, p) => d % 400 === 0 ? `${d / 400 === 1 ? '1 tour' : fr(d / 400) + ' tours'}, ${mmss(p * 0.4)} au tour` : d === 1000 ? `2,5 tours, ${mmss(p * 0.4)} au tour` : d === 200 ? `½ tour, ${mmss(p * 0.2)}` : '';
+  const lapTxt = (d, k) => d % 400 === 0 ? `${d / 400 === 1 ? '1 tour' : fr(d / 400) + ' tours'}, ${tR(PACE[k] * 0.4, k)} au tour` : d === 1000 ? `2,5 tours, ${tR(PACE[k] * 0.4, k)} au tour` : d === 200 ? `½ tour, ${tR(PACE[k] * 0.2, k)}` : '';
 
   /* ═════════ Séances : une structure (spec) d'où sortent le résumé, les étapes, la durée et le profil ═════════ */
   // segment : wu / cd (km facile), run (km à une allure), drills, strides (n), rep (n × distance ou durée, récupération)
@@ -111,9 +117,9 @@
     if (s.f === 'race') return s.inter ? `${s.prio === 'A' ? 'course principale' : 'course de préparation'} · objectif ${hmsT(s.sec)} · départ à ${mmss(s.sec / s.km)}/km` : RACE_TXT;
     const rep = sp.seq.find((g) => g.k === 'rep'), wu = sp.seq.find((g) => g.k === 'wu');
     // séance en plusieurs blocs (pyramide, échelle, 30/30, Mona…) : le titre dit la forme, on ajoute l'allure et le cardio
-    if (sp.seq.filter((g) => g.k === 'rep').length > 1) return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'fart' || sp.jeu === 'mona' ? 'au ressenti' : `à ${mmss(PACE[rep.p] || 0)}/km`, sp.hr].filter(Boolean).join(' · ');
-    if (s.f === 'l' && rep) return `${fr(sp.seq[0].km)} km facile + ${rep.n > 1 ? repName(rep) : fr(rep.d / 1000) + ' km'} à 4:37 · ${HR.M}`;
-    if (rep && rep.p !== 'fart') return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'hill' ? `${repName(rep)} en côte` : `${repName(rep)} à ${mmss(PACE[rep.p] || 0)}${rep.lap && rep.d && lapTxt(rep.d, PACE[rep.p]) ? ` (${lapTxt(rep.d, PACE[rep.p]).split(', ').pop()})` : ''}`, rep.rec ? `récup. ${recTxt(rep.rec)}` : ''].filter(Boolean).join(' · ');
+    if (sp.seq.filter((g) => g.k === 'rep').length > 1) return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'fart' || sp.jeu === 'mona' ? 'au ressenti' : `à ${paceR(rep.p)}`, sp.hr].filter(Boolean).join(' · ');
+    if (s.f === 'l' && rep) return `${fr(sp.seq[0].km)} km facile + ${rep.n > 1 ? repName(rep) : fr(rep.d / 1000) + ' km'} à ${paceR(rep.p || 'M')} · ${HR[rep.p || 'M']}`;
+    if (rep && rep.p !== 'fart') return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'hill' ? `${repName(rep)} en côte` : rep.d ? `${repName(rep)} en ${tR(rep.d / 1000 * PACE[rep.p], rep.p)} (${paceR(rep.p)})` : `${repName(rep)} à ${paceR(rep.p)}`, rep.rec ? `récup. ${recTxt(rep.rec)}` : ''].filter(Boolean).join(' · ');
     const run = sp.seq.find((g) => g.k === 'run');
     return [run ? pace(run.p) : '', sp.hr, sp.seq.some((g) => g.k === 'strides') ? `${sp.seq.find((g) => g.k === 'strides').n} lignes droites` : rep ? `${rep.n} × 1 min allègres` : ''].filter(Boolean).join(' · ');
   };
@@ -128,15 +134,15 @@
       if (g.k === 'strides') return li(`${g.n} lignes droites`, '80 m en accélérant progressivement, retour en marchant');
       if (g.k === 'run') return li(g.label || `${fr(g.km)} km`, g.note || `à ${pace(g.p)}, ${HR[g.p] || HR.E}`);
       if (g.k === 'rep') {
-        const p = g.p === 'hill' ? 'en côte de 6 à 8 %, effort fort et contrôlé' : g.p === 'fart' ? 'allègre, sans forcer' : `à ${mmss(PACE[g.p])}/km${g.d ? ` · ${mmss(g.d / 1000 * PACE[g.p])} la répétition` : ''}`;
-        const lap = g.lap && g.d && lapTxt(g.d, PACE[g.p]) ? ` · ${lapTxt(g.d, PACE[g.p])}` : '';
+        const p = g.p === 'hill' ? 'en côte de 6 à 8 %, effort fort et contrôlé' : g.p === 'fart' ? 'allègre, sans forcer' : `à ${paceR(g.p)}${g.d ? ` · ${tR(g.d / 1000 * PACE[g.p], g.p)} la répétition` : ''}`;
+        const lap = (g.lap || sp.piste) && g.d > 400 && lapTxt(g.d, g.p) ? ` · ${lapTxt(g.d, g.p)}` : '';
         return li(repName(g), `${p}${lap} · ${HR[g.p] || ''}`.replace(/ · $/, '') + (g.rec ? `<em class="rec">Récupération : ${recTxt(g.rec)}${g.rec.t || g.rec.how === 'descente' ? '' : ''}</em>` : ''));
       }
       return '';
     }).join('');
     const fuel = sp.fuel ? li('Boire et manger', s.km >= 30 ? '60 à 90 g de glucides par heure, boire 400 à 800 ml par heure' : '30 à 60 g de glucides par heure dès la 1re heure, boire régulièrement') : '';
     return `<div class="bk-kv"><span><b>${dur(specSec(sp))}</b><small>durée</small></span><span><b>${fr(s.km)} km</b><small>distance</small></span><span><b>${sp.zone}</b><small>zone</small></span></div>
-      <p class="bk-h mono">Déroulé${sp.piste ? ' · sur piste' : ''}</p><ol class="steps3">${rows}${fuel}</ol>${sp.piste && !pisteOn ? '<p class="bk-p small">Sans piste : fais les répétitions au temps, sur une route plate (même allure, même récupération).</p>' : ''}`;
+      <p class="bk-h mono">Déroulé${sp.piste ? ' · sur piste' : ''}</p><ol class="steps3">${rows}${fuel}</ol>${sp.seq.some((g) => g.k === 'rep' && BAND[g.p]) ? '<p class="bk-p small mono">Fourchette : ±1,5 % autour de l’allure de Daniels au seuil et à l’allure marathon, ±2 % en VMA et en vitesse (règle de terrain).</p>' : ''}${sp.piste && !pisteOn ? '<p class="bk-p small">Sans piste : fais les répétitions au temps, sur une route plate (même allure, même récupération).</p>' : ''}`;
   };
   // Profil de la séance : largeur = durée, hauteur = intensité
   const H_ = { E: 0.32, REC: 0.22, M: 0.55, T: 0.72, I: 0.9, R: 1, hill: 0.95, fart: 0.6, rec: 0.16 };
@@ -219,6 +225,7 @@
   $$('.goal-n, .goal-u', plan).forEach((n) => { n.hidden = true; });
   const oldPh = $('.phases', plan); if (oldPh) oldPh.hidden = true;
   const goalKv = $('.goal-kv', plan);
+  let EST = null;
   if (goalKv && !$('.goal-st', plan)) goalKv.insertAdjacentHTML('afterend', '<p class="goal-st mono"><i></i>temps visé réaliste · plan de 25 semaines · 52 → 86 km/sem</p>');
   let MAX = 86, RACEW = new Set();
   // chaque barre de semaine est découpée en ses sorties (de bas en haut, du lundi au dimanche) :
@@ -370,7 +377,19 @@
     p.type = 'button'; p.className = 'goal-src mono';
     p.textContent = 'D’où vient cette fourchette ? →';
     ($('.goal-st', plan) || goalKv).after(p);
-    p.addEventListener('click', () => openSheet('Marathon · 11 avril', 'Estimé 3:10 – 3:20', `<div class="kv3"><span>Niveau (VDOT)</span><span>54,8</span><span>Volume moyen, 12 semaines</span><span>55 km</span><span>Temps « pur » au VDOT</span><span>2:57</span><span>Corrigé par le volume</span><span>3:13</span></div><p><b>Pourquoi une fourchette</b> — Au-delà du semi, le niveau seul surestime : le volume d’entraînement pèse beaucoup. Tempo corrige avec un modèle publié et garde une marge d’incertitude.</p>${src(['daniels', 'vickers'])}<p class="note-np">Le temps visé (3:15) est dans la fourchette : objectif réaliste.</p>`));
+    // données réelles du plan (moteur) : niveau, temps de Daniels, correction par le volume au-delà du semi, ± 2,5 %
+    p.addEventListener('click', () => {
+      const pl = EST;
+      if (!pl) return openSheet('Estimation', 'Pas encore d’estimation', '<p><span>Il faut un temps de référence récent (moins de 2 ans) ou quelques semaines de séances avec cardio.</span> <span>Tempo donnera une estimation dès qu’il en aura.</span></p>');
+      const tt = ($('.goal-t', plan) || {}).textContent || 'Ton objectif';
+      const pur = window.TempoEngine && window.TempoEngine.timeOf ? window.TempoEngine.timeOf(pl.vdot, pl.goalM) : pl.pred;
+      const long = pl.goalM > 21100, lo = pl.pred * 0.975, hi = pl.pred * 1.025;
+      const kv = `<div class="kv3"><span>Niveau (VDOT)</span><span>${fr(pl.vdot)}</span><span>Volume actuel</span><span>${Math.round(pl.kmNow)} km/sem</span><span>Temps « pur » au VDOT</span><span>${hmsT(pur)}</span>${long ? `<span>Corrigé par le volume</span><span>${hmsT(pl.pred)}</span>` : ''}</div>`;
+      const why = long ? '<p><b>Pourquoi une fourchette</b> — <span>Au-delà du semi, le niveau seul surestime quand le volume est faible : Tempo allonge le temps de Daniels jusqu’à 9 % sous 60 km par semaine (règle de terrain), et garde ± 2,5 % de marge.</span></p>'
+        : '<p><b>Pourquoi une fourchette</b> — <span>Temps de Daniels pour ton niveau, avec ± 2,5 % de marge : forme du jour, parcours, météo.</span></p>';
+      const vis = pl.target ? `<p class="note-np">${pl.target < lo ? `Le temps visé (${hmsT(pl.target)}) est plus rapide que la fourchette : ambitieux, les allures du plan partent de ton niveau actuel.` : pl.target > hi ? `Le temps visé (${hmsT(pl.target)}) est plus lent que la fourchette : prudent.` : `Le temps visé (${hmsT(pl.target)}) est dans la fourchette : objectif réaliste.`}</p>` : '';
+      openSheet(tt.trim(), `Estimé ${hmsT(lo)} – ${hmsT(hi)}`, kv + why + src(['daniels']) + vis);
+    });
   }
 
   /* ═════════ Le dos de chaque carte ═════════ */
@@ -648,9 +667,18 @@
       if (a === 'skip') return skip(i);
       if (a === 'alt') {
         const k = +act.dataset.k, nv = s.alt && s.alt[k]; if (!nv) return;
-        const garde = (x) => ({ t: x.t, f: x.f, spec: x.spec, km: x.km, sec: x.sec, renfo: x.renfo });
-        W[cur].days[i] = { ...garde(nv), renfo: s.renfo, det: s.det, st: s.st, d: s.d, alt: [garde(s), ...s.alt.filter((_, j) => j !== k)] };
-        render(0, [i]); setTimeout(savePlan, 0);
+        const garde = (x) => ({ t: x.t, f: x.f, k: x.k, spec: x.spec, km: x.km, sec: x.sec, renfo: x.renfo });
+        const changer = (j, x, n) => { const o = W[cur].days[j]; W[cur].days[j] = { ...garde(x), renfo: o.renfo, det: o.det, st: o.st, d: o.d, alt: [garde(o), ...o.alt.filter((_, m) => m !== n)] }; };
+        changer(i, nv, k);
+        // l'autre séance de qualité de la semaine, si elle travaille la même chose, passe à une autre forme (pas deux fois la même séance)
+        const redo = [i];
+        if (nv.k) W[cur].days.forEach((o, j) => {
+          if (j === i || o.k !== nv.k || !o.alt || isPastS(o) || o.manual || o.skipped || (o.st && o.st !== 'p')) return;
+          const n = o.alt.findIndex((x) => x.k && x.k !== nv.k); if (n < 0) return;
+          changer(j, o.alt[n], n); redo.push(j);
+          setTimeout(() => toast(`${JOURS[j]} adapté : ${W[cur].days[j].t}.`), 1600);
+        });
+        render(0, redo); setTimeout(savePlan, 0);
         toast(`Séance changée : ${nv.t}.`);
         return;
       }
@@ -780,6 +808,9 @@
     if (!pl.cree) pl.cree = Date.now();
     START = new Date(pl.debut); TOTAL = pl.weeks.length; TODAY = dow;
     NOW = Math.max(1, Math.min(TOTAL, Math.floor((lundi - START) / (7 * 864e5) + 0.5) + 1));
+    // estimation affichée en haut du Plan : celle du moteur (même calcul que la fiche « D'où vient cette fourchette ? »)
+    EST = pl.goalM && pl.pred && pl.vdot ? { vdot: pl.vdot, goalM: pl.goalM, pred: pl.pred, kmNow: pl.kmNow || 0, target: pl.target || null } : null;
+    if (EST) { const dd = $$('.goal-kv dd', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(EST.pred); }
     RACE_TXT = pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
     const TXT = { Base: ['Monter le volume facile par paliers et habituer tendons et muscles.', 'Footings, sortie longue, lignes droites, côtes courtes.', ['seiler', 'terrain']], Développement: ['Relever le seuil et la VO2 max, sur une base facile qui continue de grandir.', 'Seuil en blocs, VMA, côtes.', ['jones', 'billat']], Spécifique: ['Rendre l’allure de course facile à tenir. Le volume atteint son pic.', 'Séances à l’allure de course, seuil, sortie longue.', ['daniels', 'maunder']], Affûtage: ['Faire disparaître la fatigue sans perdre la forme : volume réduit, intensité gardée.', 'Séances courtes à l’allure de course.', ['bosquet']], 'Plan du coach': ['Le plan de ton coach, lu sur Nolio et affiché tel quel. Tempo ne le modifie pas.', 'Les séances prévues par ton coach.', []] };
     PH = pl.phases.map((p) => ({ n: p.n, c: p.n === 'Développement' && pl.phases.length > 3 ? 'Dévelop.' : p.n === 'Affûtage' ? 'Affût.' : p.n, a: p.a, b: p.b, but: TXT[p.n][0], cle: TXT[p.n][1], s: TXT[p.n][2] }));
