@@ -1,6 +1,7 @@
 // Tempo V2 : ce que les écrans affichent, calculé sur les vraies données de la personne.
 // Remplace les « données d'exemple » du prototype (v2.js, jour.js, progres-data.js). Une donnée absente donne
 // un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
+import { recupComplete, quand } from '../core/recup';
 import { analyse } from '../core/analyse';
 import { casesAccueil, entreesAccueil, EXPLICATIONS } from '../core/accueil';
 import { nolioVersPlan } from './nolio.ts';
@@ -95,8 +96,11 @@ export function construire(DATA: any, montre: any): any {
     const apres = !!V.faite && E.dispo.tsb != null && A.pmc?.length ? A.pmc[A.pmc.length - 1].tsb : null;
     if (apres != null) E.dispo.tsb = apres;
     const D = dispo(E.dispo);
+    // récupération complète : projection de la fraîcheur sans nouvel entraînement (core/recup.ts)
+    const rc = A.pmc?.length ? recupComplete({ ctl: A.ctl, atl: A.atl, depuis: Date.now() }) : null;
+    const recup = !rc ? null : rc.deja ? 'Récupération complète : c’est fait.' : rc.t ? `Récupération complète ${quand(rc.t, Date.now())}.` : 'Récupération complète : dans plus de 7 jours.';
     const TX = apres != null ? texteApres(D.verdict) : VERDICT_TXT[D.verdict];
-    V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, apres: apres != null, titre: TX.titre, phrase: TX.phrase,
+    V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, apres: apres != null, titre: TX.titre, phrase: TX.phrase, recup,
       kv: [[apres != null ? 'Fraîcheur après la séance' : 'Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
         ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—']] };
     const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });

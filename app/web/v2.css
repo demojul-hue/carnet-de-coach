@@ -20,19 +20,13 @@
 .dispo-num{writing-mode:vertical-rl;font-weight:800;font-size:150px;line-height:.78;letter-spacing:-9px;margin-left:-8px;font-variant-numeric:tabular-nums}
 .dispo-side{display:flex;flex-direction:column;gap:6px;padding-top:4px;position:relative;z-index:1}
 .dispo-etat{font-weight:700;font-size:40px;letter-spacing:-1.6px;line-height:.95;color:var(--acc)}
-.speedo{display:block;width:140px;margin-top:8px}
-.speedo svg{display:block;overflow:visible}
-.speedo path,.speedo circle{fill:none;stroke-linecap:round}
-.sp-track{stroke:var(--line);stroke-width:1}
-.sp-on{stroke:var(--ink);stroke-width:2}
-.sp-ticks path{stroke:var(--grey);stroke-width:1}
-.sp-ticks .tk-s{opacity:.45}
-.sp-ticks .tk-z{stroke:var(--ink);stroke-width:1.2}
-.sp-needle{transform-box:view-box;transform-origin:70px 70px;transform:rotate(var(--deg))}
-.sp-needle path{stroke:var(--ink);stroke-width:1.4}
-.sp-needle .sp-tip{fill:var(--acc);stroke:none}
-.sp-hub{fill:var(--paper);stroke:var(--ink);stroke-width:1.4}
-.sp-l{display:flex;justify-content:space-between;width:140px;padding:0 2px;margin-top:-4px;font-size:9px;color:var(--grey)}
+.batt{display:flex;align-items:center;width:140px;margin-top:10px}
+.batt-body{position:relative;flex:1;height:30px;border:1.5px solid var(--ink);border-radius:5px;padding:3px;overflow:hidden}
+.batt-fill{display:block;height:100%;border-radius:2px;background:var(--ink);transition:width .6s var(--out)}
+.batt-body::after{content:"";position:absolute;inset:3px;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 2px),var(--paper) calc(10% - 2px) 10%);pointer-events:none}
+.batt-cap{width:4px;height:12px;margin-left:2px;border-radius:0 2px 2px 0;background:var(--ink)}
+.batt[data-v="doucement"] .batt-fill{background:var(--grey)}
+.batt[data-v="repos"] .batt-fill{background:var(--acc)}
 .why{margin-top:6px;border-bottom:1px solid var(--ink);align-self:flex-start;padding-bottom:1px}
 .why .arr{display:inline-block;transition:transform .4s var(--out)}
 .dispo:hover .why .arr{transform:translateX(4px)}
@@ -433,3 +427,4 @@
 .sync-b[hidden]{display:none}
 .sync-b b{color:var(--acc)}
 .sync-l{display:block;font-size:10px;color:var(--grey);margin-top:2px}
+.dispo-recup{display:block;margin-top:8px;font-size:11px;letter-spacing:.02em;opacity:.8}

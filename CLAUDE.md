@@ -58,7 +58,7 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 ## Règles du projet
 
 - **Textes** : droit au but, phrases courtes ; une explication longue est masquée par défaut (ui/pur.ts). Toute phrase affichée est en français, chacune dans son propre élément (`<span>`) pour être traduite
-  morceau par morceau ; ajouter sa traduction EN et PT. Noms propres et noms d'utilisateur en `translate="no"`.
+  morceau par morceau ; ajouter sa traduction EN (le portugais n'est plus tenu à jour depuis décembre 2026 : ne plus ajouter de PT). Noms propres et noms d'utilisateur en `translate="no"`.
 - **Science** : chaque calcul cite sa source (`cite('id')`, entrée dans `core/sources.ts` avec ce qu'on en utilise).
   Dire honnêtement quand un seuil est une estimation ou une règle de terrain.
 - **Nouveaux écrans** en Svelte 5 (runes), nouveaux calculs en TypeScript strict dans `core/` avec tests.
