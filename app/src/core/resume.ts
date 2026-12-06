@@ -9,18 +9,20 @@ const DAY = 86400e3;
 export interface Run { date: number; km: number; mov: number; hrMax?: number | null; elev?: number | null; best?: Record<string, number> | null }
 export interface Autre { date: number; sport: string; mov: number }
 export interface Perf { m: number; s: number; year: number; month: number }
-export interface Vol6m { moy: number; haut: number; sem: number }
-/** Volume des 26 dernières semaines : moyenne, et meilleure moyenne sur 8 semaines glissantes (ce que le coureur a déjà tenu). */
-export function volume6Mois(runs: { date: number; km: number }[], now = Date.now()): Vol6m | null {
-  const r = runs.filter((x) => x && x.km > 0 && x.date <= now && x.date > now - 182 * DAY);
+export interface VolAn { moy: number; haut: number; sem: number }
+/** Volume des 52 dernières semaines : moyenne par semaine, et meilleure moyenne sur 8 semaines glissantes (ce que le
+ *  coureur a déjà tenu). Un bloc de 8 semaines terminé il y a plus de 6 mois compte à 90 % : la forme se perd en partie
+ *  (règle de terrain de Tempo, pas une valeur publiée). Historique plus court : compté depuis la première sortie. */
+export function volumeAnnee(runs: { date: number; km: number }[], now = Date.now()): VolAn | null {
+  const r = runs.filter((x) => x && x.km > 0 && x.date <= now && x.date > now - 364 * DAY);
   if (!r.length) return null;
   const premier = Math.min(...r.map((x) => x.date));
-  const sem = Math.max(1, Math.min(26, Math.ceil((now - premier) / (7 * DAY))));
+  const sem = Math.max(1, Math.min(52, Math.ceil((now - premier) / (7 * DAY))));
   const wk = new Array(sem).fill(0);
   for (const x of r) { const i = Math.floor((now - x.date) / (7 * DAY)); if (i >= 0 && i < sem) wk[i] += x.km; }
   const moy = wk.reduce((a, b) => a + b, 0) / sem;
   let haut = moy;
-  if (sem >= 8) for (let i = 0; i + 8 <= sem; i++) haut = Math.max(haut, wk.slice(i, i + 8).reduce((a, b) => a + b, 0) / 8);
+  if (sem >= 8) for (let i = 0; i + 8 <= sem; i++) haut = Math.max(haut, wk.slice(i, i + 8).reduce((a, b) => a + b, 0) / 8 * (i >= 26 ? 0.9 : 1));
   return { moy: Math.round(moy), haut: Math.round(haut), sem };
 }
 export interface Resume {
@@ -30,9 +32,9 @@ export interface Resume {
   hrMaxMeasured: number | null;
   /** séances des 120 derniers jours avec cardio (date, km, durée, FC moyenne) : niveau et allures faciles d'après le cardio */
   runs: { t: number; km: number; sec: number; hr: number }[];
-  /** volume des 6 derniers mois (26 semaines, ou depuis la première sortie si l'historique est plus court) :
+  /** volume des 12 derniers mois (52 semaines, ou depuis la première sortie si l'historique est plus court) :
    *  moyenne par semaine, meilleure moyenne sur 8 semaines de suite, nombre de semaines comptées */
-  vol6m: Vol6m | null;
+  volAn: VolAn | null;
   cur: 'reg' | 'occ' | 'rep' | null; dur: 'lt6' | '6-24' | '2-5' | '5p' | null;
   h: '0' | '1' | '3' | '6' | '10' | null; sports: string[]; terrain: string[];
 }
@@ -96,7 +98,7 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
     long30: r30.length ? Math.round(Math.max(...r30.map((r) => r.km))) : null,
     kmv: rs.length ? Math.round(km(r8) / 8) : null,
     perfs, refs, hrMaxMeasured, cur, dur, h, sports, terrain,
-    vol6m: volume6Mois(rs, now),
+    volAn: volumeAnnee(rs, now),
     runs: rs.filter((r) => r.date > now - 120 * DAY && +(r as any).hrAvg > 0 && r.mov > 0).map((r) => ({ t: r.date, km: r.km, sec: r.mov, hr: +(r as any).hrAvg })),
   };
 }
