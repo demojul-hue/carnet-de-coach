@@ -183,3 +183,8 @@
 .goal-edit{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 0;background:none;border:0;border-top:1px solid var(--ink);color:inherit;font:inherit;font-weight:600;font-size:14px;text-align:left}
 .goal-nolio{margin:0;font-size:13px;line-height:1.45;color:var(--grey)}
 #s-plan .wk-bar{display:none}
+/* « Changer de séance » : une séance par ligne, cible tactile ≥ 44 px, titres longs repliés */
+.bk-alt{margin-top:14px}
+.bk-alt .chips3{flex-direction:column}
+.bk-alt .ch3{min-height:44px;width:100%;padding:8px 14px;border-radius:14px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.25}
+.bk-alt .ch3 small{flex:none;opacity:.65;font-size:11px}

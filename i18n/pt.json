@@ -7108,5 +7108,18 @@
 "faite": "feita",
 "Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone {0}.": "Rodagens e longão agora seguem a tua frequência cardíaca: o ritmo a que corres de facto na zona {0}.",
 "Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.": "E uma sessão mal medida (GPS, bicicleta gravada como corrida) já não fixa um nível alto demais.",
-"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Ritmo fácil calibrado pela tua frequência cardíaca: em Z{0} (FC de {1} a {2}), corres em média a {3}/km ({4} sessões, últimos {5} dias). Rodagens e longão: {6} a {7}/km."
+"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Ritmo fácil calibrado pela tua frequência cardíaca: em Z{0} (FC de {1} a {2}), corres em média a {3}/km ({4} sessões, últimos {5} dias). Rodagens e longão: {6} a {7}/km.",
+"Changer de séance": "Mudar de sessão",
+"Pas envie de celle-ci ? Une autre séance de qualité, dans le même temps disponible.": "Sem vontade desta? Outra sessão de qualidade, no mesmo tempo disponível.",
+"Toujours sur la piste.": "Sempre na pista.",
+"Séance changée": "Sessão alterada",
+"Tours allègres {0} × {1} m": "Voltas animadas {0} × {1} m",
+"Footing et lignes droites sur la piste": "Rodagem e acelerações na pista",
+"Seuil {0} × {1} m": "Limiar {0} × {1} m",
+"Allure marathon {0} × {1} m": "Ritmo de maratona {0} × {1} m",
+"Allure semi {0} × {1} m": "Ritmo de meia maratona {0} × {1} m",
+"Vitesse {0} × {1} m": "Velocidade {0} × {1} m",
+"Nouveau : changer de séance.": "Novo: mudar de sessão.",
+"Les jours de qualité, tu peux choisir une autre séance de qualité.": "Nos dias de qualidade, podes escolher outra sessão de qualidade.",
+"Et ton jour de piste ne porte plus que des séances sur la piste.": "E o teu dia de pista passa a ter só sessões na pista."
 }

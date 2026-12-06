@@ -144,7 +144,7 @@ await act(p, 'gtype', 'course'); await act(p, 'next');
 await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
 await act(p, 'gsess', '4'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 've', 'di']) await act(p, 'gday', d);
-await act(p, 'gpiste', 'non'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60'); await act(p, 'next');
+await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60'); await act(p, 'next');
 await act(p, 'gcx', 'non'); await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
 await shot(p, '04-construction');
@@ -201,6 +201,21 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
 await onglet(p, 'plan');
 const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
 ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);
+// jour de piste (mercredi) : uniquement des séances sur la piste ; « Changer de séance » propose une autre séance de qualité
+const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const me = EP.weeks.map((w) => w.days[2]).filter((s) => s.f !== 'race' && !/course|^Footing court/.test(s.t));
+  return { n: me.length, hors: me.filter((s) => !(s.spec && s.spec.piste)).map((s) => s.t) }; });
+ok(pi.n > 5 && !pi.hors.length, `jour de piste respecté : ${pi.n} mercredis sur la piste${pi.hors.length ? ' — hors piste : ' + pi.hors.join(', ') : ''}`);
+await p.evaluate(() => document.querySelector('#wk-next').click()); await p.waitForTimeout(1200);
+const ch = await p.evaluate(async () => {
+  const li = document.querySelectorAll('#days > li')[2]; li.querySelector('.dc').click(); await new Promise((r) => setTimeout(r, 900));
+  const b = li.querySelector('[data-act="alt"]'); if (!b) { const s = TempoPlan.W[TempoPlan.NOW + 1].days[2]; return { b: false, avant: s.t + ' alt=' + (s.alt || []).length + ' st=' + s.st, apres: li.className }; }
+  const avant = TempoPlan.W[TempoPlan.NOW + 1].days[2].t, choix = b.querySelector('span').textContent; b.click(); await new Promise((r) => setTimeout(r, 900));
+  const apres = TempoPlan.W[TempoPlan.NOW + 1].days[2]; const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP;
+  return { b: true, avant, choix, apres: apres.t, piste: !!apres.spec.piste, garde: EP.weeks[TempoPlan.NOW].days[2].t, retour: (apres.alt || []).some((x) => x.t === avant) };
+});
+ok(ch.b && ch.apres === ch.choix && ch.apres !== ch.avant && ch.piste && ch.garde === ch.apres && ch.retour, `Changer de séance : « ${ch.avant} » → « ${ch.apres} », sur la piste, gardée, l’ancienne reste proposée`);
+ok(!(await deborde(p)), 'Changer de séance : rien ne dépasse à 360 px');
+await shot(p, '06-changer-seance');
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');

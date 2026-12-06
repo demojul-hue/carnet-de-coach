@@ -433,6 +433,9 @@
     }
     body += `<div class="sci"><span class="mono">La philosophie</span><p>${f.p}</p></div>${src([...f.s, ...(x.s2 || [])])}`;
     const send = !past && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
+    // jour de qualité : choisir une autre séance de qualité de la même semaine (proposées par le moteur, dans les mêmes limites)
+    if (!past && s.alt && s.alt.length && !s.cancel && !s.skipped && !s.manual && !s.nolio && (!s.st || s.st === 'p'))
+      body += `<div class="bk-alt"><p class="bk-h mono">Changer de séance</p><p class="bk-p small"><span>Pas envie de celle-ci ? Une autre séance de qualité, dans le même temps disponible.</span>${s.spec && s.spec.piste ? ' <span>Toujours sur la piste.</span>' : ''}</p><div class="chips3">${s.alt.map((x, j) => `<button type="button" class="ch3" data-act="alt" data-k="${j}"><span>${x.t}</span> <small class="mono">${fr(Math.round(x.km))} km</small></button>`).join('')}</div></div>`;
     const canSkip = w === NOW && i <= TODAY && !s.nolio;
     const act = past || s.f === 'r' ? '' : s.skipped ? `<button type="button" class="bk-done off" data-act="unskip">✕ Pas faite · annuler</button>` : s.cancel ? '' : s.manual ? `<button type="button" class="bk-done on" data-act="undo">✓ Faite · annuler</button>` : `<button type="button" class="bk-done" data-act="done">Séance faite</button>${canSkip ? '<button type="button" class="bk-done no" data-act="skip">Pas faite</button>' : ''}`;
     // ressenti : jours passés et semaine en cours (effort, fatigue, douleur, pas le temps, malade, blessé)
@@ -643,6 +646,14 @@
       if (a === 'watch') { toast(`« ${s.t} » envoyée sur ta montre COROS, avec ses étapes et ses allures.`); return; }
       if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; document.querySelector('#tabbar .tab[data-tab="muscu"]').click(); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
       if (a === 'skip') return skip(i);
+      if (a === 'alt') {
+        const k = +act.dataset.k, nv = s.alt && s.alt[k]; if (!nv) return;
+        const garde = (x) => ({ t: x.t, f: x.f, spec: x.spec, km: x.km, sec: x.sec, renfo: x.renfo });
+        W[cur].days[i] = { ...garde(nv), renfo: s.renfo, det: s.det, st: s.st, d: s.d, alt: [garde(s), ...s.alt.filter((_, j) => j !== k)] };
+        render(0, [i]); setTimeout(savePlan, 0);
+        toast(`Séance changée : ${nv.t}.`);
+        return;
+      }
       if (a === 'unskip') return unskip(i);
       if (a === 'done' || a === 'undo') { s.manual = a === 'done'; render(0, [i]); toast(a === 'done' ? 'Séance notée comme faite. Sans données de montre, Tempo ne peut pas la juger.' : 'Séance remise à « prévue ».'); return; }
       if (a === 'rpe' || a === 'zone' || a === 'tps' || a === 'malt') { $$(`[data-act=${a}]`, act.parentElement).forEach((b) => b.setAttribute('aria-pressed', b === act && b.getAttribute('aria-pressed') !== 'true')); return; }
@@ -819,8 +830,8 @@
     const nolio = window.TempoVrai && window.TempoVrai.planNolio;
     const cs = (pl.courses || []).filter((c) => c && c.date);
     const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
-    const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 4);
-    const maj = vieux ? `<div class="goal-maj"><p>${pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
+    const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 5);
+    const maj = vieux ? `<div class="goal-maj"><p>${pl.v === 4 ? '<b>Nouveau : changer de séance.</b> <span>Les jours de qualité, tu peux choisir une autre séance de qualité.</span> <span>Et ton jour de piste ne porte plus que des séances sur la piste.</span>' : pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
     const TO = window.TempoOnboarding, av = TO && TO.planAvant ? TO.planAvant() : null;
     const avant = av ? `<button type="button" class="goal-edit" data-plan-avant><span>Revenir à mon plan d’avant la mise à jour (${av.EP.weeks[0].vol} → ${Math.max(...av.EP.weeks.map((w) => w.vol))} km/sem)</span><span aria-hidden="true">↩</span></button>` : '';
     anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);

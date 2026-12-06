@@ -149,3 +149,43 @@ test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course
   assert.ok(!r.profile.vdot || r.profile.vdot < 62, `VDOT ${r.profile.vdot}`);
   assert.ok(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length >= 3, r.warn.join(' | '));
 });
+
+test('Moteur : le jour de piste choisi ne porte que des séances sur la piste', () => {
+  const D = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const g = p.input.goal; if (g.piste !== 'oui' || !g.pisteDays.length || g.pisteDays[0] === g.long) continue;
+    const sante = (p.input.declared && p.input.declared.sante) || {};
+    if (Object.values(sante).includes('oui')) continue; // blessure, cœur… : pas d'intensité au départ, voulu
+    const pl = buildPlan(p.input), d = D.indexOf(g.pisteDays[0]);
+    for (const wk of pl.weeks) { const s = wk.days[d]; n++; if (s.f === 'race' || s.f === 'r' || /lignes droites$|course/.test(s.t) && !s.spec.piste && wk.days.some((x: any) => x.f === 'race')) continue; if (!s.spec || !s.spec.piste) bad.push(`${p.id} s${wk.w} ${s.t}`); }
+  }
+  assert.ok(n > 300); assert.deepEqual(bad, []);
+});
+
+test('Moteur : le jour de piste reste sur la piste même à côté de la sortie longue', () => {
+  const p = PROFILS.find((x) => x.ci >= 4 && !Object.values((x.input.declared && x.input.declared.sante) || {}).includes('oui'))!;
+  const input = { ...p.input, goal: { ...p.input.goal, days: ['ma', 'je', 'sa', 'di'], sessions: 4, long: 'di', piste: 'oui', pisteDays: ['sa'] } };
+  const pl = buildPlan(input);
+  const q = pl.weeks.filter((w: any) => !w.light && w.ph < 3).map((w: any) => w.days[5]);
+  assert.ok(q.length && q.every((s: any) => s.spec && s.spec.piste && s.spec.seq.some((g: any) => g.k === 'rep' || g.k === 'strides')), q.map((s: any) => s.t).join(' | '));
+});
+
+test('Moteur : « Changer de séance » propose d’autres séances de qualité qui gardent toutes les règles', () => {
+  let n = 0; const bad: string[] = [];
+  for (const p of PROFILS) {
+    const pl = buildPlan(p.input);
+    for (const wk of pl.weeks) wk.days.forEach((s: any, i: number) => {
+      if (!s.alt) return;
+      for (const a of s.alt) {
+        n++;
+        if (a.t === s.t) bad.push(`${p.id} même titre ${a.t}`);
+        if (!!a.spec.piste !== !!s.spec.piste) bad.push(`${p.id} piste ${a.t}`);
+        if (!a.spec.seq.some((g: any) => g.k === 'rep' || ['M', 'T'].includes(g.p))) bad.push(`${p.id} pas de qualité ${a.t}`);
+        wk.days[i] = a; const c = check(pl, p.input); wk.days[i] = s;
+        if (c.length) bad.push(`${p.id} ${a.t} : ${c[0]}`);
+      }
+    });
+  }
+  assert.ok(n > 1000, String(n)); assert.deepEqual(bad.slice(0, 5), []);
+});

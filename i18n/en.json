@@ -7108,5 +7108,18 @@
 "faite": "done",
 "Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone {0}.": "Easy runs and the long run now follow your heart rate: the pace you actually run in zone {0}.",
 "Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.": "And a badly measured session (GPS, a bike ride saved as a run) no longer sets a level that is too high.",
-"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Easy pace set from your heart rate: in Z{0} (HR {1} to {2}), you run on average at {3}/km ({4} sessions, last {5} days). Easy runs and long run: {6} to {7}/km."
+"Allure facile calée sur ton cardio : en Z{0} (FC de {1} à {2}), tu cours en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue : {6} à {7}/km.": "Easy pace set from your heart rate: in Z{0} (HR {1} to {2}), you run on average at {3}/km ({4} sessions, last {5} days). Easy runs and long run: {6} to {7}/km.",
+"Changer de séance": "Change session",
+"Pas envie de celle-ci ? Une autre séance de qualité, dans le même temps disponible.": "Not in the mood for this one? Another quality session, in the same available time.",
+"Toujours sur la piste.": "Still on the track.",
+"Séance changée": "Session changed",
+"Tours allègres {0} × {1} m": "Lively laps {0} × {1} m",
+"Footing et lignes droites sur la piste": "Easy run and strides on the track",
+"Seuil {0} × {1} m": "Threshold {0} × {1} m",
+"Allure marathon {0} × {1} m": "Marathon pace {0} × {1} m",
+"Allure semi {0} × {1} m": "Half-marathon pace {0} × {1} m",
+"Vitesse {0} × {1} m": "Speed {0} × {1} m",
+"Nouveau : changer de séance.": "New: change a session.",
+"Les jours de qualité, tu peux choisir une autre séance de qualité.": "On quality days, you can pick another quality session.",
+"Et ton jour de piste ne porte plus que des séances sur la piste.": "And your track day now only holds track sessions."
 }
