@@ -636,7 +636,7 @@ export function buildPlan(input: any): any {
 /* ═════════ Contrôles (utilisés par les tests et affichés comme « garde-fous ») ═════════ */
 /**
  * Volume au pic proposé par Tempo, à côté de celui que le coureur souhaite (c'est lui qui choisit, goal.peak) :
- * 6 derniers mois de séances (montre et Strava réunies), niveau actuel (VDOT) et distance visée, et ce que le plan peut
+ * 12 derniers mois de séances (montre et Strava réunies), niveau actuel (VDOT) et distance visée, et ce que le plan peut
  * atteindre sans risque (plan construit avec un pic illimité : 1,7 × l'actuel + 10 km, temps disponible, +7 %/sem).
  */
 export function proposeVolume(input: any): any {
@@ -645,9 +645,9 @@ export function proposeVolume(input: any): any {
   if (!base || base.beginner || !base.weeks || !base.weeks.length) return null;
   const max = buildPlan({ ...input, goal: { ...(input.goal || {}), peak: 9999 } });
   const secu = Math.max(...max.weeks.map((w: any) => w.vol));
-  const v6 = [input.watch && input.watch.vol6m, input.strava && input.strava.vol6m].filter(Boolean).sort((a: any, b: any) => b.sem - a.sem || b.haut - a.haut)[0] || null;
-  const p = volumePropose({ kmNow: base.kmNow, moy6m: v6 && v6.moy, haut6m: v6 && v6.haut, vdot: base.vdot, dist: base.goalM, secu });
-  return { ...p, moy6m: v6 ? v6.moy : null, haut6m: v6 ? v6.haut : null, sem6m: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
+  const v6 = [input.watch && input.watch.volAn, input.strava && input.strava.volAn].filter(Boolean).sort((a: any, b: any) => b.sem - a.sem || b.haut - a.haut)[0] || null;
+  const p = volumePropose({ kmNow: base.kmNow, moyAn: v6 && v6.moy, hautAn: v6 && v6.haut, vdot: base.vdot, dist: base.goalM, secu });
+  return { ...p, moyAn: v6 ? v6.moy : null, hautAn: v6 ? v6.haut : null, semAn: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
 }
 
 export function check(plan: any, input: any): { rule: string; w: number; msg: string }[] {
