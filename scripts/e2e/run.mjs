@@ -212,7 +212,9 @@ await onglet(p, 'plan');
 const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
 ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);
 // jour de piste (mercredi) : uniquement des séances sur la piste ; « Changer de séance » propose une autre séance de qualité
-const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const me = EP.weeks.map((w) => w.days[2]).filter((s) => s.f !== 'race' && !/course|^Footing court/.test(s.t));
+// (les 4 jours qui suivent une course sont de la récupération : exclus, sinon le contrôle dépend de la date du jour, qui place la course de préparation)
+const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const flat = EP.weeks.flatMap((w) => w.days); const apres = (g) => flat.slice(Math.max(0, g - 4), g).some((s) => s.f === 'race');
+  const me = EP.weeks.map((w, k) => ({ s: w.days[2], g: k * 7 + 2 })).filter(({ s, g }) => s.f !== 'race' && !/course|^Footing court/.test(s.t) && !apres(g)).map(({ s }) => s);
   return { n: me.length, hors: me.filter((s) => !(s.spec && s.spec.piste)).map((s) => s.t) }; });
 ok(pi.n > 5 && !pi.hors.length, `jour de piste respecté : ${pi.n} mercredis sur la piste${pi.hors.length ? ' — hors piste : ' + pi.hors.join(', ') : ''}`);
 // toutes les séances de qualité affichent une fourchette d'allure (jamais une allure seule)
@@ -259,7 +261,7 @@ await onglet(p, 'plan');
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
-const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
+const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-list .mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
 ok(mot.ar.length > 5 && mot.arMin >= 5 && mot.arH >= 5, `article de la semaine : « ${mot.ar} », ${mot.arMin} min de lecture`);
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
 // toutes les séances : la liste, puis le détail d'une séance
