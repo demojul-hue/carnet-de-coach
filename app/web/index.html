@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="dial.css">
 <link rel="stylesheet" href="nutrition2.css">
 <link rel="stylesheet" href="progres2.css">
+<link rel="stylesheet" href="feedback.css">
 <link rel="stylesheet" href="prod.css">
 <link rel="stylesheet" href="coach.css">
 <script type="importmap">
@@ -341,6 +342,15 @@
             </ul>
           </section>
 
+          <!-- 08 FEEDBACK -->
+          <section class="screen has-nav" id="s-feedback" aria-label="Feedback">
+            <header class="top">
+              <span class="wordmark">Feedback</span>
+              <span class="mono r">bugs et idées</span>
+            </header>
+            <div id="fb"></div>
+          </section>
+
           <!-- 07 LE MOT DU COACH -->
           <section class="screen has-nav" id="s-coach" aria-label="Le mot du coach">
             <header class="top">
@@ -358,6 +368,7 @@
             <button type="button" class="tab" data-tab="progres">Progrès</button>
             <button type="button" class="tab" data-tab="moi">Moi</button>
             <button type="button" class="tab" data-tab="coach">Mot du coach</button>
+            <button type="button" class="tab" data-tab="feedback">Feedback</button>
             <i class="tab-bar" id="tab-bar" aria-hidden="true"></i>
           </nav>
 
@@ -394,7 +405,7 @@
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "photo.js", "nolio.js", "strava.js", "sync.js", "dial.js"], i = 0;
+  var L = ["font.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "sync.js", "dial.js"], i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();

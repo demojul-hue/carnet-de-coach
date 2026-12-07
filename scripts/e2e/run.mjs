@@ -216,7 +216,7 @@ ok((await step(p)) === 'recap' && /refaire mon plan/.test(await p.evaluate(() =>
 await marquer(p); await act(p, 'finish', null, 500); await pret(p);
 const ed = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); return { k: j.EP && j.EP.kmNow, s: j.EP && j.EP.src.kmWeek, d: j.O.g && j.O.g.date, w: j.EP && j.EP.weeks[0].vol }; });
 ok(ed.k === 70 && ed.s === 'déclaré' && ed.d === g0 && ed.w > 0, `volume de l’onboarding = volume de départ : ${ed.k} km/sem, semaine 1 = ${ed.w} km, même objectif`);
-for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach']) {
+for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach', 'feedback']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);
   await shot(p, '06-' + t);
@@ -297,6 +297,39 @@ await onglet(p, 'progres');
   await onglet(p, 'progres'); await allures();
   ok(!(await p.$('[data-test="plan"]')), 'Test d’effort : plus de bouton une fois le plan recalculé');
   await shot(p, 'test-effort-zones');
+}
+// déplacer une séance sans glisser : dos de la carte › « Déplacer à un autre jour »
+await onglet(p, 'plan');
+{
+  const avant = await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; return c.map((x) => x.querySelector('.dt2')?.textContent); });
+  const n = avant.length;
+  await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; c[c.length - 1].scrollIntoView({ block: 'center' }); c[c.length - 1].click(); });
+  await p.waitForTimeout(900);
+  const jours = await p.evaluate(() => [...document.querySelectorAll('#days .mv-d')].map((b) => !b.disabled));
+  await shot(p, 'deplacer');
+  const k = jours.findIndex((x, i) => x && i < 6 && i !== n - 1);
+  if (k > -1) { await p.evaluate((k) => document.querySelectorAll('#days .mv-d')[k].click(), k); await p.waitForTimeout(1500); }
+  const apres = await p.evaluate(() => [...document.querySelectorAll('#days .dc')].map((x) => x.querySelector('.dt2')?.textContent));
+  ok(jours.length === 7 && k > -1 && apres[k] === avant[n - 1] && apres[n - 1] === avant[k], `Plan : « Déplacer » au ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][k]} (${avant[n - 1]} ↔ ${avant[k]})`);
+}
+// Feedback : envoi d'un retour, lu dans Moi › Administration avec le code
+await onglet(p, 'plan'); await onglet(p, 'feedback');
+{
+  await p.click('#s-feedback [data-v="bug"]');
+  await p.fill('#fb-msg', 'Test e2e : le bouton ne réagit pas');
+  await p.fill('#fb-contact', 'test@example.com');
+  const info = await p.evaluate(() => document.querySelector('.fb-info').textContent);
+  await shot(p, 'feedback');
+  await p.click('#s-feedback [data-fb="envoyer"]'); await p.waitForTimeout(1500);
+  const merci = await p.evaluate(() => /Merci/.test(document.querySelector('#fb').textContent));
+  ok(merci && /Plan/.test(info) && /Version/.test(info), 'Feedback : retour envoyé, avec l’écran d’où il vient et la version');
+  await onglet(p, 'moi');
+  await p.evaluate(() => document.querySelector('[data-fb="admin"]').click()); await p.waitForTimeout(800);
+  await p.fill('#fb-code', 'code-admin-e2e-123'); await p.evaluate(() => document.querySelector('[data-fb="code"]').click()); await p.waitForTimeout(1500);
+  const lu = await p.evaluate(() => document.querySelector('#sheet').textContent);
+  await shot(p, 'feedback-admin');
+  ok(/le bouton ne réagit pas/.test(lu) && /test@example\.com/.test(lu) && /Plan/.test(lu), 'Feedback : lu dans Moi › Administration avec le code');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(600);
 }
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée

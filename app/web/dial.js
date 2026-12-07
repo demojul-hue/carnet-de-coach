@@ -6,7 +6,7 @@
   const nav = $('#tabbar'), vp = $('.viewport'); if (!nav || !vp) return;
   const tabs = $$('.tab', nav), N = tabs.length;
   const LBL = tabs.map((t) => t.textContent.trim());
-  const ICON = { coach: 'M-8 -7h16v10h-8l-5 4v-4h-3zM-4 -2h8', jour: 'M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M0 -10v2M0 8v2M-10 0h2M8 0h2', plan: 'M-7 -6h14v13h-14zM-7 -2h14M-3 -9v4M3 -9v4', muscu: 'M-9 -2v4M-6 -4v8M6 -4v8M9 -2v4M-6 0h12', nutrition: 'M-3 -9v6a3 3 0 0 0 6 0v-6M0 -9v18', progres: 'M-8 6l5 -6l4 3l6 -9M3 -6h4v4', moi: 'M-4 -4a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M-8 9a8 6 0 0 1 16 0' };
+  const ICON = { feedback: 'M-8 -8h16v11h-6l-4 4v-4h-6zM0 -5v4M0 1.5v.5', coach: 'M-8 -7h16v10h-8l-5 4v-4h-3zM-4 -2h8', jour: 'M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M0 -10v2M0 8v2M-10 0h2M8 0h2', plan: 'M-7 -6h14v13h-14zM-7 -2h14M-3 -9v4M3 -9v4', muscu: 'M-9 -2v4M-6 -4v8M6 -4v8M9 -2v4M-6 0h12', nutrition: 'M-3 -9v6a3 3 0 0 0 6 0v-6M0 -9v18', progres: 'M-8 6l5 -6l4 3l6 -9M3 -6h4v4', moi: 'M-4 -4a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M-8 9a8 6 0 0 1 16 0' };
   const STEP = 15, R = 300, RL = 272, VIS = 66, H = 72, CX = 195, CY = H + R - VIS; // grand rayon, 66 px visibles : un arc presque plat
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let pos = Math.max(0, tabs.findIndex((t) => t.classList.contains('on'))), shown = pos, raf = 0, drag = null, lastDet = Math.round(pos);

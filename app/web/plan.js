@@ -439,6 +439,9 @@
     r: () => ({ why: 'Une journée sans course : la fatigue redescend avant la séance suivante.' }),
     race: (s) => ({ why: s.prio === 'B' ? 'Course de préparation : un test grandeur nature de ton allure, de ton échauffement et de ton ravitaillement.' : 'Le jour J.', ok: 'Allure régulière : écart sous 2 % entre la première et la seconde moitié.' })
   };
+  // déplacer la séance : un jour de la semaine au choix, échangé avec ce qui y est prévu (jours passés et course exclus)
+  const moveHTML = (i, w) => `<div class="bk-mv"><p class="bk-h mono">Déplacer à un autre jour</p><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${JL.map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
+    return `<button type="button" class="mv-d${k === i ? ' cur' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i></button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p></div>`;
   const backHTML = (s, i, w) => {
     const x = Object.assign({}, (GEN[s.f] || GEN.e)(s), DET[s.det] && !s.adapted && !ENGINE ? DET[s.det] : {}), f = FAM[s.f] || FAM.e;
     const past = isPastS(s), today = w === NOW && i === TODAY, stt = status(s), d = dayDate(w, i);
@@ -470,7 +473,7 @@
     const isDone = s.f !== 'r' && ((past && s.st !== 'miss') || (s.manual && !s.skipped));
     if (canFeel) body += feelHTML(s, isDone, !past && !s.manual && s.f !== 'r');
     return `<div class="bk-top"><span class="mono">${JOURS[i]} ${d.getDate()} ${MOIS[d.getMonth()]}${stt ? ' · ' + stt[1].toLowerCase() : today ? ' · aujourd’hui' : ''}</span><button type="button" class="bk-flip" data-act="flip" aria-label="Retourner la carte">↺</button></div>
-      <p class="bk-t">${s.t}</p>${body}<div class="bk-act">${act}${send}<button type="button" class="bk-back" data-act="flip">Retourner</button></div>`;
+      <p class="bk-t">${s.t}</p>${w === cur && movable(i) ? moveHTML(i, w) : ''}${body}<div class="bk-act">${act}${send}<button type="button" class="bk-back" data-act="flip">Retourner</button></div>`;
   };
 
   /* ═════════ Ressenti manuel ═════════ */
@@ -670,6 +673,7 @@
       e.stopImmediatePropagation();
       const li = act.closest('li'), i = $$('#days > li').indexOf(li), s = W[cur].days[i], a = act.dataset.act;
       if (a === 'flip') return flip(li, false);
+      if (a === 'move') { const k = +act.dataset.k; if (k === i || !movable(i) || !movable(k)) return; flip(li, false); setTimeout(() => echanger(i, k), 620); return; }
       if (a === 'watch') { toast(`« ${s.t} » envoyée sur ta montre COROS, avec ses étapes et ses allures.`); return; }
       if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; document.querySelector('#tabbar .tab[data-tab="muscu"]').click(); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
       if (a === 'skip') return skip(i);
@@ -733,6 +737,11 @@
   // au doigt, le navigateur fait défiler la page dès que le doigt bouge et coupe le geste (pointercancel) :
   // pendant un échange, on bloque ce défilement. L'écouteur doit exister dès le début du toucher pour être écouté.
   daysEl.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
+  const echanger = (i, k) => {
+    const D = W[cur].days; [D[i], D[k]] = [D[k], D[i]];
+    render(0, [i, k]); savePlan();
+    toast(hardPairs().length ? 'Échangé. Attention : deux séances dures d’affilée.' : `Séance déplacée au ${JOURS[k].toLowerCase()}. Les garde-fous sont à jour.`);
+  };
   const startDrag = (c, i, e0) => {
     const li = c.closest('li'), r = li.getBoundingClientRect();
     drag = { i, y0: e0.clientY, s0: plan.scrollTop, target: null };
@@ -753,11 +762,7 @@
       li.style.pointerEvents = ''; li.style.transform = ''; li.classList.remove('lift'); plan.classList.remove('dragging');
       const tgt = drag.target; drag = null;
       $$('#days .dc.drop').forEach((d) => d.classList.remove('drop'));
-      if (tgt != null) {
-        const D = W[cur].days; [D[i], D[tgt]] = [D[tgt], D[i]];
-        render(0, [i, tgt]); savePlan();
-        toast(hardPairs().length ? 'Échangé. Attention : deux séances dures d’affilée.' : 'Séances échangées. Les garde-fous sont à jour.');
-      }
+      if (tgt != null) echanger(i, tgt);
     };
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   };
@@ -768,7 +773,7 @@
     clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = () => { t.hidden = true; }; }, 3600);
   }
   const hint = document.createElement('p'); hint.className = 'pl-hint mono';
-  hint.textContent = 'Touche un jour pour le détail · garde appuyé et glisse pour l’échanger';
+  hint.textContent = 'Touche une séance pour le détail ou pour la déplacer à un autre jour';
   daysEl.before(hint);
 
   /* ═════════ Réglages : statique / dynamique, piste ═════════ */
