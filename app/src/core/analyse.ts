@@ -174,7 +174,7 @@ export function analyse(D,p){
   A.hrReg=null;
   if(hrRuns.length>=15){const xs=hrRuns.map(r=>r.hrAvg),ys=hrRuns.map(r=>r.km*1000/r.mov);const mx=d3.mean(xs),my=d3.mean(ys);const sxy=d3.sum(xs.map((x,i)=>(x-mx)*(ys[i]-my))),sxx=d3.sum(xs.map(x=>(x-mx)**2)),syy=d3.sum(ys.map(y=>(y-my)**2));const b=sxy/sxx,rr=sxy/Math.sqrt(sxx*syy);if(b>0&&rr>0.45)A.hrReg={a:my-b*mx,b,r:rr,n:hrRuns.length}}
   const vv=velAtVO2(v)/60;const pHR=h=>A.hrReg?1000/(A.hrReg.a+A.hrReg.b*h):null;
-  // sans relation cardio–vitesse : endurance à 72–82 % de la vitesse au seuil (core/zonesfc.ts), comme le plan
+  // sans relation cardio–vitesse : endurance à 65–75 % de la vitesse au seuil (core/zonesfc.ts), comme le plan
   const ES=enduranceSeuil(A.paces.T);
   // footings tirés du chrono (choix de Julien, 7 déc. 2026) ; la relation FC–allure de la personne reste un repère (A.hrReg)
   let eF=ES[0];eF=Math.max(eF,A.paces.M*1.08);

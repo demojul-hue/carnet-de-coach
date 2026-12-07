@@ -7431,5 +7431,7 @@
 "Allures tirées de tes chronos.": "Paces taken from your race times.",
 "Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.": "Easy runs and the long run now follow your race time, not your watch’s heart rate.",
 "Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.": "Heart-rate zones from your resting HR (Karvonen), and all paces taken from your race times.",
-"Repère : en Z{0} (FC de {1} à {2}), ta montre te voit en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue du plan : {6} à {7}/km, tirés de ton chrono.": "For reference: in Z{0} (HR {1} to {2}), your watch sees you at {3}/km on average ({4} sessions, last {5} days). Plan easy runs and long run: {6} to {7}/km, taken from your race time."
+"Repère : en Z{0} (FC de {1} à {2}), ta montre te voit en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue du plan : {6} à {7}/km, tirés de ton chrono.": "For reference: in Z{0} (HR {1} to {2}), your watch sees you at {3}/km on average ({4} sessions, last {5} days). Plan easy runs and long run: {6} to {7}/km, taken from your race time.",
+"Footings plus lents.": "Slower easy runs.",
+"Endurance recalculée depuis ton chrono, plus tranquille.": "Easy pace recalculated from your race time, more relaxed."
 }
