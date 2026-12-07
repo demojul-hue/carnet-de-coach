@@ -809,7 +809,7 @@
   function load(pl) {
     ENGINE = pl;
     const r = (x) => Math.round(x);
-    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: r(pl.paces.REC), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) });
+    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: Math.max(r(pl.paces.REC), r(pl.paces.E[1]) + 10), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) }); // plans créés avant le correctif : récupération jamais plus rapide que le footing
     if (pl.kit && pl.kit.HR) Object.assign(HR, pl.kit.HR);
     const now = new Date(); const dow = (now.getDay() + 6) % 7;
     const lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
