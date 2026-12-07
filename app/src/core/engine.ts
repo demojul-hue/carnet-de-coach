@@ -224,7 +224,8 @@ function core(input: any): any {
     if (z2.length >= 5) {
       const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
       if (obs > P.E[0] + 5) {
-        P.E = [Math.max(P.E[0], obs - 15), Math.max(P.E[1], obs + 15)]; // centrée sur l’allure vraiment courue en Z2 : les km tirés du temps disponible restent justes P.REC = Math.max(P.REC, P.E[1] + 10);
+        P.E = [Math.max(P.E[0], obs - 15), Math.max(P.E[1], obs + 15)]; // centrée sur l’allure vraiment courue en Z2 : les km tirés du temps disponible restent justes
+        P.REC = Math.max(P.REC, P.E[1] + 10); // la récupération reste plus lente que le footing (le retour à la ligne manquait : elle restait à l’allure de Daniels)
         notes.push({ k: 'allures', t: `Allure facile calée sur ton cardio : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), tu cours en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km.` });
       }
     }
