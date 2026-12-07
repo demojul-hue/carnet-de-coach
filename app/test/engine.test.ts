@@ -311,3 +311,11 @@ test('Moteur : après un changement sur la piste, l’autre séance de qualité 
   }
   assert.deepEqual(bad.slice(0, 5), []); assert.ok(n > 10, String(n));
 });
+
+test('Moteur : marathon, sortie longue jusqu’à 35 km dès VDOT 55 (choix de Julien, déc. 2026)', () => {
+  const now = Date.UTC(2026, 11, 7);
+  const input = { now, watch: { km4w: 90, long30: 25 }, declared: { kmv: 90, refs: { '10k': { s: 2220, year: 2026 } } }, goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 180 } };
+  const pl = buildPlan(input);
+  const longs = pl.weeks.map((w: any) => Math.max(0, ...w.days.filter((s: any) => s.f !== 'race').map((s: any) => s.km || 0)));
+  assert.ok(pl.vdot >= 55 && Math.max(...longs) >= 34 && Math.max(...longs) <= 35.5, `plus longue sortie ${Math.max(...longs)} km`);
+});

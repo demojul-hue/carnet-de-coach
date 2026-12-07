@@ -292,7 +292,7 @@ function core(input: any): any {
     v = Math.max(v, Math.min(peak, kmNow)); lastFull = v; VOL.push(Math.round(v));
   }
   // sortie longue : plafond = plus longue des 30 derniers jours (puis des 4 dernières semaines) + 10 % (Frandsen 2025), ≤ 3 h, et une part du volume
-  const goalLong0 = goalM >= 42000 ? (vd >= 70 ? 35 : vd >= 55 ? 33 : 32) : goalM >= 21000 ? Math.min(24, goalM / 1000 * 1.1) : goalM >= 10000 ? 16 : 12;
+  const goalLong0 = goalM >= 42000 ? (vd >= 55 ? 35 : 32) : goalM >= 21000 ? Math.min(24, goalM / 1000 * 1.1) : goalM >= 10000 ? 16 : 12;
   // pour un gros volume, la sortie longue suit la semaine même sur 5 et 10 km (≈ 20 à 25 % du volume)
   const goalLongOf = (V: any) => goalM >= 42000 ? goalLong0 : Math.max(goalLong0, Math.min(V * (goalM >= 21000 ? 0.25 : 0.22), goalM >= 21000 ? 30 : 26));
   let goalLong = goalLong0;
