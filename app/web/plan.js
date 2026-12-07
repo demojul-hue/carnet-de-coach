@@ -320,8 +320,11 @@
     if (phaseOf(w) === 2) return 'L’allure marathon s’installe dans la sortie longue. Le reste de la semaine reste facile pour la réussir.';
     return 'On continue de construire : une séance de VO2 max, une de seuil, tout le reste facile.';
   };
+  // allures de qualité de la semaine : elles glissent du niveau actuel vers celui de l'objectif (core/engine.ts, wk.paces)
+  const paceWeek = (w) => { const p = ENGINE && ENGINE.weeks && ENGINE.weeks[w - 1] && ENGINE.weeks[w - 1].paces; if (p) Object.assign(PACE, { M: Math.round(p.M), T: Math.round(p.T), I: Math.round(p.I), R: Math.round(p.R) }); };
   const render = (dir, changed = []) => {
     const w = cur, D = W[w].days;
+    paceWeek(w);
     const m = monday(w), e = dayDate(w, 6);
     $('#wk-k').textContent = `Semaine ${w} sur ${TOTAL} · ${m.getDate()} ${m.getMonth() === e.getMonth() ? '' : MOIS[m.getMonth()] + ' '}– ${e.getDate()} ${MOIS[e.getMonth()]}` + (w === NOW ? ' · cette semaine' : w < NOW ? ' · faite' : '');
     $('#wk-km').textContent = w === 25 ? `${fr(weekKm(w))} km + la course` : `${fr(weekKm(w))} km · ${runs(w)} sorties`;

@@ -177,6 +177,38 @@ test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course
   assert.ok(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length >= 3, r.warn.join(' | '));
 });
 
+test('Objectif plus rapide que le niveau : volume au pic et allures de qualité construits pour l’objectif', () => {
+  const now = Date.UTC(2026, 11, 5);
+  const base = { now, declared: { kmv: 50, refs: { '10k': { s: 38 * 60 + 30, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 14, sessions: 5, days: ['ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90 } };
+  const sans = buildPlan(base);
+  const avec = buildPlan({ ...base, goal: { ...base.goal, target: 36 * 60 } });
+  assert.ok(avec.vdotBut > avec.vdot + 3, `${avec.vdot} → ${avec.vdotBut}`);
+  assert.ok(avec.peak > sans.peak, `pic ${sans.peak} → ${avec.peak}`);
+  assert.ok(avec.notes.some((n: any) => n.k === 'cible' && /construit pour ton objectif/.test(n.t)));
+  // allures : niveau actuel en semaine 1, niveau de l'objectif au début du bloc spécifique, gardé jusqu'à la course
+  const W = avec.weeks, spec = avec.phases.find((p: any) => p.n === 'Spécifique');
+  assert.equal(Math.round(W[0].paces.T), Math.round(avec.paces.T));
+  assert.equal(Math.round(W[spec.a - 1].paces.T), Math.round(pacesOf(avec.vdotBut).T));
+  assert.equal(Math.round(W[W.length - 1].paces.T), Math.round(pacesOf(avec.vdotBut).T));
+  for (let i = 1; i < W.length; i++) assert.ok(W[i].paces.T <= W[i - 1].paces.T + 0.01, 'les allures ne font que progresser');
+  assert.deepEqual(W[5].paces.E, avec.paces.E); // l'allure facile ne suit pas l'objectif
+  assert.deepEqual(check(avec, { ...base, goal: { ...base.goal, target: 36 * 60 } }), []);
+  // objectif au niveau ou plus lent : rien ne change
+  const lent = buildPlan({ ...base, goal: { ...base.goal, target: 40 * 60 } });
+  assert.equal(lent.vdotBut, lent.vdot); assert.equal(lent.peak, sans.peak);
+});
+
+test('Volume : plus de plafond à 1,7 × le volume actuel, la hausse reste de 7 % par semaine au plus', () => {
+  const now = Date.UTC(2026, 11, 5);
+  const input = { now, declared: { kmv: 30, refs: { '10k': { s: 37 * 60, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 20, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 120, target: 34 * 60 } };
+  const pl = buildPlan(input);
+  assert.ok(pl.peak > 30 * 1.7 + 10, `pic ${pl.peak}`);
+  const full = pl.weeks.filter((w: any) => w.ph < 3 && !w.light).map((w: any) => w.vol);
+  for (let i = 1; i < full.length; i++) assert.ok(full[i] <= Math.max(full[i - 1] * 1.12 + 1, full[i - 1] + 3), `${full[i - 1]} → ${full[i]}`);
+  assert.ok(pl.notes.some((n: any) => n.k === 'volume'), 'le plan dit qu’il n’atteint pas le volume visé');
+  assert.deepEqual(check(pl, input), []);
+});
+
 test('Moteur : le jour de piste choisi ne porte que des séances sur la piste', () => {
   const D = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
   let n = 0; const bad: string[] = [];
@@ -281,4 +313,12 @@ test('Moteur : après un changement sur la piste, l’autre séance de qualité 
     }
   }
   assert.deepEqual(bad.slice(0, 5), []); assert.ok(n > 10, String(n));
+});
+
+test('Moteur : marathon, sortie longue jusqu’à 35 km dès VDOT 55 (choix de Julien, déc. 2026)', () => {
+  const now = Date.UTC(2026, 11, 7);
+  const input = { now, watch: { km4w: 90, long30: 25 }, declared: { kmv: 90, refs: { '10k': { s: 2220, year: 2026 } } }, goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 180 } };
+  const pl = buildPlan(input);
+  const longs = pl.weeks.map((w: any) => Math.max(0, ...w.days.filter((s: any) => s.f !== 'race').map((s: any) => s.km || 0)));
+  assert.ok(pl.vdot >= 55 && Math.max(...longs) >= 34 && Math.max(...longs) <= 35.5, `plus longue sortie ${Math.max(...longs)} km`);
 });

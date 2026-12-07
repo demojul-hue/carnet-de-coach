@@ -45,7 +45,7 @@ export const kmFootingMin = (km: number) => (Number.isFinite(km) && km > 3 ? km 
  * Cohérents avec les volumes observés : amateurs de Vickers 2016 (le volume suit le niveau), fondeurs de très haut niveau
  * 160–200 km/sem (Haugen 2022), et avec la relation de Tanda 2011 (volume, allure d'entraînement → allure marathon).
  * Distance : × 0,95 au 5 km, × 1,1 au semi, × 1,2 au marathon et au-delà. Borné par le nombre de sorties (13 km par sortie + 8).
- * Règle de terrain de Tempo : atteint par paliers de +7 %/sem, sans dépasser 1,7 × le volume actuel + 10 km (Nielsen 2014).
+ * Règle de terrain de Tempo : atteint par paliers de +7 %/sem (Nielsen 2014), sans autre plafond que le temps disponible.
  */
 const NIVEAU: Array<[number, number]> = [[30, 22], [35, 30], [40, 40], [45, 52], [50, 65], [55, 80], [60, 95], [65, 115], [70, 135], [80, 170]];
 export function volumeNiveau(vdot: number): number {
@@ -67,7 +67,7 @@ export function volumeCible(x: { dist: number; vdot: number; nRuns?: number }): 
   const fDist = km < 7.5 ? 0.95 : km < 15 ? 1 : km < 30 ? 1.1 : 1.2;
   return Math.round(volumeNiveau(x.vdot) * fDist);
 }
-/** Plafond du pic une fois la cible prise en compte : la cible relève le plafond, sans dépasser 1,7 × le volume actuel + 10 km. */
+/** Ancien plafond du pic (1,7 × le volume actuel + 10 km) : plus utilisé par le moteur depuis décembre 2026, gardé pour les tests. */
 export function plafondAvecCible(pk: number, cible: number, cap0: number): number {
   return Math.max(pk, Math.min(cible, cap0 * 1.7 + 10));
 }
@@ -77,7 +77,7 @@ export function plafondAvecCible(pk: number, cible: number, cap0: number): numbe
  * - `histo` : ce que le coureur a déjà tenu sur 12 mois (meilleure moyenne sur 8 semaines, sinon moyenne, sinon volume actuel) ;
  * - `niveau` : volume de référence au pic pour son niveau (VDOT) et sa distance (volumeCible : Vickers 2016, Tanda 2011) ;
  * - la proposition va vers `niveau`, sans descendre sous `histo` ni dépasser `histo` + 25 % (règle de terrain de Tempo),
- *   ni la limite de sécurité `secu` (1,7 × le volume actuel + 10 km, Nielsen 2014 ; temps disponible ; montée de 7 %/sem).
+ *   ni la limite de sécurité `secu` (temps disponible ; montée de 7 %/sem, Nielsen 2014 ; plus de plafond 1,7 × l'actuel + 10 km).
  * Fourchette : ± 8 % autour de la proposition, dans la même limite.
  */
 export function volumePropose(x: { kmNow: number; moyAn?: number | null; hautAn?: number | null; vdot: number; dist: number; secu: number }) {

@@ -29,7 +29,7 @@
 
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
   const kv = $('#card-today .card-kv');
-  const x = V.seance, P = V.profil && V.profil.EP && V.profil.EP.paces;
+  const x = V.seance, P = (V.plan && V.plan.wk && V.plan.wk.paces) || (V.profil && V.profil.EP && V.profil.EP.paces); // allures de la semaine en cours
   const mm = (v) => { v = Math.round(v); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
   const WHY = {
     facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km` : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
