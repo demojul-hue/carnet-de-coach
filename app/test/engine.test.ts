@@ -322,3 +322,29 @@ test('Moteur : marathon, sortie longue jusqu’à 35 km dès VDOT 55 (choix de J
   const longs = pl.weeks.map((w: any) => Math.max(0, ...w.days.filter((s: any) => s.f !== 'race').map((s: any) => s.km || 0)));
   assert.ok(pl.vdot >= 55 && Math.max(...longs) >= 34 && Math.max(...longs) <= 35.5, `plus longue sortie ${Math.max(...longs)} km`);
 });
+
+test('Moteur : test d’effort saisi (input.test) prioritaire sur Karvonen et Daniels', () => {
+  const now = Date.UTC(2026, 11, 7);
+  const base = { now, watch: { km4w: 60, hrRest: 50, hrMaxMeasured: 188 }, declared: { kmv: 60, refs: { '10k': { s: 2400, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 12, sessions: 5, days: ['lu', 'ma', 'je', 'sa', 'di'], long: 'di', dur: 75 } };
+  const sans = buildPlan(base);
+  const test = { hrMax: 194, hrRest: 44, vt1: 158, vt2: 176, paceVt1: 300, paceVt2: 232, vma: 18.5, date: now - 30 * 864e5 };
+  const avec = buildPlan({ ...base, test });
+  assert.equal(avec.profile.hrMax, 194); assert.equal(avec.src.hrMax, 'test d’effort');
+  assert.equal(avec.profile.hrRest, 44);
+  assert.deepEqual(avec.hr, { vt1: 158, vt2: 176 });
+  assert.ok(avec.paces.E[0] >= 305 && avec.paces.REC > avec.paces.E[1], 'footing plus lent que le 1er seuil');
+  assert.equal(avec.paces.T, 232);
+  assert.equal(avec.paces.I, Math.round(3600 / 18.5));
+  assert.ok(avec.notes.some((n: any) => n.k === 'test'));
+  assert.notDeepEqual(sans.hr, avec.hr);
+  // première semaine : allures du test (le niveau visé fait ensuite progresser)
+  assert.ok(Math.abs(avec.weeks[0].paces.T - 232) < 1 && Math.abs(avec.weeks[0].paces.I - 3600 / 18.5) < 1.5);
+  assert.deepEqual(check(avec, { ...base, test }).filter((c: any) => c.rule === 'allures'), []);
+  // test de plus d'un an : FC gardée, allures ignorées
+  const vieux = buildPlan({ ...base, test: { ...test, date: now - 400 * 864e5 } });
+  assert.equal(vieux.profile.hrMax, 194); assert.equal(vieux.paces.T, sans.paces.T);
+  assert.ok(vieux.notes.some((n: any) => n.k === 'test' && /plus d’un an/.test(n.t)));
+  // seuils incohérents : ignorés, avec un avertissement
+  const faux = buildPlan({ ...base, test: { vt1: 180, vt2: 170 } });
+  assert.deepEqual(faux.hr, sans.hr); assert.ok(faux.warn.some((w: string) => /2e seuil/.test(w)));
+});

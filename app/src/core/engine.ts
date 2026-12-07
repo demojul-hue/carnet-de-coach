@@ -59,10 +59,11 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   {
     const vues = [W.hrMaxMeasured, S.hrMaxMeasured].filter((v: any) => Number.isFinite(+v) && +v > 0).map(Number);
     const sx = out.sexe === 'f' || out.sexe === 'F' ? 'F' : out.sexe ? 'M' : null;
-    const F = choisirFcMax({ saisie: D.fcmax, vue: vues.length ? Math.max(...vues) : null, montre: W.hrMaxMontre, age: out.age, sexe: sx });
-    if (F.bpm != null) { out.hrMax = F.bpm; src.hrMax = F.src === 'saisie' ? 'saisie' : F.src === 'mesurée' ? 'mesurée dans tes sorties' : F.src === 'montre' ? 'réglage de la montre' : sx === 'F' ? 'formule de Gulati' : 'formule de Tanaka'; }
+    const T: any = o.test || {}, tMax = Number.isFinite(+T.hrMax) && +T.hrMax >= 120 && +T.hrMax <= 230 ? +T.hrMax : null;
+    const F = choisirFcMax({ saisie: tMax ?? D.fcmax, vue: vues.length ? Math.max(...vues) : null, montre: W.hrMaxMontre, age: out.age, sexe: sx });
+    if (F.bpm != null) { out.hrMax = F.bpm; src.hrMax = F.src === 'saisie' ? (tMax != null ? 'test d’effort' : 'saisie') : F.src === 'mesurée' ? 'mesurée dans tes sorties' : F.src === 'montre' ? 'réglage de la montre' : sx === 'F' ? 'formule de Gulati' : 'formule de Tanaka'; }
   }
-  pick('hrRest', [['montre', W.hrRest]]);
+  pick('hrRest', [['test d’effort', o.test && Number.isFinite(+o.test.hrRest) && +o.test.hrRest >= 30 && +o.test.hrRest <= 100 ? +o.test.hrRest : undefined], ['montre', W.hrRest]]);
   // niveau : la meilleure performance, puis ajustée par ce que l'entraînement dit de l'évolution depuis.
   // Une performance ancienne n'est pas « périmée » : la personne a pu progresser comme régresser. Ce qui tranche :
   //  1) le cardio à l'entraînement (Swain & Leutholtz 1997 : % de FC de réserve ≈ % de VO2 de réserve) : niveau estimé
@@ -222,7 +223,17 @@ function core(input: any): any {
   if (!vd) { vd = beginner ? 28 : Pf.status === 'rep' ? 33 : clamp(28 + (kmNow || 0) * 0.25, 30, 42); notes.push({ k: 'niveau', t: 'Pas de référence de course récente : allures prudentes au départ, réajustées après 2 à 3 semaines de séances.' }); src.vdot = 'estimé (statut et volume)'; }
   const P = pacesOf(vd);
   const hrMax = Pf.hrMax || 190, hrRest = Pf.hrRest || 60;
-  const hr = Pf.hrMax ? { vt1: Math.round(hrRest + 0.72 * (hrMax - hrRest)), vt2: Math.round(hrRest + 0.86 * (hrMax - hrRest)) } : null; // Karvonen, repères de terrain
+  let hr: { vt1: number; vt2: number } | null = Pf.hrMax ? { vt1: Math.round(hrRest + 0.72 * (hrMax - hrRest)), vt2: Math.round(hrRest + 0.86 * (hrMax - hrRest)) } : null; // Karvonen, repères de terrain
+  // test d'effort saisi (input.test : { hrMax, hrRest, vt1, vt2, paceVt1, paceVt2, vma, date }) : les seuils mesurés passent avant
+  // les repères de Karvonen et les allures de Daniels (un test avec analyse des gaz ou de terrain mesure la personne ; les formules
+  // l'estiment). Allures et VMA d'un test de plus de 12 mois ne servent plus (la forme a changé) ; FC max et seuils cardiaques restent.
+  const TE: any = input.test || {}, num = (x: any, lo: number, hi: number) => (x != null && x !== '' && Number.isFinite(+x) && +x >= lo && +x <= hi ? +x : null);
+  const tVt1 = num(TE.vt1, 90, 215), tVt2 = num(TE.vt2, 100, 225), tAge = num(TE.date, 1, 1e14) != null ? ((+input.now || Date.now()) - +TE.date) / 864e5 : 0;
+  const tFrais = tAge <= 365, tPv1 = tFrais ? num(TE.paceVt1, 150, 600) : null, tPv2 = tFrais ? num(TE.paceVt2, 120, 500) : null, tVma = tFrais ? num(TE.vma, 8, 30) : null;
+  if (tVt1 != null || tVt2 != null) {
+    const v1 = tVt1 ?? (hr ? hr.vt1 : Math.round((tVt2 as number) * 0.88)), v2 = tVt2 ?? (hr ? hr.vt2 : Math.round((tVt1 as number) / 0.88));
+    if (v2 > v1 + 4) { hr = { vt1: Math.round(v1), vt2: Math.round(v2) }; src.seuils = 'test d’effort'; } else warn.push('Test d’effort : le 2e seuil doit être au-dessus du 1er ; seuils cardiaques estimés à la place.');
+  }
   // allures faciles calées sur le cardio : allure médiane des séances régulières courues en Z2 (FC entre 60 % de la FC de
   // réserve et le premier seuil), 120 derniers jours, 5 séances au moins. Les footings, la récupération et la sortie longue
   // ne sont jamais plus rapides que ça ; seule la borne rapide bouge (jamais plus vite que Daniels). Règle de Tempo
@@ -241,6 +252,23 @@ function core(input: any): any {
       }
     }
   }
+  // allures du test : au-dessous du 1er seuil pour le facile, le 2e seuil pour le seuil, la VMA pour la VO2max
+  // (vVO2max ≈ VMA ; Daniels place l'allure I à 98–100 % de vVO2max). Le marathon et la vitesse (R) gardent Daniels.
+  if (tPv1 != null) { P.E = [Math.max(P.E[0], tPv1 + 5), Math.max(P.E[1], tPv1 + 35)]; P.REC = Math.max(P.REC, P.E[1] + 10); }
+  if (tPv2 != null && (tPv1 == null || tPv2 < tPv1 - 5)) P.T = tPv2;
+  if (tVma != null) P.I = Math.round(3600 / tVma);
+  // un test garde l'ordre des allures : la vitesse (R) suit la VMA, le marathon suit le seuil (écarts de Daniels) ;
+  // des valeurs qui se contredisent (VMA plus lente que le seuil) sont écartées
+  const Pd0 = pacesOf(vd);
+  if (P.I >= P.T - 3) { if (tVma != null) warn.push('Test d’effort : la VMA donne une allure plus lente que le seuil ; VMA ignorée.'); P.I = Pd0.I * P.T / Pd0.T; }
+  P.R = Math.min(P.R, P.I * Pd0.R / Pd0.I);
+  if (P.M <= P.T + 3) P.M = P.T * Pd0.M / Pd0.T;
+  if (P.E[0] <= P.M + 3) P.E = [Math.max(P.E[0], P.M + 15), Math.max(P.E[1], P.M + 45)];
+  P.REC = Math.max(P.REC, P.E[1] + 10);
+  if (tPv1 != null || tPv2 != null || tVma != null) {
+    src.allures = 'test d’effort';
+    notes.push({ k: 'test', t: `Allures tirées de ton test d’effort : facile plus lent que ${mmss(P.E[0])}/km${tPv2 != null ? `, seuil à ${mmss(P.T)}/km` : ''}${tVma != null ? `, VMA ${tVma} km/h (${mmss(P.I)}/km)` : ''}.` });
+  } else if (!tFrais && (TE.paceVt1 || TE.paceVt2 || TE.vma)) notes.push({ k: 'test', t: 'Ton test d’effort a plus d’un an : ses allures ne servent plus, refais-en un pour les mettre à jour.' });
   const KT = kit(P, hr), S = KT.S;
   // objectif de temps
   const pred = predict(vd, goalM, kmNow);
@@ -657,7 +685,9 @@ function core(input: any): any {
   // chrono visé, atteintes au début du bloc spécifique et gardées jusqu'à la course (choix de Julien, décembre 2026). Les allures
   // faciles restent celles du niveau actuel (calées sur le cardio) : l'endurance ne se force pas.
   const vdotSemaine = (w: number): number => { if (vdGoal <= vd) return vd; const s0 = baseW + devW + 1; const f = s0 <= 1 ? 1 : clamp((w - 1) / (s0 - 1), 0, 1); return vd + (vdGoal - vd) * f; };
-  weeksOut.forEach((wk: any) => { const vw = vdotSemaine(wk.w); const Q = pacesOf(vw); wk.vdot = Math.round(vw * 10) / 10; wk.paces = { ...P, M: Q.M, T: Q.T, I: Q.I, R: Q.R }; });
+  // allures du test : même progression, à partir des allures mesurées (écart au niveau de Daniels gardé)
+  const Pd = pacesOf(vd);
+  weeksOut.forEach((wk: any) => { const vw = vdotSemaine(wk.w); const Q = pacesOf(vw); wk.vdot = Math.round(vw * 10) / 10; wk.paces = { ...P, M: Q.M * (P.M / Pd.M), T: Q.T * (P.T / Pd.T), I: Q.I * (P.I / Pd.I), R: Q.R * (P.R / Pd.R) }; });
   return { feasible, need, reached, profile: Pf, src, warn, notes, vdot: vd, vdotBut: Math.round(vdGoal * 10) / 10, paces: P, hr, pred, target, goalM, weeks: weeksOut, phases: PH, peak: Math.round(peak), timeCap: Math.round(timeCap), kmNow, n, qDays, longDay, beginner, stop, kit: KT };
 }
 
