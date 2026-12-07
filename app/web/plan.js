@@ -46,13 +46,16 @@
   const src = (ks) => `<p class="src mono">Source${ks.length > 1 ? 's' : ''} : ${[...new Set(ks)].map((k) => SRC[k]).join(' · ')}</p>`;
 
   /* ═════════ Allures et cardio (VDOT 54,8 · FC max 195 · seuils 160 et 170–179) ═════════ */
-  const PACE = { E: [271, 303], REC: 312, M: 277, T: 235, I: 214, R: 200 }; // remplacées par celles du moteur quand un plan est créé
+  const PACE = { E: [271, 303], REC: 312, M: 277, T: 235, I: 214, R: 200, K3: 207, K5: 216, K10: 227 }; // remplacées par celles du moteur quand un plan est créé
   const HR = { E: 'FC < 160', REC: 'FC < 150', M: 'FC 158–168', T: 'FC 170–178', I: 'FC ≥ 179 en fin de bloc', R: 'cardio sans objet, trop court', hill: 'effort fort, contrôlé', fart: 'au ressenti' };
-  const ZONE = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4' };
+  HR.K3 = HR.I; HR.K5 = HR.I; HR.K10 = HR.T; // plans d'avant les allures 3, 5 et 10 km : remplacées par celles du moteur
+  const ZONE = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4', K3: 'Z5', K5: 'Z5', K10: 'Z4' };
   const mmss = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
   // séances de qualité : toujours une fourchette autour de l'allure de Daniels — ±1,5 % à l'allure marathon et au seuil,
   // ±2 % en VMA et en vitesse (règle de terrain de Tempo : l'allure exacte varie avec le vent, le terrain, la forme du jour)
-  const BAND = { M: 0.015, T: 0.015, I: 0.02, R: 0.02 };
+  // allures 3 km, 5 km, 10 km (moteur, core/engine.ts avecDerivees) ; plans plus anciens : écarts moyens de Daniels vers VDOT 60
+  const derivees = (p) => ({ K3: Math.round(p.K3 || p.I * 0.97), K5: Math.round(p.K5 || p.I * 1.01), K10: Math.round(p.K10 || p.T * 0.965) });
+  const BAND = { M: 0.015, T: 0.015, I: 0.02, R: 0.02, K3: 0.02, K5: 0.02, K10: 0.015 };
   const rng = (k) => { const v = PACE[k] || 0, d = BAND[k] || 0.015; return [v * (1 - d), v * (1 + d)]; };
   const tR = (sec0, k) => { const [a, b] = rng(k); return `${mmss(sec0 * a / PACE[k])}–${mmss(sec0 * b / PACE[k])}`; };
   const paceR = (k) => { const [a, b] = rng(k); return `${mmss(a)}–${mmss(b)}/km`; };
@@ -321,7 +324,7 @@
     return 'On continue de construire : une séance de VO2 max, une de seuil, tout le reste facile.';
   };
   // allures de qualité de la semaine : elles glissent du niveau actuel vers celui de l'objectif (core/engine.ts, wk.paces)
-  const paceWeek = (w) => { const p = ENGINE && ENGINE.weeks && ENGINE.weeks[w - 1] && ENGINE.weeks[w - 1].paces; if (p) Object.assign(PACE, { M: Math.round(p.M), T: Math.round(p.T), I: Math.round(p.I), R: Math.round(p.R) }); };
+  const paceWeek = (w) => { const p = ENGINE && ENGINE.weeks && ENGINE.weeks[w - 1] && ENGINE.weeks[w - 1].paces; if (p) Object.assign(PACE, { M: Math.round(p.M), T: Math.round(p.T), I: Math.round(p.I), R: Math.round(p.R) }, derivees(p)); };
   const render = (dir, changed = []) => {
     const w = cur, D = W[w].days;
     paceWeek(w);
@@ -419,18 +422,20 @@
   const GEN = {
     e: (s) => (/Fartlek|30 s allègres/.test(s.t) ? { why: 'Fartlek veut dire « jeu de vitesse » en suédois : des accélérations au ressenti, sans pression de chrono. Ludique, il réveille les jambes sans fatiguer.', ok: 'Accélérations franches mais relâchées ; le reste vraiment facile.' }
       : { why: /récupération|très facile/i.test(s.t) ? 'Du volume très facile au lendemain d’une séance exigeante : il entretient l’endurance sans ajouter de fatigue.' : 'Du volume facile : il construit l’endurance sans coût de récupération.', ok: /récupération|très facile/i.test(s.t) ? `${HR.REC.startsWith('FC') ? HR.REC.replace('FC <', 'Cardio sous') : 'Très facile'} du début à la fin, même si l’allure te semble lente.` : `Au moins 90 % du temps sous ton premier seuil${HR.E.startsWith('FC') ? ' (' + HR.E + ')' : ''}.` }),
-    q: (s) => (/Seuil \d+ × 1 km/.test(s.t) ? { why: 'Les « cruise intervals » de Daniels : des kilomètres au seuil avec 1 min de récupération. Autant de temps au seuil qu’un tempo, en moins usant.', ok: 'Chaque kilomètre à ±3 s de l’allure seuil.' }
+    q: (s) => (/le dernier à l’allure 10 km/.test(s.t) ? { why: 'Les kilomètres au seuil de Daniels, puis le dernier un peu plus vite : finir fort sans basculer dans le rouge.', ok: 'Kilomètres au seuil à ±3 s, le dernier 5 à 10 s plus vite.' }
+      : /les 5 dernières à l’allure 10 km/.test(s.t) ? { why: 'Un tempo qui finit plus vite : tenir le seuil, puis accélérer quand la fatigue monte, comme dans la fin d’un 10 km.', ok: 'Allure seuil régulière, puis une vraie accélération sur les 5 dernières minutes.' }
+      : /Seuil \d+ × 1 km/.test(s.t) ? { why: 'Les « cruise intervals » de Daniels : des kilomètres au seuil avec 1 min de récupération. Autant de temps au seuil qu’un tempo, en moins usant.', ok: 'Chaque kilomètre à ±3 s de l’allure seuil.' }
       : /Tempo continu/.test(s.t) ? { why: 'Tenir l’allure seuil d’un seul bloc : le corps apprend à éliminer la fatigue à cette allure, la tête apprend à tenir un effort dur mais contrôlé.', ok: 'Allure régulière du début à la fin, sans finir à bloc.' }
       : /Changements d’allure/.test(s.t) ? { why: 'Alterner vite et facile sans t’arrêter : le corps apprend à récupérer en courant, et la séance passe beaucoup plus vite qu’un long bloc.', ok: 'Chaque partie rapide régulière ; les parties faciles vraiment faciles.' }
       : /progressif/i.test(s.t) ? { why: 'Partir facile et finir au seuil : apprendre à accélérer quand la fatigue arrive, comme dans la fin d’une course.', ok: 'Chaque partie plus rapide que la précédente, sans à-coup.' }
       : /alternée/.test(s.t) ? { why: 'L’allure de course sans jamais t’arrêter : les kilomètres faciles entre les blocs restent en mouvement, comme en course.', ok: 'Blocs à l’allure visée ; le kilomètre facile ne doit pas devenir une marche.' }
       : { why: /marathon/i.test(s.t) ? 'Mémoriser l’allure de course pour qu’elle devienne automatique, jambes fraîches.' : 'Du temps au seuil, en blocs, pour faire reculer la fatigue à l’allure marathon.', ok: /marathon/i.test(s.t) ? `Blocs à ${mmss(ENGINE ? PACE.M - 2 : 275)} – ${mmss(ENGINE ? PACE.M + 2 : 279)}, sans accélérer en fin de bloc.` : `Blocs réguliers à ±5 s${HR.T.startsWith('FC') ? ', ' + HR.T.toLowerCase().replace('fc', 'cardio') : ''}.` }),
-    v: (s) => (/Pyramide/.test(s.t) ? { why: 'La VMA en montant puis en redescendant : l’effort change sans arrêt, la tête reste occupée, et le temps passé près de la VO2 max est le même qu’en répétitions égales.', ok: 'Le dernier palier aussi rapide que le premier.' }
+    v: (s) => (/Pyramide/.test(s.t) ? { why: 'La VMA en montant puis en redescendant : l’effort change sans arrêt, la tête reste occupée, et le temps passé près de la VO2 max est le même qu’en répétitions égales. Les paliers courts se courent plus vite (vers l’allure 3 km), les longs un peu moins (vers l’allure 5 km).', ok: 'Chaque palier à son allure, le dernier aussi rapide que le premier.' }
       : /30\/30/.test(s.t) ? { why: 'Le 30/30 de Véronique Billat : 30 s vite, 30 s en trottinant. Les récupérations courtes gardent le cœur haut : beaucoup de temps près de la VO2 max avec des efforts courts, faciles à tenir.', ok: 'Les 30 s rapides toutes à la même allure ; la récupération en trottinant, jamais en marchant.', s2: ['billat'] }
-      : /Échelle/.test(s.t) ? { why: 'Les répétitions raccourcissent à mesure que la fatigue monte : tu finis vite, ce qui apprend à accélérer fatigué.', ok: 'Allure tenue à chaque palier, le dernier le plus vif.' }
+      : /Échelle/.test(s.t) ? { why: 'Les répétitions raccourcissent et l’allure monte, de l’allure 5 km vers l’allure 3 km : tu finis vite, ce qui apprend à accélérer fatigué.', ok: 'Allure tenue à chaque palier, le dernier le plus vif.' }
       : /Mona/.test(s.t) ? { why: 'Le fartlek de l’Australien Steve Moneghetti : 20 min sans arrêt, des efforts de 90 s à 15 s, récupérations à allure modérée. Varié et ludique, il travaille seuil, VMA et vitesse dans la même séance.', ok: 'Les 15 s de la fin aussi vives que les premières, et aucune récupération en marchant.' }
       : { why: /Côtes/.test(s.t) ? 'Force et VO2 max avec moins de choc qu’en descente ou sur piste.' : /Vitesse/.test(s.t) ? 'Vitesse et économie de course : courir vite en restant relâché. Récupération complète, en marchant.' : 'Du temps proche de la VO2 max, le stimulus qui la relève.', ok: /Vitesse/.test(s.t) ? 'Chaque répétition à ±1 s, foulée relâchée jusqu’au bout.' : 'Répétitions à ±3 s, la dernière aussi rapide que la première.', s2: /Côtes/.test(s.t) ? ['barnes'] : [] }),
-    l: (s) => ({ why: /allure marathon/.test(s.t) ? 'L’endurance du marathon et l’allure de course quand la fatigue arrive.' : 'L’endurance du marathon, sans dépasser de plus de 10 % ta plus longue sortie récente.', ok: 'Dérive cardio sous 5 % (repère de terrain), fin de sortie sans chute d’allure.', s2: ['friel', 'frandsen'] }),
+    l: (s) => ({ why: /de fin au seuil/.test(s.t) ? 'L’endurance, puis quelques kilomètres au seuil : accélérer quand les jambes sont fatiguées, comme en fin de course.' : /de fin à l’allure marathon/.test(s.t) ? 'L’endurance, puis une fin plus soutenue : tenir une allure franche quand la fatigue arrive.' : /allure marathon/.test(s.t) ? 'L’endurance du marathon et l’allure de course quand la fatigue arrive.' : 'L’endurance, sans dépasser de plus de 10 % ta plus longue sortie récente.', ok: 'Dérive cardio sous 5 % (repère de terrain), fin de sortie sans chute d’allure.', s2: ['friel', 'frandsen'] }),
     r: () => ({ why: 'Une journée sans course : la fatigue redescend avant la séance suivante.' }),
     race: (s) => ({ why: s.prio === 'B' ? 'Course de préparation : un test grandeur nature de ton allure, de ton échauffement et de ton ravitaillement.' : 'Le jour J.', ok: 'Allure régulière : écart sous 2 % entre la première et la seconde moitié.' })
   };
@@ -812,8 +817,8 @@
   function load(pl) {
     ENGINE = pl;
     const r = (x) => Math.round(x);
-    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: Math.max(r(pl.paces.REC), r(pl.paces.E[1]) + 10), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) }); // plans créés avant le correctif : récupération jamais plus rapide que le footing
-    if (pl.kit && pl.kit.HR) Object.assign(HR, pl.kit.HR);
+    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: Math.max(r(pl.paces.REC), r(pl.paces.E[1]) + 10), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) }, derivees(pl.paces)); // plans créés avant le correctif : récupération jamais plus rapide que le footing
+    if (pl.kit && pl.kit.HR) Object.assign(HR, { K3: pl.kit.HR.I, K5: pl.kit.HR.I, K10: pl.kit.HR.T }, pl.kit.HR);
     const now = new Date(); const dow = (now.getDay() + 6) % 7;
     const lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
     // plan enregistré : il démarre le lundi de sa création ; la semaine en cours se déduit de la date du jour

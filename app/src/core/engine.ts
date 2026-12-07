@@ -23,10 +23,18 @@ const vAt = (vd: number, f: number): number => { const target = vd * f; let lo =
 const secPerKm = (v: number): number => 60000 / v;
 // allures d'entraînement (Daniels) en s/km. R = allure de course sur le mile (Daniels), comme Progrès (core/analyse.ts) ;
 // avant : allure du 1 500 m − 1,5 %, soit environ 2 % trop vite (un 400 m en 1:06 au lieu de 1:08 vers VDOT 66).
-export interface Paces { E: [number, number]; M: number; T: number; I: number; R: number; REC: number }
+export interface Paces { E: [number, number]; M: number; T: number; I: number; R: number; REC: number; K3?: number; K5?: number; K10?: number }
+// allures voisines, pour varier dans une même séance (pyramide, échelle, seuil qui finit plus vite) :
+// K3 = allure de course du 3 km, K5 = du 5 km, K10 = du 10 km, au même VDOT (Daniels). Gardées en rapport de I
+// (K3, K5) et de T (K10) pour suivre un test d’effort ou les allures de la semaine. Pour les coureurs lents, un 3 km
+// dure plus que les 12 min où l'on tient la VO2 max et se court moins vite que I : K3 reste alors 1,5 % plus vite
+// que I, et K10 1,5 % plus vite que T (règle de terrain, pour que l'écart se sente).
+const ecarts = (vd: number) => { const I = secPerKm(vAt(vd, 0.975)), T = secPerKm(vAt(vd, 0.88));
+  return { k3: Math.min(timeOf(vd, 3000) / 3 / I, 0.985), k5: Math.max(timeOf(vd, 5000) / 5 / I, 1.005), k10: Math.min(timeOf(vd, 10000) / 10 / T, 0.985) }; };
+export const avecDerivees = <P extends Paces>(P: P, vd: number): P => { const e = ecarts(vd); return Object.assign(P, { K3: P.I * e.k3, K5: P.I * e.k5, K10: P.T * e.k10 }); };
 export const pacesOf = (vd: number): Paces => {
   const P: any = { E: [secPerKm(vAt(vd, 0.74)), secPerKm(vAt(vd, 0.65))], M: timeOf(vd, 42195) / 42.195, T: secPerKm(vAt(vd, 0.88)), I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1609.34) / 1.60934 };
-  P.REC = P.E[1] + 10; return P;
+  P.REC = P.E[1] + 10; return avecDerivees(P, vd);
 };
 // temps prédit : Daniels jusqu'au semi ; au-delà, correction par le volume (règle de terrain, d'après Vickers & Vertosick 2016 :
 // les coureurs à petit volume courent le marathon plus lentement que l'équivalence ne le prévoit)
@@ -145,7 +153,8 @@ export function kit(P: Paces, hr: { vt1: number; vt2: number } | null): any {
   const specSec = (sp: any) => sp ? sp.seq.reduce((a: any, g: any) => a + segSec(g), 0) : 0;
   const HR: Record<string, string> = hr ? { E: `FC < ${hr.vt1}`, REC: `FC < ${hr.vt1 - 10}`, M: `FC ${hr.vt1 - 2}–${hr.vt1 + 8}`, T: `FC ${hr.vt2}–${hr.vt2 + 8}`, I: `FC ≥ ${hr.vt2 + 8} en fin de bloc`, R: 'cardio sans objet, trop court', hill: 'effort fort, contrôlé', fart: 'au ressenti' }
     : { E: 'aisance respiratoire : tu peux parler', REC: 'très facile', M: 'soutenu, phrases courtes', T: 'quelques mots', I: 'très dur, pas de phrase', R: 'vite et relâché', hill: 'effort fort, contrôlé', fart: 'au ressenti' };
-  const ZONE: Record<string, string> = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4' };
+  Object.assign(HR, { K3: HR.I, K5: HR.I, K10: hr ? `FC ${hr.vt2 + 4}–${hr.vt2 + 10}` : 'quelques mots, à peine' });
+  const ZONE: Record<string, string> = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4', K3: 'Z5', K5: 'Z5', K10: 'Z4' };
   const tps = (sec: any) => sec < 60 ? `${sec} s` : sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`;
   const mk = (t: any, f: any, seq: any, o: any = {}) => { const spec = { seq, ...o }; const s: any = { t, f, spec, renfo: !!o.renfo }; s.km = specKm(spec); s.sec = specSec(spec); return s; };
   // échauffement et retour au calme : 5 km au plus, le volume en trop va aux footings (ou au footing du matin)
@@ -265,6 +274,7 @@ function core(input: any): any {
   if (P.M <= P.T + 3) P.M = P.T * Pd0.M / Pd0.T;
   if (P.E[0] <= P.M + 3) P.E = [Math.max(P.E[0], P.M + 15), Math.max(P.E[1], P.M + 45)];
   P.REC = Math.max(P.REC, P.E[1] + 10);
+  avecDerivees(P, vd);
   if (tPv1 != null || tPv2 != null || tVma != null) {
     src.allures = 'test d’effort';
     notes.push({ k: 'test', t: `Allures tirées de ton test d’effort : facile plus lent que ${mmss(P.E[0])}/km${tPv2 != null ? `, seuil à ${mmss(P.T)}/km` : ''}${tVma != null ? `, VMA ${tVma} km/h (${mmss(P.I)}/km)` : ''}.` });
@@ -384,6 +394,9 @@ function core(input: any): any {
     // jour de piste : uniquement des répétitions mesurées sur la piste (en mètres), quelle que soit la phase.
     // En base (côtes, fartlek) : vitesse courte ou tours allègres ; semaine allégée : lignes droites sur la piste.
     const trackStrides = (km: number) => { const t = S.footing(km, { strides: 6, title: 'Footing et lignes droites sur la piste' }); t.spec.piste = true; return t; };
+    // pyramide et échelle : l'allure suit la longueur, comme sur une piste (Daniels : l'allure I se court entre
+    // l'allure du 3 km et celle du 5 km) ; 400 m et moins à l'allure 3 km, 1 000 m et plus à l'allure 5 km.
+    const pIv = (d: number) => d <= 400 ? 'K3' : d >= 1000 ? 'K5' : 'I';
     const NV: Record<string, number> = { strides: 1, hill: 2, fart: 2, I: 3, R: 3, T: 3, M: 2, SEMI: 2 };
     const mkPiste = (kind: any, km: number, v: number) => {
       const opts = { piste: true }, I = KT.paceMid('I'), T = KT.paceMid('T');
@@ -396,9 +409,9 @@ function core(input: any): any {
       if (kind === 'I') {
         const big = capI >= 3.6, zo = { zone: KT.ZONE.I, hr: KT.HR.I, piste: true };
         if (v === 1) { const st = big ? [400, 800, 1200, 800, 400] : [200, 400, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
-          return S.blocs(Math.max(km, core * 1.6 + 4), `Pyramide ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'pyramide' }); }
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Pyramide ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: pIv(d), apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'pyramide' }); }
         if (v === 2) { const st = capI >= 4 ? [1200, 1000, 800, 600, 400] : [800, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
-          return S.blocs(Math.max(km, core * 1.6 + 4), `Échelle descendante ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'echelle' }); }
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Échelle descendante ${st.join('-')} m · de plus en plus vite`, 'v', st.map((d) => ({ n: 1, d, p: pIv(d), apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'echelle' }); }
         const d = V >= 70 ? 1000 : 800; const reps = clamp(Math.floor(capI * 1000 / d), 3, 10); return S.vma(Math.max(km, reps * d / 1000 + 4), reps, d, opts);
       }
       if (kind === 'R') {
@@ -446,11 +459,11 @@ function core(input: any): any {
       if (kind === 'I') {
         const big = capI >= 3.6, v = pick(5), zo = { zone: KT.ZONE.I, hr: KT.HR.I, ...opts };
         if (v === 1) { const st = big ? [400, 800, 1200, 800, 400] : [200, 400, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
-          return S.blocs(Math.max(km, core * 1.6 + 4), `Pyramide ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'pyramide' }); }
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Pyramide ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: pIv(d), apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'pyramide' }); }
         if (v === 2) { const sets = capI >= 3 ? 2 : 1, n = capI >= 5 ? 10 : capI >= 3 ? 8 : 6;
           return S.blocs(Math.max(km, sets * n * 30 / I * 2 + 4), `30/30 · ${sets} × ${n}`, 'v', Array.from({ length: sets }, () => ({ n, t: 30, p: 'I', rec: { t: 30, how: 'trot' }, apres: 180 })), { ...zo, jeu: '30-30' }); }
         if (v === 3) { const st = capI >= 4 ? [1200, 1000, 800, 600, 400] : [800, 600, 400, 200]; const core = st.reduce((a, b) => a + b, 0) / 1000;
-          return S.blocs(Math.max(km, core * 1.6 + 4), `Échelle descendante ${st.join('-')} m`, 'v', st.map((d) => ({ n: 1, d, p: 'I', apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'echelle' }); }
+          return S.blocs(Math.max(km, core * 1.6 + 4), `Échelle descendante ${st.join('-')} m · de plus en plus vite`, 'v', st.map((d) => ({ n: 1, d, p: pIv(d), apres: r30(d / 1000 * I * 0.8) })), { ...zo, jeu: 'echelle' }); }
         if (v === 4) { const n = clamp(Math.floor(capI * I / 60 / 3), 3, 8);
           return S.blocs(Math.max(km, n * 180 / I * 1.6 + 4), `VMA ${n} × 3 min`, 'v', [{ n, t: 180, p: 'I', rec: { t: 120, how: 'trot' } }], zo); }
         const d = V >= 70 ? 1000 : 800; const reps = clamp(Math.floor(capI * 1000 / d), 3, 10); return S.vma(Math.max(km, reps * d / 1000 + 4), reps, d, opts);
@@ -463,7 +476,11 @@ function core(input: any): any {
         const d = 200 + (V >= 50 ? 200 : 0); const reps = clamp(Math.floor(capR * 1000 / d), 6, 16); return S.vitesse(Math.max(km, reps * d / 1000 * 1.6 + 4), reps, d, opts);
       }
       if (kind === 'T') {
-        const v = route(slot) ? [0, 2, 3, 4][pick(4)] : pick(5), zo = { zone: KT.ZONE.T, hr: KT.HR.T };
+        const v = route(slot) ? [0, 2, 3, 4, 6][pick(5)] : pick(7), zo = { zone: KT.ZONE.T, hr: KT.HR.T };
+        // formes qui finissent plus vite (règle de terrain, à la manière des « cruise intervals » de Daniels terminés
+        // à l'allure 10 km) : le dernier kilomètre, ou les 5 dernières minutes, à l'allure 10 km
+        if (v === 5) { const n = clamp(Math.floor(capT * 0.8), 3, 8); return S.blocs(Math.max(km, n * 1.3 + 4), `Seuil ${n} × 1 km · le dernier à l’allure 10 km`, 'q', [{ n: n - 1, d: 1000, p: 'T', rec: { t: 60, how: 'trot' }, apres: 60 }, { n: 1, d: 1000, p: 'K10' }], zo); }
+        if (v === 6) { const min = clamp(Math.round(capT * T / 60 * 0.6 / 5) * 5, 15, 30); return S.blocs(Math.max(km, min * 60 / T + 4), `Tempo ${min} min · les 5 dernières à l’allure 10 km`, 'q', [{ n: 1, t: (min - 5) * 60, p: 'T' }, { n: 1, t: 300, p: 'K10' }], zo); }
         if (v === 1) { const n = clamp(Math.floor(capT * 0.8), 3, 8); return S.blocs(Math.max(km, n * 1.3 + 4), `Seuil ${n} × 1 km`, 'q', [{ n, d: 1000, p: 'T', rec: { t: 60, how: 'trot' } }], zo); }
         if (v === 2) { const min = clamp(Math.round(capT * T / 60 * 0.6 / 5) * 5, 15, 30); return S.blocs(Math.max(km, min * 60 / T + 4), `Tempo continu ${min} min`, 'q', [{ n: 1, t: min * 60, p: 'T' }], zo); }
         if (v === 3) { const n = clamp(Math.round(V / 12), 4, 8); return S.blocs(Math.max(km, n * 4 * 60 / T + 4), `Changements d’allure ${n} × (2 min vite, 2 min facile)`, 'q', [{ n, t: 120, p: 'T', rec: { t: 120, how: 'footing' } }], { ...zo, jeu: 'changements' }); }
@@ -532,6 +549,12 @@ function core(input: any): any {
       }
     } else if (okAm && ph === 2 && goalM >= 21000 && goalM < 42000 && w % 2 === 0 && L >= 14 && !voisinsQ.length) {
       const blk = clamp(Math.round(L * 0.25), 3, 8); longAm = { n: blk >= 8 ? 2 : 1, km: blk >= 8 ? Math.round(blk / 2) : blk, p: 'T' };
+    } else if (okAm && ph >= 1 && ph <= 2 && goalM < 42000 && G.dist !== 'trail' && L >= 12 && !voisinsQ.length && (goalM >= 21000 ? (ph === 1 && w % 2 === 1) : w % 2 === 0)) {
+      // les autres distances (règle de terrain, à la manière de Pfitzinger et Daniels) : une semaine sur deux, hors base,
+      // semaine allégée et affûtage, une fin de sortie longue plus soutenue. Semi en développement : fin à l'allure
+      // marathon. 10 km et moins : en alternance une fin progressive à l'allure marathon et une fin rapide au seuil.
+      if (goalM >= 21000 || (w / 2) % 2 === 1) { const fin = clamp(Math.round(L * 0.2), 3, 5); longAm = { n: 1, km: fin, p: 'M' }; longTitre = `Sortie longue · ${fr(fin)} km de fin à l’allure marathon`; }
+      else { const fin = L >= 16 ? 3 : 2; longAm = { n: 1, km: fin, p: 'T' }; longTitre = `Sortie longue · ${fr(fin)} km de fin au seuil`; }
     }
     if (longAm) { longS = S.longue(L, longAm); if (longTitre) longS.t = longTitre; }
     if (w === weeks && course && !input.noRace) longS = S.race(goalM, lbl(goalM), target || pred);
@@ -687,7 +710,7 @@ function core(input: any): any {
   const vdotSemaine = (w: number): number => { if (vdGoal <= vd) return vd; const s0 = baseW + devW + 1; const f = s0 <= 1 ? 1 : clamp((w - 1) / (s0 - 1), 0, 1); return vd + (vdGoal - vd) * f; };
   // allures du test : même progression, à partir des allures mesurées (écart au niveau de Daniels gardé)
   const Pd = pacesOf(vd);
-  weeksOut.forEach((wk: any) => { const vw = vdotSemaine(wk.w); const Q = pacesOf(vw); wk.vdot = Math.round(vw * 10) / 10; wk.paces = { ...P, M: Q.M * (P.M / Pd.M), T: Q.T * (P.T / Pd.T), I: Q.I * (P.I / Pd.I), R: Q.R * (P.R / Pd.R) }; });
+  weeksOut.forEach((wk: any) => { const vw = vdotSemaine(wk.w); const Q = pacesOf(vw); wk.vdot = Math.round(vw * 10) / 10; wk.paces = avecDerivees({ ...P, M: Q.M * (P.M / Pd.M), T: Q.T * (P.T / Pd.T), I: Q.I * (P.I / Pd.I), R: Q.R * (P.R / Pd.R) }, vw); });
   return { feasible, need, reached, profile: Pf, src, warn, notes, vdot: vd, vdotBut: Math.round(vdGoal * 10) / 10, paces: P, hr, pred, target, goalM, weeks: weeksOut, phases: PH, peak: Math.round(peak), timeCap: Math.round(timeCap), kmNow, n, qDays, longDay, beginner, stop, kit: KT };
 }
 
