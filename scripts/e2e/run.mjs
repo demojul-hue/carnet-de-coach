@@ -258,6 +258,26 @@ await onglet(p, 'plan');
   ok(ap === 'false', `Plan : « Accès à une piste » reste décoché après relance (${av} → ${ap})`);
   await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400);
 }
+// test d'effort saisi dans Progrès › Allures : zones bornées par SV1 et SV2, gardées après relance
+await onglet(p, 'progres');
+{
+  const allures = async () => { await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[2].click()); await p.waitForTimeout(800); };
+  await allures();
+  await p.evaluate(() => document.querySelector('[data-test="ouvrir"]').click()); await p.waitForTimeout(900);
+  const remplir = { hrMax: '192', hrRest: '48', vt1: '152', paceVt1: '5:00', vt2: '174', paceVt2: '4:05', vma: '17,5' };
+  for (const [k, v] of Object.entries(remplir)) await p.fill(`#sheet [data-tk="${k}"]`, v);
+  const z0 = await p.$eval('#sheet [data-tk="z1"]', (i) => i.value);
+  await p.fill('#sheet [data-tk="vt1"]', '180'); await p.waitForTimeout(200);
+  const bloque = await p.$eval('#sheet [data-test="ok"]', (b) => b.disabled);
+  await p.fill('#sheet [data-tk="vt1"]', '152'); await p.waitForTimeout(200);
+  ok(z0 === '152' && bloque, `Test d’effort : Z3 commence à SV1 (${z0}), SV1 au-dessus de SV2 refusé`);
+  await shot(p, 'test-effort');
+  await p.click('#sheet [data-test="ok"]'); await p.waitForTimeout(5000);
+  await onglet(p, 'progres'); await allures();
+  const r = await p.evaluate(() => ({ txt: document.querySelector('#s-progres .pr').textContent, test: JSON.parse(localStorage.getItem('tempo-test') || 'null') }));
+  ok(r.test && r.test.vt2 === 174 && /mesurés lors de ton test/.test(r.txt) && /152/.test(r.txt) && /Ton test d’effort/.test(r.txt), 'Test d’effort : gardé après relance, zones de Progrès issues du test');
+  await shot(p, 'test-effort-zones');
+}
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
