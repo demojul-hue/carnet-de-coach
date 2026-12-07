@@ -722,21 +722,24 @@
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
   daysEl.addEventListener('contextmenu', (e) => { if (e.target.closest('.dc')) e.preventDefault(); });
+  // au doigt, le navigateur fait défiler la page dès que le doigt bouge et coupe le geste (pointercancel) :
+  // pendant un échange, on bloque ce défilement. L'écouteur doit exister dès le début du toucher pour être écouté.
+  daysEl.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
   const startDrag = (c, i, e0) => {
     const li = c.closest('li'), r = li.getBoundingClientRect();
-    drag = { i, y0: e0.clientY, target: null };
+    drag = { i, y0: e0.clientY, s0: plan.scrollTop, target: null };
     if (navigator.vibrate) navigator.vibrate(12);
     plan.classList.add('dragging'); li.classList.add('lift'); li.style.pointerEvents = 'none'; li.style.transform = 'scale(1.03)';
     const move = (e) => {
       e.preventDefault();
-      li.style.transform = `translateY(${e.clientY - drag.y0}px) scale(1.03)`;
+      li.style.transform = `translateY(${e.clientY - drag.y0 + plan.scrollTop - drag.s0}px) scale(1.03)`;
       const under = document.elementFromPoint(r.left + r.width / 2, e.clientY), tc = under && under.closest('#days .dc');
       const ti = tc ? $$('#days .dc').indexOf(tc) : -1;
       drag.target = ti > -1 && ti !== i && movable(ti) ? ti : null;
       $$('#days .dc').forEach((d, k) => d.classList.toggle('drop', k === drag.target));
       const sc = plan.getBoundingClientRect(); if (e.clientY > sc.bottom - 90) plan.scrollTop += 8; else if (e.clientY < sc.top + 90) plan.scrollTop -= 8;
     };
-    const end = () => {
+    const end = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
       suppressClick = true; setTimeout(() => { suppressClick = false; }, 400);
       li.style.pointerEvents = ''; li.style.transform = ''; li.classList.remove('lift'); plan.classList.remove('dragging');
@@ -744,7 +747,7 @@
       $$('#days .dc.drop').forEach((d) => d.classList.remove('drop'));
       if (tgt != null) {
         const D = W[cur].days; [D[i], D[tgt]] = [D[tgt], D[i]];
-        render(0, [i, tgt]);
+        render(0, [i, tgt]); savePlan();
         toast(hardPairs().length ? 'Échangé. Attention : deux séances dures d’affilée.' : 'Séances échangées. Les garde-fous sont à jour.');
       }
     };
