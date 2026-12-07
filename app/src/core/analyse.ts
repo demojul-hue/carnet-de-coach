@@ -29,7 +29,8 @@ export function analyse(D,p){
   A.hrRest=p.hrRest;
   // ---- zones Seiler (%FCmax)
   const ZB=[0.72,0.82,0.87,0.92];
-  A.zoneBpm=ZB.map(x=>Math.round(x*A.hrMax));
+  A.zoneBpm=Array.isArray(p.zoneBpm)&&p.zoneBpm.length===4?p.zoneBpm.slice():ZB.map(x=>Math.round(x*A.hrMax)); // zones d'un test d'effort saisi (core/testeffort) en priorité
+  A.zonesTest=Array.isArray(p.zoneBpm)&&p.zoneBpm.length===4;
   const zoneOf=bpm=>bpm<A.zoneBpm[0]?0:bpm<A.zoneBpm[1]?1:bpm<A.zoneBpm[2]?2:bpm<A.zoneBpm[3]?3:4;
   const k=p.sex==='F'?[0.86,1.67]:[0.64,1.92];
   const trimpW=bpm=>{const x=Math.max(0,Math.min(1,(bpm-A.hrRest)/(A.hrMax-A.hrRest)));return x*k[0]*Math.exp(k[1]*x)};

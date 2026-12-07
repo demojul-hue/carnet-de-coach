@@ -25,16 +25,8 @@
     billat: 'Billat 2001, Sports Med 31:13-31 (VMA et durée de maintien)', jones: 'Jones & Carter 2000, Sports Med 29:373-386 (seuils)', bosquet: 'Bosquet et al. 2007, Med Sci Sports Exerc 39:1358-1365 (affûtage)',
     blagrove: 'Blagrove et al. 2018, Sports Med 48:1117-1149 (musculation et économie de course)', hoogkamer: 'Hoogkamer et al. 2018, Sports Med 48:1009-1019 (chaussures à plaque)', barnes: 'Barnes & Kilding 2015, Sports Med 45:37-56 (économie de course)'
   };
-  // FC max : d'où elle vient (core/fcmax.ts) ; la valeur saisie ici est gardée sur le téléphone (clé tempo-fcmax)
-  const FCSRC = { saisie: 'FC max saisie par toi.', 'mesurée': 'FC max mesurée dans tes sorties des 24 derniers mois.', montre: 'FC max réglée sur ta montre.', 'estimée': 'FC max estimée par la formule d’âge.' };
-  const FCSAISIE = (() => { try { const v = +localStorage.getItem('tempo-fcmax'); return v >= 120 && v <= 230 ? v : null; } catch (e) { return null; } })();
-  document.addEventListener('submit', (e) => {
-    const f = e.target.closest && e.target.closest('[data-fcmax]'); if (!f) return; e.preventDefault();
-    const inp = f.querySelector('input'), raw = inp.value.trim(), v = Math.round(+raw);
-    if (raw && !(v >= 120 && v <= 230)) { const msg = 'Entre 120 et 230 bpm'; inp.setCustomValidity(window.TempoLangue ? window.TempoLangue.tr(msg) : msg); inp.reportValidity(); inp.setCustomValidity(''); return; }
-    try { if (raw) localStorage.setItem('tempo-fcmax', String(v)); else localStorage.removeItem('tempo-fcmax'); } catch (err) { return; }
-    location.reload(); // les zones, la charge et le niveau par le cardio sont recalculés au chargement
-  });
+  // FC max : d'où elle vient (core/fcmax.ts) ; une FC max saisie vient du test d'effort (clé tempo-test)
+  const FCSRC = { saisie: 'FC max saisie par toi (test d’effort).', 'mesurée': 'FC max mesurée dans tes sorties des 24 derniers mois.', montre: 'FC max réglée sur ta montre.', 'estimée': 'FC max estimée par la formule d’âge.' };
   const src = (...k) => `<p class="pr-src mono">${k.map((x) => SRC[x]).join(' · ')}.</p>`;
   const more = (t, body) => `<details class="pr-more"><summary><span>${t}</span><i>+</i></summary><div>${body}</div></details>`;
 
@@ -137,8 +129,11 @@
     // facile limité à 10 % de largeur (comme Daniels), Z1 à 8 %.
     const EPp = EP && EP.paces && !EP.nolio ? EP.paces : null;
     const P = EPp ? { E: [EPp.E[0], Math.min(EPp.E[1], EPp.E[0] * 1.10)], M: EPp.M, T: EPp.T, I: EPp.I, R: EPp.R } : { ...D.paces, E: [D.paces.E[0], Math.min(D.paces.E[1], D.paces.E[0] * 1.10)] };
-    const zp = [[P.E[1], P.E[1] * 1.08], [P.E[0], P.E[1]], [P.M, P.E[0]], [P.T * 0.985, P.M], [P.I * 0.97, P.T * 0.985]];
-    const z = Z(), vma = 1000 / P.I * 3.6;
+    // test d'effort saisi (testeffort.js) : ses allures aux seuils et sa VMA passent avant celles du VDOT
+    const TT = window.TempoTest, TE = TT ? TT.pourMoteur(TT.lire((k) => { try { return localStorage.getItem(k); } catch (e) { return null; } })) : null;
+    const zpT = TE ? TT.zonesAllure(TE) : null;
+    const zp = zpT || [[P.E[1], P.E[1] * 1.08], [P.E[0], P.E[1]], [P.M, P.E[0]], [P.T * 0.985, P.M], [P.I * 0.97, P.T * 0.985]];
+    const z = Z(), vmaT = TE && TE.vma ? TE.vma : null, vma = vmaT || 1000 / P.I * 3.6;
     const AL = [['Facile', 'E', `${pace(P.E[0])}–${pace(P.E[1])}`, 'Footings et sortie longue', 'z2'], ['Marathon', 'M', pace(P.M), 'Blocs longs à allure course', 'z3'], ['Seuil', 'T', pace(P.T), 'Tempo, fractions de 5 à 10 min', 'z4'], ['VMA', 'I', pace(P.I), 'Fractions de 3 à 5 min', 'z5'], ['Vitesse', 'R', pace(P.R), '200 à 400 m, récupération complète', 'z5']];
     // ce que veut dire chaque allure, en mots simples (repères de Daniels ; durée tenue à la VMA : Billat 2001)
     const ALX = {
@@ -159,11 +154,10 @@
         <dl><div><dt>Ressenti</dt><dd>${ZINFO[i][2]} sur 10</dd></div><div><dt>Parole</dt><dd>${ZINFO[i][3]}</dd></div><div><dt>% FC max</dt><dd>${Math.round(a / D.hrMax * 100)}–${Math.round(b / D.hrMax * 100)} %</dd></div></dl><p>${ZINFO[i][4]}</p></details></li>`).join('')}</ol>
       <div class="pr-kpi pr-in">
         <div><b>${D.zoneBpm[1]}</b><small>bpm · seuil 1</small><span class="mono">VT1, fin du facile</span></div>
-        <div><b>${D.zoneBpm[2]}–${D.zoneBpm[3]}</b><small>bpm · seuil 2</small><span class="mono">VT2, ≈ vitesse critique</span></div>
-        <div><b>${fr(vma, 1)}</b><small>km/h · VMA</small><span class="mono">estimée par le VDOT</span></div></div>
-      <p class="pr-n pr-in"><span>${FCSRC[D.hrMaxSrc] || FCSRC['estimée']}</span>${D.hrMaxEcartee && D.hrMaxObs ? ` <span>La FC max vue dans tes sorties (${D.hrMaxObs}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.</span>` : ''}${D.hrMaxPred && D.hrMaxSrc !== 'estimée' ? ` <span>La formule d’âge donnerait ${Math.round(D.hrMaxPred)}.</span>` : ''} <span>Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± 5 bpm près.</span></p>
-      <form class="pr-fc pr-in" data-fcmax><label><span>Tu connais ta FC max ?</span><input type="number" inputmode="numeric" min="120" max="230" step="1" value="${FCSAISIE || ''}" aria-label="FC max en bpm" placeholder="bpm"></label><button type="submit">Enregistrer</button></form>
-      <p class="pr-n pr-in pr-fc-n"><span>Les cibles de cardio du plan en cours ne changent pas : elles suivront au prochain plan.</span></p>
+        <div><b>${D.zonesTest ? D.zoneBpm[2] : `${D.zoneBpm[2]}–${D.zoneBpm[3]}`}</b><small>bpm · seuil 2</small><span class="mono">VT2, ≈ vitesse critique</span></div>
+        <div><b>${fr(vma, 1)}</b><small>km/h · VMA</small><span class="mono">${vmaT ? 'mesurée au test' : 'estimée par le VDOT'}</span></div></div>
+      ${window.TempoTestUI ? window.TempoTestUI.bloc() : ''}
+      ${D.zonesTest ? '<p class="pr-n pr-in"><span>Zones et seuils <b>mesurés</b> lors de ton test d’effort.</span></p>' : `<p class="pr-n pr-in"><span>${FCSRC[D.hrMaxSrc] || FCSRC['estimée']}</span>${D.hrMaxEcartee && D.hrMaxObs ? ` <span>La FC max vue dans tes sorties (${D.hrMaxObs}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.</span>` : ''}${D.hrMaxPred && D.hrMaxSrc !== 'estimée' ? ` <span>La formule d’âge donnerait ${Math.round(D.hrMaxPred)}.</span>` : ''} <span>Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± 5 bpm près.</span></p>`}
       <div class="sec-h pr-in"><span class="mono">Allures en % de ta VMA</span><span class="mono">${fr(vma, 1)} km/h</span></div>
       <div class="pr-vma pr-in">${[60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((p) => `<div class="${p >= 95 ? 'hi' : p >= 85 ? 'mid' : ''}"><span class="mono">${p} %</span><b>${pace(3600 / (vma * p / 100))}</b></div>`).join('')}</div>
       ${more('Les zones en détail (lactate, % VO2max)', `<table class="pr-t"><thead><tr><th>Zone</th><th>% FC max</th><th>% VO2max</th><th>Lactate</th></tr></thead><tbody>${[['Z1', '60–72', '50–65', '0,8–1,5'], ['Z2', '72–82', '66–80', '1,5–2,5'], ['Z3', '82–87', '81–87', '2,5–4'], ['Z4', '87–92', '88–93', '4–6'], ['Z5', '92–100', '94–100', '6–10']].map((r) => `<tr>${r.map((c, i) => `<td>${c}${i === 1 || i === 2 ? ' %' : i === 3 ? ' mmol/L' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="pr-n0">Repères moyens de la littérature : chez une personne donnée, les écarts sont réels. Seule une mesure en laboratoire les fixe.</p>`)}
