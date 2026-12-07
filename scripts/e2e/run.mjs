@@ -232,6 +232,52 @@ const ch = await p.evaluate(async () => {
 ok(ch.b && ch.apres === ch.choix && ch.apres !== ch.avant && ch.piste && ch.garde === ch.apres && ch.retour, `Changer de séance : « ${ch.avant} » → « ${ch.apres} », sur la piste, gardée, l’ancienne reste proposée`);
 ok(!(await deborde(p)), 'Changer de séance : rien ne dépasse à 360 px');
 await shot(p, '06-changer-seance');
+// échange de deux jours au doigt (appui long puis glisser) : le défilement de la page ne doit pas l'interrompre
+await onglet(p, 'plan');
+{
+  const cdp = await p.context().newCDPSession(p);
+  const pos = await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; const a = c[c.length - 2], b = c[c.length - 1]; a.scrollIntoView({ block: 'center' }); const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { x: ra.left + ra.width / 2, ya: ra.top + ra.height / 2, yb: rb.top + rb.height / 2, ta: a.querySelector('.dt2')?.textContent, tb: b.querySelector('.dt2')?.textContent }; });
+  const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pos.x, y }] });
+  await touch('touchStart', pos.ya); await p.waitForTimeout(650);
+  const steps = 12; for (let k = 1; k <= steps; k++) { await touch('touchMove', pos.ya + (pos.yb - pos.ya) * k / steps); await p.waitForTimeout(30); }
+  await touch('touchEnd'); await p.waitForTimeout(900);
+  const apres = await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; return [c[c.length - 2].querySelector('.dt2')?.textContent, c[c.length - 1].querySelector('.dt2')?.textContent]; });
+  ok(pos.ta === pos.tb || (apres[0] === pos.tb && apres[1] === pos.ta), `Plan : deux jours échangés au doigt (${pos.ta} ↔ ${pos.tb} → ${apres.join(' / ')})`);
+  await p.waitForTimeout(600);
+  const garde = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const w = +(/Semaine (\d+)/.exec(document.querySelector('#wk-k').textContent) || [])[1]; return j.EP.weeks[w - 1].days.slice(5).map((d) => d.t); });
+  ok(pos.ta === pos.tb || (garde[0] === pos.tb && garde[1] === pos.ta), `Plan : l'échange est gardé sur le téléphone (${garde.join(' / ')})`);
+}
+// « Accès à une piste » décoché : toujours décoché après relance de l'appli
+await onglet(p, 'plan');
+{
+  const sw = '#s-plan .toggles2 .sw-t[aria-label="Accès à une piste"]';
+  const av = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
+  if (av === 'true') { await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400); }
+  await p.reload(); await p.waitForTimeout(4000); await onglet(p, 'plan');
+  const ap = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
+  ok(ap === 'false', `Plan : « Accès à une piste » reste décoché après relance (${av} → ${ap})`);
+  await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400);
+}
+// test d'effort saisi dans Progrès › Allures : zones bornées par SV1 et SV2, gardées après relance
+await onglet(p, 'progres');
+{
+  const allures = async () => { await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[2].click()); await p.waitForTimeout(800); };
+  await allures();
+  await p.evaluate(() => document.querySelector('[data-test="ouvrir"]').click()); await p.waitForTimeout(900);
+  const remplir = { hrMax: '192', hrRest: '48', vt1: '152', paceVt1: '5:00', vt2: '174', paceVt2: '4:05', vma: '17,5' };
+  for (const [k, v] of Object.entries(remplir)) await p.fill(`#sheet [data-tk="${k}"]`, v);
+  const z0 = await p.$eval('#sheet [data-tk="z1"]', (i) => i.value);
+  await p.fill('#sheet [data-tk="vt1"]', '180'); await p.waitForTimeout(200);
+  const bloque = await p.$eval('#sheet [data-test="ok"]', (b) => b.disabled);
+  await p.fill('#sheet [data-tk="vt1"]', '152'); await p.waitForTimeout(200);
+  ok(z0 === '152' && bloque, `Test d’effort : Z3 commence à SV1 (${z0}), SV1 au-dessus de SV2 refusé`);
+  await shot(p, 'test-effort');
+  await p.click('#sheet [data-test="ok"]'); await p.waitForTimeout(5000);
+  await onglet(p, 'progres'); await allures();
+  const r = await p.evaluate(() => ({ txt: document.querySelector('#s-progres .pr').textContent, test: JSON.parse(localStorage.getItem('tempo-test') || 'null') }));
+  ok(r.test && r.test.vt2 === 174 && /mesurés lors de ton test/.test(r.txt) && /152/.test(r.txt) && /Ton test d’effort/.test(r.txt), 'Test d’effort : gardé après relance, zones de Progrès issues du test');
+  await shot(p, 'test-effort-zones');
+}
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
