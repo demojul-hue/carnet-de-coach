@@ -7424,5 +7424,8 @@
 "Clos": "Closed",
 "« Corrigé » : la correction est dans la dernière version de Tempo.": "“Fixed”: the fix is in the latest version of Tempo.",
 "Bug": "Bug",
-"Idée": "Idea"
+"Idée": "Idea",
+"Nouveau : allures variées et zones recalculées.": "New: varied paces and recalculated zones.",
+"Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.": "Pyramids and ladders change pace with rep length, some threshold sessions finish faster, and the long run sometimes has a strong finish.",
+"Zones cardiaques par ta FC de repos (Karvonen), endurance un peu plus lente, tes chronos saisis font foi.": "Heart-rate zones from your resting HR (Karvonen), slightly slower easy pace, and the race times you entered take priority."
 }
