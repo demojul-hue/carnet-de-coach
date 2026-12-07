@@ -176,10 +176,11 @@ export function analyse(D,p){
   const vv=velAtVO2(v)/60;const pHR=h=>A.hrReg?1000/(A.hrReg.a+A.hrReg.b*h):null;
   // sans relation cardio–vitesse : endurance à 72–82 % de la vitesse au seuil (core/zonesfc.ts), comme le plan
   const ES=enduranceSeuil(A.paces.T);
-  let eF=A.hrReg?pHR(A.zoneBpm[1]):ES[0];eF=Math.max(eF,A.paces.M*1.08);
+  // footings tirés du chrono (choix de Julien, 7 déc. 2026) ; la relation FC–allure de la personne reste un repère (A.hrReg)
+  let eF=ES[0];eF=Math.max(eF,A.paces.M*1.08);
   // plage facile : 10 % de largeur au plus (comme Daniels) ; Z1 : 8 % (avant : jusqu'à 25 % et 15 %, plages illisibles)
-  let eS=A.hrReg?Math.min(Math.max(pHR(A.zoneBpm[0]),eF*1.06),eF*1.10):Math.max(ES[1],eF*1.06);
-  A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
+  let eS=Math.max(ES[1],eF*1.06);
+  A.paces.E=[eF,eS];A.paceSrc='daniels';A.paceFc=A.hrReg?[pHR(A.zoneBpm[1]),pHR(A.zoneBpm[0])]:null;
   A.zonePace=zonesAllure(eF,eS,A.paces.M,A.paces.T,A.paces.I); // core/zonesallure.ts : Z3 étroite autour de l'allure marathon
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;

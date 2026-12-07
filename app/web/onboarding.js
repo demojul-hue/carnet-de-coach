@@ -983,7 +983,7 @@
     return { list: out, weeks };
   }
   // ce que le Plan affiche en plus du moteur : les autres courses (dates) et la version du moteur qui a fait le plan
-  const PLAN_V = 6; // 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
+  const PLAN_V = 7; // 7 : toutes les allures tirées des chronos saisis (footings compris), le cardio de la montre n'est plus qu'un repère (7 déc. 2026) ; 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
   function marquerPlan(EP) {
     const g = O.g || {};
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();

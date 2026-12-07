@@ -7427,5 +7427,9 @@
 "Idée": "Idea",
 "Nouveau : allures variées et zones recalculées.": "New: varied paces and recalculated zones.",
 "Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.": "Pyramids and ladders change pace with rep length, some threshold sessions finish faster, and the long run sometimes has a strong finish.",
-"Zones cardiaques par ta FC de repos (Karvonen), endurance un peu plus lente, tes chronos saisis font foi.": "Heart-rate zones from your resting HR (Karvonen), slightly slower easy pace, and the race times you entered take priority."
+"Zones cardiaques par ta FC de repos (Karvonen), endurance un peu plus lente, tes chronos saisis font foi.": "Heart-rate zones from your resting HR (Karvonen), slightly slower easy pace, and the race times you entered take priority.",
+"Allures tirées de tes chronos.": "Paces taken from your race times.",
+"Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.": "Easy runs and the long run now follow your race time, not your watch’s heart rate.",
+"Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.": "Heart-rate zones from your resting HR (Karvonen), and all paces taken from your race times.",
+"Repère : en Z{0} (FC de {1} à {2}), ta montre te voit en moyenne à {3}/km ({4} séances, {5} derniers jours). Footings et sortie longue du plan : {6} à {7}/km, tirés de ton chrono.": "For reference: in Z{0} (HR {1} to {2}), your watch sees you at {3}/km on average ({4} sessions, last {5} days). Plan easy runs and long run: {6} to {7}/km, taken from your race time."
 }
