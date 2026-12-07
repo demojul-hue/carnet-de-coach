@@ -130,9 +130,9 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   const measured = scored.filter((p: any) => p.from !== 'déclaré' && !ecartees.includes(p)), declared = scored.filter((p: any) => p.from === 'déclaré');
   const best = (arr: any) => arr.slice().sort((a: any, b: any) => b.vd - a.vd)[0];
   const bm = best(measured), bd = best(declared);
-  // les chronos saisis dans l'onboarding priment toujours sur les temps de la montre ou de Strava, même proches (choix de
-  // Julien, 7 déc. 2026 : avant, un temps mesuré à 5 % près ou plus récent passait devant) ; les mesurés servent sans saisie
-  if (bm && bd && Math.abs(bm.raw - bd.raw) / bm.raw > 0.05 && Math.abs(bm.age - bd.age) < 6) warn.push(`Ton ${lbl(bd.m)} saisi (${hms(bd.s)}) ne colle pas avec tes données mesurées (${lbl(bm.m)} en ${hms(bm.s)}) : Tempo garde ton temps saisi.`);
+  // les temps saisis dans l'onboarding priment sur ceux trouvés dans les séances (meilleurs segments Strava ou montre),
+  // comme le test d'effort prime sur la montre (choix de Julien, 7 déc. 2026) ; un écart net reste signalé.
+  if (bm && bd && Math.abs(bm.raw - bd.raw) / bm.raw > 0.05 && Math.abs(bm.age - bd.age) < 6) warn.push(`Ton ${lbl(bd.m)} déclaré (${hms(bd.s)}) ne colle pas avec tes données mesurées (${lbl(bm.m)} en ${hms(bm.s)}) : Tempo garde ta saisie. Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.`);
   const lvl = bd || bm;
   if (lvl) { out.vdot = Math.round(lvl.vd * 10) / 10; src.vdot = `${lvl.from} · ${lbl(lvl.m)} en ${hms(lvl.s)}${lvl.age >= 1 ? `, il y a environ ${Math.round(lvl.age)} mois` : ''}${lvl.why ? ` (${lvl.why})` : ''}`; }
   // pas de performance du tout, mais du cardio : niveau estimé par le cardio seul (prudent)

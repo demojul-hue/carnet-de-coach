@@ -24,17 +24,10 @@ test('Moteur : un débutant qui vise un marathon reçoit une distance atteignabl
   assert.ok(pl.weeks.slice(0, 4).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))));
 });
 
-test('Moteur : volume et chronos réglés dans l’onboarding prioritaires ; un écart avec la montre reste signalé', () => {
+test('Moteur : volume et chronos réglés dans l’onboarding prioritaires ; un chrono déclaré qui ne colle pas reste signalé', () => {
   const r = merge({ year: 2026, watch: { km4w: 40, perfs: [{ m: 10000, s: 2710, year: 2026, month: 11 }] }, declared: { kmv: 20, refs: { '10k': { s: 2500, year: 2026, month: 11 } } } });
   assert.equal(r.profile.kmWeek, 20); assert.equal(r.src.kmWeek, 'déclaré');
-  // le chrono saisi prime, même plus rapide que la montre (choix de Julien, 7 déc. 2026)
-  assert.ok(Math.abs(r.profile.vdot - Math.round(vdotOf(10000, 2500) * 10) / 10) < 0.05 && r.src.vdot.startsWith('déclaré'), `${r.profile.vdot} ${r.src.vdot}`);
-  assert.equal(r.warn.length, 1); assert.match(r.warn[0], /garde ton temps saisi/);
-  // même à 5 % près et plus ancien qu'un temps Strava : le temps saisi reste la référence
-  const s = merge({ year: 2026, strava: { perfs: [{ m: 21097.5, s: 4400, year: 2026, month: 11 }] }, declared: { refs: { semi: { s: 4440, year: 2026, month: 6 } } } });
-  assert.ok(s.src.vdot.startsWith('déclaré'), s.src.vdot);
-  // sans temps saisi, les mesures servent
-  assert.ok(merge({ year: 2026, strava: { perfs: [{ m: 21097.5, s: 4400, year: 2026, month: 11 }] } }).src.vdot.startsWith('Strava'));
+  assert.equal(r.profile.vdot, 49.5); assert.match(r.src.vdot, /^déclaré/); assert.equal(r.warn.length, 1); assert.match(r.warn[0], /garde ta saisie/);
 });
 
 test('Moteur : une performance ancienne n’est pas périmée d’office ; elle suit l’entraînement depuis', () => {

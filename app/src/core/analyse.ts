@@ -9,6 +9,7 @@ import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
 import { zonesAllure } from './zonesallure.ts';
 import { zonesFc, enduranceSeuil } from './zonesfc.ts';
+import { fusionRecords, MARGE } from './references.ts';
 
 /* =====================================================================
    ANALYSE
@@ -109,6 +110,10 @@ export function analyse(D,p){
   // niveau déclaré au premier lancement (un temps sur une distance), tant qu'aucune sortie ne le mesure
   if(!A.vdot&&p.decl&&p.decl.d>0&&p.decl.t>0){A.vdot=Math.round(vdotOf(p.decl.d,p.decl.t)*10)/10;A.vdotSrc='declare'}
   if(!A.vdot){A.vdot=35;A.vdotSrc='defaut'}
+  // niveau du plan (core/engine, où les références de l'onboarding et le test d'effort sont pris en compte) : Forme, Projections
+  // et Allures partent alors du même chiffre ; le niveau mesuré sur les seules séances reste disponible (vdotSeances).
+  A.vdotSeances={vdot:A.vdot,src:A.vdotSrc};
+  if(p.niveau&&p.niveau.vdot>15&&p.niveau.vdot<90){A.vdot=Math.round(p.niveau.vdot*10)/10;A.vdotSrc='plan';A.vdotPlan=p.niveau.src||'';A.vdotPlanAt=p.niveau.at||null}
   // ---- vitesse critique
   const effs=[];for(const L of [1500,3000,5000])for(const r of since(120))if(r.best&&r.best[L]){const t=r.best[L];if(t>=120&&t<=1200&&vdotOf(L,t)<=A.vdot+2.5)effs.push({L,t,r})}
   const bestBy={};effs.forEach(e=>{if(!bestBy[e.L]||e.t<bestBy[e.L].t)bestBy[e.L]=e});
@@ -137,8 +142,10 @@ export function analyse(D,p){
   const maxVd=d3.max(runs,r=>r.vd)||85;const recs=[];const EV=[[5000,'5 km'],[10000,'10 km'],[21097.5,'Semi'],[42195,'Marathon']];
   for(const [L,lab] of EV){const byY={};runs.forEach(r=>{let t=r.best&&r.best[L];if(!t&&Math.abs(r.km*1000-L)/L<0.03)t=r.mov*(L/(r.km*1000));if(!t||r.outlier)return;if(vdotOf(L,t)>maxVd+2)return;if(t/(L/1000)>390)return;const y=new Date(r.date).getUTCFullYear();if(!byY[y]||t<byY[y].t)byY[y]={t,r}});
     Object.entries(byY).forEach(([y,o])=>recs.push({ev:lab,L,y:+y,t:o.t,date:o.r.date,name:o.r.name}))}
-  A.records=recs;
-  A.pb=Object.fromEntries(EV.map(([L,lab])=>{const xs=recs.filter(x=>x.L===L);return[L,xs.length?xs.reduce((a,b)=>b.t<a.t?b:a):null]}));
+  // références saisies à l'onboarding (core/references.ts) : elles priment sur les meilleurs segments trouvés dans les séances
+  const DECL=p.refs||[],annee=new Date(today).getUTCFullYear();
+  A.records=fusionRecords(recs,DECL,annee,Object.fromEntries(EV));A.refsDecl=DECL.length;
+  A.pb=Object.fromEntries(EV.map(([L,lab])=>{const xs=A.records.filter(x=>x.L===L);return[L,xs.length?xs.reduce((a,b)=>b.t<a.t?b:a):null]}));
   // ---- marathon : écart d’endurance spécifique
   const mars=lvPool.filter(r=>r.date>today-730*DAY&&r.km>=41.5&&r.km<=44);
   const defs=[];mars.forEach(m=>{m.marVd=vdotOf(42195,(m.movAdj||m.mov)*(42195/(m.km*1000)));const ctx=lvPool.filter(r=>r!==m&&Math.abs(r.date-m.date)<120*DAY&&r.km<30).map(r=>r.vd).sort((a,b)=>b-a);const ref=ctx.length>=2?(ctx[0]+ctx[1])/2:ctx[0];if(ref)defs.push({m,ref,def:Math.max(0,Math.min(5,ref-m.marVd))})});
@@ -147,6 +154,9 @@ export function analyse(D,p){
   const pbs={};for(const [L,lab] of STD){let best=null;
     lvPool.forEach(r=>{if(r.date<today-730*DAY)return;let t=null;if(Math.abs(r.km*1000-L)/L<0.03)t=r.mov*(L/(r.km*1000));if(L<=21097.5&&r.best&&r.best[L]&&!r.manual&&(!t||r.best[L]<t))t=r.best[L];if(!t)return;if(t/(L/1000)>390)return;const ta=t/(1+COND[r.cond||0].p);if(!best||ta<best.ta)best={t,ta,cond:r.cond||0,date:r.date,name:r.name,manual:!!r.manual}});
     if(best){best.vd=vdotOf(L,best.ta);pbs[L]=best}}
+  for(const d of DECL){if(!STD.some(x=>x[0]===d.L))continue;const dt=Date.UTC(d.y,6,1);if(dt<today-730*DAY)continue;const m=pbs[d.L];if(m&&new Date(m.date).getUTCFullYear()>d.y&&m.ta<d.t)continue;
+    pbs[d.L]={t:d.t,ta:d.t,cond:0,date:dt,name:'Ta référence (onboarding)',manual:true,decl:true,vd:vdotOf(d.L,d.t)}}
+  if(DECL.length){const c=DECL.filter(d=>annee-d.y<=2);const cap=c.length?Math.max(...c.map(d=>vdotOf(d.L,d.t)))*MARGE:Infinity;for(const L in pbs)if(!pbs[L].decl&&pbs[L].vd>cap)delete pbs[L]}
   const pbList=Object.entries(pbs).map(([L,b])=>({L:+L,...b}));
   const vPbAll=pbList.length?d3.max(pbList,b=>b.vd):null;
   const pbMar=pbs[42195];

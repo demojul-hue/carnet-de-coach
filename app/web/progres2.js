@@ -28,6 +28,25 @@
   // FC max : d'où elle vient (core/fcmax.ts) ; une FC max saisie vient du test d'effort (clé tempo-test)
   const FCSRC = { saisie: 'FC max saisie par toi (test d’effort).', 'mesurée': 'FC max mesurée dans tes sorties des 24 derniers mois.', montre: 'FC max réglée sur ta montre.', 'estimée': 'FC max estimée par la formule d’âge.' };
   const src = (...k) => `<p class="pr-src mono">${k.map((x) => SRC[x]).join(' · ')}.</p>`;
+  const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const distL = (m) => ({ 800: '800 m', 1500: '1 500 m', 3000: '3 000 m', 5000: '5 km', 10000: '10 km', 21097.5: 'semi', 42195: 'marathon' })[m] || `${fr(m / 1000, 1)} km`;
+  /* D'où vient le niveau affiché (core/analyse : vdotSrc) ; chaque phrase dans son élément, pour la traduction */
+  function origine() {
+    const R = D.vdotRun;
+    if (D.vdotSrc === 'plan') {
+      const sv = D.vdotSeances && D.vdotSeances.vdot;
+      return `<span>C’est le niveau de ton plan : le même que dans Plan et Allures.</span>${D.vdotPlan ? ` <span>Base retenue :</span> <b>${esc(D.vdotPlan)}</b>.` : ''}${D.vdotPlanAt ? ` <span>Calculé le ${jour(D.vdotPlanAt)}, il change quand ton plan est refait (Moi › Modifier mes réponses).</span>` : ''}${sv && Math.abs(sv - D.vdot) >= 1 ? ` <span>Tes séances seules donneraient ${fr(sv, 1)} : c’est ce que montre la courbe.</span>` : ''}`;
+    }
+    if (D.vdotSrc === 'perf' && R) return `<span>Ta meilleure performance des 12 derniers mois :</span> <b>${R.manual ? 'chrono saisi' : R.name ? `<span translate="no">${esc(R.name)}</span>` : 'une séance'}, le ${jour(R.date)}</b>${R.d && R.mov ? ` <span>(${distL(R.d)} en ${hms(R.mov)}).</span>` : '.'}${D.vdotDecote > 0.005 ? ` <span>Décote de ${fr(D.vdotDecote * 100, 1)} % : elle date et ta charge d’entraînement a baissé depuis.</span>` : ''}`;
+    if (D.vdotSrc === 'cardio') return `<span>Aucune course ni sortie à fond récente : niveau estimé par ton cardio à l’entraînement${D.vdotCardioN ? ` sur ${D.vdotCardioN} sorties` : ''} (rapport allure / fréquence cardiaque, Swain 1997).</span>`;
+    if (D.vdotSrc === 'declare') return '<span>Le temps que tu as indiqué au premier lancement.</span>';
+    return '<span>Pas encore de chrono ni de cardio exploitable : valeur de départ prudente.</span>';
+  }
+  /* meilleur temps retenu par distance : la référence saisie à l'onboarding d'abord (core/references.ts), sinon le plus récent mesuré */
+  const recDe = (ev) => { const rs = D.records.filter((r) => r.ev === ev); const d = rs.filter((r) => r.decl).sort((a, b) => b.y - a.y)[0]; if (d) return d; const y = Math.max(0, ...rs.map((r) => r.y)); return rs.filter((r) => r.y === y).sort((a, b) => a.t - b.t)[0] || null; };
+  const recSrc = (r) => r.decl ? 'ta référence' : 'mesuré';
+  const SRCREC = '<p class="pr-n pr-in"><span>Les temps saisis à l’onboarding passent en premier.</span> <span>Sinon : meilleurs segments trouvés dans tes séances (Strava, montre).</span> <span>Un temps mesuré bien plus rapide que tes références est écarté : souvent une erreur de GPS.</span></p>';
   const more = (t, body) => `<details class="pr-more"><summary><span>${t}</span><i>+</i></summary><div>${body}</div></details>`;
 
   /* ═════ Mise en place : la page Forme reste telle quelle ═════ */
@@ -172,15 +191,14 @@
     return `<div class="pr-sub pr-in" role="tablist">${SUBS.map(([k, l]) => `<button type="button" role="tab" data-sub="${k}" aria-selected="${sub === k}">${l}</button>`).join('')}</div>` + ({ proj, stats, prog, labo })[sub]();
   }
   function proj() {
-    const S = D.proj[scen], h12 = D.proj[1].h[3], yMax = Math.max(0, ...D.records.map((r) => r.y)), last = D.records.filter((r) => r.y === yMax);
-    const best = last.slice().sort((a, b) => b.L - a.L)[0];
+    const S = D.proj[scen], h12 = D.proj[1].h[3];
     const now = Date.now(), add = (m) => new Date(now + m * 30.44 * 864e5);
     const pot = { '5 km': D.eq['5000'], '10 km': D.eq['10000'], Semi: D.eq['21097.5'], Marathon: D.eq['42195'] };
     // échelle tirée des vraies projections (et du record s'il existe), graduations au pas « rond » le plus proche
     const echelle = (k, rec) => { const v = D.proj.flatMap((p) => p.h.map((h) => h[k])).filter((x) => x > 0).concat(rec ? [rec] : []); const lo = Math.min(...v), hi = Math.max(...v), pad = Math.max(30, (hi - lo) * 0.15);
       const pas = [30, 60, 120, 300, 600, 900, 1800].find((x) => (hi - lo + 2 * pad) / x <= 4) || 1800, t0 = Math.ceil((lo - pad) / pas) * pas, ticks = []; for (let t = t0; t <= hi + pad; t += pas) ticks.push(t);
       return { y0: lo - pad, y1: hi + pad, ticks }; };
-    const recSemi = last.find((r) => r.ev === 'Semi'), XT = [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']];
+    const recSemi = recDe('Semi'), XT = [[0, 'auj.'], [3, '3 mois'], [6, '6 mois'], [12, '12 mois']];
     const semiC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.semi]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Semi projeté selon les trois scénarios', inv: 1, ...echelle('semi', recSemi && recSemi.t), fmt: hms, ref: recSemi ? recSemi.t : undefined, xt: XT, h: 140 });
     const marC = line(D.proj.map((p, i) => ({ pts: p.h.map((h) => [h.m, h.mar]), c: ['ln g', 'ln', 'ln acc'][i] })), { label: 'Marathon projeté selon les trois scénarios', inv: 1, ...echelle('mar'), fmt: hms, xt: XT, h: 140 });
     return `<h2 class="hello pr-h pr-in">Où tu vas.</h2>
@@ -195,8 +213,9 @@
       <div class="sec-h pr-in"><span class="mono">Marathon projeté</span><span class="mono">corrigé par ton volume</span></div>
       <div class="pr-card pr-in">${marC}</div>
       <div class="sec-h pr-in"><span class="mono">Tes records et ton potentiel</span><span class="mono">potentiel = niveau actuel</span></div>
-      <div class="pr-rec pr-in">${Object.entries(pot).map(([ev, p]) => { const r = last.find((x) => x.ev === ev); return `<div><span class="mono">${ev}</span><b>${r ? hms(r.t) : '—'}</b><small class="mono">${r ? 'record ' + r.y : 'jamais couru'}</small><em>potentiel ${hms(p)}</em></div>`; }).join('')}</div>
-      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ta meilleure perf récente</b> : ${best ? `ton ${best.ev} en ${hms(best.t)}` : 'tes meilleures séances'} donne${best ? '' : 'nt'} un VDOT de ${fr(D.vdot, 1)}.</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
+      <div class="pr-rec pr-in">${Object.entries(pot).map(([ev, p]) => { const r = recDe(ev); return `<div><span class="mono">${ev}</span><b>${r ? hms(r.t) : '—'}</b><small class="mono">${r ? `${recSrc(r)} · ${r.y}` : 'jamais couru'}</small><em>potentiel ${hms(p)}</em></div>`; }).join('')}</div>
+      ${SRCREC}
+      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ton niveau, VDOT ${fr(D.vdot, 1)}</b> : ${origine()}</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
       ${src('daniels', 'vickers')}`;
   }
   function stats() {
@@ -213,9 +232,9 @@
     return `<h2 class="hello pr-h pr-in">Tes chiffres.</h2>
       <div class="pr-clair pr-in"><p class="mono">En clair</p><ul><li>Sur 12 mois : <b>${nb(D.km12m)} km</b> en ${n12} sorties, soit ${nb(h12)} heures de course.</li><li>Ta plus grosse semaine : <b>${fr(D.wkMax12m, 0)} km</b>.</li><li>Ces 12 dernières semaines : <b>${Math.round(easy * 100)} %</b> de ton temps en facile, ${Math.round(z[2] * 100)} % en modéré, ${Math.round((z[3] + z[4]) * 100)} % en dur.</li></ul></div>
       <div class="sec-h pr-in"><span class="mono">La forme, deux réservoirs</span><span class="mono">aujourd’hui</span></div>
-      <div class="pr-eq pr-in"><div><b>62</b><small>forme de fond</small></div><i>−</i><div><b>56</b><small>fatigue</small></div><i>=</i><div class="acc"><b>+6</b><small>fraîcheur</small></div></div>
+      <div class="pr-eq pr-in"><div><b>${fr(D.ctl, 0)}</b><small>forme de fond</small></div><i>−</i><div><b>${fr(D.atl, 0)}</b><small>fatigue</small></div><i>=</i><div class="acc"><b>${Math.round(D.ctl) - Math.round(D.atl) >= 0 ? '+' : '−'}${Math.abs(Math.round(D.ctl) - Math.round(D.atl))}</b><small>fraîcheur</small></div></div>
       <div class="pr-card pr-in">${pmc}<p class="pr-leg mono"><i class="k"></i>forme de fond (42 j) · <i class="k g"></i>fatigue (7 j) · <i class="k acc"></i>fraîcheur</p></div>
-      <div class="pr-kpi pr-in"><div><b>${fr(D.ctlPeak, 0)}</b><small>pic de forme</small><span class="mono">${new Date(D.ctlPeakT).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div><div><b>${fr(D.acwr, 2)}</b><small>charge 7 j / 28 j</small><span class="mono">en baisse cette semaine</span></div><div><b>${fr(D.monotony, 1)}</b><small>monotonie</small><span class="mono">variée · contrainte ${D.strain}</span></div></div>
+      <div class="pr-kpi pr-in"><div><b>${fr(D.ctlPeak, 0)}</b><small>pic de forme</small><span class="mono">${new Date(D.ctlPeakT).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div><div><b>${fr(D.acwr, 2)}</b><small>charge 7 j / 28 j</small><span class="mono">${D.acwr < 0.8 ? 'charge en baisse' : D.acwr <= 1.3 ? 'zone habituelle' : D.acwr <= 1.5 ? 'en hausse' : 'hausse brusque'}</span></div><div><b>${fr(D.monotony, 1)}</b><small>monotonie</small><span class="mono">${D.monotony < 1.5 ? 'variée' : D.monotony < 2 ? 'peu variée' : 'trop uniforme'} · contrainte ${nb(D.strain || 0)}</span></div></div>
       ${src('pmc', 'gabbett', 'foster')}
       <div class="sec-h pr-in"><span class="mono">Intensités · 12 semaines</span><span class="mono">${Math.round(easy * 100)} % sous le seuil 1</span></div>
       <div class="pr-zbar tall pr-in">${z.map((v, i) => `<i class="z${i + 1}" style="flex:${v}"><b>${Math.round(v * 100)}</b></i>`).join('')}</div>
@@ -225,7 +244,8 @@
       <div class="sec-h pr-in"><span class="mono">Calendrier · 52 semaines</span><span class="mono">plus c’est foncé, plus c’est long</span></div>
       <div class="pr-card pr-in">${cal}</div>
       <div class="sec-h pr-in"><span class="mono">Meilleurs temps</span><span class="mono">par année</span></div>
-      <div class="pr-best pr-in">${['5 km', '10 km', 'Semi'].map((ev) => { const rs = D.records.filter((r) => r.ev === ev).sort((a, b) => b.y - a.y); if (!rs.length) return `<article><span class="mono">${ev}</span><b>—</b><small class="mono">jamais couru</small></article>`; return `<article><span class="mono">${ev}</span><b>${hms(rs[0].t)}</b><small class="mono">${pace(rs[0].t / rs[0].L * 1000)}/km · ${rs[0].y}</small><ol>${rs.slice(1).map((r) => `<li><span>${r.y}</span><span>${hms(r.t)}</span></li>`).join('')}</ol></article>`; }).join('')}</div>`;
+      <div class="pr-best pr-in">${['5 km', '10 km', 'Semi'].map((ev) => { const rs = D.records.filter((r) => r.ev === ev).sort((a, b) => b.y - a.y); if (!rs.length) return `<article><span class="mono">${ev}</span><b>—</b><small class="mono">jamais couru</small></article>`; return `<article><span class="mono">${ev}</span><b>${hms(rs[0].t)}</b><small class="mono">${pace(rs[0].t / rs[0].L * 1000)}/km · ${rs[0].y} · ${recSrc(rs[0])}</small><ol>${rs.slice(1).map((r) => `<li><span>${r.y}</span><span>${hms(r.t)}</span>${r.decl ? '<em class="mono">ta référence</em>' : ''}</li>`).join('')}</ol></article>`; }).join('')}</div>
+      ${SRCREC}`;
   }
   function prog() {
     const P = D.paces, PR = [
@@ -270,6 +290,16 @@
     const s = e.target.closest('[data-sub]'); if (s) { sub = s.dataset.sub; show(); return; }
     const c = e.target.closest('[data-sc]'); if (c) { scen = +c.dataset.sc; const y = root.scrollTop; show(); root.scrollTop = y; }
   });
+
+  /* ═════ Forme : comment le chiffre est construit (sous le niveau) ═════ */
+  (() => {
+    const slot = $('#pg-how'); if (!slot) return;
+    slot.innerHTML = more('Comment ce chiffre est construit', `<ol class="pr-how">
+      <li><b>Ce que c’est</b> : <span>le VDOT de Jack Daniels, une note de niveau tirée de tes chronos.</span> <span>Plus elle est haute, plus tu cours vite.</span></li>
+      <li><b>D’où il vient</b> : ${origine()}</li>
+      <li><b>La courbe</b> : <span>chaque point est ta meilleure séance du mois et des deux mois d’avant.</span> <span>Elle montre la tendance de tes séances.</span></li>
+      <li><b>Les temps estimés</b> : <span>ce niveau traduit en temps, avec les tables de Daniels jusqu’au semi.</span> <span>Le marathon est corrigé par ton volume (Vickers et Vertosick 2016).</span> <span>La barre montre ± 2,5 % : une marge de Tempo, pas une mesure.</span></li></ol>${src('daniels', 'vickers')}`);
+  })();
 
   /* ═════ Forme : volume des 16 dernières semaines (remplace la vue 3D, illisible) ═════ */
   (() => {
