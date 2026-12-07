@@ -7310,5 +7310,7 @@
 "Nouveau": "New",
 "Vu": "Seen",
 "Corrigé": "Fixed",
-"Écris quelques mots.": "Write a few words."
+"Écris quelques mots.": "Write a few words.",
+"Ton {0} km saisi ({1}) ne colle pas avec tes données mesurées ({2} km en {3}) : Tempo garde ton temps saisi.": "Your {0} km entered ({1}) doesn’t match your measured data ({2} km in {3}): Tempo keeps the time you entered.",
+"Tempo garde ton temps saisi.": "Tempo keeps the time you entered."
 }
