@@ -7348,5 +7348,7 @@
 "Chaque palier à son allure, le dernier aussi rapide que le premier.": "Each step at its own pace, the last as fast as the first.",
 "Les répétitions raccourcissent et l’allure monte, de l’allure 5 km vers l’allure 3 km : tu finis vite, ce qui apprend à accélérer fatigué.": "The reps get shorter and the pace rises, from 5 km pace towards 3 km pace: you finish fast, which teaches you to speed up when tired.",
 "Les répétitions raccourcissent et l’allure monte, de l’allure {0} km vers l’allure {1} km : tu finis vite, ce qui apprend à accélérer fatigué.": "The reps get shorter and the pace rises, from {0} km pace towards {1} km pace: you finish fast, which teaches you to speed up when tired.",
-"Seuil 8 × 1 km": "Threshold 8 × 1 km"
+"Seuil 8 × 1 km": "Threshold 8 × 1 km",
+"Ton {0} km saisi ({1}) ne colle pas avec tes données mesurées ({2} km en {3}) : Tempo garde ton temps saisi.": "Your {0} km entered ({1}) doesn’t match your measured data ({2} km in {3}): Tempo keeps the time you entered.",
+"Tempo garde ton temps saisi.": "Tempo keeps the time you entered."
 }
