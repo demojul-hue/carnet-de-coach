@@ -95,7 +95,7 @@ export function construire(DATA: any, montre: any): any {
     });
   }
   if (P && runs.length) {
-    try { V.A = analyse(DATA, profilAnalyse(P.O, montre)); V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
+    try { V.A = analyse(DATA, profilAnalyse(P.O, montre, P.EP)); /* même niveau que Progrès et le plan */ V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
   }
   const A = V.A;
   if (A) {

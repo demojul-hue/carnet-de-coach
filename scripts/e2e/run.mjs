@@ -228,6 +228,8 @@ await marquer(p); await p.reload(); await pret(p); await onglet(p, 'progres');
 {
   const f = await p.evaluate(() => { const d = document.querySelector('#pg-how details'); if (d) d.open = true; return { how: d ? d.textContent : '', allures: !!document.querySelector('#s-progres #paces'), vis: d ? d.getBoundingClientRect().height > 0 : false }; });
   await p.evaluate(() => document.querySelector('#pg-how').scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot(p, 'progres-forme-explication');
+  const nv = await p.evaluate(() => ({ pg: document.querySelector('#s-progres .pg-n').textContent.trim(), cas: ((window.TempoVrai.cases || []).find((c) => c.id === 'niveau') || {}).txt, onglet: document.querySelector('#s-progres .seg button').textContent.trim() }));
+  ok(nv.pg === nv.cas && nv.onglet === 'Niveau', `Progrès › Niveau et case Niveau d’Aujourd’hui : même VDOT (${nv.pg} / ${nv.cas})`);
   ok(f.vis && /D’où il vient/.test(f.how) && /VDOT/.test(f.how) && !f.allures && !(await deborde(p)), 'Progrès › Forme : « Comment ce chiffre est construit » affiché, plus d’allures en double');
   await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[3].click()); await p.waitForTimeout(800);
   await p.evaluate(() => document.querySelector('#s-progres [data-sub="proj"]').click()); await p.waitForTimeout(800);
