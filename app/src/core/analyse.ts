@@ -6,6 +6,7 @@ import { tempsRealiste } from './predire';
 import { choisirNiveau, penteMax } from './niveau';
 import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
+import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
 
 /* =====================================================================
    ANALYSE
@@ -19,13 +20,12 @@ export function analyse(D,p){
   const CM=condMap();const MANUAL=(store.get('coach-results')||[]).filter(x=>x&&x.date&&x.dist&&x.time);
   const runs=D.runs, now=Math.max(D.lastDate,Date.now()-0); const today=Math.floor(Date.now()/DAY)*DAY;
   const A={p,runs,today,lastDate:D.lastDate,streamed:D.streamed,cutoff:D.cutoff,wellness:D.wellness||null,assessment:D.assessment||null};
-  // ---- FC max
-  const recentMax=runs.filter(r=>r.date>today-730*DAY&&r.hrMax&&r.hrMax<225).map(r=>r.hrMax).sort((a,b)=>a-b);
-  const obs=recentMax.length>=10?recentMax[Math.floor(recentMax.length*0.995)-0]||recentMax[recentMax.length-1]:(recentMax[recentMax.length-1]||null);
-  const pred=p.sex==='F'?206-0.88*p.age:208-0.7*p.age;
-  A.hrMaxObs=obs;A.hrMaxPred=pred;
-  A.hrMax=p.hrMax||(obs&&obs>pred-15?obs:Math.round(pred));
-  A.hrMaxSrc=p.hrMax?'saisie':(obs&&obs>pred-15?'mesurée':'estimée');
+  // ---- FC max : même règle que le plan (core/fcmax.ts). p.hrMax = valeur saisie par la personne ; p.hrMaxMontre = réglage
+  // de la montre. Une FC max vue trop basse (pas d'effort à fond) est remplacée par la formule d'âge.
+  const F=choisirFcMax({saisie:p.hrMax,vue:fcMaxVue(runs,today),montre:p.hrMaxMontre,age:p.age,sexe:p.sex==='F'?'F':'M'});
+  A.hrMaxObs=F.vue;A.hrMaxPred=F.formule;A.hrMaxEcartee=F.ecartee;
+  A.hrMax=F.bpm??fcMaxFormule(35,p.sex==='F'?'F':'M');
+  A.hrMaxSrc=F.src||'estimée';
   A.hrRest=p.hrRest;
   // ---- zones Seiler (%FCmax)
   const ZB=[0.72,0.82,0.87,0.92];

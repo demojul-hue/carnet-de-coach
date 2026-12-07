@@ -5,6 +5,7 @@ import { volumePropose } from './planrules.ts';
 // Houmard 1992 et Mujika 2000 (désentraînement), Bosquet 2007 (affûtage), Vickers 2016 (marathon et volume). Les autres seuils
 // sont des règles de terrain, dites comme telles dans l'appli.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { choisirFcMax } from './fcmax.ts';
 /* Moteur de plan de Tempo v2 : profil (onboarding + montre + Strava) → plan semaine par semaine.
  Fonctions pures, sans DOM : utilisées par l'appli (plan.js) et par les tests (scripts/audit-200). */
 export const fr = (n: number): string => (Math.round(n * 10) / 10).toString().replace('.', ',');
@@ -20,10 +21,11 @@ export const vdotOf = (m: number, sec: number): number => { const t = sec / 60; 
 export const timeOf = (vd: number, m: number): number => { let lo = 1, hi = 1000; for (let i = 0; i < 70; i++) { const t = (lo + hi) / 2; vo2(m / t) / pct(t) > vd ? lo = t : hi = t; } return (lo + hi) / 2 * 60; };
 const vAt = (vd: number, f: number): number => { const target = vd * f; let lo = 50, hi = 800; for (let i = 0; i < 60; i++) { const v = (lo + hi) / 2; vo2(v) < target ? lo = v : hi = v; } return (lo + hi) / 2; }; // m/min à f × VO2max
 const secPerKm = (v: number): number => 60000 / v;
-// allures d'entraînement (Daniels) en s/km
+// allures d'entraînement (Daniels) en s/km. R = allure de course sur le mile (Daniels), comme Progrès (core/analyse.ts) ;
+// avant : allure du 1 500 m − 1,5 %, soit environ 2 % trop vite (un 400 m en 1:06 au lieu de 1:08 vers VDOT 66).
 export interface Paces { E: [number, number]; M: number; T: number; I: number; R: number; REC: number }
 export const pacesOf = (vd: number): Paces => {
-  const P: any = { E: [secPerKm(vAt(vd, 0.74)), secPerKm(vAt(vd, 0.65))], M: timeOf(vd, 42195) / 42.195, T: secPerKm(vAt(vd, 0.88)), I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1500) / 1.5 * 0.985 };
+  const P: any = { E: [secPerKm(vAt(vd, 0.74)), secPerKm(vAt(vd, 0.65))], M: timeOf(vd, 42195) / 42.195, T: secPerKm(vAt(vd, 0.88)), I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1609.34) / 1.60934 };
   P.REC = P.E[1] + 10; return P;
 };
 // temps prédit : Daniels jusqu'au semi ; au-delà, correction par le volume (règle de terrain, d'après Vickers & Vertosick 2016 :
@@ -52,7 +54,14 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   if (out.long30 === undefined && out.kmWeek !== undefined) { const nS = Math.max(1, +(o.goal && o.goal.sessions) || 3); out.long30 = Math.round(Math.max(out.kmWeek * 0.3, out.kmWeek / nS * 1.2)); src.long30 = 'estimé d’après ton volume et tes séances'; }
   // une plus longue sortie incompatible avec le volume (2 km pour 90 km par semaine) est corrigée : au moins 1/10 du volume
   if (out.long30 !== undefined && out.kmWeek) out.long30 = Math.max(out.long30, Math.round(out.kmWeek / 10), out.kmWeek >= 10 ? 4 : 0);
-  pick('hrMax', [['montre (mesurée)', W.hrMaxMeasured], ['Strava (mesurée)', S.hrMaxMeasured], ['formule de Tanaka', out.age ? Math.round(208 - 0.7 * out.age) : undefined]]);
+  // FC max : même règle que Progrès (core/fcmax.ts) — saisie, puis vue dans les sorties si elle est plausible, puis réglage de la
+  // montre, puis formule d'âge. Avant, la plus haute valeur vue était prise sans contrôle : trop basse sans effort à fond.
+  {
+    const vues = [W.hrMaxMeasured, S.hrMaxMeasured].filter((v: any) => Number.isFinite(+v) && +v > 0).map(Number);
+    const sx = out.sexe === 'f' || out.sexe === 'F' ? 'F' : out.sexe ? 'M' : null;
+    const F = choisirFcMax({ saisie: D.fcmax, vue: vues.length ? Math.max(...vues) : null, montre: W.hrMaxMontre, age: out.age, sexe: sx });
+    if (F.bpm != null) { out.hrMax = F.bpm; src.hrMax = F.src === 'saisie' ? 'saisie' : F.src === 'mesurée' ? 'mesurée dans tes sorties' : F.src === 'montre' ? 'réglage de la montre' : sx === 'F' ? 'formule de Gulati' : 'formule de Tanaka'; }
+  }
   pick('hrRest', [['montre', W.hrRest]]);
   // niveau : la meilleure performance, puis ajustée par ce que l'entraînement dit de l'évolution depuis.
   // Une performance ancienne n'est pas « périmée » : la personne a pu progresser comme régresser. Ce qui tranche :
@@ -63,13 +72,15 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   //     plus longue jusqu'à 8 % ; un volume en forte baisse coûte un peu ; le volume seul ne prouve pas un progrès ;
   //  3) sans aucune donnée : la performance est gardée telle quelle jusqu'à 12 mois, puis perd 0,4 % par mois (8 % au plus),
   //     ignorée après 3 ans ; la réponse « depuis, je m'entraîne moins » retire 3 %. Le plan se réajuste après 2 à 3 semaines.
-  const now = o.now || Date.UTC(o.year || 2026, 11, 3), DAY = 864e5, perfs: any[] = [];
+  // date du jour : o.now (l'appli la passe toujours) ; `year` seul ne sert qu'aux tests reproductibles (3 décembre de l'année).
+  // Avant, l'appli ne passait que l'année : dès janvier, chaque performance paraissait vieillie de 11 mois de trop.
+  const now = Number.isFinite(+o.now) && +o.now > 0 ? +o.now : o.year ? Date.UTC(o.year, 11, 3) : Date.now(), DAY = 864e5, perfs: any[] = [];
   const tOf = (p: any) => p.t || (p.year ? Date.UTC(p.year, p.month != null ? p.month - 1 : 6, 15) : now);
   (W.perfs || []).forEach((p: any) => perfs.push({ ...p, from: 'montre' }));
   (S.perfs || []).forEach((p: any) => perfs.push({ ...p, from: 'Strava' }));
   Object.entries(D.refs || {}).forEach(([k, r]: any) => { if (r && r.s && DIST[k]) perfs.push({ m: DIST[k], s: r.s, year: r.year, month: r.month, from: 'déclaré' }); });
   const runs = (W.runs && W.runs.length ? W.runs : S.runs) || [];
-  const hrMaxM = W.hrMaxMeasured || S.hrMaxMeasured, hrRestM = W.hrRest || S.hrRest;
+  const hrMaxM = out.hrMax, hrRestM = W.hrRest || S.hrRest;
   const cardio = (end: any) => { // médiane des 8 meilleures estimations sur les 90 jours qui finissent à `end`
     if (!hrMaxM || !hrRestM || hrMaxM - hrRestM < 40) return null;
     const est = runs.filter((r: any) => r.t <= end && r.t > end - 90 * DAY && r.hr && r.sec >= 1200 && r.km >= 3).map((r: any) => { const f = (r.hr - hrRestM) / (hrMaxM - hrRestM); if (f < 0.55 || f > 0.92) return null; const x = 3.5 + (vo2(r.km * 1000 / (r.sec / 60)) - 3.5) / f; return x > 20 && x < 90 ? x : null; }).filter(Boolean).sort((a: any, b: any) => b - a).slice(0, 8);

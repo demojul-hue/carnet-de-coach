@@ -21,6 +21,11 @@ export function lireProfil(): Profil | null {
   try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return j && j.v === 2 ? j : null; } catch { return null; }
 }
 
+/** FC max saisie par la personne (Progrès › zones), ou null. */
+export function fcMaxSaisie(): number | null {
+  try { const v = +(localStorage.getItem('tempo-fcmax') || ''); return v >= 120 && v <= 230 ? Math.round(v) : null; } catch { return null; }
+}
+
 /** Profil au format de core/analyse, depuis les réponses de l'onboarding et la montre. */
 export function profilAnalyse(O: any, montre: any): any {
   const y = +O.aaaa, m = +O.mm, d = +O.jj;
@@ -30,7 +35,7 @@ export function profilAnalyse(O: any, montre: any): any {
   const T = testPourMoteur(lireTest((k) => { try { return localStorage.getItem(k); } catch { return null; } }));
   const Z = T ? zonesTest(T) : null;
   return { months: 24, age, sex: O.sexe === 'f' ? 'F' : 'M', weight: num(O.poids) || montre.poids || 70, height: num(O.taille) || montre.taille || 175,
-    hrMax: T?.hrMax || montre.hrMax || null, hrRest: T?.hrRest || montre.hrRest || null, name: O.prenom || '',
+    hrMax: T?.hrMax || fcMaxSaisie(), hrMaxMontre: montre.hrMaxMontre || null, hrRest: T?.hrRest || montre.hrRest || null, name: O.prenom || '',
     ...(Z ? { zoneBpm: Z.bornes } : {}) };
 }
 

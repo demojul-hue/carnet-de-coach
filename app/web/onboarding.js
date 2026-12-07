@@ -547,21 +547,21 @@
   }
   // mesures de démonstration renvoyées par la montre et par Strava (dans l'appli : 4 dernières semaines d'activités)
   const mesures = (R, profil) => { if (!R) return {}; const pr = profil ? R.profil || {} : {}; const age = pr.naissance ? Math.floor((Date.now() - Date.parse(pr.naissance)) / (365.25 * 864e5)) : undefined;
-    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], volAn: R.volAn || undefined, hrMaxMeasured: pr.hrMax || R.hrMaxMeasured || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
+    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], volAn: R.volAn || undefined, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
   const WATCH_DEMO = null, STRAVA_DEMO = null; // retirés : remplacés par mesures(RW / RS)
   // ce que le moteur reçoit : les réponses, puis les mesures (engine.js décide de l'ordre de priorité)
   const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined, volAn: R.volAn || undefined } : {}; } catch (e) { return {}; } };
   function engineInput(sansPic) {
     const g = O.g || {}, pe = profilEval(), refs = {};
     refsEval().rows.forEach((r) => { if (!r.err && r.s && r.key !== 'autre') refs[r.key] = { s: r.s, year: +r.v.year || null }; });
-    return { year: new Date().getFullYear(),
+    return { now: Date.now(),
       // volume gardé de Strava → ses mesures passent devant celles de la montre ; « Revenir » → la montre reprend la main
       // volume des 4 dernières semaines et plus longue sortie : toujours sur toutes les séances réunies (montre + Strava, sans
       // doublon). Pris dans une seule source, il était sous-estimé : l'archive Strava ne garde pas les séances déjà reçues de la
       // montre, et s'arrête à la date de l'export.
       watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
       test: (() => { const TT = window.TempoTest; try { return TT ? TT.pourMoteur(TT.lire((k) => localStorage.getItem(k))) : null; } catch (e) { return null; } })(), // test d'effort saisi (Progrès › Allures)
-      declared: { age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
+      declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
         others: g.type === 'course' ? autresValides().map((a) => { const w = gWeeksOf(a.date); return { m: gaKm(a) * 1000, w, d: dowOf(a.date), prio: a.prio === 'A' ? 'A' : 'B', target: secs(a.target) || null, name: a.name.trim() || null }; }) : [], target: secs(g.target) || null, sessions: +g.sessions || 3, days: g.days, long: g.long, dur: +g.dur || 60, piste: g.piste, pisteDays: g.pisteDays, bi: g.bi, doubles: +g.doubles || 0,

@@ -2,6 +2,8 @@
 // Remplace les données d'exemple du prototype (WATCH_DEMO, STRAVA_DEMO, prefillFromWatch, prefillFromStrava).
 // Rien n'est inventé : une réponse qu'on ne peut pas déduire des séances reste vide (null).
 
+import { fcMaxVue } from './fcmax.ts';
+
 const DAY = 86400e3;
 
 export interface Run { date: number; km: number; mov: number; hrMax?: number | null; elev?: number | null; best?: Record<string, number> | null }
@@ -73,9 +75,9 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
   const perfs = meilleursTemps(rs);
   const refs: Resume['refs'] = {};
   for (const [k, m] of Object.entries(REF_M)) { const p = perfs.find((x) => x.m === m); if (p) refs[k] = { time: hms(p.s), year: String(p.year) }; }
-  const hrs = rs.map((r) => +(r.hrMax || 0)).filter((h) => h > 120 && h < 230).sort((a, b) => b - a);
-  // fréquence cardiaque max : 2e valeur la plus haute (une seule valeur aberrante ne compte pas)
-  const hrMaxMeasured = hrs.length >= 3 ? hrs[1] : null;
+  // fréquence cardiaque max vue : 2e valeur la plus haute des 24 derniers mois (core/fcmax.ts ; le contrôle de vraisemblance
+  // est fait par le moteur, qui connaît l'âge)
+  const hrMaxMeasured = fcMaxVue(rs, now);
   const first = rs.length ? rs[0].date : null, years = first ? (now - first) / (365.25 * DAY) : 0;
   const perWeek8 = r8.length / 8;
   const cur = !rs.length ? null : !r90.length ? 'rep' : r30.length === 0 ? 'rep' : perWeek8 >= 2 ? 'reg' : 'occ';

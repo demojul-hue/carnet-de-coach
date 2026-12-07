@@ -124,6 +124,30 @@ test('Moteur : une séance aberrante qui donne des « meilleurs temps » sur plu
   assert.equal(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length, 3);
 });
 
+test('date du jour : une performance de 3 mois n’est pas décotée en janvier (date passée par l’appli)', () => {
+  const perfs = [{ m: 10000, s: 2400, year: 2026, month: 10 }];
+  const dec = merge({ now: Date.UTC(2026, 11, 5), watch: { perfs } });
+  const jan = merge({ now: Date.UTC(2027, 0, 15), watch: { perfs } });
+  assert.equal(jan.profile.vdot, dec.profile.vdot);
+  assert.match(jan.src.vdot, /il y a environ 3 mois/);
+  assert.doesNotMatch(jan.src.vdot, /plus d’un an/);
+});
+
+test('FC max : une valeur vue trop basse (sans effort à fond) est remplacée par la formule ; la saisie passe devant', () => {
+  const a = merge({ now: Date.UTC(2026, 11, 5), watch: { hrMaxMeasured: 160, hrRest: 50 }, declared: { age: 40 } });
+  assert.equal(a.profile.hrMax, 180); assert.equal(a.src.hrMax, 'formule de Tanaka');
+  const b = merge({ now: Date.UTC(2026, 11, 5), watch: { hrMaxMeasured: 176 }, declared: { age: 40 } });
+  assert.equal(b.profile.hrMax, 176); assert.equal(b.src.hrMax, 'mesurée dans tes sorties');
+  const c = merge({ now: Date.UTC(2026, 11, 5), watch: { hrMaxMeasured: 176 }, declared: { age: 40, fcmax: 168 } });
+  assert.equal(c.profile.hrMax, 168); assert.equal(c.src.hrMax, 'saisie');
+});
+
+test('allure R = allure du mile (Daniels) : 400 m en ≈ 1:14 à VDOT 60, pas plus vite que le 1 500 m', () => {
+  const P = pacesOf(60);
+  assert.ok(P.R * 0.4 > 73 && P.R * 0.4 < 75, `R/400 = ${P.R * 0.4}`);
+  assert.ok(P.R > timeOf(60, 1500) / 1.5);
+});
+
 test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km → sortie longue jamais plus rapide)', () => {
   const now = Date.UTC(2026, 11, 5);
   const runs = Array.from({ length: 12 }, (_, i) => ({ t: now - (i + 1) * 4 * 864e5, km: 12, sec: 12 * 300, hr: 140 })); // Z2 : 140 bpm, 5:00/km

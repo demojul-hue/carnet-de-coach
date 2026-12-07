@@ -10,7 +10,7 @@ import { gunzip, openZip } from '../core/zipread';
 import { toAutre, mergeAutres } from '../core/autres';
 import { resumer, type Resume } from '../core/resume';
 import { analyse } from '../core/analyse';
-import { construire, lireProfil, profilAnalyse } from './vrai';
+import { construire, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
 import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
@@ -44,6 +44,7 @@ const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 async function sauver() { if (DATA) await IDB.set('data', DATA); const c = cfg(); if (c.token) await IDB.set('sync', { url: c.url, token: c.token }); }
 
 function hrG(): number {
+  const sa = fcMaxSaisie(); if (sa) return sa;
   const wp = DATA?.watchProfile || {}; if (wp.hrMax) return +wp.hrMax;
   const age = wp.birthDate ? (Date.now() - Date.parse(wp.birthDate)) / (365.25 * DAY) : 35;
   return wp.sex === 'F' ? 206 - 0.88 * age : 208 - 0.7 * age;
@@ -208,11 +209,11 @@ export function resume(src?: 'montre' | 'strava'): Resume & { profil: any } {
   const wp = DATA?.watchProfile || {};
   const rh = (DATA?.wellness || []).filter((d: any) => d.restingHr > 0).slice(-7).map((d: any) => d.restingHr).sort((a: number, b: number) => a - b);
   return { ...R, profil: src === 'strava' ? {} : { naissance: wp.birthDate || null, sexe: wp.sex === 'F' ? 'f' : wp.sex === 'M' ? 'h' : null, taille: wp.heightCm || null, poids: wp.weightKg || null,
-    hrMax: wp.hrMax || R.hrMaxMeasured, hrRest: rh.length >= 3 ? rh[Math.floor(rh.length / 2)] : wp.hrRest || null } };
+    hrMaxMontre: wp.hrMax || null, hrMaxVue: R.hrMaxMeasured, hrRest: rh.length >= 3 ? rh[Math.floor(rh.length / 2)] : wp.hrRest || null } };
 }
 
 /** Données de la page Progrès (même calcul que l'ancienne appli), ou null sans séance. */
-export function progres(profil: { age: number; sex: string; hrMax?: number; hrRest?: number; weight?: number; height?: number }): any {
+export function progres(profil: { age: number; sex: string; hrMax?: number | null; hrMaxMontre?: number | null; hrRest?: number | null; weight?: number; height?: number }): any {
   if (!DATA || !DATA.runs.length) return null;
   const A: any = analyse(DATA, { months: 24, ...profil });
   const r1 = (x: number) => Math.round(x * 10) / 10;
@@ -221,7 +222,7 @@ export function progres(profil: { age: number; sex: string; hrMax?: number; hrRe
   return {
     vdot: A.vdot, slope: A.slope, trendA: A.trendA, months: A.months, env: A.env, weeks: A.weeks, years: A.years, records: A.records, ef: A.efMonthly,
     km12m: A.km12m, km12mPrev: A.km12mPrev, wkMax12m: A.wkMax12m, km4w: A.km4w, km12w: A.km12w, long8w: A.long8w, z12w: A.z12w, zoneBpm: A.zoneBpm, zonesTest: !!A.zonesTest,
-    hrMax: A.hrMax, hrRest: A.hrRest, hrMaxSrc: A.hrMaxSrc, hrMaxObs: A.hrMaxObs, hrMaxPred: A.hrMaxPred, paces: A.paces, zonePace: A.zonePace, ctl: A.ctl, atl: A.atl, tsb: A.tsb, acwr: A.acwr, monotony: A.monotony, strain: A.strain,
+    hrMax: A.hrMax, hrRest: A.hrRest, hrMaxSrc: A.hrMaxSrc, hrMaxObs: A.hrMaxObs, hrMaxPred: A.hrMaxPred, hrMaxEcartee: A.hrMaxEcartee, paces: A.paces, zonePace: A.zonePace, ctl: A.ctl, atl: A.atl, tsb: A.tsb, acwr: A.acwr, monotony: A.monotony, strain: A.strain,
     ctlPeak: A.ctlPeak, ctlPeakT: A.ctlPeakT, pmc: A.pmc, proj: A.proj, eq: A.eq, lab: A.lab, cal: [],
     runs: DATA.runs.slice(-400).map((r) => [r.date, r1(r.km), Math.round(hard(r) * 100) / 100]),
   };
