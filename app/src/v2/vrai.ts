@@ -1,6 +1,7 @@
 // Tempo V2 : ce que les écrans affichent, calculé sur les vraies données de la personne.
 // Remplace les « données d'exemple » du prototype (v2.js, jour.js, progres-data.js). Une donnée absente donne
 // un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
+import { refsDeclarees } from '../core/references.ts';
 import { lire as lireTest, pourMoteur as testPourMoteur, zones as zonesTest } from '../core/testeffort';
 import { recupComplete, quand } from '../core/recup';
 import { analyse } from '../core/analyse';
@@ -27,7 +28,7 @@ export function fcMaxSaisie(): number | null {
 }
 
 /** Profil au format de core/analyse, depuis les réponses de l'onboarding et la montre. */
-export function profilAnalyse(O: any, montre: any): any {
+export function profilAnalyse(O: any, montre: any, EP?: any): any {
   const y = +O.aaaa, m = +O.mm, d = +O.jj;
   const age = y > 1900 ? Math.floor((Date.now() - Date.UTC(y, (m || 1) - 1, d || 1)) / (365.25 * DAY)) : montre.naissance ? Math.floor((Date.now() - Date.parse(montre.naissance)) / (365.25 * DAY)) : 35;
   const num = (v: unknown) => { const x = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
@@ -36,7 +37,11 @@ export function profilAnalyse(O: any, montre: any): any {
   const Z = T ? zonesTest(T) : null;
   return { months: 24, age, sex: O.sexe === 'f' ? 'F' : 'M', weight: num(O.poids) || montre.poids || 70, height: num(O.taille) || montre.taille || 175,
     hrMax: T?.hrMax || fcMaxSaisie(), hrMaxMontre: montre.hrMaxMontre || null, hrRest: T?.hrRest || montre.hrRest || null, name: O.prenom || '',
-    ...(Z ? { zoneBpm: Z.bornes } : {}) };
+    ...(Z ? { zoneBpm: Z.bornes } : {}),
+    // références chrono de l'onboarding : elles priment sur les meilleurs segments des séances (core/references.ts)
+    refs: refsDeclarees(O.refs, new Date().getFullYear()),
+    // niveau du plan (hors plan Nolio) : Forme et Projections partent du même VDOT que Plan et Allures
+    ...(EP && !EP.nolio && EP.vdot > 0 ? { niveau: { vdot: EP.vdot, src: EP.src?.vdot || '', at: EP.cree || null } } : {}) };
 }
 
 /** VFC et FC de repos : tendance 7 jours contre les semaines d'avant (Vesterinen 2016, Plews 2013). */
