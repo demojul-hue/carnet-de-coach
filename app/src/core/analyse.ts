@@ -7,6 +7,7 @@ import { choisirNiveau, penteMax } from './niveau';
 import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
+import { zonesAllure } from './zonesallure.ts';
 
 /* =====================================================================
    ANALYSE
@@ -165,7 +166,7 @@ export function analyse(D,p){
   // plage facile : 10 % de largeur au plus (comme Daniels) ; Z1 : 8 % (avant : jusqu'à 25 % et 15 %, plages illisibles)
   let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.10):1000/(vv*0.65);eS=Math.min(Math.max(eS,eF*1.06),eF*1.10);
   A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
-  A.zonePace=[[eS,eS*1.08],[eF,eS],[A.paces.M,eF],[A.paces.T*0.985,A.paces.M],[A.paces.I*0.97,A.paces.T*0.985]];
+  A.zonePace=zonesAllure(eF,eS,A.paces.M,A.paces.T,A.paces.I); // core/zonesallure.ts : Z3 étroite autour de l'allure marathon
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
   // temps réalistes : Daniels jusqu'au semi ; au-delà, corrigé par le volume habituel (Vickers 2016) ou par ton propre marathon (core/predire.ts)
