@@ -35,8 +35,9 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   par semaine (jamais plus que les jours disponibles du bilan), et deux footings doublés au-delà de 100 km en 7 sorties.
 - **Jamais en dessous de la capacité du coureur** : un coureur qui court déjà plus que ce repère garde son volume et peut
   monter de 10 à 28 % au-dessus de sa meilleure moyenne de 8 semaines.
-- **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %), jamais
-  plus de 1,7 × le volume actuel + 10 km (Nielsen 2014 ; Gabbett 2016).
+- **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %) (Nielsen 2014 ;
+  Gabbett 2016). Plus de plafond « 1,7 × le volume actuel + 10 km » depuis décembre 2026 : le volume au pic suit l'objectif,
+  seuls le temps disponible et la montée de 7 %/semaine le limitent (choix de Julien ; l'appli signale un objectif hors de portée).
 
 ## 4. L'intensité
 
