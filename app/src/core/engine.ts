@@ -77,10 +77,8 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   pick('hrRest', [['test d’effort', o.test && Number.isFinite(+o.test.hrRest) && +o.test.hrRest >= 30 && +o.test.hrRest <= 100 ? +o.test.hrRest : undefined], ['montre', W.hrRest]]);
   // niveau : la meilleure performance, puis ajustée par ce que l'entraînement dit de l'évolution depuis.
   // Une performance ancienne n'est pas « périmée » : la personne a pu progresser comme régresser. Ce qui tranche :
-  //  1) le cardio à l'entraînement (Swain & Leutholtz 1997 : % de FC de réserve ≈ % de VO2 de réserve) : niveau estimé
-  //     sur les 90 jours avant la performance, puis sur les 90 derniers jours → l'écart s'applique à la performance
-  //     (de −10 % à +6 % ; au-delà, il faut une nouvelle course pour le croire) ;
-  //  2) sans cardio, le volume et les pauses : une pause de 2 à 4 semaines coûte ≈ 4 % de VO2max (Houmard 1992),
+  //  1) (retiré le 7 déc. 2026, cardio de montre jugé peu fiable par Julien) le cardio à l'entraînement ne corrige plus le chrono ;
+  //  2) le volume et les pauses : une pause de 2 à 4 semaines coûte ≈ 4 % de VO2max (Houmard 1992),
   //     plus longue jusqu'à 8 % ; un volume en forte baisse coûte un peu ; le volume seul ne prouve pas un progrès ;
   //  3) sans aucune donnée : la performance est gardée telle quelle jusqu'à 12 mois, puis perd 0,4 % par mois (8 % au plus),
   //     ignorée après 3 ans ; la réponse « depuis, je m'entraîne moins » retire 3 %. Le plan se réajuste après 2 à 3 semaines.
@@ -103,8 +101,8 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   const adjust = (p: any) => {
     const t = tOf(p), months = (now - t) / (30.44 * DAY);
     if (months < 1) return { f: 1, why: '' };
-    const cNow = cardio(now), cThen = cardio(t);
-    if (cNow && cThen) { const f = clamp(cNow / cThen, 0.9, 1.06); return { f, why: Math.abs(f - 1) < 0.005 ? 'niveau stable d’après ton cardio à l’entraînement' : `${f > 1 ? '+' : '−'}${fr(Math.abs(f - 1) * 100)} % d’après ton cardio à l’entraînement depuis` }; }
+    // plus de correction par le cardio à l'entraînement (avant : −10 à +6 % selon l'estimation de Swain) : choix de Julien
+    // (7 déc. 2026), le cardio de la montre est souvent faux ; le niveau suit les chronos, les pauses et le volume.
     if (runs.some((r: any) => r.t > t)) {
       const gap = longestGap(t), r = volIn(now - 28 * DAY, now) / Math.max(1, volIn(t - 56 * DAY, t));
       let loss = gap >= 28 ? 0.08 : gap >= 14 ? 0.04 : 0; if (r < 0.8) loss += Math.min(0.06, (0.8 - r) * 0.2);
@@ -265,11 +263,9 @@ function core(input: any): any {
     const z2 = runsHR.filter((r: any) => r && r.hr >= lo && r.hr < hr.vt1 && r.km >= 5 && r.sec >= 1500 && r.t > nowC - 120 * 864e5 && r.t <= nowC).map((r: any) => r.sec / r.km).filter((x: number) => x > 150 && x < 600).sort((a: number, b: number) => a - b);
     if (z2.length >= 5) {
       const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
-      if (obs > P.E[0] + 5) {
-        P.E = [Math.max(P.E[0], obs - 15), obs + 15]; // centrée sur l’allure vraiment courue en Z2 : les km tirés du temps disponible restent justes
-        P.REC = Math.max(P.REC, P.E[1] + 10); // la récupération reste plus lente que le footing (le retour à la ligne manquait : elle restait à l’allure de Daniels)
-        notes.push({ k: 'allures', t: `Allure facile calée sur ton cardio : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), tu cours en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km.` });
-      }
+      // choix de Julien (7 déc. 2026) : les footings suivent le chrono (72–82 % de la vitesse au seuil), plus l'allure
+      // courue en Z2 (avant : la plage se centrait sur elle, jusqu'à 5:42/km pour un semi en 1:14). Elle reste un repère.
+      if (Math.abs(obs - (P.E[0] + P.E[1]) / 2) > 10) notes.push({ k: 'allures', t: `Repère : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), ta montre te voit en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue du plan : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km, tirés de ton chrono.` });
     }
   }
   // allures du test : au-dessous du 1er seuil pour le facile, le 2e seuil pour le seuil, la VMA pour la VO2max

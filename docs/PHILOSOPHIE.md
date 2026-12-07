@@ -7,7 +7,8 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 
 - **Niveau (VDOT)** tiré des meilleures sorties récentes, ou du cardio sans course récente (Swain 1997), ou du temps déclaré.
 - **Cinq allures** (facile, marathon, seuil, VMA, vitesse) par les équations de Daniels (2014). Les allures faciles suivent
-  la relation cardio–vitesse personnelle quand il y a assez de données.
+  le chrono (voir Endurance) : depuis le 7 déc. 2026, plus aucune allure du plan ne vient du cardio de la montre (jugé peu
+  fiable par Julien) ; l'allure courue en Z2 et la relation cardio–vitesse ne sont plus que des repères.
 - **Endurance** (décembre 2026, choix de Julien) : 72 à 82 % de la vitesse au seuil (≈ 63–72 % de la VMA), *règle de
   terrain* des entraîneurs français, plus lente que le E de Daniels. Marathon, seuil, VMA et vitesse restent de Daniels.
 - **Zones cardiaques** : une seule règle pour Progrès et le plan (core/zonesfc.ts). FC de repos connue : Karvonen, bornes à

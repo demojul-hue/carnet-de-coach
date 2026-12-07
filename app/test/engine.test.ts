@@ -35,7 +35,8 @@ test('Moteur : une performance ancienne n’est pas périmée d’office ; elle 
   const runs = (fn: (d: number) => number) => { const r = []; for (let d = 360; d >= 0; d -= 2) { const s = fn(d); if (s) r.push({ t: now - d * DAY, km: 10, sec: 10 * s, hr: 150 }); } return r; };
   const base = { year: 2026, declared: { refs: { '10k': { s: 2710, year: 2026, month: 5 } } } };
   assert.equal(merge(base).profile.vdot, 45.1); // sans données : gardée telle quelle
-  assert.ok(merge({ ...base, watch: { hrMaxMeasured: 190, hrRest: 50, runs: runs((d) => (d > 200 ? 330 : d > 100 ? 320 : 310)) } }).profile.vdot > 45.1); // progrès au cardio
+  // le cardio de la montre ne corrige plus le chrono (choix de Julien, 7 déc. 2026 : cardio souvent faux)
+  assert.equal(merge({ ...base, watch: { hrMaxMeasured: 190, hrRest: 50, runs: runs((d) => (d > 200 ? 330 : d > 100 ? 320 : 310)) } }).profile.vdot, 45.1);
   assert.ok(merge({ ...base, watch: { runs: runs((d) => (d < 60 && d > 25 ? 0 : 330)) } }).profile.vdot < 45.1); // pause de 5 semaines
 });
 
@@ -148,24 +149,20 @@ test('allure R = allure du mile (Daniels) : 400 m en ≈ 1:14 à VDOT 60, pas pl
   assert.ok(P.R > timeOf(60, 1500) / 1.5);
 });
 
-test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km → sortie longue jamais plus rapide)', () => {
+test('Moteur : footings tirés du chrono, l’allure courue en Z2 n’est qu’un repère (choix de Julien, 7 déc. 2026)', () => {
   const now = Date.UTC(2026, 11, 5);
-  const runs = Array.from({ length: 12 }, (_, i) => ({ t: now - (i + 1) * 4 * 864e5, km: 12, sec: 12 * 300, hr: 140 })); // Z2 : 140 bpm, 5:00/km
-  const refs = { semi: { s: 4766, year: 2025 }, '10k': { s: 2220, year: 2025 } };
-  const input = { year: 2026, now, watch: { km4w: 85, hrMaxMeasured: 190, hrRest: 48, runs }, declared: { kmv: 85, refs }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
+  const runs = Array.from({ length: 12 }, (_, i) => ({ t: now - (i + 1) * 4 * 864e5, km: 12, sec: 12 * 342, hr: 140 })); // Z2 : 140 bpm, 5:42/km
+  const refs = { semi: { s: 4440, year: 2026 } };
+  const input = { year: 2026, now, watch: { km4w: 90, hrMaxMeasured: 193, hrRest: 55, runs }, declared: { kmv: 90, refs }, goal: { type: 'course', dist: '10k', weeks: 8, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
   const pl = buildPlan(input);
-  // plage autour de 5:00 (jusqu'à 5:15), borne rapide jamais plus vive que 72–82 % du seuil (core/zonesfc.ts)
-  assert.ok(Math.round(pl.paces.E[1]) === 315 && pl.paces.E[0] >= 285 && pl.paces.E[0] < 300, `plage autour de 5:00, ${mmss(pl.paces.E[0])}–${mmss(pl.paces.E[1])}`);
-  assert.ok(pl.paces.E[1] >= 312 && pl.paces.REC > pl.paces.E[1]);
-  // footing de récupération : jamais plus rapide que l'endurance fondamentale (bug : il restait à l'allure de Daniels)
-  const rec = pl.weeks.flatMap((w: any) => w.days).filter((s: any) => s && s.spec && s.spec.seq.some((g: any) => g.p === 'REC'));
-  assert.ok(rec.length > 0 && pl.paces.REC >= pl.paces.E[1] + 9.5, `REC ${mmss(pl.paces.REC)}, E ${mmss(pl.paces.E[0])}–${mmss(pl.paces.E[1])}`);
-  assert.ok(pl.paces.T < 240 && pl.paces.I < 220, 'séances rapides inchangées (Daniels)');
-  assert.ok(pl.notes.some((n: any) => n.k === 'allures'));
+  // 72–82 % de la vitesse au seuil du plan, et non 5:27–5:57 autour de l'allure de la montre
+  assert.ok(Math.abs(pl.paces.E[0] - pl.paces.T / 0.82) < 1 && Math.abs(pl.paces.E[1] - pl.paces.T / 0.72) < 1 && pl.paces.E[1] < 330, pl.paces.E.map(mmss).join('–'));
+  assert.ok(pl.paces.REC >= pl.paces.E[1] + 9.5);
+  assert.ok(pl.notes.some((n: any) => n.k === 'allures' && /Repère/.test(n.t) && /5:42/.test(n.t)));
   assert.deepEqual(check(pl, input), []);
-  // sans cardio : 72–82 % de la vitesse au seuil telles quelles (core/zonesfc.ts)
-  const sans = buildPlan({ ...input, watch: { km4w: 85 } });
-  assert.ok(Math.abs(sans.paces.E[0] - sans.paces.T / 0.82) < 1);
+  // sans montre : semi en 1:14 → 4:15–4:51 (comme Gemini)
+  const sans = buildPlan({ ...input, watch: { km4w: 90 } });
+  assert.deepEqual(sans.paces.E.map(mmss), ['4:15', '4:51']);
 });
 
 test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course est écartée grâce au cardio', () => {
