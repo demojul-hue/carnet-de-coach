@@ -7367,5 +7367,16 @@
 "Ton {0} km déclaré ({1}) ne colle pas avec tes données mesurées ({2} km en {3}) : Tempo garde ta saisie. Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.": "Your declared {0} km ({1}) does not match your measured data ({2} km in {3}): Tempo keeps what you entered. Correct it in Me › Edit my answers if it is out of date.",
 "Tempo garde ta saisie. Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.": "Tempo keeps what you entered. Correct it in Me › Edit my answers if it is out of date.",
 "Tempo garde ta saisie.": "Tempo keeps what you entered.",
-"Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.": "Correct it in Me › Edit my answers if it is out of date."
+"Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.": "Correct it in Me › Edit my answers if it is out of date.",
+"Attention : deux séances dures se suivent.": "Careful: two hard sessions back to back.",
+"puis": "then",
+"Garde au moins un jour facile entre les deux pour récupérer.": "Keep at least one easy day between them to recover.",
+"Deux séances dures se suivraient : garde un jour facile entre les deux.": "Two hard sessions would be back to back: keep an easy day between them.",
+"lundi": "Monday",
+"mardi": "Tuesday",
+"mercredi": "Wednesday",
+"jeudi": "Thursday",
+"vendredi": "Friday",
+"samedi": "Saturday",
+"dimanche": "Sunday"
 }

@@ -331,6 +331,30 @@ await onglet(p, 'plan');
   const apres = await p.evaluate(() => [...document.querySelectorAll('#days .dc')].map((x) => x.querySelector('.dt2')?.textContent));
   ok(jours.length === 7 && k > -1 && apres[k] === avant[n - 1] && apres[n - 1] === avant[k], `Plan : « Déplacer » au ${['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][k]} (${avant[n - 1]} ↔ ${avant[k]})`);
 }
+// déplacer une séance dure à côté d'une autre : jours marqués « ! » et avertissement (sans bloquer)
+{
+  // la semaine en cours peut n'avoir qu'une séance de qualité : on cherche dans les suivantes
+  let fait = false, sauts = 0;
+  for (let w = 0; w < 6 && !fait; w++) {
+  if (w) { await p.evaluate(() => document.getElementById('wk-next').click()); sauts++; await p.waitForTimeout(1200); }
+  for (let i = 0; i < 7 && !fait; i++) {
+    await p.evaluate((i) => { const c = document.querySelectorAll('#days .dc'); if (c[i]) { c[i].scrollIntoView({ block: 'center' }); c[i].click(); } }, i);
+    await p.waitForTimeout(900);
+    const k = await p.evaluate(() => { const b = [...document.querySelectorAll('#days .mv-d')]; return b.findIndex((x) => x.classList.contains('risque')); });
+    if (k > -1) {
+      ok(await p.evaluate(() => !!document.querySelector('#days .mv-warn')), 'Plan : jours à risque marqués « ! » dans « Déplacer »');
+      await shot(p, 'deplacer-risque');
+      await p.evaluate((k) => document.querySelectorAll('#days .mv-d')[k].click(), k); await p.waitForTimeout(1500);
+      ok(await p.evaluate(() => { const t = document.querySelector('.pl-toast.warn'); return !!t && !t.hidden && /deux séances dures/.test(t.textContent); }), 'Plan : avertissement quand deux séances dures se suivent');
+      await shot(p, 'deplacer-avert');
+      fait = true;
+    } else await p.evaluate(() => document.querySelector('#days li.flipped [data-act="flip"]')?.click());
+    await p.waitForTimeout(700);
+  }
+  }
+  ok(fait, 'Plan : une semaine où déplacer une séance dure crée deux séances dures d’affilée');
+  for (; sauts > 0; sauts--) { await p.evaluate(() => document.getElementById('wk-prev').click()); await p.waitForTimeout(900); }
+}
 // Feedback : envoi d'un retour, lu dans Moi › Administration avec le code
 await onglet(p, 'plan'); await onglet(p, 'feedback');
 {
