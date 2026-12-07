@@ -560,6 +560,7 @@
       // doublon). Pris dans une seule source, il était sous-estimé : l'archive Strava ne garde pas les séances déjà reçues de la
       // montre, et s'arrête à la date de l'export.
       watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
+      test: (() => { const TT = window.TempoTest; try { return TT ? TT.pourMoteur(TT.lire((k) => localStorage.getItem(k))) : null; } catch (e) { return null; } })(), // test d'effort saisi (Progrès › Allures)
       declared: { age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
