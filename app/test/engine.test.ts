@@ -357,3 +357,27 @@ test('Moteur : affûtage du 10 km sur 2 semaines, 70 puis 50 % (choix de Julien,
   assert.equal(W[10].ph, 3); assert.equal(W[11].ph, 3); assert.notEqual(W[9].ph, 3);
   assert.deepEqual(check(plan, input), []);
 });
+
+test('Moteur : allures variées (choix de Julien, déc. 2026) : pyramide et échelle selon la longueur, seuil qui finit plus vite, fin de sortie longue', () => {
+  // allures voisines rangées : allure 3 km < I < allure 5 km < allure 10 km < seuil
+  for (const vd of [35, 45, 55, 65, 75]) { const P: any = pacesOf(vd); assert.ok(P.R < P.K3 && P.K3 < P.I && P.I < P.K5 && P.K5 < P.K10 && P.K10 < P.T, `VDOT ${vd}`); }
+  // l'allure 5 km reste celle de Daniels (VDOT 60 : 5 km en ≈ 16:39)
+  assert.ok(Math.abs((pacesOf(60) as any).K5 * 5 - timeOf(60, 5000)) < 1 && Math.abs((pacesOf(60) as any).K3 * 3 - timeOf(60, 3000)) < 1);
+  const kinds = new Set<string>(), longs: string[] = [];
+  for (const dist of ['5k', '10k', 'semi']) {
+    const input: any = { year: 2026, declared: { kmv: 90, refs: { semi: { s: 4440, year: 2026 } } }, goal: { type: 'course', dist, weeks: 14, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
+    const plan: any = buildPlan(input);
+    assert.deepEqual(check(plan, input), []);
+    for (const wk of plan.weeks) for (const s of wk.days) {
+      const reps = (s.spec?.seq || []).filter((g: any) => g.k === 'rep');
+      if (/Pyramide|Échelle/.test(s.t)) for (const g of reps) assert.equal(g.p, g.d <= 400 ? 'K3' : g.d >= 1000 ? 'K5' : 'I', `${s.t} ${g.d} m`);
+      reps.forEach((g: any) => kinds.add(g.p));
+      if (s.f === 'l' && reps.length) { longs.push(`${dist} ${s.t}`); assert.ok(wk.paces[reps[0].p] > 0); }
+      if (/le dernier à l’allure 10 km|les 5 dernières/.test(s.t)) assert.equal(reps[reps.length - 1].p, 'K10');
+    }
+    for (const wk of plan.weeks) assert.ok(wk.paces.K3 < wk.paces.I && wk.paces.K10 < wk.paces.T, `semaine ${wk.w}`);
+  }
+  for (const k of ['K3', 'K5', 'K10']) assert.ok(kinds.has(k), k);
+  assert.ok(longs.some((t) => /^10k .*de fin au seuil/.test(t)) && longs.some((t) => /^10k .*de fin à l’allure marathon/.test(t)), longs.join(' / '));
+  assert.ok(longs.some((t) => /^semi /.test(t)));
+});

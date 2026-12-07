@@ -52,9 +52,16 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **Pas de VMA sous 25 km/sem ou sous VDOT 35** : on construit la base d'abord (Daniels).
 - **Bloc spécifique** (5 à 8 semaines selon la distance) : allure de course de plus en plus présente.
 - **Sans piste** : mêmes séances sur route ; répétitions ≥ 600 m au GPS, ≤ 400 m au temps.
+- **Allures voisines** (décembre 2026) : allures de course du 3, 5 et 10 km au même VDOT (Daniels). Pyramide et échelle :
+  400 m et moins vers l'allure 3 km, 600–800 m à l'allure VMA, 1 000 m et plus à l'allure 5 km. Seuil : deux formes qui
+  finissent à l'allure 10 km (dernier kilomètre, 5 dernières minutes). Pour les coureurs lents, un écart d'au moins 1,5 %
+  est gardé : *règle de terrain*.
 
 ## 5. La sortie longue
 
+- **Fin plus soutenue pour toutes les distances** (*règle de terrain*, à la manière de Pfitzinger et Daniels) : hors base,
+  semaine allégée et affûtage, une semaine sur deux. 5 et 10 km : en alternance 3 à 5 km de fin à l'allure marathon et
+  2–3 km de fin au seuil ; semi en développement : fin à l'allure marathon. Jamais à côté d'une séance de qualité.
 - 27 à 42 % du volume selon le nombre de sorties (Daniels : 25–30 % à 5 sorties et plus), au plus 150 min (180 en bloc
   marathon, 150–240 en trail), et pas plus de 10 % au-dessus de la plus longue des 30 derniers jours.
 
