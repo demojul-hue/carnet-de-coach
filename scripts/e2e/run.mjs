@@ -276,6 +276,13 @@ await onglet(p, 'progres');
   await onglet(p, 'progres'); await allures();
   const r = await p.evaluate(() => ({ txt: document.querySelector('#s-progres .pr').textContent, test: JSON.parse(localStorage.getItem('tempo-test') || 'null') }));
   ok(r.test && r.test.vt2 === 174 && /mesurés lors de ton test/.test(r.txt) && /152/.test(r.txt) && /Ton test d’effort/.test(r.txt), 'Test d’effort : gardé après relance, zones de Progrès issues du test');
+  // le plan fait avant le test se recalcule avec ses seuils
+  const bt = await p.$('[data-test="plan"]');
+  if (bt) { await p.evaluate(() => document.querySelector('[data-test="plan"]').click()); await p.waitForTimeout(6000); }
+  const ps = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return j && j.EP ? { seuils: j.EP.src && j.EP.src.seuils, hr: JSON.stringify(j.EP.weeks.flatMap((w) => w.days).map((d) => d.spec && d.spec.hr).filter(Boolean).slice(0, 40)) } : null; });
+  ok(!!bt && ps && ps.seuils === 'test d’effort' && /FC < 152/.test(ps.hr), `Test d’effort : « Recalculer mon plan » → plan sur les seuils du test (${ps && ps.seuils})`);
+  await onglet(p, 'progres'); await allures();
+  ok(!(await p.$('[data-test="plan"]')), 'Test d’effort : plus de bouton une fois le plan recalculé');
   await shot(p, 'test-effort-zones');
 }
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');

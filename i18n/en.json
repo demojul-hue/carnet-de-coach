@@ -7243,5 +7243,9 @@
 "La VMA doit être plus rapide que l’allure à SV2.": "vVO2max must be faster than the pace at VT2.",
 "Les zones doivent monter de Z1 à Z5, sous la FC max.": "Zones must rise from Z1 to Z5, below max HR.",
 "Zones et seuils mesurés lors de ton test d’effort.": "Zones and thresholds measured in your exercise test.",
-"mesurée au test": "measured in the test"
+"mesurée au test": "measured in the test",
+"Recalculer mon plan avec ce test": "Recalculate my plan with this test",
+"Même objectif.": "Same goal.",
+"Le plan repart de cette semaine, avec tes seuils et tes allures mesurés.": "The plan restarts from this week, with your measured thresholds and paces.",
+"Impossible : définis d’abord un objectif à venir": "Not possible: set an upcoming goal first"
 }
