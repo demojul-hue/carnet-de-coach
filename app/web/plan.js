@@ -785,7 +785,14 @@
     li.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) set(b.dataset.m, true); });
     set('dynamique', false);
     const pisteSw = $$('.sw-t', tog).find((b) => /piste/i.test(b.getAttribute('aria-label') || ''));
-    if (pisteSw) pisteSw.addEventListener('click', () => setTimeout(() => { pisteOn = pisteSw.getAttribute('aria-checked') === 'true'; render(0); toast(pisteOn ? 'Piste : les répétitions se font au tour de piste.' : 'Sans piste : les répétitions se font au temps, sur route plate.'); }, 0));
+    // « Accès à une piste » est gardé sur le téléphone (clé coach-piste, comprise dans la sauvegarde) ; sans choix enregistré,
+    // on reprend la réponse de l'onboarding. Avant, l'interrupteur repartait toujours sur « oui » à la relance de l'appli.
+    if (pisteSw) {
+      let v = null; try { v = localStorage.getItem('coach-piste'); } catch (e) {}
+      if (v == null) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); v = j && j.O && j.O.g && j.O.g.piste === 'non' ? '0' : '1'; } catch (e) { v = '1'; } }
+      pisteOn = v !== '0'; pisteSw.setAttribute('aria-checked', String(pisteOn));
+    }
+    if (pisteSw) pisteSw.addEventListener('click', () => setTimeout(() => { pisteOn = pisteSw.getAttribute('aria-checked') === 'true'; try { localStorage.setItem('coach-piste', pisteOn ? '1' : '0'); } catch (e) {} render(0); toast(pisteOn ? 'Piste : les répétitions se font au tour de piste.' : 'Sans piste : les répétitions se font au temps, sur route plate.'); }, 0));
   }
 
   /* ═════════ Entrée dans l'écran ═════════ */

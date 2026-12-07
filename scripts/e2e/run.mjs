@@ -245,6 +245,17 @@ await onglet(p, 'plan');
   const garde = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const w = +(/Semaine (\d+)/.exec(document.querySelector('#wk-k').textContent) || [])[1]; return j.EP.weeks[w - 1].days.slice(5).map((d) => d.t); });
   ok(pos.ta === pos.tb || (garde[0] === pos.tb && garde[1] === pos.ta), `Plan : l'échange est gardé sur le téléphone (${garde.join(' / ')})`);
 }
+// « Accès à une piste » décoché : toujours décoché après relance de l'appli
+await onglet(p, 'plan');
+{
+  const sw = '#s-plan .toggles2 .sw-t[aria-label="Accès à une piste"]';
+  const av = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
+  if (av === 'true') { await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400); }
+  await p.reload(); await p.waitForTimeout(4000); await onglet(p, 'plan');
+  const ap = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
+  ok(ap === 'false', `Plan : « Accès à une piste » reste décoché après relance (${av} → ${ap})`);
+  await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400);
+}
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
