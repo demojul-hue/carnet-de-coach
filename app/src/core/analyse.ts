@@ -8,6 +8,7 @@ import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
 import { zonesAllure } from './zonesallure.ts';
+import { zonesFc, enduranceSeuil } from './zonesfc.ts';
 import { fusionRecords, MARGE } from './references.ts';
 
 /* =====================================================================
@@ -29,9 +30,10 @@ export function analyse(D,p){
   A.hrMax=F.bpm??fcMaxFormule(35,p.sex==='F'?'F':'M');
   A.hrMaxSrc=F.src||'estimée';
   A.hrRest=p.hrRest;
-  // ---- zones Seiler (%FCmax)
-  const ZB=[0.72,0.82,0.87,0.92];
-  A.zoneBpm=Array.isArray(p.zoneBpm)&&p.zoneBpm.length===4?p.zoneBpm.slice():ZB.map(x=>Math.round(x*A.hrMax)); // zones d'un test d'effort saisi (core/testeffort) en priorité
+  // ---- zones cardiaques
+  const ZF=zonesFc(A.hrMax,A.hrRest); // core/zonesfc.ts : Karvonen avec la FC de repos, sinon % de FC max (même règle que le plan)
+  A.zoneMethode=ZF.methode;
+  A.zoneBpm=Array.isArray(p.zoneBpm)&&p.zoneBpm.length===4?p.zoneBpm.slice():ZF.bornes.slice(); // zones d'un test d'effort saisi (core/testeffort) en priorité
   A.zonesTest=Array.isArray(p.zoneBpm)&&p.zoneBpm.length===4;
   const zoneOf=bpm=>bpm<A.zoneBpm[0]?0:bpm<A.zoneBpm[1]?1:bpm<A.zoneBpm[2]?2:bpm<A.zoneBpm[3]?3:4;
   const k=p.sex==='F'?[0.86,1.67]:[0.64,1.92];
@@ -172,9 +174,11 @@ export function analyse(D,p){
   A.hrReg=null;
   if(hrRuns.length>=15){const xs=hrRuns.map(r=>r.hrAvg),ys=hrRuns.map(r=>r.km*1000/r.mov);const mx=d3.mean(xs),my=d3.mean(ys);const sxy=d3.sum(xs.map((x,i)=>(x-mx)*(ys[i]-my))),sxx=d3.sum(xs.map(x=>(x-mx)**2)),syy=d3.sum(ys.map(y=>(y-my)**2));const b=sxy/sxx,rr=sxy/Math.sqrt(sxx*syy);if(b>0&&rr>0.45)A.hrReg={a:my-b*mx,b,r:rr,n:hrRuns.length}}
   const vv=velAtVO2(v)/60;const pHR=h=>A.hrReg?1000/(A.hrReg.a+A.hrReg.b*h):null;
-  let eF=A.hrReg?pHR(A.zoneBpm[1]):1000/(vv*0.73);eF=Math.max(eF,A.paces.M*1.08);
+  // sans relation cardio–vitesse : endurance à 72–82 % de la vitesse au seuil (core/zonesfc.ts), comme le plan
+  const ES=enduranceSeuil(A.paces.T);
+  let eF=A.hrReg?pHR(A.zoneBpm[1]):ES[0];eF=Math.max(eF,A.paces.M*1.08);
   // plage facile : 10 % de largeur au plus (comme Daniels) ; Z1 : 8 % (avant : jusqu'à 25 % et 15 %, plages illisibles)
-  let eS=A.hrReg?Math.min(pHR(A.zoneBpm[0]),eF*1.10):1000/(vv*0.65);eS=Math.min(Math.max(eS,eF*1.06),eF*1.10);
+  let eS=A.hrReg?Math.min(Math.max(pHR(A.zoneBpm[0]),eF*1.06),eF*1.10):Math.max(ES[1],eF*1.06);
   A.paces.E=[eF,eS];A.paceSrc=A.hrReg?'fc':'daniels';
   A.zonePace=zonesAllure(eF,eS,A.paces.M,A.paces.T,A.paces.I); // core/zonesallure.ts : Z3 étroite autour de l'allure marathon
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km

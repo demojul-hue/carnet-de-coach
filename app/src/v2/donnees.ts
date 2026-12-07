@@ -222,7 +222,7 @@ export function progres(profil: { age: number; sex: string; hrMax?: number | nul
   const hard = (r: any) => (Array.isArray(r.z) ? (r.z[2] + r.z[3] + r.z[4]) / Math.max(1, r.z.reduce((a: number, b: number) => a + b, 0)) : 0);
   return {
     vdot: A.vdot, slope: A.slope, trendA: A.trendA, months: A.months, env: A.env, weeks: A.weeks, years: A.years, records: A.records, ef: A.efMonthly,
-    km12m: A.km12m, km12mPrev: A.km12mPrev, wkMax12m: A.wkMax12m, km4w: A.km4w, km12w: A.km12w, long8w: A.long8w, z12w: A.z12w, zoneBpm: A.zoneBpm, zonesTest: !!A.zonesTest,
+    km12m: A.km12m, km12mPrev: A.km12mPrev, wkMax12m: A.wkMax12m, km4w: A.km4w, km12w: A.km12w, long8w: A.long8w, z12w: A.z12w, zoneBpm: A.zoneBpm, zonesTest: !!A.zonesTest, zoneMethode: A.zoneMethode,
     hrMax: A.hrMax, hrRest: A.hrRest, hrMaxSrc: A.hrMaxSrc, hrMaxObs: A.hrMaxObs, hrMaxPred: A.hrMaxPred, hrMaxEcartee: A.hrMaxEcartee, paces: A.paces, zonePace: A.zonePace, ctl: A.ctl, atl: A.atl, tsb: A.tsb, acwr: A.acwr, monotony: A.monotony, strain: A.strain,
     // d'où vient le niveau affiché (Forme) : plan, performance, cardio, déclaré ou par défaut
     vdotSrc: A.vdotSrc, vdotPlan: A.vdotPlan || '', vdotPlanAt: A.vdotPlanAt || null, vdotSeances: A.vdotSeances, vdotDecote: A.vdotDecote || 0, vdotCardioN: A.vdotCardioN || 0,
