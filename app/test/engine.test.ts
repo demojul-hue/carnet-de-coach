@@ -24,10 +24,10 @@ test('Moteur : un débutant qui vise un marathon reçoit une distance atteignabl
   assert.ok(pl.weeks.slice(0, 4).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))));
 });
 
-test('Moteur : volume réglé dans l’onboarding prioritaire ; un chrono déclaré qui ne colle pas reste signalé', () => {
+test('Moteur : volume et chronos réglés dans l’onboarding prioritaires ; un chrono déclaré qui ne colle pas reste signalé', () => {
   const r = merge({ year: 2026, watch: { km4w: 40, perfs: [{ m: 10000, s: 2710, year: 2026, month: 11 }] }, declared: { kmv: 20, refs: { '10k': { s: 2500, year: 2026, month: 11 } } } });
   assert.equal(r.profile.kmWeek, 20); assert.equal(r.src.kmWeek, 'déclaré');
-  assert.equal(r.profile.vdot, 45.1); assert.equal(r.warn.length, 1);
+  assert.equal(r.profile.vdot, 49.5); assert.match(r.src.vdot, /^déclaré/); assert.equal(r.warn.length, 1); assert.match(r.warn[0], /garde ta saisie/);
 });
 
 test('Moteur : une performance ancienne n’est pas périmée d’office ; elle suit l’entraînement depuis', () => {
