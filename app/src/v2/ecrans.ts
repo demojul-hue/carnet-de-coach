@@ -135,11 +135,12 @@ export function remplir(V: any): void {
   if (pg) {
     if (!T) { pg.dataset.vide = '1'; }
     else {
-      const env = (T.env || []).slice(-12); const first = env[0]?.v, last = T.vdot;
+      const env = (T.env || []).slice(-12); const first = env[0]?.v;
       txt('#s-progres .pg-n', fr(T.vdot, 1)); $('#s-progres .pg-n')?.setAttribute('aria-label', 'VDOT ' + fr(T.vdot, 1));
-      const dv = first != null ? last - first : 0;
-      txt('#s-progres .pg-t', Math.abs(dv) < 0.5 ? 'Stable' : dv > 0 ? 'En progrès' : 'En baisse');
-      txt('#s-progres .pg-side .body-s', first != null ? `${dv >= 0 ? '+' : '−'}${fr(Math.abs(dv), 1)} sur ${env.length} mois. Calculé sur tes meilleures séances et tes courses.` : 'Calculé sur tes meilleures séances et tes courses.');
+      // tendance lue sur la courbe des séances (premier et dernier point), pas sur le chiffre, qui peut venir du plan
+      const fin = env.length ? env[env.length - 1].v : null, dv = first != null && fin != null ? fin - first : 0;
+      txt('#s-progres .pg-t', env.length < 2 ? '' : Math.abs(dv) < 0.5 ? 'Stable' : dv > 0 ? 'En progrès' : 'En baisse');
+      txt('#s-progres .pg-side .body-s', env.length >= 2 ? `${dv >= 0 ? '+' : '−'}${fr(Math.abs(dv), 1)} en ${env.length} mois sur la courbe de tes séances.` : '');
       $$('#s-progres .sec-h .mono').forEach((m) => { if (/^issues du VDOT/.test(m.textContent || '')) m.textContent = 'issues du VDOT ' + fr(T.vdot, 1); });
     }
   }

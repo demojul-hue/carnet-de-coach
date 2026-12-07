@@ -221,6 +221,25 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);
   await shot(p, '06-' + t);
 }
+// Progrès › Forme : le chiffre est expliqué, plus d'allures (elles sont dans Allures) ; une référence saisie à l'onboarding
+// passe avant les temps trouvés dans les séances (Projections, Statistiques)
+await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); j.O.refs = j.O.refs || {}; j.O.refs['10k'] = { time: '37:00', year: '2025' }; localStorage.setItem('tempo-profil', JSON.stringify(j)); });
+await marquer(p); await p.reload(); await pret(p); await onglet(p, 'progres');
+{
+  const f = await p.evaluate(() => { const d = document.querySelector('#pg-how details'); if (d) d.open = true; return { how: d ? d.textContent : '', allures: !!document.querySelector('#s-progres #paces'), vis: d ? d.getBoundingClientRect().height > 0 : false }; });
+  await p.evaluate(() => document.querySelector('#pg-how').scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot(p, 'progres-forme-explication');
+  ok(f.vis && /D’où il vient/.test(f.how) && /VDOT/.test(f.how) && !f.allures && !(await deborde(p)), 'Progrès › Forme : « Comment ce chiffre est construit » affiché, plus d’allures en double');
+  await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[3].click()); await p.waitForTimeout(800);
+  await p.evaluate(() => document.querySelector('#s-progres [data-sub="proj"]').click()); await p.waitForTimeout(800);
+  const pr = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-rec > div')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return el ? el.textContent : ''; });
+  await p.waitForTimeout(400); await shot(p, 'progres-projections-records');
+  ok(/37:00/.test(pr) && /ta référence · 2025/.test(pr), `Progrès › Projections : le 10 km saisi à l’onboarding fait foi (${pr.replace(/\s+/g, ' ').trim()})`);
+  await p.evaluate(() => document.querySelector('#s-progres [data-sub="stats"]').click()); await p.waitForTimeout(800);
+  const st = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-best article')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return { b: el ? el.textContent : '', eq: document.querySelector('#s-progres .pr-eq')?.textContent || '' }; });
+  await p.waitForTimeout(400); await shot(p, 'progres-stats-meilleurs');
+  ok(/2025 · ta référence|202537:00ta référence/.test(st.b) && /37:00/.test(st.b) && !/^62/.test(st.eq.trim()), `Progrès › Statistiques : meilleurs temps avec leur source, charge réelle (${st.b.replace(/\s+/g, ' ').trim()} | ${st.eq.replace(/\s+/g, ' ').trim()})`);
+  await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[0].click()); await p.waitForTimeout(400);
+}
 await onglet(p, 'plan');
 const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
 ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);

@@ -332,11 +332,6 @@ function buildProgres() {
   const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   const E2 = h0 ? [['5 km', h0.t5], ['10 km', h0.t10], ['Semi', h0.semi], ['Marathon', h0.mar]].filter(([, s]) => s > 0).map(([l, s]) => [l, hms(s), s, s * 0.975, s * 1.025]) : [];
   $('#est').innerHTML = E2.map(([l, t, s, lo, hi, g]) => { const sp = s * 0.06, sc = (x) => ((x - (s - sp)) / (2 * sp)) * 100; return `<div class="er ${g ? 'gl' : ''}"><span class="el">${l}</span><span class="rg"><i style="left:${sc(lo).toFixed(1)}%;width:${(sc(hi) - sc(lo)).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="et">${t}</span></div>`; }).join('');
-  // allures du VDOT (Daniels)
-  const pc = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-  const p = T.paces || {}, zb = T.zoneBpm || [];
-  const P2 = [['Endurance', 'E', p.E ? pc(p.E[0]) + '–' + pc(p.E[1]) : '—', zb[1] ? 'zones 1–2 · < ' + zb[1] + ' bpm' : 'zones 1–2'], ['Marathon', 'M', p.M ? pc(p.M) : '—', 'au VDOT'], ['Seuil', 'T', p.T ? pc(p.T) : '—', zb[2] ? 'zone 4 · ' + zb[2] + '–' + zb[3] + ' bpm' : 'zone 4'], ['Intervalle', 'I', p.I ? pc(p.I) : '—', 'zone 5 · 3 à 5 min'], ['Répétition', 'R', p.R ? pc(p.R) : '—', 'courtes, récup. complète']];
-  $('#paces').innerHTML = P2.map(([n, k, v, z]) => `<div><div class="pv">${v}<small>/km</small></div><div class="pl2">${n} <span class="mono">${k}</span></div><div class="pz">${z}</div></div>`).join('');
   $('#s-progres .seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $$('#s-progres .seg button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); });
 }
 
@@ -412,7 +407,6 @@ const extraReveal = (el) => {
   if (el.id === 'fuel') $$('.ev', el).forEach((x, i) => A(x, [{ opacity: 0, transform: 'translate(-50%,-12px)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { d: 600, delay: 200 + i * 110, e: E.back }));
   if (el.id === 'week7') $$('.c i', el).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: 150 + i * 70, e: E.back }));
   if (el.id === 'est') $$('.rg i', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { d: 900, delay: 150 + i * 100 }));
-  if (el.id === 'paces') $$('.pv', el).forEach((b, i) => A(b, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 100 + i * 70 }));
   if (el.classList.contains('defi')) $$('.podium i', el).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 800, delay: 200 + i * 70, e: E.back }));
 };
 buildPlan(); buildMuscu(); buildNutrition(); buildProgres(); buildMoi();
