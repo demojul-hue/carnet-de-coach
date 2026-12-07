@@ -7378,5 +7378,11 @@
 "jeudi": "Thursday",
 "vendredi": "Friday",
 "samedi": "Saturday",
-"dimanche": "Sunday"
+"dimanche": "Sunday",
+"Mes retours": "My feedback",
+"Envoyé": "Sent",
+"Clos": "Closed",
+"« Corrigé » : la correction est dans la dernière version de Tempo.": "“Fixed”: the fix is in the latest version of Tempo.",
+"Bug": "Bug",
+"Idée": "Idea"
 }

@@ -24,3 +24,16 @@ textarea.fb-in{resize:vertical;line-height:1.4}
 .fb-st{display:flex;flex-wrap:wrap;gap:6px}
 .sheet .fb-meta{font-size:10.5px;margin:0 0 8px}
 .sheet .fb-m{font-size:15px;margin:6px 0}
+
+/* Mes retours : statut mis par l'administrateur */
+.fb-mes-h{margin-top:28px}
+.fb-mes{list-style:none;margin:0;padding:0}
+.fb-mes li{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.fb-mes li>div{min-width:0;flex:1}
+.fb-mes .fb-h{display:block;margin:0 0 3px;font-size:10.5px;color:var(--grey);letter-spacing:.04em}
+.fb-mes .fb-m{margin:0;font-size:14px;line-height:1.35;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.fb-stu{flex:none;padding:4px 10px;border-radius:999px;border:1px solid var(--ink);font:11px var(--mono);white-space:nowrap}
+.fb-stu.st-vu{background:var(--ink);color:var(--paper)}
+.fb-stu.st-corrige{background:var(--acc);border-color:var(--acc);color:#fff}
+.fb-stu.st-efface{border-color:var(--line);color:var(--grey)}
+.fb-mes-n{margin-top:10px}

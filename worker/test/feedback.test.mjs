@@ -30,3 +30,20 @@ test('Feedback : message vide refusé, 10 retours par jour au plus', async () =>
   for (let i = 0; i < 10; i++) assert.equal((await worker.fetch(post('/feedback', { msg: 'retour ' + i }, '9.9.9.9'), E)).status, 200);
   assert.equal((await worker.fetch(post('/feedback', { msg: 'un de trop' }, '9.9.9.9'), E)).status, 429);
 });
+
+test('Feedback : l’auteur relit le statut de ses retours avec sa clé, personne d’autre', async () => {
+  const E = env();
+  const a = await (await worker.fetch(post('/feedback', { type: 'bug', msg: 'Le plan ne se met pas à jour' }), E)).json();
+  assert.ok(a.id && a.cle && a.cle.length >= 18);
+  let j = await (await worker.fetch(post('/feedback/admin', { code: 'code-admin-tres-long' }), E)).json();
+  assert.ok(!('cle' in j.items[0]), 'la clé n’est pas montrée à l’administrateur');
+  await worker.fetch(post('/feedback/admin', { code: 'code-admin-tres-long', action: 'statut', id: a.id, statut: 'corrige' }), E);
+  j = await (await worker.fetch(post('/feedback/mes', { ids: [{ id: a.id, cle: a.cle }] }), E)).json();
+  assert.equal(j.items[0].statut, 'corrige'); assert.ok(j.items[0].maj);
+  assert.ok(!('msg' in j.items[0]));
+  j = await (await worker.fetch(post('/feedback/mes', { ids: [{ id: a.id, cle: 'pas-la-bonne-cle-xx' }] }), E)).json();
+  assert.equal(j.items[0].statut, 'efface');
+  await worker.fetch(post('/feedback/admin', { code: 'code-admin-tres-long', action: 'effacer', id: a.id }), E);
+  j = await (await worker.fetch(post('/feedback/mes', { ids: [{ id: a.id, cle: a.cle }] }), E)).json();
+  assert.equal(j.items[0].statut, 'efface');
+});

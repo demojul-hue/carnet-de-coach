@@ -28,12 +28,36 @@
   new MutationObserver(() => { const a = $('.screen.active'); const id = a && a.id.replace(/^s-/, ''); if (id && id !== 'feedback') avant = id; })
     .observe($('.viewport') || document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 
+  /* Mes retours : gardés sur ce téléphone (id, clé, début du message) ; le statut est relu sur le serveur
+     (Envoyé, Vu, Corrigé, tel que l'administrateur l'a mis). */
+  const MES = 'tempo-feedback-mes';
+  const lireMes = () => { try { const v = JSON.parse(localStorage.getItem(MES) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } };
+  const ecrireMes = (L) => { try { localStorage.setItem(MES, JSON.stringify(L.slice(0, 50))); } catch (e) { /* */ } };
+  const STU = { nouveau: 'Envoyé', vu: 'Vu', corrige: 'Corrigé', efface: 'Clos' };
+  const TYPN = { bug: 'Bug', idee: 'Idée', autre: 'Autre' };
+  const jourTxt = (t) => new Date(t).toLocaleDateString(document.documentElement.lang || 'fr', { day: 'numeric', month: 'short' });
+  const mesHTML = () => { const L = lireMes(); if (!L.length) return '';
+    return `<div class="sec-h fb-mes-h"><span class="mono">Mes retours</span><span class="mono">${L.length}</span></div>
+      <ol class="fb-mes">${L.map((m) => `<li><div><p class="fb-h mono"><span>${TYPN[m.type] || 'Autre'}</span> · <span>${jourTxt(m.at)}</span></p><p class="fb-m" translate="no">${esc(m.msg)}</p></div><span class="fb-stu st-${m.statut || 'nouveau'}">${STU[m.statut || 'nouveau']}</span></li>`).join('')}</ol>
+      <p class="body-s grey fb-mes-n"><span>« Corrigé » : la correction est dans la dernière version de Tempo.</span></p>`; };
+  let relu = 0;
+  async function relire() {
+    const L = lireMes(); if (!L.length || Date.now() - relu < 20000) return; relu = Date.now();
+    try {
+      const j = await appel('/feedback/mes', { ids: L.map((m) => ({ id: m.id, cle: m.cle })) });
+      const S = Object.fromEntries((j.items || []).map((x) => [x.id, x.statut]));
+      const N = lireMes().map((m) => S[m.id] ? { ...m, statut: S[m.id] } : m); ecrireMes(N);
+      const z = $('.fb-mes-z', scr); if (z) z.innerHTML = mesHTML();
+    } catch (e) { /* hors ligne : on garde les derniers statuts connus */ }
+  }
+  new MutationObserver(() => { if (scr.classList.contains('active')) relire(); }).observe(scr, { attributes: true, attributeFilter: ['class'] });
+
   let type = 'bug', envoye = false;
   const box = $('#fb', scr);
   function dessiner() {
     if (envoye) {
       box.innerHTML = `<div class="fb-ok"><p class="fb-big">Merci.</p><p class="body-s"><span>Ton retour est arrivé.</span> <span>Il sera lu et, si c’est un bug, corrigé dans une prochaine version.</span></p>
-        <button type="button" class="pill" data-fb="encore">Envoyer un autre retour</button></div>`;
+        <button type="button" class="pill" data-fb="encore">Envoyer un autre retour</button></div><div class="fb-mes-z">${mesHTML()}</div>`;
       return;
     }
     box.innerHTML = `<p class="fb-intro"><span>Un bug, une idée, quelque chose de pas clair ?</span> <span>Dis-le ici : chaque retour aide à améliorer Tempo.</span></p>
@@ -48,7 +72,7 @@
         <li><span>Appareil : </span><span translate="no">${esc(appareil())}</span></li></ul>
         <p class="body-s grey"><span>Rien d’autre : ni tes séances, ni ton bilan de santé.</span></p></details>
       <p class="nl-err fb-err" role="alert" hidden></p>
-      <button type="button" class="pill fb-send" data-fb="envoyer" disabled>Envoyer</button>`;
+      <button type="button" class="pill fb-send" data-fb="envoyer" disabled>Envoyer</button><div class="fb-mes-z">${mesHTML()}</div>`;
   }
   dessiner();
   scr.addEventListener('input', (e) => { if (e.target.id === 'fb-msg') $('.fb-send', scr).disabled = e.target.value.trim().length < 3; });
@@ -61,7 +85,8 @@
       const msg = $('#fb-msg', scr).value.trim(), err = $('.fb-err', scr); if (msg.length < 3) return;
       b.disabled = true; b.textContent = 'Envoi…'; err.hidden = true;
       try {
-        await appel('/feedback', { type, msg, contact: $('#fb-contact', scr).value.trim(), ecran: avant, version: version(), appareil: appareil(), lang: document.documentElement.lang || 'fr' });
+        const r = await appel('/feedback', { type, msg, contact: $('#fb-contact', scr).value.trim(), ecran: avant, version: version(), appareil: appareil(), lang: document.documentElement.lang || 'fr' });
+        if (r && r.id && r.cle) ecrireMes([{ id: r.id, cle: r.cle, at: Date.now(), type, msg: msg.slice(0, 140), statut: 'nouveau' }, ...lireMes()]);
         envoye = true; dessiner();
       } catch (x) { err.textContent = navigator.onLine === false ? 'Pas de connexion : réessaie quand tu as du réseau.' : x.message; err.hidden = false; b.disabled = false; b.textContent = 'Envoyer'; }
     }

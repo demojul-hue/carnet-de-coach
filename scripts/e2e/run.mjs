@@ -372,7 +372,14 @@ await onglet(p, 'plan'); await onglet(p, 'feedback');
   const lu = await p.evaluate(() => document.querySelector('#sheet').textContent);
   await shot(p, 'feedback-admin');
   ok(/le bouton ne réagit pas/.test(lu) && /test@example\.com/.test(lu) && /Plan/.test(lu), 'Feedback : lu dans Moi › Administration avec le code');
+  // l'administrateur le passe à « Corrigé » : l'auteur le voit dans Feedback › Mes retours
+  await p.evaluate(() => document.querySelector('#sheet [data-fb="statut"][data-v="corrige"]').click()); await p.waitForTimeout(1500);
   await p.keyboard.press('Escape'); await p.waitForTimeout(600);
+  await onglet(p, 'feedback'); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('.fb-mes')?.scrollIntoView({ block: 'center' })); await p.waitForTimeout(400);
+  await shot(p, 'feedback-statut');
+  ok(await p.evaluate(() => { const l = document.querySelector('#s-feedback .fb-mes li'); return !!l && /le bouton ne réagit pas/.test(l.textContent) && !!l.querySelector('.fb-stu.st-corrige'); }), 'Feedback : l’auteur voit son retour « Corrigé » dans Mes retours');
+  await onglet(p, 'moi');
 }
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée

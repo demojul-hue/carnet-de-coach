@@ -21,7 +21,7 @@
  * Liaison KV nommée « KV » : obligatoire (sessions, jetons COROS, clés Garmin).
  */
 import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
-import { envoyer, admin } from './feedback.js';
+import { envoyer, admin, mes } from './feedback.js';
 import { nolioActivities, nolioFetch, nolioPush, nolioPlan, cleValide } from './nolio.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
@@ -107,6 +107,7 @@ export default {
       // --- retours des utilisateurs (onglet Feedback), avec ou sans compte ; lecture par l'administrateur (code ADMIN_CODE)
       if (P === '/feedback' && post) { if (+(request.headers.get('Content-Length') || 0) > 8192) return reply(null, 413); return json(await envoyer(env, request, who, await body())); }
       if (P === '/feedback/admin' && post) return json(await admin(env, await body()));
+      if (P === '/feedback/mes' && post) return json(await mes(env, await body()));
 
       // --- compte : passkeys (création, connexion), code de secours
       if (P.startsWith('/account/') && ['/account/register/options', '/account/register/verify', '/account/login/options', '/account/login/verify', '/account/recover'].includes(P)) {
