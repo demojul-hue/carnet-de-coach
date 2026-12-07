@@ -3,6 +3,7 @@
 // l'historique des utilisateurs actuels est conservé), connexion COROS / Garmin par le serveur, import de l'archive Strava.
 // Exposé aux écrans par window.TempoDonnees.
 import * as TestEffort from '../core/testeffort';
+import { choisirFcMax, fcMaxVue } from '../core/fcmax';
 import { store, DAY } from '../core/util';
 import { RUN_RE, mapActivities, parseCSV } from '../core/csv';
 import { decodeFit, streamStats } from '../core/fit';
@@ -284,4 +285,5 @@ export function stravaImport(): { at: number | null; n: number | null; ajoutees:
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!stravaImport(), derniere: cfg().last || null });
 
 (window as any).TempoTest = TestEffort;
+(window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
 (window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };

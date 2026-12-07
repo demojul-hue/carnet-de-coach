@@ -6,7 +6,7 @@
   const root = $('#ob');
   if (!root) return;
 
-  const fresh = () => ({ lang: null, kmv: null, kmUnknown: false, prenom: '', stravaState: null, stravaPct: 0, brand: null, consent: false, fromWatch: false, connecting: false, sexe: null, unit: 'km', jj: '', mm: '', aaaa: '', taille: '', poids: '', ed: {}, t: {}, sports: [], h: null, cur: null, dur: null, km: null, race: null, terrain: [], refs: {}, sante: {}, att: null });
+  const fresh = () => ({ lang: null, kmv: null, kmUnknown: false, prenom: '', stravaState: null, stravaPct: 0, brand: null, consent: false, fromWatch: false, connecting: false, sexe: null, unit: 'km', jj: '', mm: '', aaaa: '', taille: '', poids: '', ed: {}, t: {}, sports: [], h: null, cur: null, dur: null, km: null, race: null, terrain: [], refs: {}, sante: {}, att: null, fc: 'montre', fcMax: '', fcRepos: '' });
   let O = fresh();
   let step = null;
   let notesBackup = null;
@@ -108,9 +108,39 @@
   const showKm = () => O.cur === 'reg' || O.cur === 'occ';
   const expFrac = () => (!O.cur ? 0 : O.cur === 'jamais' ? 1 : [O.cur, O.dur, O.race, O.terrain.length ? 1 : 0].filter(Boolean).length / 4);
   const santeN = () => SANTE.filter((q) => O.sante[q[0]]).length;
+  // FC de la montre (ce que le moteur prendrait sans saisie) et contrôle de la saisie ; la saisie va dans tempo-test,
+  // comme un test d'effort (core/testeffort.ts), qui passe avant la montre dans le moteur et dans Progrès
+  function fcMontre() {
+    const M = O.fromWatch && RW ? mesures(RW, true) : {}, S = SDONE() && RS ? mesures(RS, false) : {};
+    const pe = profilEval(), F = window.TempoFcMax;
+    const vue = Math.max(M.hrMaxMeasured || 0, S.hrMaxMeasured || 0) || null;
+    const max = F ? F.choisirFcMax({ vue, montre: M.hrMaxMontre || null, age: pe.date.ok ? pe.date.age : null, sexe: O.sexe === 'f' ? 'F' : 'M' }) : { bpm: vue, src: vue ? 'mesurée' : null };
+    return { max, repos: M.hrRest || null, vue };
+  }
+  function fcEval() {
+    if (O.fc !== 'moi') return { ok: true, m: '' };
+    const mx = +O.fcMax || null, rp = +O.fcRepos || null, W = fcMontre();
+    if (!mx && !rp) return { ok: false, m: 'Saisis au moins une des deux valeurs.' };
+    if (mx && (mx < 120 || mx > 230)) return { ok: false, bad: true, m: 'FC max : entre 120 et 230 bpm.' };
+    if (rp && (rp < 25 || rp > 110)) return { ok: false, bad: true, m: 'FC de repos : entre 25 et 110 bpm.' };
+    if (mx && rp && rp >= mx - 60) return { ok: false, bad: true, m: 'FC de repos trop proche de la FC max.' };
+    if (mx && W.vue && mx < W.vue - 3) return { ok: true, bad: true, m: `Ta montre a déjà vu ${W.vue} bpm en course : ta FC max est sans doute plus haute.` };
+    return { ok: true, m: mx && W.max.bpm ? `Tempo utilisera ${mx} bpm au lieu de ${W.max.bpm}.` : '' };
+  }
+  function fcSauver() {
+    try {
+      const TT = window.TempoTest; if (!TT) return;
+      const t = TT.lire((k) => localStorage.getItem(k)) || TT.nettoyer({});
+      const e = fcEval();
+      t.hrMax = O.fc === 'moi' && e.ok && +O.fcMax ? +O.fcMax : null; t.hrRest = O.fc === 'moi' && e.ok && +O.fcRepos ? +O.fcRepos : null;
+      if (TT.vide(t)) { localStorage.removeItem(TT.CLE); localStorage.removeItem('tempo-fcmax'); }
+      else { localStorage.setItem(TT.CLE, JSON.stringify(t)); localStorage.setItem('tempo-test-at', String(Date.now())); }
+    } catch (err) { /* stockage indisponible */ }
+  }
   const DONE = {
     profil: () => profilEval().ok,
     moteur: () => O.sports.length > 0 && !!O.h,
+    coeur: () => fcEval().ok,
     exp: () => expFrac() === 1,
     sante: () => santeN() === SANTE.length,
     attentes: () => !!O.att
@@ -118,13 +148,13 @@
   const CORE = [['profil', 'Profil'], ['moteur', 'Moteur'], ['exp', 'Expérience'], ['attentes', 'Attentes']];
 
   /* ---------- navigation ---------- */
-  const NUM = { langue: 0, prenom: 1, montre: 2, strava: 3, profil: 4, moteur: 5, exp: 6, volume: 7, refs: 7, attentes: 8 };
+  const NUM = { langue: 0, prenom: 1, montre: 2, strava: 3, profil: 4, moteur: 5, coeur: 5, exp: 6, volume: 7, refs: 7, attentes: 8 };
   const TOTAL = 8;
-  const NEXT = { langue: 'prenom', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), volume: () => (O.race === 'oui' ? 'refs' : 'attentes'), refs: 'attentes', attentes: 'recap' };
-  const PREV = { prenom: 'langue', volume: 'exp', montre: 'prenom', strava: 'montre', profil: 'strava', moteur: 'profil', exp: 'moteur', refs: 'volume', attentes: () => (O.cur === 'jamais' ? 'exp' : O.race === 'oui' ? 'refs' : 'volume'), recap: 'attentes' };
-  const SKIP = { langue: 'prenom', volume: 'attentes', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), refs: 'attentes', attentes: 'recap' };
+  const NEXT = { langue: 'prenom', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'coeur', coeur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), volume: () => (O.race === 'oui' ? 'refs' : 'attentes'), refs: 'attentes', attentes: 'recap' };
+  const PREV = { prenom: 'langue', volume: 'exp', montre: 'prenom', strava: 'montre', profil: 'strava', moteur: 'profil', coeur: 'moteur', exp: 'coeur', refs: 'volume', attentes: () => (O.cur === 'jamais' ? 'exp' : O.race === 'oui' ? 'refs' : 'volume'), recap: 'attentes' };
+  const SKIP = { langue: 'prenom', volume: 'attentes', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'coeur', coeur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), refs: 'attentes', attentes: 'recap' };
   const val = (x) => (typeof x === 'function' ? x() : x);
-  const FRAC = { langue: () => (O.lang ? 1 : 0), volume: () => (O.kmv !== null || O.kmUnknown ? 1 : 0), prenom: () => (O.prenom.trim() ? 1 : 0), montre: () => (O.brand ? 1 : 0), strava: () => (['done', 'later', 'none'].includes(O.stravaState) ? 1 : O.stravaState === 'importing' ? O.stravaPct / 100 : 0), profil: () => profilEval().n / 3, moteur: () => ((O.sports.length ? 1 : 0) + (O.h ? 1 : 0)) / 2, exp: expFrac, refs: () => 1, sante: () => santeN() / SANTE.length, attentes: () => (O.att ? 1 : 0) };
+  const FRAC = { langue: () => (O.lang ? 1 : 0), volume: () => (O.kmv !== null || O.kmUnknown ? 1 : 0), prenom: () => (O.prenom.trim() ? 1 : 0), montre: () => (O.brand ? 1 : 0), strava: () => (['done', 'later', 'none'].includes(O.stravaState) ? 1 : O.stravaState === 'importing' ? O.stravaPct / 100 : 0), profil: () => profilEval().n / 3, moteur: () => ((O.sports.length ? 1 : 0) + (O.h ? 1 : 0)) / 2, exp: expFrac, coeur: () => (O.fc === 'moi' ? (fcEval().ok ? 1 : 0.5) : 1), refs: () => 1, sante: () => santeN() / SANTE.length, attentes: () => (O.att ? 1 : 0) };
 
   const hdr = (s, extra) => (isG(s) ? hdrG(s) : hdrOnb(s, extra));
   const hdrOnb = (s, extra) => `
@@ -161,6 +191,7 @@
   /* ---------- fonds animés ---------- */
   const lane = (r, extra = '') => `<path ${extra} d="M -100 -${r} H 100 A ${r} ${r} 0 0 1 100 ${r} H -100 A ${r} ${r} 0 0 1 -100 -${r} Z"`;
   const BG = {
+    coeur: () => `<path class="ob-pouls" pathLength="100" d="M 0 160 H 120 L 135 160 L 148 92 L 162 228 L 176 120 L 188 160 H 260 L 272 160 L 285 104 L 298 212 L 311 132 L 322 160 H 390" fill="none" stroke="#D23A14" stroke-width="2" stroke-linejoin="round"/><path d="M 0 300 H 390" stroke="#C9C6BC"/>`,
     prenom: () => `<g class="ob-trk" fill="none">${[70, 84, 98, 112, 126].map((r) => lane(r) + ' stroke="#C9C6BC"/>').join('')}${lane(140)} stroke="#A9A69C"/><path d="M 60 -140 V -70" stroke="#111" stroke-width="1.5"/>${lane(77, 'class="ob-run" pathLength="1000"')} stroke="#D23A14" stroke-width="3" stroke-linecap="round" stroke-dasharray="34 966"/>${lane(119, 'class="ob-run slow" pathLength="1000"')} stroke="#111" stroke-width="2" stroke-linecap="round" stroke-dasharray="20 980" opacity=".55"/></g>`,
     montre: () => { let t = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; t += `<path d="M ${(195 + 50 * Math.sin(a)).toFixed(1)} ${(190 - 50 * Math.cos(a)).toFixed(1)} L ${(195 + 56 * Math.sin(a)).toFixed(1)} ${(190 - 56 * Math.cos(a)).toFixed(1)}" stroke="#111" stroke-width="1.2"/>`; } return `<rect x="167" y="84" width="56" height="44" rx="6" fill="#E5E2D9" stroke="#A9A69C"/><rect x="167" y="252" width="56" height="44" rx="6" fill="#E5E2D9" stroke="#A9A69C"/><circle cx="195" cy="190" r="70" fill="#EFEDE6" stroke="#111" stroke-width="1.5"/><circle cx="195" cy="190" r="58" fill="none" stroke="#C9C6BC"/>${t}<circle class="ob-syncarc" pathLength="100" cx="195" cy="190" r="64" fill="none" stroke="#D23A14" stroke-width="3" stroke-linecap="round"/><g class="ob-sec"><path d="M 195 196 L 195 140" stroke="#111" stroke-width="1.5" stroke-linecap="round"/></g><circle cx="195" cy="190" r="3.5" fill="#111"/><rect x="265" y="182" width="6" height="16" rx="2" fill="#A9A69C"/><circle class="ob-bit" cx="195" cy="300" r="2.5" fill="#D23A14"/><circle class="ob-bit" cx="195" cy="300" r="2.5" fill="#111" style="animation-delay:-.6s"/><circle class="ob-bit" cx="195" cy="300" r="2.5" fill="#111" style="animation-delay:-1.2s"/>`; },
     profil: () => { let t = ''; for (let i = 0; i < 146; i++) { const big = i % 5 === 0; t += `<path d="M ${big ? 373 : 381} ${i * 8} H 390" stroke="${big ? '#111' : '#A9A69C'}"/>`; } return `<path d="M 373 0 V 844" stroke="#C9C6BC"/><g class="ob-toise">${t}</g><path d="M 352 420 H 390" stroke="#D23A14" stroke-width="2"/><path d="M 352 414 L 360 420 L 352 426 Z" fill="#D23A14"/>`; },
@@ -189,6 +220,7 @@
     strava: () => `<h1 class="ob-h1" style="margin-top:150px">${T('Ton Strava.', 't_strava')}</h1><p class="ob-lead">C’est ton historique Strava qui permet à Tempo de connaître tes vraies capacités. Plus il y a de données, plus ton plan sera précis.</p>`,
     profil: () => `<h1 class="ob-h1 m" style="margin-top:26px">${esc(O.prenom.trim() || 'Toi')},<br>${T('parle-moi<br>de toi.', 't_profil')}</h1>`,
     moteur: () => `<h1 class="ob-h1 xl" style="margin-top:228px">${T('Ton moteur.', 't_moteur')}</h1>`,
+    coeur: () => `<h1 class="ob-h1 xl" style="margin-top:228px">Ton cœur.</h1>`,
     exp: () => `<h1 class="ob-h1" style="margin-top:92px">${T('Ton<br>expérience.', 't_exp')}</h1>`,
     refs: () => `<h1 class="ob-h1" style="margin-top:58px">${T('Tes<br>références.', 't_refs')}</h1>`,
     sante: () => `<h1 class="ob-h1" style="margin-top:76px">Ta santé.</h1>`,
@@ -256,6 +288,23 @@
         </div>
         <span class="ob-msg" id="ob-m-corps" style="margin-top:-10px" aria-live="polite"></span>
         <div class="ob-f"><span class="ob-lab" id="l-unit">Unités</span><div class="ob-grid" role="group" aria-labelledby="l-unit" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['km', 'km · min/km'], ['mi', 'miles · min/mi']], O.unit, 'unit')}</div></div>
+      </div><div class="ob-sp"></div>${nextBtn()}`;
+    },
+    coeur: () => {
+      const W = fcMontre(), e = fcEval();
+      const src = { 'mesurée': 'la 2e plus haute de tes sorties, sur 24 mois', 'montre': 'le réglage de ta montre', 'estimée': 'formule d’âge : ta montre n’a rien d’assez fiable' }[W.max.src] || '';
+      return `<div class="ob-stack" style="margin-top:18px;gap:16px">
+        <div class="ob-est"><span class="ob-mono">${O.fromWatch || SDONE() ? 'Ce que Tempo trouve' : 'Sans montre, Tempo estime'}</span><ul class="ob-adapt">
+          <li><span><span>FC max : ${W.max.bpm ? W.max.bpm + ' bpm' : '—'}</span>${src ? ` <span>(${src}).</span>` : ''}</span></li>
+          <li><span><span>FC de repos : ${W.repos ? W.repos + ' bpm' : '—'}</span>${W.repos ? ' <span>(médiane de ta montre, 7 derniers jours).</span>' : ' <span>(pas sur ta montre).</span>'}</span></li>
+        </ul></div>
+        <div class="ob-f"><span class="ob-lab" id="l-fc">Pour tes zones et ton plan</span>
+          <div class="ob-grid" role="group" aria-labelledby="l-fc" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['montre', O.fromWatch || SDONE() ? 'Garder ces valeurs' : 'Garder l’estimation'], ['moi', 'Saisir les miennes']], O.fc, 'fc')}</div></div>
+        ${O.fc === 'moi' ? `<div class="ob-grid" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+            <label class="ob-f"><span class="ob-lab">FC max (bpm)</span><input class="ob-inp" inputmode="numeric" data-in="fcmax" value="${esc(O.fcMax || '')}" placeholder="${W.max.bpm || 190}"></label>
+            <label class="ob-f"><span class="ob-lab">FC de repos (bpm)</span><input class="ob-inp" inputmode="numeric" data-in="fcrepos" value="${esc(O.fcRepos || '')}" placeholder="${W.repos || 55}"></label></div>
+          <span class="ob-msg${e.bad ? ' bad' : ''}" id="ob-m-fc" aria-live="polite">${e.m}</span>` : ''}
+        <span class="ob-msg"><span>Un test d’effort ou une valeur que tu connais passe avant la montre.</span> <span>Tes seuils SV1 et SV2 se saisissent ensuite dans Progrès › Allures.</span></span>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     moteur: () => `${svCard('moteur')}${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-stack" style="margin-top:18px;gap:18px">
@@ -382,6 +431,7 @@
     }
     if (step === 'strava') { const st = O.stravaState; setBtn(['done', 'later', 'none'].includes(st), st === 'importing' ? 'Analyse en cours…' : st === 'done' || st === 'later' || st === 'none' ? 'Continuer' : 'Importe ton archive'); }
     if (step === 'moteur') { const h = HOURS.find((x) => x[0] === O.h); $('.ob-bg').style.setProperty('--d', (h ? h[2] : 2.2) + 's'); setBtn(DONE.moteur(), 'Continuer'); }
+    if (step === 'coeur') { const e = fcEval(), m = $('#ob-m-fc'); if (m) { m.textContent = e.m; m.classList.toggle('bad', !!e.bad); } setBtn(e.ok, e.ok ? 'Continuer' : 'Complète ou garde la montre'); }
     if (step === 'exp') setBtn(DONE.exp(), 'Continuer');
     if (step === 'refs') {
       const r = refsEval();
@@ -419,7 +469,7 @@
     setBtn(O.kmv !== null, O.kmv !== null ? T('Continuer') : T('Indique ton volume'));
   }
   /* ---------- rendu ---------- */
-  const TITLES = { langue: 'Langue', volume: 'Ton volume', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', attentes: 'Tes attentes', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
+  const TITLES = { langue: 'Langue', volume: 'Ton volume', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', coeur: 'Ton cœur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', attentes: 'Tes attentes', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
   const SDONE = () => O.stravaState === 'done';
   const NOTEW = {
     get moteur() { return SDONE() ? 'D’après ton archive Strava : autres sports et volume réel. Vérifie.' : 'D’après ta montre : sports détectés et volume récent. Vérifie.'; },
@@ -434,6 +484,7 @@
     strava: [['Import unique', 'L’archive .zip demandée sur strava.com est importée une seule fois, sans API, et analysée sur le téléphone.'], ['Pourquoi', 'Des années d’activités : allures réelles, volume, régularité, courses. C’est la base des plans précis.'], ['Prototype', 'L’analyse est simulée : n’importe quel fichier ou « archive d’exemple » remplit les écrans suivants.']],
     profil: [['Contrôles', 'Date réelle, 12 à 100 ans, taille 120–230 cm, poids 30–200 kg, cohérence taille/poids.'], ['Montre', 'Les champs importés portent « · montre » jusqu’à ce que tu les corriges.']],
     moteur: [['Moteur', 'Le régime du moteur suit le volume choisi.']],
+    coeur: [['FC max', 'Montre : 2e plus haute FC de tes sorties sur 24 mois, sinon le réglage de la montre, sinon la formule d’âge (Tanaka, Gulati).'], ['Ta saisie', 'Elle passe avant tout : un test d’effort ou une valeur que tu connais. Seuils SV1/SV2 dans Progrès › Allures.']],
     exp: [['Adaptatif', '« Jamais couru » masque le reste ; les km ne sont demandés qu’à ceux qui courent ; « oui » à la course ouvre les références.']],
     refs: [['Récence', 'Un temps ancien n’est pas périmé : Tempo l’ajuste selon le cardio à l’entraînement depuis (−10 % à +6 %), sinon selon les pauses et le volume ; sans données, gardé tel quel jusqu’à 12 mois. Au-delà de 3 ans : ignoré.'], ['Contrôles', 'Plausibilité par distance, cohérence entre distances, kilomètre-effort pour le trail.']],
     sante: [['Non bloquant', 'Un « oui » ne bloque jamais : Tempo conseille un avis médical et adapte la prudence.']],
@@ -603,6 +654,7 @@
     if (a === 'ter') O.terrain = O.terrain.includes(v) ? O.terrain.filter((x) => x !== v) : O.terrain.concat(v);
     if (a === 'sante') O.sante[el.dataset.k] = v;
     if (a === 'att') O.att = v;
+    if (a === 'fc') { O.fc = v; if (v === 'moi') { const T0 = window.TempoTest && window.TempoTest.lire((k) => localStorage.getItem(k)); if (T0 && !O.fcMax && T0.hrMax) O.fcMax = String(T0.hrMax); if (T0 && !O.fcRepos && T0.hrRest) O.fcRepos = String(T0.hrRest); } fcSauver(); }
     if (a === 'since') O.since = v;
     rerender();
   }
@@ -627,6 +679,7 @@
     if (k === 'gkey') { O.gkey = i.value.trim().slice(0, 200); O.watchErr = ''; sync(); return; }
     if (k === 'prenom') O.prenom = i.value.slice(0, 30);
     else if (k === 'consent') O.consent = i.checked;
+    else if (k === 'fcmax' || k === 'fcrepos') { const d = digits(i.value, 3); i.value = d; if (k === 'fcmax') O.fcMax = d; else O.fcRepos = d; fcSauver(); }
     else if (['jj', 'mm', 'aaaa'].includes(k)) { O[k] = digits(i.value, k === 'aaaa' ? 4 : 2); i.value = O[k]; O.ed.naiss = true; }
     else if (k === 'taille') { O.taille = digits(i.value, 3); i.value = O.taille; O.ed.taille = true; }
     else if (k === 'poids') { O.poids = String(i.value).replace(/[^0-9.,]/g, '').replace(/([.,].*)[.,]/g, '$1').slice(0, 5); i.value = O.poids; O.ed.poids = true; }

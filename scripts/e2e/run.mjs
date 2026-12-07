@@ -40,6 +40,19 @@ const finirOnboarding = async (p) => {
   const vus = [];
   for (let i = 0; i < 20; i++) {
     const s = await step(p); vus.push(s); if (s === 'recap' || !s) break;
+    if (s === 'coeur' && !p.__coeur) {
+      p.__coeur = 1;
+      const vu = await p.evaluate(() => document.querySelector('.ob .ob-est').textContent);
+      await shot(p, 'coeur-montre');
+      await act(p, 'fc', 'moi'); await p.fill('.ob input[data-in="fcmax"]', '199'); await p.fill('.ob input[data-in="fcrepos"]', '120'); await p.waitForTimeout(300);
+      const refuse = await disabled(p);
+      await p.fill('.ob input[data-in="fcrepos"]', '50'); await p.waitForTimeout(300);
+      const t = await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-test') || 'null'));
+      await shot(p, 'coeur-saisie');
+      ok(/FC max : \d{3} bpm/.test(vu) && refuse && !(await disabled(p)) && t && t.hrMax === 199 && t.hrRest === 50, `étape Ton cœur : FC de la montre affichée, saisie contrôlée puis gardée (${vu.replace(/\s+/g, ' ').slice(0, 90)})`);
+      await act(p, 'fc', 'montre'); await p.waitForTimeout(200);
+      ok(!(await p.evaluate(() => localStorage.getItem('tempo-test'))), 'étape Ton cœur : revenir aux valeurs de la montre efface la saisie');
+    }
     if (s === 'volume' && !p.__vol) { p.__vol = 1; ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume : jusqu’à 250 km par semaine'); }
     if (s === 'refs' && !p.__refs) {
       p.__refs = 1;
