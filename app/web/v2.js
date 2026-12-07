@@ -412,7 +412,7 @@ const extraReveal = (el) => {
 buildPlan(); buildMuscu(); buildNutrition(); buildProgres(); buildMoi();
 
 /* ================= Navigation ================= */
-const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', muscu: 'Muscu', nutrition: 'Nutrition', progres: 'Progrès', moi: 'Moi', coach: 'Le mot du coach' };
+const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', muscu: 'Muscu', nutrition: 'Nutrition', progres: 'Progrès', moi: 'Moi', coach: 'Le mot du coach', feedback: 'Feedback' };
 let cur = null, busy = false, pending = null;
 function show(id) { const el = $('#s-' + id); el.classList.add('active'); el.scrollTop = 0; SCREENS[id] && SCREENS[id].enter(el); if (!SCREENS[id]) { A($('.ph-t', el), [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 900, delay: enterDelay }); } }
 function clean(el) { el.classList.remove('active'); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); $$('.reveal', el).forEach((r) => { r.style.opacity = ''; }); }
