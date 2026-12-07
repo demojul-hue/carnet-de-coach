@@ -725,21 +725,24 @@
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   });
   daysEl.addEventListener('contextmenu', (e) => { if (e.target.closest('.dc')) e.preventDefault(); });
+  // au doigt, le navigateur fait défiler la page dès que le doigt bouge et coupe le geste (pointercancel) :
+  // pendant un échange, on bloque ce défilement. L'écouteur doit exister dès le début du toucher pour être écouté.
+  daysEl.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
   const startDrag = (c, i, e0) => {
     const li = c.closest('li'), r = li.getBoundingClientRect();
-    drag = { i, y0: e0.clientY, target: null };
+    drag = { i, y0: e0.clientY, s0: plan.scrollTop, target: null };
     if (navigator.vibrate) navigator.vibrate(12);
     plan.classList.add('dragging'); li.classList.add('lift'); li.style.pointerEvents = 'none'; li.style.transform = 'scale(1.03)';
     const move = (e) => {
       e.preventDefault();
-      li.style.transform = `translateY(${e.clientY - drag.y0}px) scale(1.03)`;
+      li.style.transform = `translateY(${e.clientY - drag.y0 + plan.scrollTop - drag.s0}px) scale(1.03)`;
       const under = document.elementFromPoint(r.left + r.width / 2, e.clientY), tc = under && under.closest('#days .dc');
       const ti = tc ? $$('#days .dc').indexOf(tc) : -1;
       drag.target = ti > -1 && ti !== i && movable(ti) ? ti : null;
       $$('#days .dc').forEach((d, k) => d.classList.toggle('drop', k === drag.target));
       const sc = plan.getBoundingClientRect(); if (e.clientY > sc.bottom - 90) plan.scrollTop += 8; else if (e.clientY < sc.top + 90) plan.scrollTop -= 8;
     };
-    const end = () => {
+    const end = (ev) => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
       suppressClick = true; setTimeout(() => { suppressClick = false; }, 400);
       li.style.pointerEvents = ''; li.style.transform = ''; li.classList.remove('lift'); plan.classList.remove('dragging');
@@ -747,7 +750,7 @@
       $$('#days .dc.drop').forEach((d) => d.classList.remove('drop'));
       if (tgt != null) {
         const D = W[cur].days; [D[i], D[tgt]] = [D[tgt], D[i]];
-        render(0, [i, tgt]);
+        render(0, [i, tgt]); savePlan();
         toast(hardPairs().length ? 'Échangé. Attention : deux séances dures d’affilée.' : 'Séances échangées. Les garde-fous sont à jour.');
       }
     };
@@ -785,7 +788,14 @@
     li.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) set(b.dataset.m, true); });
     set('dynamique', false);
     const pisteSw = $$('.sw-t', tog).find((b) => /piste/i.test(b.getAttribute('aria-label') || ''));
-    if (pisteSw) pisteSw.addEventListener('click', () => setTimeout(() => { pisteOn = pisteSw.getAttribute('aria-checked') === 'true'; render(0); toast(pisteOn ? 'Piste : les répétitions se font au tour de piste.' : 'Sans piste : les répétitions se font au temps, sur route plate.'); }, 0));
+    // « Accès à une piste » est gardé sur le téléphone (clé coach-piste, comprise dans la sauvegarde) ; sans choix enregistré,
+    // on reprend la réponse de l'onboarding. Avant, l'interrupteur repartait toujours sur « oui » à la relance de l'appli.
+    if (pisteSw) {
+      let v = null; try { v = localStorage.getItem('coach-piste'); } catch (e) {}
+      if (v == null) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); v = j && j.O && j.O.g && j.O.g.piste === 'non' ? '0' : '1'; } catch (e) { v = '1'; } }
+      pisteOn = v !== '0'; pisteSw.setAttribute('aria-checked', String(pisteOn));
+    }
+    if (pisteSw) pisteSw.addEventListener('click', () => setTimeout(() => { pisteOn = pisteSw.getAttribute('aria-checked') === 'true'; try { localStorage.setItem('coach-piste', pisteOn ? '1' : '0'); } catch (e) {} render(0); toast(pisteOn ? 'Piste : les répétitions se font au tour de piste.' : 'Sans piste : les répétitions se font au temps, sur route plate.'); }, 0));
   }
 
   /* ═════════ Entrée dans l'écran ═════════ */
@@ -802,7 +812,7 @@
   function load(pl) {
     ENGINE = pl;
     const r = (x) => Math.round(x);
-    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: r(pl.paces.REC), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) });
+    if (pl.paces) Object.assign(PACE, { E: [r(pl.paces.E[0]), r(pl.paces.E[1])], REC: Math.max(r(pl.paces.REC), r(pl.paces.E[1]) + 10), M: r(pl.paces.M), T: r(pl.paces.T), I: r(pl.paces.I), R: r(pl.paces.R) }); // plans créés avant le correctif : récupération jamais plus rapide que le footing
     if (pl.kit && pl.kit.HR) Object.assign(HR, pl.kit.HR);
     const now = new Date(); const dow = (now.getDay() + 6) % 7;
     const lundi = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);

@@ -156,6 +156,9 @@ test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km 
   const pl = buildPlan(input);
   assert.ok(Math.abs((pl.paces.E[0] + pl.paces.E[1]) / 2 - 300) <= 2 && pl.paces.E[0] >= 285, `plage centrée sur 5:00, borne rapide ${mmss(pl.paces.E[0])}`);
   assert.ok(pl.paces.E[1] >= 312 && pl.paces.REC > pl.paces.E[1]);
+  // footing de récupération : jamais plus rapide que l'endurance fondamentale (bug : il restait à l'allure de Daniels)
+  const rec = pl.weeks.flatMap((w: any) => w.days).filter((s: any) => s && s.spec && s.spec.seq.some((g: any) => g.p === 'REC'));
+  assert.ok(rec.length > 0 && pl.paces.REC >= pl.paces.E[1] + 9.5, `REC ${mmss(pl.paces.REC)}, E ${mmss(pl.paces.E[0])}–${mmss(pl.paces.E[1])}`);
   assert.ok(pl.paces.T < 240 && pl.paces.I < 220, 'séances rapides inchangées (Daniels)');
   assert.ok(pl.notes.some((n: any) => n.k === 'allures'));
   assert.deepEqual(check(pl, input), []);
