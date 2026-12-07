@@ -7310,5 +7310,16 @@
 "Nouveau": "New",
 "Vu": "Seen",
 "Corrigé": "Fixed",
-"Écris quelques mots.": "Write a few words."
+"Écris quelques mots.": "Write a few words.",
+"Attention : deux séances dures se suivent.": "Careful: two hard sessions back to back.",
+"puis": "then",
+"Garde au moins un jour facile entre les deux pour récupérer.": "Keep at least one easy day between them to recover.",
+"Deux séances dures se suivraient : garde un jour facile entre les deux.": "Two hard sessions would be back to back: keep an easy day between them.",
+"lundi": "Monday",
+"mardi": "Tuesday",
+"mercredi": "Wednesday",
+"jeudi": "Thursday",
+"vendredi": "Friday",
+"samedi": "Saturday",
+"dimanche": "Sunday"
 }

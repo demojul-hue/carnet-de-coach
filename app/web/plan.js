@@ -362,6 +362,15 @@
   guard.className = 'guard';
   const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && g.p === 'M').reduce((a, g) => a + g.n * g.d / 1000, 0) : 0;
   const isHardPair = (s) => !s.cancel && (['q', 'v', 'race'].includes(s.f) || (s.f === 'l' && amKm(s) >= 6));
+  // séances dures qui se suivent autour des jours i et k de la semaine w (dimanche précédent et lundi suivant compris),
+  // si on échangeait ces deux jours : [[jour, jour suivant], …] en index -1..7 dans la semaine w
+  const pairesDures = (w, i, k) => {
+    const D = W[w].days.slice(); [D[i], D[k]] = [D[k], D[i]];
+    const at = (j) => j < 0 ? (W[w - 1] && W[w - 1].days[6]) : j > 6 ? (W[w + 1] && W[w + 1].days[0]) : D[j];
+    const out = [];
+    for (let j = -1; j <= 6; j++) { if (![i, k].some((x) => x === j || x === j + 1)) continue; const a = at(j), b = at(j + 1); if (a && b && isHardPair(a) && isHardPair(b) && !(j < 0 ? isPastS(b) && isPastS(a) : false)) out.push([j, j + 1]); }
+    return out.filter((x, n) => out.findIndex((y) => y[0] === x[0]) === n);
+  };
   const hardPairs = () => { const D = W[cur].days, out = []; D.forEach((s, i) => { if (D[i + 1] && isHardPair(s) && isHardPair(D[i + 1]) && !isPastS(s)) out.push(i); }); return out; };
   function renderGuard(animate) {
     const rows = guardRows(cur), hp = hardPairs();
@@ -436,7 +445,8 @@
   };
   // déplacer la séance : un jour de la semaine au choix, échangé avec ce qui y est prévu (jours passés et course exclus)
   const moveHTML = (i, w) => `<div class="bk-mv"><p class="bk-h mono">Déplacer à un autre jour</p><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${JL.map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
-    return `<button type="button" class="mv-d${k === i ? ' cur' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i></button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p></div>`;
+    const risque = ok && pairesDures(w, i, k).length > pairesDures(w, i, i).length;
+    return `<button type="button" class="mv-d${k === i ? ' cur' : ''}${risque ? ' risque' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i>${risque ? '<em aria-hidden="true">!</em>' : ''}</button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p>${JL.some((_, k) => k !== i && movable(k) && pairesDures(w, i, k).length > pairesDures(w, i, i).length) ? '<p class="bk-p small mv-warn"><b aria-hidden="true">!</b> <span>Deux séances dures se suivraient : garde un jour facile entre les deux.</span></p>' : ''}</div>`;
   const backHTML = (s, i, w) => {
     const x = Object.assign({}, (GEN[s.f] || GEN.e)(s), DET[s.det] && !s.adapted && !ENGINE ? DET[s.det] : {}), f = FAM[s.f] || FAM.e;
     const past = isPastS(s), today = w === NOW && i === TODAY, stt = status(s), d = dayDate(w, i);
@@ -733,9 +743,15 @@
   // pendant un échange, on bloque ce défilement. L'écouteur doit exister dès le début du toucher pour être écouté.
   daysEl.addEventListener('touchmove', (e) => { if (drag) e.preventDefault(); }, { passive: false });
   const echanger = (i, k) => {
+    const avant = pairesDures(cur, i, i).length, apres = pairesDures(cur, i, k);
     const D = W[cur].days; [D[i], D[k]] = [D[k], D[i]];
     render(0, [i, k]); savePlan();
-    toast(hardPairs().length ? 'Échangé. Attention : deux séances dures d’affilée.' : `Séance déplacée au ${JOURS[k].toLowerCase()}. Les garde-fous sont à jour.`);
+    if (apres.length && apres.length >= avant) {
+      // on prévient, sans bloquer : c'est l'athlète qui décide
+      const [a, b] = apres[0], at = (j) => j < 0 ? W[cur - 1].days[6] : j > 6 ? W[cur + 1].days[0] : D[j];
+      const nom = (j) => `<span>${JOURS[(j + 7) % 7].toLowerCase()}</span>`, sess = (j) => `<b translate="no">${esc(at(j).t)}</b>`;
+      toast(`<b class="t-k">!</b> <span>Attention : deux séances dures se suivent.</span> ${sess(a)} (${nom(a)}) <span>puis</span> ${sess(b)} (${nom(b)}). <span>Garde au moins un jour facile entre les deux pour récupérer.</span>`, { warn: true });
+    } else toast(`Séance déplacée au ${JOURS[k].toLowerCase()}. Les garde-fous sont à jour.`);
   };
   const startDrag = (c, i, e0) => {
     const li = c.closest('li'), r = li.getBoundingClientRect();
@@ -761,11 +777,13 @@
     };
     addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
   };
-  function toast(msg) {
+  function toast(msg, o = {}) {
     let t = $('.pl-toast', plan); if (!t) { t = document.createElement('p'); t.className = 'pl-toast'; t.setAttribute('role', 'status'); $('.wk-head', plan).before(t); }
-    t.textContent = msg; t.hidden = false;
+    if (o.warn) t.innerHTML = msg; else t.textContent = msg;
+    t.classList.toggle('warn', !!o.warn); t.hidden = false;
+    if (o.warn) { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     anim(t, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
-    clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = () => { t.hidden = true; }; }, 3600);
+    clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = () => { t.hidden = true; }; }, o.warn ? 9000 : 3600);
   }
   const hint = document.createElement('p'); hint.className = 'pl-hint mono';
   hint.textContent = 'Touche une séance pour le détail ou pour la déplacer à un autre jour';
