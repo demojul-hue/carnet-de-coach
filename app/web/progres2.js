@@ -19,7 +19,7 @@
   const tD = (vd, L) => { let lo = 1, hi = 600; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; vo2(L / m) / pct(m) > vd ? lo = m : hi = m; } return (lo + hi) / 2 * 60; };
   const SRC = {
     daniels: 'Daniels J. Daniels’ Running Formula, 3e éd. 2014 (tables VDOT)', vickers: 'Vickers & Vertosick 2016, BMC Sports Sci Med Rehabil 8:2 (marathon corrigé par le volume)',
-    pmc: 'Banister 1975 ; Coggan, modèle charge chronique 42 j / aiguë 7 j (règle de terrain largement utilisée)', seiler: 'Seiler 2010, Int J Sports Physiol Perform 5:276-291 (répartition des intensités)',
+    pmc: 'Banister 1975 ; Coggan, modèle charge chronique 42 j / aiguë 7 j (règle de terrain largement utilisée)', karvonen: 'Karvonen et al. 1957, Ann Med Exp Biol Fenn 35:307-315 (FC de réserve)', seiler: 'Seiler 2010, Int J Sports Physiol Perform 5:276-291 (répartition des intensités)',
     frandsen: 'Frandsen et al. 2025, Br J Sports Med (pic de séance > 10 % de la plus longue sortie des 30 j)', friel: 'Friel, découplage FC/allure < 5 % (règle de terrain)', riegel: 'Riegel 1981, American Scientist 69:285-290',
     foster: 'Foster 1998, Med Sci Sports Exerc 30:1164-1168 (monotonie, contrainte)', gabbett: 'Gabbett 2016, Br J Sports Med 50:273-280 (charge 7 j / 28 j)', ely: 'Ely et al. 2007, Med Sci Sports Exerc 39:487-493 (chaleur et marathon)',
     billat: 'Billat 2001, Sports Med 31:13-31 (VMA et durée de maintien)', jones: 'Jones & Carter 2000, Sports Med 29:373-386 (seuils)', bosquet: 'Bosquet et al. 2007, Med Sci Sports Exerc 39:1358-1365 (affûtage)',
@@ -117,7 +117,9 @@
   }
 
   /* ═════ Allures ═════ */
-  const Z = () => { const b = D.zoneBpm, mx = D.hrMax, lo = Math.round(mx * 0.6); return [[lo, b[0] - 1], [b[0], b[1] - 1], [b[1], b[2] - 1], [b[2], b[3] - 1], [b[3], mx]]; };
+  const KV = () => D.zoneMethode === 'karvonen' && !D.zonesTest && D.hrRest; // zones par la FC de réserve (core/zonesfc.ts)
+  const pRes = (bpm) => Math.round((bpm - D.hrRest) / (D.hrMax - D.hrRest) * 100);
+  const Z = () => { const b = D.zoneBpm, mx = D.hrMax, lo = KV() ? Math.round(D.hrRest + 0.5 * (mx - D.hrRest)) : Math.round(mx * 0.6); return [[lo, b[0] - 1], [b[0], b[1] - 1], [b[1], b[2] - 1], [b[2], b[3] - 1], [b[3], mx]]; };
   const ZINFO = [['Z1', 'Récupération', '1–2', 'Tu discutes sans effort', 'Footings de récupération, échauffement, retour au calme. Construit le volume sans fatigue.'],
     ['Z2', 'Endurance fondamentale', '3–4', 'Phrases complètes', 'Le cœur du volume : footings et sorties longues. Mitochondries, capillaires, économie.'],
     ['Z3', 'Tempo, allure marathon', '5–6', 'Phrases courtes', 'Blocs à allure marathon. À doser : c’est la zone grise si elle remplace les footings.'],
@@ -148,20 +150,20 @@
       <ol class="pr-al pr-in">${AL.map(([n, k, p, u, c]) => `<li class="${c}"><span class="mono">${k}</span><div><b>${n}</b><small>${u}</small></div><strong>${p}<em>/km</em></strong><p class="pr-al-x">${ALX[k]}</p></li>`).join('')}</ol>
       ${EP && EP.goalM ? `<p class="pr-n pr-in">${EP.goalM >= 42000 && EP.goalM <= 42300 ? `L’allure marathon de ton niveau est ${pace(P.M)}/km. Ton plan vise ${hms(EP.target || EP.pred)}, soit <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est celle qu’utilisent tes séances.` : `Ton objectif, ${distTxt(EP.goalM)} en ${hms(EP.target || EP.pred)}, demande <b>${pace((EP.target || EP.pred) / (EP.goalM / 1000))}/km</b> : c’est l’allure de course qu’utilisent tes séances.`}</p>` : ''}
       ${src('daniels', 'billat')}
-      <div class="sec-h pr-in"><span class="mono">Tes zones cardiaques</span><span class="mono">FC max ${D.hrMax} · repos ${D.hrRest}</span></div>
+      <div class="sec-h pr-in"><span class="mono">Tes zones cardiaques</span><span class="mono">FC max ${D.hrMax} · repos ${D.hrRest || '—'}</span></div>
       <div class="pr-zbar pr-in">${z.map(([a, b], i) => `<i class="z${i + 1}" style="flex:${b - a + 1}"></i>`).join('')}</div>
       <ol class="pr-zones pr-in">${z.map(([a, b], i) => `<li class="z${i + 1}"><details><summary><span class="zt mono">${ZINFO[i][0]}</span><span class="zn"><b>${ZINFO[i][1]}</b><small class="mono">${a}–${b} bpm · ${pace(zp[i][0])}–${pace(zp[i][1])}/km</small></span><i>+</i></summary>
-        <dl><div><dt>Ressenti</dt><dd>${ZINFO[i][2]} sur 10</dd></div><div><dt>Parole</dt><dd>${ZINFO[i][3]}</dd></div><div><dt>% FC max</dt><dd>${Math.round(a / D.hrMax * 100)}–${Math.round(b / D.hrMax * 100)} %</dd></div></dl><p>${ZINFO[i][4]}</p></details></li>`).join('')}</ol>
+        <dl><div><dt>Ressenti</dt><dd>${ZINFO[i][2]} sur 10</dd></div><div><dt>Parole</dt><dd>${ZINFO[i][3]}</dd></div>${KV() ? `<div><dt>% de réserve</dt><dd>${pRes(a)}–${pRes(b)} %</dd></div>` : `<div><dt>% FC max</dt><dd>${Math.round(a / D.hrMax * 100)}–${Math.round(b / D.hrMax * 100)} %</dd></div>`}</dl><p>${ZINFO[i][4]}</p></details></li>`).join('')}</ol>
       <div class="pr-kpi pr-in">
         <div><b>${D.zoneBpm[1]}</b><small>bpm · seuil 1</small><span class="mono">VT1, fin du facile</span></div>
         <div><b>${D.zonesTest ? D.zoneBpm[2] : `${D.zoneBpm[2]}–${D.zoneBpm[3]}`}</b><small>bpm · seuil 2</small><span class="mono">VT2, ≈ vitesse critique</span></div>
         <div><b>${fr(vma, 1)}</b><small>km/h · VMA</small><span class="mono">${vmaT ? 'mesurée au test' : 'estimée par le VDOT'}</span></div></div>
       ${window.TempoTestUI ? window.TempoTestUI.bloc() : ''}
-      ${D.zonesTest ? '<p class="pr-n pr-in"><span>Zones et seuils <b>mesurés</b> lors de ton test d’effort.</span></p>' : `<p class="pr-n pr-in"><span>${FCSRC[D.hrMaxSrc] || FCSRC['estimée']}</span>${D.hrMaxEcartee && D.hrMaxObs ? ` <span>La FC max vue dans tes sorties (${D.hrMaxObs}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.</span>` : ''}${D.hrMaxPred && D.hrMaxSrc !== 'estimée' ? ` <span>La formule d’âge donnerait ${Math.round(D.hrMaxPred)}.</span>` : ''} <span>Les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± 5 bpm près.</span></p>`}
+      ${D.zonesTest ? '<p class="pr-n pr-in"><span>Zones et seuils <b>mesurés</b> lors de ton test d’effort.</span></p>' : `<p class="pr-n pr-in"><span>${FCSRC[D.hrMaxSrc] || FCSRC['estimée']}</span>${D.hrMaxEcartee && D.hrMaxObs ? ` <span>La FC max vue dans tes sorties (${D.hrMaxObs}) est trop basse pour être ta vraie FC max : sans effort à fond, la montre ne la voit pas.</span>` : ''}${D.hrMaxPred && D.hrMaxSrc !== 'estimée' ? ` <span>La formule d’âge donnerait ${Math.round(D.hrMaxPred)}.</span>` : ''} ${KV() ? `<span>Zones par la méthode de Karvonen : 60, 70, 80 et 90 % de ta FC de réserve (FC max − repos, ${D.hrMax - D.hrRest} bpm).</span> <span>Ces pourcentages sont des repères d’entraîneurs : un test d’effort les placerait plus finement.</span>` : '<span>Sans FC de repos, les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± 5 bpm près.</span>'}</p>`}
       <div class="sec-h pr-in"><span class="mono">Allures en % de ta VMA</span><span class="mono">${fr(vma, 1)} km/h</span></div>
       <div class="pr-vma pr-in">${[60, 65, 70, 75, 80, 85, 90, 95, 100, 105].map((p) => `<div class="${p >= 95 ? 'hi' : p >= 85 ? 'mid' : ''}"><span class="mono">${p} %</span><b>${pace(3600 / (vma * p / 100))}</b></div>`).join('')}</div>
       ${more('Les zones en détail (lactate, % VO2max)', `<table class="pr-t"><thead><tr><th>Zone</th><th>% FC max</th><th>% VO2max</th><th>Lactate</th></tr></thead><tbody>${[['Z1', '60–72', '50–65', '0,8–1,5'], ['Z2', '72–82', '66–80', '1,5–2,5'], ['Z3', '82–87', '81–87', '2,5–4'], ['Z4', '87–92', '88–93', '4–6'], ['Z5', '92–100', '94–100', '6–10']].map((r) => `<tr>${r.map((c, i) => `<td>${c}${i === 1 || i === 2 ? ' %' : i === 3 ? ' mmol/L' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="pr-n0">Repères moyens de la littérature : chez une personne donnée, les écarts sont réels. Seule une mesure en laboratoire les fixe.</p>`)}
-      ${src('daniels', 'seiler', 'jones', 'billat')}`;
+      ${src('daniels', 'karvonen', 'seiler', 'jones', 'billat')}`;
   }
 
   /* ═════ Plus : Projections, Statistiques, Progresser, Labo ═════ */

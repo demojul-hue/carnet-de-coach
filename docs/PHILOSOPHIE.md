@@ -8,6 +8,11 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **Niveau (VDOT)** tiré des meilleures sorties récentes, ou du cardio sans course récente (Swain 1997), ou du temps déclaré.
 - **Cinq allures** (facile, marathon, seuil, VMA, vitesse) par les équations de Daniels (2014). Les allures faciles suivent
   la relation cardio–vitesse personnelle quand il y a assez de données.
+- **Endurance** (décembre 2026, choix de Julien) : 72 à 82 % de la vitesse au seuil (≈ 63–72 % de la VMA), *règle de
+  terrain* des entraîneurs français, plus lente que le E de Daniels. Marathon, seuil, VMA et vitesse restent de Daniels.
+- **Zones cardiaques** : une seule règle pour Progrès et le plan (core/zonesfc.ts). FC de repos connue : Karvonen, bornes à
+  60, 70, 80 et 90 % de la FC de réserve (pourcentages = repères d'entraîneurs). Sinon % de FC max (Seiler). Un test
+  d'effort saisi passe avant.
 
 ## 2. Les temps estimés — prudents au-delà du semi
 
@@ -56,8 +61,8 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 ## 6. L'affûtage — Bosquet 2007
 
 - Méta-analyse : 8 à 14 jours, volume réduit de 41 à 60 %, intensité et fréquence gardées.
-- Tempo : marathon sur 3 semaines dégressives (80 %, 60 %, puis 45 % la semaine de course ; Pfitzinger 2019), semi et 10 km
-  sur 2 semaines (60 % puis 45 %), 5 km sur la semaine de course.
+- Tempo : marathon sur 3 semaines dégressives (75 %, 60 %, puis 45 % la semaine de course ; Pfitzinger 2019), semi et 10 km
+  sur 2 semaines (70 % puis 50 % ; 10 km passé de 1 à 2 semaines en décembre 2026), 5 km et moins sur la semaine de course (55 %).
 
 ## 7. Adapter au jour le jour
 

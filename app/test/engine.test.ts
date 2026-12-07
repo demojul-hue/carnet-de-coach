@@ -154,7 +154,8 @@ test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km 
   const refs = { semi: { s: 4766, year: 2025 }, '10k': { s: 2220, year: 2025 } };
   const input = { year: 2026, now, watch: { km4w: 85, hrMaxMeasured: 190, hrRest: 48, runs }, declared: { kmv: 85, refs }, goal: { type: 'course', dist: '5k', weeks: 6, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
   const pl = buildPlan(input);
-  assert.ok(Math.abs((pl.paces.E[0] + pl.paces.E[1]) / 2 - 300) <= 2 && pl.paces.E[0] >= 285, `plage centrée sur 5:00, borne rapide ${mmss(pl.paces.E[0])}`);
+  // plage autour de 5:00 (jusqu'à 5:15), borne rapide jamais plus vive que 72–82 % du seuil (core/zonesfc.ts)
+  assert.ok(Math.round(pl.paces.E[1]) === 315 && pl.paces.E[0] >= 285 && pl.paces.E[0] < 300, `plage autour de 5:00, ${mmss(pl.paces.E[0])}–${mmss(pl.paces.E[1])}`);
   assert.ok(pl.paces.E[1] >= 312 && pl.paces.REC > pl.paces.E[1]);
   // footing de récupération : jamais plus rapide que l'endurance fondamentale (bug : il restait à l'allure de Daniels)
   const rec = pl.weeks.flatMap((w: any) => w.days).filter((s: any) => s && s.spec && s.spec.seq.some((g: any) => g.p === 'REC'));
@@ -162,9 +163,9 @@ test('Moteur : allures faciles calées sur le cardio (footings en Z2 à 5:00/km 
   assert.ok(pl.paces.T < 240 && pl.paces.I < 220, 'séances rapides inchangées (Daniels)');
   assert.ok(pl.notes.some((n: any) => n.k === 'allures'));
   assert.deepEqual(check(pl, input), []);
-  // sans cardio : allures de Daniels telles quelles
+  // sans cardio : 72–82 % de la vitesse au seuil telles quelles (core/zonesfc.ts)
   const sans = buildPlan({ ...input, watch: { km4w: 85 } });
-  assert.ok(sans.paces.E[0] < 270);
+  assert.ok(Math.abs(sans.paces.E[0] - sans.paces.T / 0.82) < 1);
 });
 
 test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course est écartée grâce au cardio', () => {
@@ -347,4 +348,12 @@ test('Moteur : test d’effort saisi (input.test) prioritaire sur Karvonen et Da
   // seuils incohérents : ignorés, avec un avertissement
   const faux = buildPlan({ ...base, test: { vt1: 180, vt2: 170 } });
   assert.deepEqual(faux.hr, sans.hr); assert.ok(faux.warn.some((w: string) => /2e seuil/.test(w)));
+});
+
+test('Moteur : affûtage du 10 km sur 2 semaines, 70 puis 50 % (choix de Julien, déc. 2026)', () => {
+  const input: any = { year: 2026, declared: { kmv: 60, refs: { '10k': { s: 2400, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 12, sessions: 5, days: ['ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90 } };
+  const plan: any = buildPlan(input);
+  const W = plan.weeks;
+  assert.equal(W[10].ph, 3); assert.equal(W[11].ph, 3); assert.notEqual(W[9].ph, 3);
+  assert.deepEqual(check(plan, input), []);
 });

@@ -7268,5 +7268,10 @@
 "FC de repos : entre 25 et 110 bpm.": "Resting HR: between 25 and 110 bpm.",
 "Complète ou garde la montre": "Complete or keep the watch values",
 "Ta montre a déjà vu {0} bpm en course : ta FC max est sans doute plus haute.": "Your watch has already seen {0} bpm while running: your max HR is probably higher.",
-"Tempo utilisera {0} bpm au lieu de {1}.": "Tempo will use {0} bpm instead of {1}."
+"Tempo utilisera {0} bpm au lieu de {1}.": "Tempo will use {0} bpm instead of {1}.",
+"% de réserve": "% of reserve",
+"Zones par la méthode de Karvonen : {0}, {1}, {2} et {3} % de ta FC de réserve (FC max − repos, {4} bpm).": "Zones by the Karvonen method: {0}, {1}, {2} and {3} % of your heart-rate reserve (HRmax − resting, {4} bpm).",
+"Ces pourcentages sont des repères d’entraîneurs : un test d’effort les placerait plus finement.": "These percentages are coaching guidelines: an exercise test would place them more precisely.",
+"Sans FC de repos, les seuils sont estimés en % de ta FC max : un test en laboratoire les placerait à ± {0} bpm près.": "Without a resting HR, thresholds are estimated as % of your HRmax: a lab test would place them within ± {0} bpm.",
+"FC ≥ {0} en fin de bloc": "HR ≥ {0} by the end of the block"
 }
