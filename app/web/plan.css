@@ -188,3 +188,13 @@
 .bk-alt .chips3{flex-direction:column}
 .bk-alt .ch3{min-height:44px;width:100%;padding:8px 14px;border-radius:14px;text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;line-height:1.25}
 .bk-alt .ch3 small{flex:none;opacity:.65;font-size:11px}
+/* déplacer une séance (dos de la carte) */
+.bk-mv{margin:6px 0 14px;padding:10px 0 4px;border-top:1px solid var(--ink);border-bottom:1px solid var(--line)}
+.mv-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0 6px}
+.mv-d{display:flex;flex-direction:column;align-items:center;gap:1px;min-height:52px;padding:6px 0 5px;border:1px solid var(--ink);border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.mv-d b{font-size:13px}.mv-d span{font:10px var(--mono);color:var(--grey)}
+.mv-d i{width:14px;height:3px;border-radius:2px;margin-top:3px;background:var(--ink)}
+.mv-d i.q{background:var(--acc)}.mv-d i.r{background:var(--line)}
+.mv-d.cur{background:var(--ink);color:var(--paper)}.mv-d.cur span{color:var(--paper)}
+.mv-d:disabled:not(.cur){opacity:.3;cursor:default}
+.mv-d:not(:disabled):hover{background:var(--ink);color:var(--paper)}
