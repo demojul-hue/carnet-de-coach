@@ -230,14 +230,19 @@
   const BODY = {
     langue: () => `<div class="ob-radio ob-langs" role="radiogroup" aria-label="Langue · Language · Língua" style="margin-top:30px">${LANGS.map(([k, n, h]) => `<button type="button" class="ob-opt" role="radio" aria-checked="${O.lang === k}" data-act="lang" data-v="${k}" lang="${k}"><span><b class="ob-lang-n">${n}</b><span class="ob-mono">${h}</span></span><span class="d" aria-hidden="true"></span></button>`).join('')}</div><div class="ob-sp"></div>${nextBtn()}`,
     volume: () => {
-      const v = O.kmv === null ? 30 : O.kmv, rep = O.cur === 'rep';
-      return `${svCard('volume')}<span class="ob-lab" id="l-vol" style="margin-top:12px">${rep ? 'Kilomètres par semaine avant ta pause' : 'Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines'}</span>
-      ${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:6px 0 0">' + (SDONE() ? 'D’après ton archive Strava : moyenne des 8 dernières semaines. Ajuste si besoin.' : 'D’après ta montre : moyenne des 4 dernières semaines. Ajuste si besoin.') + '</p>' : ''}
-      <div class="ob-vol${O.kmUnknown ? ' off' : ''}"><span class="ob-vol-n" id="ob-vol-n" aria-live="polite">${O.kmUnknown ? '?' : v}</span><span class="ob-unit">km<br>par semaine</span></div>
-      <input type="range" class="ob-range" id="ob-vol" min="0" max="250" step="1" value="${v}" data-in="kmv" aria-labelledby="l-vol" ${O.kmUnknown ? 'disabled' : ''}>
-      <div class="ob-vol-scale ob-mono"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>250</span></div>
+      // proposition de Tempo = moyenne des 8 dernières semaines de séances (montre et Strava réunies) ; la personne garde la main
+      const P = O.kmvProp, tempo = P != null && !O.ed.kmv, rep = O.cur === 'rep';
+      const v = tempo ? P : O.kmv === null ? (P != null ? P : 30) : O.kmv;
+      const choix = P != null ? `<div class="ob-grid" role="group" aria-label="Volume actuel" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">${segs([['tempo', 'Proposé par Tempo'], ['moi', 'Mon volume']], tempo ? 'tempo' : 'moi', 'kmvc')}</div>` : '';
+      const vu = P != null ? `<div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt"><li><span>Tes 8 dernières semaines de séances (montre et Strava) : ${P} km par semaine en moyenne.</span></li></ul></div>`
+        : '<p class="ob-mono ink" style="margin:6px 0 0">Pas assez de séances pour proposer un volume : indique-le, ou laisse Tempo estimer.</p>';
+      return `${vu}<span class="ob-lab" id="l-vol" style="margin-top:12px">${rep ? 'Kilomètres par semaine avant ta pause' : 'Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines'}</span>
+      ${choix}
+      <div class="ob-vol${O.kmUnknown && !tempo ? ' off' : ''}"><span class="ob-vol-n" id="ob-vol-n" aria-live="polite">${O.kmUnknown && !tempo ? '?' : v}</span><span class="ob-unit">km<br>par semaine</span></div>
+      ${tempo ? '' : `<input type="range" class="ob-range" id="ob-vol" min="0" max="250" step="1" value="${v}" data-in="kmv" aria-labelledby="l-vol" ${O.kmUnknown ? 'disabled' : ''}>
+      <div class="ob-vol-scale ob-mono"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>250</span></div>`}
       <span class="ob-msg" id="ob-m-vol" aria-live="polite"></span>
-      <div class="ob-grid" style="grid-template-columns:1fr;margin-top:6px">${segs([['unk', 'Je ne sais pas, Tempo estimera']], O.kmUnknown ? 'unk' : null, 'kmunk')}</div>
+      ${tempo ? '<span class="ob-msg"><span>C’est toi qui choisis : touche « Mon volume » pour le changer.</span></span>' : `<div class="ob-grid" style="grid-template-columns:1fr;margin-top:6px">${segs([['unk', 'Je ne sais pas, Tempo estimera']], O.kmUnknown ? 'unk' : null, 'kmunk')}</div>`}
       <div class="ob-sp"></div>${nextBtn()}`;
     },
     prenom: () => `<div class="ob-f" style="margin-top:56px"><input class="ob-inp big" id="ob-prenom" aria-label="Ton prénom" type="text" autocomplete="given-name" placeholder="${T('Prénom', 'p_prenom')}" value="${esc(O.prenom)}" data-in="prenom"></div><div class="ob-sp"></div>${nextBtn()}`,
@@ -348,8 +353,8 @@
       const v = g.peakMoi || P.conseil;
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
         <div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt">
-          <li>${P.moyAn != null ? `<span>12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
-          ${P.vdot ? `<li><span>Ton niveau (VDOT ${P.vdotEstime ? '≈ ' + Math.round(P.vdot) + ' (estimé)' : String(P.vdot).replace('.', ',')}) et ta distance : environ ${P.niveau} km par semaine au pic chez les coureurs de ce niveau.</span></li>` : ''}
+          ${P.vdot ? `<li><span>${P.cible ? `Ton objectif (${P.objectif || 'ta course'} au chrono visé, VDOT ${String(P.vdotBut).replace('.', ',')})` : `Ton objectif (${P.objectif || 'ta course'} à ton niveau, VDOT ${P.vdotEstime ? '≈ ' + Math.round(P.vdot) + ' (estimé)' : String(P.vdot).replace('.', ',')})`} : environ ${P.niveau} km par semaine au pic. C’est la base de la proposition.</span></li>` : ''}
+          <li>${P.moyAn != null ? `<span>Pour repère, tes 12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
           ${P.picMin && P.faisable ? `<li><span>Pour préparer ton ${P.objectif} avec tes séances, il faut au moins ${P.picMin} km par semaine au pic.</span></li>` : ''}${P.faisable === false ? `<li><span>Même au plus haut sans risque, ton ${P.objectif} n’est pas préparable dans ce délai : Tempo préparera une distance plus courte. Une course plus lointaine le permettrait.</span></li>` : ''}
           <li><span>Avec tes ${g.sessions} séances et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
         </ul></div>
@@ -360,7 +365,7 @@
           <span class="ob-msg" id="ob-m-pv" aria-live="polite">${pvMsg(v, P)}</span>`
         : `<div class="ob-vol"><span class="ob-vol-n">${P.conseil}</span><span class="ob-unit">km<br>par semaine</span></div>
           <span class="ob-msg"><span>Fourchette conseillée : ${P.bas} à ${P.haut} km par semaine.</span> <span>Le plan y monte par paliers, avec une semaine plus légère toutes les 4 semaines.</span></span>`}
-        <span class="ob-msg"><span>C’est toi qui choisis : Tempo propose, d’après tes 12 derniers mois et ton niveau.</span></span>
+        <span class="ob-msg"><span>C’est toi qui choisis : Tempo propose d’après ton objectif, sans plafond pour ton choix.</span></span>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     cross: () => {
@@ -879,6 +884,7 @@
     else if (a === 'gdbl') g.doubles = v;
     else if (a === 'gday') g.days = g.days.includes(v) ? g.days.filter((x) => x !== v) : g.days.concat(v);
     else if (a === 'glong') g.long = v;
+    else if (a === 'kmvc') { O.ed.kmv = v === 'moi'; if (v === 'tempo' && O.kmvProp != null) { O.kmv = O.kmvProp; O.km = KMB(O.kmv); O.kmUnknown = false; } }
     else if (a === 'gdur') g.dur = v;
     else if (a === 'gcx') { g.cx = v; if (v === 'oui' && !g.cxSports.length) g.cxSports = O.sports.includes('velo') ? ['ht'] : O.sports.includes('natation') ? ['nat'] : []; if (v === 'non') { g.cxSports = []; g.cxN = null; } }
     else if (a === 'gcxs') g.cxSports = g.cxSports.includes(v) ? g.cxSports.filter((x) => x !== v) : g.cxSports.concat(v);
@@ -892,7 +898,8 @@
     const sess = { '0': '3', '10': '3', '25': '4', '40': '5', '60': '6' };
     rafraichirMesures();
     // volume actuel relu dans les séances (montre et Strava réunies) tant que la personne ne l'a pas réglé elle-même
-    if (!O.ed.kmv) { try { const R = D().resume(); if (R && R.kmv != null) { O.kmv = R.kmv; O.km = KMB(R.kmv); O.kmUnknown = false; if (O.sv) delete O.sv.kmv; } } catch (e) { /* données pas prêtes */ } }
+    O.kmvProp = null; try { const R = D().resume(); if (R && R.kmv != null && R.n > 0) O.kmvProp = R.kmv; } catch (e) { /* données pas prêtes */ }
+    if (!O.ed.kmv && O.kmvProp != null) { O.kmv = O.kmvProp; O.km = KMB(O.kmv); O.kmUnknown = false; if (O.sv) delete O.sv.kmv; }
     if (O.g && !O.g.autres) O.g.autres = [];
     if (!O.g) O.g = { autres: [], type: null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
     root.hidden = false; render('goal');
@@ -953,7 +960,7 @@
     const KMV = { '0': '0–10', '10': '10–25', '25': '25–40', '40': '40–60', '60': '60 +' };
     out.push({ t: 'Volume de départ', d: O.km ? 'On part de ton volume actuel (' + (O.kmv !== null ? O.kmv : KMV[O.km]) + ' km/semaine), pas d’un modèle générique. Hausse progressive, avec une semaine plus légère toutes les 3 à 4 semaines.' : 'Volume de départ prudent faute de données ; il s’ajuste dès tes premières séances synchronisées.' });
     if (needVol()) { const P = propVol(), pk = g.vol === 'moi' && +g.peakMoi > 0 ? +g.peakMoi : P && P.conseil;
-      if (pk) out.push({ t: 'Volume au plus haut : ' + pk + ' km/semaine', d: g.vol === 'moi' ? 'Ton choix.' + (P ? ' Proposition de Tempo : ' + P.bas + ' à ' + P.haut + ' km.' : '') : 'Proposition de Tempo, d’après tes 12 derniers mois et ton niveau. Tu peux la changer à l’étape « Jusqu’où monter ».' }); }
+      if (pk) out.push({ t: 'Volume au plus haut : ' + pk + ' km/semaine', d: g.vol === 'moi' ? 'Ton choix.' + (P ? ' Proposition de Tempo : ' + P.bas + ' à ' + P.haut + ' km.' : '') : 'Proposition de Tempo, d’après ton objectif. Tu peux la changer à l’étape « Jusqu’où monter ».' }); }
     if (course && weeks >= 8) {
       const taper = ['semi', 'mara', 'trail'].includes(g.dist) ? (g.dist === 'mara' ? 3 : 2) : 1, r = weeks - taper, base = Math.round(r * 0.35), spec = Math.round(r * 0.3), dev = r - base - spec;
       out.push({ t: 'Découpage en ' + weeks + ' semaines', d: 'Base ' + base + ' sem. (endurance, régularité) → développement ' + dev + ' sem. (seuil, VMA) → spécifique ' + spec + ' sem. (allure de course) → affûtage ' + taper + ' sem. (on réduit pour arriver frais).' });

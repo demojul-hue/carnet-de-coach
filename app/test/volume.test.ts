@@ -22,14 +22,18 @@ test('volume des 12 derniers mois : historique court, compté depuis la premièr
   assert.equal(v.sem, 3); assert.equal(v.moy, 40); assert.equal(v.haut, 40);
 });
 
-test('volume proposé : va vers le niveau, sans dépasser +25 % de ce qui a été tenu ni la limite de sécurité', () => {
+test('volume proposé : dépend de l’objectif (niveau visé, distance), jamais sous le volume actuel ni au-delà de la limite de sécurité', () => {
   const p = volumePropose({ kmNow: 75, moyAn: 70, hautAn: 85, vdot: 57, dist: 42195, secu: 120 });
   assert.ok(p.niveau > 95 && p.niveau < 110, String(p.niveau));
   assert.equal(p.conseil, p.niveau); assert.ok(p.bas < p.conseil && p.haut > p.conseil && p.haut <= 120);
-  const prudent = volumePropose({ kmNow: 30, moyAn: 25, hautAn: 30, vdot: 60, dist: 42195, secu: 61 });
-  assert.equal(prudent.conseil, Math.round(30 * 1.25), 'pas plus de +25 % au-dessus de ce qui a été tenu');
+  // l'historique ne bride plus la proposition : un marathon visé à VDOT 60 demande bien plus que les 30 km tenus
+  const objectif = volumePropose({ kmNow: 30, moyAn: 25, hautAn: 30, vdot: 60, dist: 42195, secu: 61 });
+  assert.equal(objectif.conseil, 61, 'va vers l’objectif, jusqu’à la limite de sécurité');
+  const plusLent = volumePropose({ kmNow: 30, moyAn: 25, hautAn: 30, vdot: 45, dist: 10000, secu: 200 });
+  const plusVite = volumePropose({ kmNow: 30, moyAn: 25, hautAn: 30, vdot: 55, dist: 10000, secu: 200 });
+  assert.ok(plusVite.conseil > plusLent.conseil + 15, 'un chrono plus ambitieux demande plus de volume');
   const borne = volumePropose({ kmNow: 75, moyAn: 70, hautAn: 85, vdot: 57, dist: 42195, secu: 93 });
   assert.equal(borne.conseil, 93); assert.ok(borne.haut <= 93);
   const fort = volumePropose({ kmNow: 120, moyAn: 115, hautAn: 130, vdot: 55, dist: 21097.5, secu: 200 });
-  assert.equal(fort.conseil, 130, 'un coureur qui court déjà plus que la référence de son niveau garde son volume');
+  assert.equal(fort.conseil, 120, 'un coureur qui court déjà plus que la référence de son niveau garde son volume actuel');
 });

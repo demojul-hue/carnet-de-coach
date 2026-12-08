@@ -162,16 +162,20 @@ await act(p, 'gtype', 'course'); await act(p, 'next');
 await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
 // volume actuel : demandé avec l'objectif (plus dans l'onboarding), prérempli par les séances
-const vn = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, max: document.getElementById('ob-vol')?.max, n: document.getElementById('ob-vol-n')?.textContent }));
-ok(vn.s === 'volume' && vn.max === '250' && +vn.n > 0 && !(await disabled(p)), `objectif : volume actuel demandé ici, prérempli par la montre (${vn.n} km/sem)`);
-await shot(p, '04-volume-actuel'); await act(p, 'next');
+const vn = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '', n: document.getElementById('ob-vol-n')?.textContent, tempo: document.querySelector('[data-act="kmvc"][data-v="tempo"]')?.getAttribute('aria-pressed') }));
+ok(vn.s === 'volume' && vn.tempo === 'true' && new RegExp('8 dernières semaines de séances.*: ' + vn.n + ' km').test(vn.t) && +vn.n > 0 && !(await disabled(p)), `objectif : volume actuel proposé par Tempo d’après les séances (${vn.n} km/sem)`);
+await shot(p, '04-volume-actuel');
+await act(p, 'kmvc', 'moi');
+ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume actuel : « Mon volume » ouvre le réglage, jusqu’à 250 km par semaine');
+await shot(p, '04-volume-actuel-moi');
+await act(p, 'kmvc', 'tempo'); await act(p, 'next');
 await act(p, 'gsess', '5'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 'je', 've', 'di']) await act(p, 'gday', d);
 await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60');
 ok(await p.evaluate(() => { const b = document.querySelector('[data-act="gpday"][data-v="me"]'); return !!b && b.getBoundingClientRect().height > 0 && b.getAttribute('aria-pressed') === 'true'; }), 'objectif : « Jour(s) de piste » visible et choisi');
 await shot(p, '04-disponibilites'); await act(p, 'next');
 // volume au pic : proposition de Tempo (12 derniers mois, niveau) ou volume choisi par le coureur
 const vp = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '' }));
-ok(vp.s === 'volplan' && /12 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
+ok(vp.s === 'volplan' && /Ton objectif \(.*\) : environ \d+ km par semaine au pic/.test(vp.t) && /12 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
 await act(p, 'gvol', 'moi');
 await p.evaluate(() => { const r = document.getElementById('ob-pv'); r.value = '240'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
 const pvm = await p.evaluate(() => document.getElementById('ob-m-pv')?.textContent || '');
@@ -219,7 +223,7 @@ ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d�
 const g0 = await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-profil')).O.g.date);
 await onglet(p, 'plan');
 await p.evaluate(() => document.querySelector('#s-plan [data-goal-open]').click()); await p.waitForTimeout(1200);
-await act(p, 'next'); await act(p, 'next'); await waitStep(p, 'volume', 10000);
+await act(p, 'next'); await act(p, 'next'); await waitStep(p, 'volume', 10000); await act(p, 'kmvc', 'moi');
 await p.evaluate(() => { const r = document.getElementById('ob-vol'); r.value = '70'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
 for (let i = 0; i < 5 && !(await p.$('#ob-see')); i++) await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
