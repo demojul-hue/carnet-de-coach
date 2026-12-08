@@ -363,7 +363,9 @@
   };
   const guard = document.createElement('div');
   guard.className = 'guard';
-  const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && g.p === 'M').reduce((a, g) => a + g.n * g.d / 1000, 0) : 0;
+  // km soutenus d'une sortie longue : à l'allure marathon ou au seuil (une sortie longue avec 6 km au seuil est une séance
+  // dure, comme pour le moteur ; avant, seule l'allure marathon comptait)
+  const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && (g.p === 'M' || g.p === 'T')).reduce((a, g) => a + g.n * (g.d || 0) / 1000, 0) : 0;
   const isHardPair = (s) => !s.cancel && (['q', 'v', 'race'].includes(s.f) || (s.f === 'l' && amKm(s) >= 6));
   // séances dures qui se suivent autour des jours i et k de la semaine w (dimanche précédent et lundi suivant compris),
   // si on échangeait ces deux jours : [[jour, jour suivant], …] en index -1..7 dans la semaine w

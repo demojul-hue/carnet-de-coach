@@ -335,10 +335,10 @@ await onglet(p, 'plan');
 }
 // déplacer une séance dure à côté d'une autre : jours marqués « ! » et avertissement (sans bloquer)
 {
-  // la semaine en cours peut n’avoir qu’une séance de qualité : on cherche dans les suivantes (jusqu’à 10 : selon la date,
-  // les 6 premières peuvent n’avoir aucune sortie longue soutenue à côté de laquelle déplacer une séance dure)
+  // la semaine en cours peut n’avoir qu’une séance de qualité : on cherche dans les suivantes (tout le plan : avec
+  // 4 séances, seule une sortie longue soutenue du bloc spécifique peut faire une paire de séances dures)
   let fait = false, sauts = 0;
-  for (let w = 0; w < 10 && !fait; w++) {
+  for (let w = 0; w < 13 && !fait; w++) {
   if (w) { await p.evaluate(() => document.getElementById('wk-next').click()); sauts++; await p.waitForTimeout(1200); }
   for (let i = 0; i < 7 && !fait; i++) {
     await p.evaluate((i) => { const c = document.querySelectorAll('#days .dc'); if (c[i]) { c[i].scrollIntoView({ block: 'center' }); c[i].click(); } }, i);
