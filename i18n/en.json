@@ -7689,5 +7689,8 @@
 "Sauf en charge : comme une séance, la semaine garde son volume.": "Except training races: run like a session, the week keeps its volume.",
 "course en charge, comme une séance": "training race, run like a session",
 "Une course en charge : courue comme une séance, sans affûtage ni semaine allégée. Elle compte dans le volume de la semaine, qui ne baisse pas.": "One training race: run like a session, with no taper or lighter week. It counts in the week’s volume, which does not drop.",
-"{0} courses en charge : courues comme une séance, sans affûtage ni semaine allégée. Chacune compte dans le volume de sa semaine, qui ne baisse pas.": "{0} training races: run like sessions, with no taper or lighter week. Each counts in its week’s volume, which does not drop."
+"{0} courses en charge : courues comme une séance, sans affûtage ni semaine allégée. Chacune compte dans le volume de sa semaine, qui ne baisse pas.": "{0} training races: run like sessions, with no taper or lighter week. Each counts in its week’s volume, which does not drop.",
+"Niveau plus sûr.": "Safer level.",
+"Une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus ton niveau ni tes allures.": "An aberrant activity (a ride saved as a run, GPS jumps) no longer sets your level or your paces.",
+"Et tu peux courir une course intermédiaire « en charge », sans affûtage.": "And you can run an intermediate race “as training”, without a taper."
 }
