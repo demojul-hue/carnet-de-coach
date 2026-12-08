@@ -3,6 +3,7 @@
 // Rien n'est inventé : une réponse qu'on ne peut pas déduire des séances reste vide (null).
 
 import { fcMaxVue } from './fcmax.ts';
+import { vdotOf } from './engine.ts';
 
 const DAY = 86400e3;
 
@@ -48,14 +49,39 @@ export function hms(s: number): string {
   return h ? `${h}:${p(m)}:${p(x)}` : `${m}:${p(x)}`;
 }
 
+/** Séances dont les meilleurs efforts sont invraisemblables à côté de toutes les autres : vélo enregistré en course, GPS qui
+ *  saute, trajet en voiture. Niveau d'une séance = meilleur VDOT de ses efforts (1 500 m et plus) et de la séance entière ;
+ *  écartée quand il dépasse de plus de 25 points le 2e meilleur des autres séances de l'année (au moins 5). Large marge :
+ *  sans meilleurs efforts (archive Strava), les autres séances ne donnent que l'allure moyenne des footings, jusqu’à 20 points
+ *  sous le niveau de course d'un coureur entraîné. Même idée que core/analyse (r.outlier) ; règle de terrain de Tempo.
+ *  Le moteur ajoute un 2e garde-fou : 8 points au-dessus du niveau du plan en cours (engine.ts, D.niveauConnu).
+ *  Exemple réel (8 déc. 2026) : un coureur à 55 min au 10 km s'est vu un plan à 26:14 après l'envoi d'une seule activité. */
+export function activitesAberrantes<R extends Run>(runs: R[]): Set<R> {
+  const rv: [R, number][] = [];
+  for (const r of runs) {
+    let v = 0;
+    if (r.best) for (const [k, s] of Object.entries(r.best)) { const m = +k, t = +s; if (m >= 1500 && t > 0) v = Math.max(v, vdotOf(m, t)); }
+    if (r.km >= 1.5 && r.mov > 0) v = Math.max(v, vdotOf(r.km * 1000, r.mov));
+    if (v > 0 && Number.isFinite(v)) rv.push([r, v]);
+  }
+  const out = new Set<R>();
+  for (const [r, v] of rv) {
+    const win = rv.filter(([x]) => x !== r && Math.abs(x.date - r.date) < 365 * DAY).map(([, w]) => w).sort((a, b) => b - a);
+    if (win.length >= 5 && v > (win[1] ?? win[0]) + 25) out.add(r);
+  }
+  return out;
+}
+
 /** Meilleur temps par distance : segment le plus rapide d'un fichier détaillé, sinon sortie entière à 3 % de la distance. */
 export function meilleursTemps(runs: Run[]): Perf[] {
   const out: Perf[] = [];
+  const aberr = activitesAberrantes(runs);
   for (const m of Object.values(REF_M)) {
     let best: { s: number; date: number } | null = null;
     for (const r of runs) {
       // séance de 3 km ou plus courue en moyenne sous 2:40/km (plus vite que le record du monde du 10 km) : vélo ou erreur
       if (r.km >= 3 && r.mov > 0 && r.mov / r.km < 160) continue;
+      if (aberr.has(r)) continue;
       let s = r.best && r.best[String(m)] != null ? +r.best[String(m)] : NaN;
       if (!Number.isFinite(s) && Math.abs(r.km * 1000 - m) <= 0.03 * m && r.mov > 0) s = r.mov * (m / (r.km * 1000));
       if (!Number.isFinite(s) || s <= 0) continue;

@@ -133,7 +133,10 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   const plafond = declRec.length ? Math.max(...declRec.map((q: any) => q.raw)) * 1.08 : Infinity;
   // et le cardio à l'entraînement (Swain) : un temps mesuré plus de 15 % au-dessus du niveau qu'il indique est écarté
   const vCardio = cardio(now), plafondC = vCardio ? vCardio * 1.15 : Infinity;
-  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond || p.raw > plafondC));
+  // et le niveau du plan en cours (D.niveauConnu) : un temps mesuré plus de 8 points au-dessus est écarté (bug du 8 déc. 2026 :
+  // 10 km prévu en 55 min, puis en 26:14 après l'envoi d'une seule activité ; règle de terrain de Tempo)
+  const plafondN = Number(D.niveauConnu) > 15 ? Number(D.niveauConnu) + 8 : Infinity;
+  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond || p.raw > plafondC || p.raw > plafondN));
   ecartees.forEach((p: any) => warn.push(`Ton ${lbl(p.m)} en ${hms(p.s)} (${p.from}) est bien plus rapide que tous tes autres temps : probablement une erreur de mesure, Tempo ne s’en sert pas.`));
   const measured = scored.filter((p: any) => p.from !== 'déclaré' && !ecartees.includes(p)), declared = scored.filter((p: any) => p.from === 'déclaré');
   const best = (arr: any) => arr.slice().sort((a: any, b: any) => b.vd - a.vd)[0];
