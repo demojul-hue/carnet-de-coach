@@ -1165,7 +1165,7 @@ export function proposeVolume(input: any): any {
   // 6 h et plus d'autres sports (cahier du coach, lot 3) : proposition à pied 15 % plus basse, jamais sous le minimum qui
   // garde l'objectif ; le coureur reste libre de choisir plus
   if (base.autres && base.autres.heures >= 6) { const lo = F.faisable && F.picMin ? F.picMin : 0; p.conseil = Math.max(lo, Math.round(p.conseil * 0.85)); p.bas = Math.min(p.bas, p.conseil); p.haut = Math.max(p.conseil, Math.round(p.haut * 0.85)); }
-  return { ...p, vdotEstime: vdotEstime(base.src && base.src.vdot), picMin: F.picMin, faisable: F.faisable, objectif: F.objectif, moyAn: v6 ? v6.moy : null, hautAn: v6 ? v6.haut : null, semAn: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
+  return { ...p, vdotEstime: vdotEstime(base.src && base.src.vdot), picMin: F.picMin, faisable: F.faisable, objectif: F.objectif, moyAn: v6 ? v6.moy : null, hautAn: v6 ? v6.haut : null, semAn: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, vdotBut: Math.round((base.vdotBut || base.vdot) * 10) / 10, cible: !!(input.goal && input.goal.target), tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
 }
 
 /**

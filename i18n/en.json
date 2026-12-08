@@ -7670,5 +7670,14 @@
 "Parles-en à ton médecin. Tempo reste prudent sur l’intensité.": "Talk to your doctor. Tempo stays careful with intensity.",
 "Tempo prévoit un retour progressif et te demandera où tu as mal.": "Tempo plans a gradual return and will ask you where it hurts.",
 "Encore 1 question": "1 more question",
-"Encore {0} questions": "{0} more questions"
+"Encore {0} questions": "{0} more questions",
+"Tes 8 dernières semaines de séances (montre et Strava) : {0} km par semaine en moyenne.": "Your last 8 weeks of sessions (watch and Strava): {0} km per week on average.",
+"Pas assez de séances pour proposer un volume : indique-le, ou laisse Tempo estimer.": "Not enough sessions to suggest a volume: enter it, or let Tempo estimate.",
+"C’est toi qui choisis : touche « Mon volume » pour le changer.": "You decide: tap “My volume” to change it.",
+"C’est la base de la proposition.": "That is what the suggestion is based on.",
+"C’est toi qui choisis : Tempo propose d’après ton objectif, sans plafond pour ton choix.": "You decide: Tempo suggests based on your goal, with no cap on your choice.",
+"Proposition de Tempo, d’après ton objectif. Tu peux la changer à l’étape « Jusqu’où monter ».": "Tempo’s suggestion, based on your goal. You can change it at the “How high to go” step.",
+"Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines": "Kilometres per week, on average over the last 4 to 8 weeks",
+"Kilomètres par semaine avant ta pause": "Kilometres per week before your break",
+"Je ne sais pas, Tempo estimera": "I don’t know, Tempo will estimate"
 }
