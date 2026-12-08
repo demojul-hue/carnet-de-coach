@@ -663,7 +663,7 @@
     let box = $('.adapt', plan); const L = (LOG[cur] || []);
     if (!L.length) { if (box) box.remove(); return; }
     if (!box) { box = document.createElement('div'); box.className = 'adapt'; box.setAttribute('aria-live', 'polite'); $('#days').before(box); }
-    box.innerHTML = `<p class="mono a-k">Le plan s’est adapté</p>${L.slice().reverse().map((l) => `<div class="a-it"><p class="a-t">${l.title}</p>${l.changes.length ? `<ul>${l.changes.map((c) => `<li>${c.txt}</li>`).join('')}</ul>` : '<p class="a-n">Rien à changer dans le plan.</p>'}${l.notes.map((n) => `<p class="a-n">${n}</p>`).join('')}${l.srcs.length ? src(l.srcs) : ''}${l.changes.length ? `<button type="button" class="a-undo mono" data-log="${l.id}">Annuler cette adaptation</button>` : ''}</div>`).join('')}`;
+    box.innerHTML = `<p class="mono a-k">Le plan s’est adapté</p>${L.slice().reverse().map((l) => `<div class="a-it"><p class="a-t">${l.title}</p>${l.items ? `<ul>${l.items.map((x) => `<li>${x}</li>`).join('')}</ul>` : l.changes.length ? `<ul>${l.changes.map((c) => `<li>${c.txt}</li>`).join('')}</ul>` : '<p class="a-n">Rien à changer dans le plan.</p>'}${l.notes.map((n) => `<p class="a-n">${n}</p>`).join('')}${l.srcs.length ? src(l.srcs) : ''}${l.changes.length ? `<button type="button" class="a-undo mono" data-log="${l.id}">Annuler cette adaptation</button>` : ''}</div>`).join('')}`;
   }
   plan.addEventListener('click', (e) => {
     const u = e.target.closest('.a-undo'); if (!u) return;
