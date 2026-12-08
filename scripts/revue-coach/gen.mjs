@@ -2,7 +2,8 @@
 //   node scripts/revue-coach/gen.mjs [dossier-de-sortie]   (par défaut : docs/revue-coach)
 // Sorties : plans.html (récapitulatif + une fiche par profil), recap.csv, entrees.json (entrées exactes du moteur),
 // plans.json (sorties brutes du moteur). Le PDF se fait avec scripts/revue-coach/pdf.mjs.
-import { buildPlan, check, proposeVolume, mmss, hms, lbl } from '../../app/src/core/engine.ts';
+import { buildPlan, check, proposeVolume, mmss, hms, lbl, niveauTexte, vdotEstime } from '../../app/src/core/engine.ts';
+import { buildSession, buildMobilite, sessionKeyFor } from '../../app/src/core/strength.ts';
 import { nettoyer, pourMoteur } from '../../app/src/core/testeffort.ts';
 import { PROFILS, entree, NOW } from './profils.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -119,7 +120,7 @@ for (const p of PROFILS) {
   const zones = hr ? (hr.z ? `Z2 dès ${hr.z[0]}, Z3 dès ${hr.z[1]}, Z4 dès ${hr.z[2]}, Z5 dès ${hr.z[3]} bpm` : `seuils ${hr.vt1} / ${hr.vt2} bpm (test d’effort)`) : 'aucune (FC max inconnue : consignes au ressenti)';
   const pacesTxt = (P) => `E ${mmss(P.E[0])}–${mmss(P.E[1])} · REC ≥ ${mmss(P.REC)} · M ${mmss(P.M)} · T ${mmss(P.T)} · K10 ${mmss(P.K10)} · K5 ${mmss(P.K5)} · I ${mmss(P.I)} · K3 ${mmss(P.K3)} · R ${mmss(P.R)}`;
   const deduit = [
-    ['Niveau (VDOT)', `${f1(plan.vdot)} — ${esc(plan.src.vdot || '')}${plan.vdotBut > plan.vdot ? ` · VDOT visé par le chrono : ${f1(plan.vdotBut)}` : ''}`],
+    ['Niveau (VDOT)', `${niveauTexte(plan.vdot, vdotEstime(plan.src.vdot))} — ${esc(plan.src.vdot || '')}${plan.vdotBut > plan.vdot ? ` · VDOT visé par le chrono : ${f1(plan.vdotBut)}` : ''}`],
     ['Temps prédit', plan.goalM ? `${hms(plan.pred)} sur ${lbl(plan.goalM)} (au niveau actuel)` : '—'],
     ['FC max / repos', `${Pf.hrMax ? Pf.hrMax + ' bpm (' + (plan.src.hrMax || '') + ')' : 'inconnue'} · repos ${Pf.hrRest ? Pf.hrRest + ' bpm (' + plan.src.hrRest + ')' : 'inconnue'}`],
     ['Zones cardiaques', zones],
@@ -133,14 +134,26 @@ for (const p of PROFILS) {
   const gf = gardes.length ? `<ul class="gf">${gardes.map((x) => `<li>Semaine ${x.w} · ${esc(x.rule)} : ${esc(x.msg)}</li>`).join('')}</ul>` : '<p class="ok">Aucun garde-fou du moteur déclenché (fonction check).</p>';
   const semaines = W.map((wk) => {
     const P = wk.paces || plan.paces, dbl = new Map((wk.doubles || []).map(([i, s]) => [i, s]));
-    return `<tr><th class="wk">S${wk.w}<br><span>${L.ph[wk.ph]}${wk.light ? '<br>allégée' : ''}${wk.race ? '<br>course' : ''}</span><br><b>${wk.vol} km</b><br><span>VDOT allures ${f1(wk.vdot ?? plan.vdot)}</span></th>${wk.days.map((s, i) => `<td>${seance(s, P, dbl.get(i))}</td>`).join('')}</tr>`;
+    return `<tr><th class="wk">S${wk.w}<br><span>${L.ph[wk.ph]}${wk.light ? `<br>allégée${wk.allegee ? ' (' + ({ volume: 'volume', intensite: 'intensité', course: 'course' })[wk.allegee] + ')' : ''}` : ''}${wk.race ? '<br>course' : ''}</span><br><b>${wk.vol} km</b>${wk.charge ? `<br><span>charge ${wk.charge.interne} · ${wk.charge.dures} dure${wk.charge.dures > 1 ? 's' : ''}</span>` : ''}<br><span>VDOT allures ${f1(wk.vdot ?? plan.vdot)}</span></th>${wk.days.map((s, i) => `<td>${seance(s, P, dbl.get(i))}</td>`).join('')}</tr>`;
   }).join('');
+  // renfo (cahier du coach, lot 4) : contenu réel, au niveau et avec les options que l'appli utilise
+  const R = plan.renfo, picW = W.reduce((a, wk) => wk.vol > a.vol && wk.ph < 3 ? wk : a, W[0]);
+  const renfoDe = (wk) => {
+    if (!R) return 'aucun';
+    const ph = ['développement', 'développement', 'spécifique', 'affûtage'][wk.ph] || 'développement', key = sessionKeyFor(ph, 0, null);
+    if (!key) return 'aucun cette semaine';
+    const o = { sauts: R.sautsDes != null && wk.w >= R.sautsDes, spec: R.spec }, ss = buildSession(key, 1, wk.w >= R.niveau2Des ? 2 : 1, [], o);
+    return `<b>${esc(ss.title)}</b> (${ss.minutes} min, niveau ${wk.w >= R.niveau2Des ? 2 : 1}${o.sauts ? '' : ', sans sauts'}) : ${ss.items.map((it) => `${esc(it.ex.name)} ${esc(it.dose)}`).join(' · ')}`;
+  };
+  const mob = ['avant', 'pieds'].map((k) => { const m = buildMobilite(k); return `<b>${esc(m.title)}</b> (${m.minutes} min) : ${m.items.map((it) => esc(it.ex.name)).join(', ')}`; }).join('<br>');
+  const renfoHTML = `<table class="kv"><tr><th>Semaine 1</th><td>${renfoDe(W[0])}</td></tr><tr><th>Semaine ${picW.w}</th><td>${renfoDe(picW)}</td></tr><tr><th>Mobilité</th><td>${mob}</td></tr></table>`;
   blocs.push(`<section class="fiche" id="${p.id}">
 <h2>${p.id} · ${esc(p.titre)}</h2>
 <div class="cols"><div><h3>Entrées données au moteur</h3><table class="kv">${entreesHTML.map(([k, v]) => `<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</table></div>
 <div><h3>Ce que le moteur en déduit</h3><table class="kv">${deduit.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table></div></div>
 <h3>Messages affichés à la personne</h3>${msgs ? `<ul class="msgs">${msgs}</ul>` : '<p>Aucun.</p>'}
 <h3>Garde-fous</h3>${gf}
+<h3>Renfo et mobilité (semaine 1 et semaine du pic)</h3>${renfoHTML}
 <h3>Plan semaine par semaine</h3>
 <table class="plan"><thead><tr><th></th>${JN.map((d) => `<th>${d}</th>`).join('')}</tr></thead><tbody>${semaines}</tbody></table>
 </section>`);
@@ -157,7 +170,7 @@ const intro = `<section class="intro">
 <li><b>VDOT</b> : niveau selon Daniels &amp; Gilbert, tiré du meilleur chrono (ajusté pour l’ancienneté et les pauses). <b>VDOT visé</b> : niveau équivalent au chrono visé. Quand il est plus haut, les allures de qualité glissent semaine après semaine du niveau actuel vers le chrono visé, atteint au début du bloc spécifique (choix du produit).</li>
 <li><b>Allures</b> (min:s par km) : E = endurance (65–75 % de la vitesse au seuil), REC = récupération, M = marathon, T = seuil (≈ 1 h de course), K10 / K5 / K3 = allure de course 10 km / 5 km / 3 km, I = VO2max (intervalles), R = allure du mile (vitesse).</li>
 <li><b>Zones cardiaques</b> : Karvonen à 60/70/80/90 % de la FC de réserve si la FC de repos est connue, sinon 72/82/87/92 % de la FC max ; un test d’effort avec seuils passe avant. FC max : saisie, sinon vue dans les sorties, sinon réglage de montre, sinon Tanaka (hommes) ou Gulati (femmes).</li>
-<li><b>Phases</b> : base, développement, spécifique, affûtage ; une semaine allégée (−20 %) toutes les 4 semaines ; hausse de 7 % par semaine au plus (5 % sous 6 mois de pratique). Renfo = renforcement prévu ce jour-là (son contenu n’est pas détaillé ici).</li>
+<li><b>Phases</b> : base, développement, spécifique, affûtage ; une semaine allégée toutes les 4 semaines (toutes les 3 dès 50 ans, avec une blessure ou 6 h et plus d’autres sports), plus légère en volume ou en intensité selon les semaines d’avant ; hausse de 7 % par semaine au plus (5 % sous 6 mois de pratique, dès 50 ans, avec une blessure ou beaucoup d’autres sports). Charge = charge interne estimée de la semaine (minutes × effort perçu, Foster 2001), autres sports compris. Renfo = renforcement prévu ce jour-là, détaillé sous « Renfo et mobilité ».</li>
 <li><b>Variantes proposées</b> : autres formes de la même séance que l’appli propose via « Changer de séance ».</li>
 <li><b>Garde-fous</b> : contrôles automatiques du moteur (hausse de volume, sortie longue, jours, durée…). « Messages » = avertissements et notes que l’appli affiche à la personne.</li>
 </ul>

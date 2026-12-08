@@ -342,8 +342,8 @@
     dispo: () => {
       const g = O.g;
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
-        <div class="ob-f"><span class="ob-lab" id="l-ses">Séances de course par semaine · au total</span><div class="ob-grid" role="group" aria-labelledby="l-ses" style="grid-template-columns:repeat(6,minmax(0,1fr))">${segs([['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']], g.sessions, 'gsess')}</div></div>
-        <div class="ob-f"><span class="ob-lab" id="l-bi">Biquotidien · deux séances le même jour</span><div class="ob-grid" role="group" aria-labelledby="l-bi" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.bi, 'gbi')}</div>${g.bi === 'oui' ? `<span class="ob-lab" id="l-dbl">Jours doublés par semaine</span><div class="ob-grid" role="group" aria-labelledby="l-dbl" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4+']], g.doubles, 'gdbl')}</div>` : ''}</div>
+        <div class="ob-f"><span class="ob-lab" id="l-ses">Séances de course par semaine · au total</span><div class="ob-grid" role="group" aria-labelledby="l-ses" style="grid-template-columns:repeat(6,minmax(0,1fr))">${segs([['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ...(g.bi === 'oui' ? [['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['12', '12'], ['14', '14']] : [])], g.sessions, 'gsess')}</div></div>
+        <div class="ob-f"><span class="ob-lab" id="l-bi">Biquotidien · deux séances le même jour</span><div class="ob-grid" role="group" aria-labelledby="l-bi" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.bi, 'gbi')}</div>${g.bi === 'oui' ? `<span class="ob-lab" id="l-dbl">Jours doublés par semaine</span><div class="ob-grid" role="group" aria-labelledby="l-dbl" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']], g.doubles, 'gdbl')}</div>` : ''}</div>
         <div class="ob-f"><span class="ob-lab" id="l-days">Jours possibles · plusieurs choix</span><div class="ob-grid" role="group" aria-labelledby="l-days" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS, g.days, 'gday')}</div>${g.autoDays ? '<span class="ob-msg">7 séances sans biquotidien : les 7 jours sont cochés.</span>' : ''}</div>
         <div class="ob-f"><span class="ob-lab" id="l-piste">Accès à une piste d’athlétisme</span><div class="ob-grid" role="group" aria-labelledby="l-piste" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.piste, 'gpiste')}</div>${g.piste === 'oui' ? `<span class="ob-lab" id="l-pday">Jour(s) de piste</span><div class="ob-grid" role="group" aria-labelledby="l-pday" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS, g.pisteDays, 'gpday')}</div>` : ''}</div>
         <div class="ob-f"><span class="ob-lab" id="l-long">Sortie longue</span><div class="ob-grid" role="group" aria-labelledby="l-long" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['sa', 'Samedi'], ['di', 'Dimanche'], ['any', 'Peu importe']], g.long, 'glong')}</div></div>
@@ -358,8 +358,9 @@
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
         <div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt">
           <li>${P.moyAn != null ? `<span>12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
-          ${P.vdot ? `<li><span>Ton niveau (VDOT ${String(P.vdot).replace('.', ',')}) et ta distance : environ ${P.niveau} km par semaine au pic chez les coureurs de ce niveau.</span></li>` : ''}
-          <li><span>Avec tes ${g.sessions} sorties et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
+          ${P.vdot ? `<li><span>Ton niveau (VDOT ${P.vdotEstime ? '≈ ' + Math.round(P.vdot) + ' (estimé)' : String(P.vdot).replace('.', ',')}) et ta distance : environ ${P.niveau} km par semaine au pic chez les coureurs de ce niveau.</span></li>` : ''}
+          ${P.picMin && P.faisable ? `<li><span>Pour préparer ton ${P.objectif} avec tes séances, il faut au moins ${P.picMin} km par semaine au pic.</span></li>` : ''}${P.faisable === false ? `<li><span>Même au plus haut sans risque, ton ${P.objectif} n’est pas préparable dans ce délai : Tempo préparera une distance plus courte. Une course plus lointaine le permettrait.</span></li>` : ''}
+          <li><span>Avec tes ${g.sessions} séances et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
         </ul></div>
         <div class="ob-f"><span class="ob-lab" id="l-pv">Volume au plus haut de ton plan</span>
           <div class="ob-grid" role="group" aria-labelledby="l-pv" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['tempo', 'Proposé par Tempo'], ['moi', 'Mon volume']], g.vol, 'gvol')}</div></div>
@@ -441,7 +442,7 @@
     }
     if (step === 'sante') {
       const yes = SANTE.filter((q) => O.sante[q[0]] === 'oui').map((q) => q[2]); let a = '', strong = false;
-      if (yes.includes('stop')) { a = 'Avis médical conseillé avant tout effort intense. Tempo démarre en endurance douce.'; strong = true; }
+      if (yes.includes('stop')) { a = 'Avis médical avant de préparer une course. En attendant l’accord de ton médecin, Tempo propose de l’endurance douce, sans course ni intensité.'; strong = true; }
       else if (yes.includes('grossesse')) { a = 'Avis médical conseillé. Tempo adapte le plan : pas d’intensité, volume réduit.'; strong = true; }
       else if (yes.includes('avis')) a = 'Parles-en à ton médecin. Tempo reste prudent sur l’intensité.';
       else if (yes.includes('blessure')) a = 'Tempo prévoit un retour progressif et te demandera où tu as mal.';
@@ -487,7 +488,7 @@
     coeur: [['FC max', 'Montre : 2e plus haute FC de tes sorties sur 24 mois, sinon le réglage de la montre, sinon la formule d’âge (Tanaka, Gulati).'], ['Ta saisie', 'Elle passe avant tout : un test d’effort ou une valeur que tu connais. Seuils SV1/SV2 dans Progrès › Allures.']],
     exp: [['Adaptatif', '« Jamais couru » masque le reste ; les km ne sont demandés qu’à ceux qui courent ; « oui » à la course ouvre les références.']],
     refs: [['Récence', 'Un temps ancien n’est pas périmé : Tempo l’ajuste selon le cardio à l’entraînement depuis (−10 % à +6 %), sinon selon les pauses et le volume ; sans données, gardé tel quel jusqu’à 12 mois. Au-delà de 3 ans : ignoré.'], ['Contrôles', 'Plausibilité par distance, cohérence entre distances, kilomètre-effort pour le trail.']],
-    sante: [['Non bloquant', 'Un « oui » ne bloque jamais : Tempo conseille un avis médical et adapte la prudence.']],
+    sante: [['Par paliers', 'Cœur, hypertension ou activité encadrée : endurance douce, sans course ni intensité, jusqu’à l’accord du médecin (bouton dans Plan). Douleur à la poitrine ou malaise : aucune séance avant d’avoir consulté. Maladie chronique ou traitement : plan complet, avis médical conseillé (ACSM, Riebe 2015).']],
     attentes: [['Un seul choix', 'L’objectif de course précis se définira dans l’appli.']],
     goal: [['Pas de plan sans objectif', 'Après l’onboarding, Tempo ne propose rien tant que tu n’as pas choisi ce que tu vises.'], ['Mode analyse', '« Juste analyser mes séances » : pas de plan, seulement l’analyse.']],
     goaldet: [['Météo', 'Lieu + date : la maquette affiche des normales d’exemple. La vraie appli lira les normales climatiques du lieu, puis la prévision réelle à J-14, et adaptera le plan (chaleur, froid).'], ['Contrôles', 'Date à venir, délai minimal par distance, chrono comparé à tes références des 12–24 derniers mois (formule de Riegel).'], ['Non bloquant', 'Un objectif ambitieux est signalé, jamais refusé.']],
@@ -612,7 +613,7 @@
       // montre, et s'arrête à la date de l'export.
       watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
       test: (() => { const TT = window.TempoTest; try { return TT ? TT.pourMoteur(TT.lire((k) => localStorage.getItem(k))) : null; } catch (e) { return null; } })(), // test d'effort saisi (Progrès › Allures)
-      declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
+      declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, santeAccord: O.santeAccord || null, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
         others: g.type === 'course' ? autresValides().map((a) => { const w = gWeeksOf(a.date); return { m: gaKm(a) * 1000, w, d: dowOf(a.date), prio: a.prio === 'A' ? 'A' : 'B', target: secs(a.target) || null, name: a.name.trim() || null }; }) : [], target: secs(g.target) || null, sessions: +g.sessions || 3, days: g.days, long: g.long, dur: +g.dur || 60, piste: g.piste, pisteDays: g.pisteDays, bi: g.bi, doubles: +g.doubles || 0,
@@ -652,7 +653,7 @@
     if (a === 'kmunk') { O.kmUnknown = !O.kmUnknown; if (O.kmUnknown) { O.kmv = null; O.km = null; } }
     if (a === 'race') O.race = v;
     if (a === 'ter') O.terrain = O.terrain.includes(v) ? O.terrain.filter((x) => x !== v) : O.terrain.concat(v);
-    if (a === 'sante') O.sante[el.dataset.k] = v;
+    if (a === 'sante') { O.sante[el.dataset.k] = v; O.santeAccord = null; } // réponses changées : l'accord du médecin est à redonner
     if (a === 'att') O.att = v;
     if (a === 'fc') { O.fc = v; if (v === 'moi') { const T0 = window.TempoTest && window.TempoTest.lire((k) => localStorage.getItem(k)); if (T0 && !O.fcMax && T0.hrMax) O.fcMax = String(T0.hrMax); if (T0 && !O.fcRepos && T0.hrRest) O.fcRepos = String(T0.hrRest); } fcSauver(); }
     if (a === 'since') O.since = v;
@@ -718,7 +719,8 @@
     if (k !== PVk) { PVk = k; try { PV = window.TempoEngine.proposeVolume(i); } catch (e) { console.error(e); PV = null; } }
     return PV;
   }
-  const pvMsg = (v, P) => v > P.secu ? `Au-dessus de ce que ton plan peut atteindre : il s’arrêtera à ${P.secu} km par semaine.`
+  const pvMsg = (v, P) => P.picMin && v < P.picMin ? `En dessous de ${P.picMin} km par semaine, ton ${P.objectif} n’est plus préparable : Tempo préparerait une distance plus courte.`
+    : v > P.secu ? `Au-dessus de ce que ton plan peut atteindre : il s’arrêtera à ${P.secu} km par semaine.`
     : v > P.haut ? `Au-dessus de la proposition de Tempo (${P.bas} à ${P.haut} km) : possible, écoute bien la fatigue.`
     : v < P.bas ? `Sous la proposition de Tempo (${P.bas} à ${P.haut} km) : un plan plus prudent.` : `Dans la fourchette de Tempo (${P.bas} à ${P.haut} km).`;
   // « Autres courses » : une course de préparation (B) ou un autre objectif principal (A) avant l'objectif
@@ -834,6 +836,7 @@
     if (g.bi === 'oui' && !g.doubles) r.ok = false;
     if (!g.piste || (g.piste === 'oui' && !g.pisteDays.length)) r.ok = false;
     if (g.bi === 'oui' && g.doubles && dbl * 2 > +g.sessions) { r.ok = false; r.m = 'Trop de jours doublés pour ' + g.sessions + ' séances.'; }
+    else if (n > 7) { r.ok = false; r.m = 'Avec ' + g.sessions + ' séances, double au moins ' + (+g.sessions - 7) + ' jours.'; }
     else if (g.sessions && g.days.length && g.days.length < n) { r.ok = false; r.m = 'Choisis au moins ' + n + ' jours pour ' + g.sessions + ' séances' + (dbl ? ' dont ' + dbl + ' doublées.' : '.'); }
     else if (g.bi === 'oui' && g.doubles && g.days.length && +g.doubles > g.days.length) { r.ok = false; r.m = 'Pas plus de jours doublés que de jours possibles.'; }
     else if (g.bi === 'oui' && ['0', '10', '25', null, undefined].includes(O.km)) r.m = 'Le biquotidien sert surtout aux gros volumes : Tempo ne l’utilisera que si ton volume le justifie.';
@@ -883,7 +886,7 @@
     else if (a === 'gadist' || a === 'gaprio') { const [i, x] = String(v).split(':'); const it = g.autres[+i]; if (it) { if (a === 'gadist') it.dist = x; else it.prio = x; } }
     else if (a === 'gsess') g.sessions = v;
     else if (a === 'gvol') { g.vol = v; if (v === 'moi' && !g.peakMoi) { const P = propVol(); g.peakMoi = P ? P.conseil : O.kmv || 40; } }
-    else if (a === 'gbi') { g.bi = v; if (v === 'non') g.doubles = null; }
+    else if (a === 'gbi') { g.bi = v; if (v === 'non') { g.doubles = null; if (+g.sessions > 7) g.sessions = '7'; } }
     else if (a === 'gpiste') { g.piste = v; if (v === 'non') g.pisteDays = []; }
     else if (a === 'gpday') g.pisteDays = g.pisteDays.includes(v) ? g.pisteDays.filter((x) => x !== v) : g.pisteDays.concat(v);
     else if (a === 'gdbl') g.doubles = v;
@@ -975,7 +978,7 @@
     const mt = course ? meteo() : null;
     if (mt) out.push({ t: 'Météo du jour J : ≈ ' + mt.t + ' °C', d: mt.adapt.join(' ') });
     const yes = SANTE.filter((q) => O.sante[q[0]] === 'oui').map((q) => q[2]);
-    if (yes.length) out.push({ t: 'Ta santé', d: yes.includes('stop') ? 'Endurance douce uniquement tant que l’avis médical n’est pas confirmé dans l’appli.' : yes.includes('grossesse') ? 'Pas d’intensité, volume réduit, avis médical conseillé.' : yes.includes('blessure') ? 'Retour progressif : pas de fractionné les 2 premières semaines, et Tempo te demande où tu as mal.' : 'Intensité tenue en dessous de ton maximum, en attendant l’avis de ton médecin.' });
+    if (yes.length) out.push({ t: 'Ta santé', d: yes.includes('stop') ? 'Pas de course ni d’intensité tant que l’accord de ton médecin n’est pas indiqué dans Plan.' : yes.includes('grossesse') ? 'Pas d’intensité, volume réduit, avis médical conseillé.' : yes.includes('blessure') ? 'Retour progressif : pas de fractionné les 2 premières semaines, et Tempo te demande où tu as mal.' : 'Intensité tenue en dessous de ton maximum, en attendant l’avis de ton médecin.' });
     if (course && (g.target || p)) out.push({ t: g.target ? 'Ton chrono visé : ' + g.target : 'Ce que tu peux viser : ≈ ' + hms(p.t), d: p ? 'Estimation actuelle ' + hms(p.t * 0.975) + ' – ' + hms(p.t * 1.025) + ' d’après ton ' + p.from + '. Les allures du plan partent de ton niveau réel, pas du chrono rêvé.' : 'Pas de référence récente : les allures se fixeront après tes premières séances.' });
     const av = g.type === 'course' ? autresValides() : [];
     if (av.length) out.push({ t: av.length > 1 ? av.length + ' autres courses' : 'Une autre course', d: av.map((a) => (a.name.trim() || GA_DIST.find((x) => x[0] === a.dist)[1]) + ' le ' + new Date(a.date + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) + (a.prio === 'A' ? ' (principale)' : ' (préparation)')).join(', ') + '. Les jours d’avant sont allégés, la récupération après est facile : un jour par 3 km de course.' });
@@ -983,7 +986,7 @@
     return { list: out, weeks };
   }
   // ce que le Plan affiche en plus du moteur : les autres courses (dates) et la version du moteur qui a fait le plan
-  const PLAN_V = 8; // 8 : footings à 65–75 % de la vitesse au seuil (7 déc. 2026, soir) ; 7 : toutes les allures tirées des chronos saisis (footings compris), le cardio de la montre n'est plus qu'un repère (7 déc. 2026) ; 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
+  const PLAN_V = 12; // 12 : lot 4 (renfo par expérience, mobilité, forme courte de la qualité, cycles « Progresser » avec test) ; 11 : lot 3 (charge estimée, progression ≤ 7 %, allégées adaptatives, multisport) ; 10 : revue d'un coach, lot 2 (8 déc. 2026) : trail (côtes, descentes, D+), débutant ou reprise selon l'historique, course-marche étirée sur le plan, sortie longue ≤ 35 km et part de la semaine plafonnée, allures d'endurance tirées des chronos de 3 km et plus ; 9 : revue d'un coach, lot 1 (8 déc. 2026) : total de séances respecté (biquotidien), rien après la course, santé par paliers, volume proposé qui garde l'objectif ; 8 : footings à 65–75 % de la vitesse au seuil (7 déc. 2026, soir) ; 7 : toutes les allures tirées des chronos saisis (footings compris), le cardio de la montre n'est plus qu'un repère (7 déc. 2026) ; 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
   function marquerPlan(EP) {
     const g = O.g || {};
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
@@ -991,6 +994,8 @@
     EP.raceDate = g.type === 'course' ? g.date : null;
   }
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
+  // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
+  function accordMedical() { O.santeAccord = Date.now(); return majPlan(); }
   function majPlan() {
     if (!O.g || !O.g.type) return false;
     rafraichirMesures();
@@ -1216,7 +1221,7 @@
     try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
     persist(a.EP, 'plan'); location.reload(); return true;
   }
-  window.TempoOnboarding = { start, openGoal, majPlan, planAvant, revenirPlan, PLAN_V, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, planAvant, revenirPlan, PLAN_V, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

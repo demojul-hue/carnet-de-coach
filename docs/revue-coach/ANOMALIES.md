@@ -1,6 +1,7 @@
 # Incohérences repérées en générant les 50 plans (8 décembre 2026, moteur 5ecf4d3)
 
-Rien n'a été corrigé : ces points sont à trancher. Chaque cas se reproduit avec `node scripts/revue-coach/gen.mjs`
+Instantané de la revue sur le moteur 5ecf4d3. Depuis, la PR 16 (9e8a292, cahier correctif du coach) a traité les points 4, 6, 7, 12 et 15 ;
+les fichiers de ce dossier restent ceux envoyés au coach. Chaque cas se reproduit avec `node scripts/revue-coach/gen.mjs`
 (profil cité entre parenthèses, fiche complète dans `plans.html` / `plans.pdf`).
 
 ## Probables bugs

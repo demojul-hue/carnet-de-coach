@@ -157,7 +157,7 @@ await p.evaluate(() => document.querySelector('[data-goal-open]').click()); awai
 await act(p, 'gtype', 'course'); await act(p, 'next');
 await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
-await act(p, 'gsess', '4'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 've', 'di']) await act(p, 'gday', d);
+await act(p, 'gsess', '5'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 'je', 've', 'di']) await act(p, 'gday', d);
 await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60'); await act(p, 'next');
 // volume au pic : proposition de Tempo (12 derniers mois, niveau) ou volume choisi par le coureur
 const vp = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '' }));
@@ -335,9 +335,10 @@ await onglet(p, 'plan');
 }
 // déplacer une séance dure à côté d'une autre : jours marqués « ! » et avertissement (sans bloquer)
 {
-  // la semaine en cours peut n'avoir qu'une séance de qualité : on cherche dans les suivantes
+  // la semaine en cours peut n’avoir qu’une séance de qualité : on cherche dans les suivantes (tout le plan). 5 séances : depuis le lot 3
+  // (minutes intenses bornées), la sortie longue garde rarement 6 km au seuil ; ce sont les deux séances de qualité qui font la paire)
   let fait = false, sauts = 0;
-  for (let w = 0; w < 6 && !fait; w++) {
+  for (let w = 0; w < 13 && !fait; w++) {
   if (w) { await p.evaluate(() => document.getElementById('wk-next').click()); sauts++; await p.waitForTimeout(1200); }
   for (let i = 0; i < 7 && !fait; i++) {
     await p.evaluate((i) => { const c = document.querySelectorAll('#days .dc'); if (c[i]) { c[i].scrollIntoView({ block: 'center' }); c[i].click(); } }, i);
@@ -355,6 +356,7 @@ await onglet(p, 'plan');
   }
   }
   ok(fait, 'Plan : une semaine où déplacer une séance dure crée deux séances dures d’affilée');
+  if (!fait) console.log(await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-profil')).EP.weeks.map((w) => w.w + ' ' + w.days.map((d) => d.f + (d.f === 'l' ? ':' + d.km : '') + (d.t ? '(' + d.t.slice(0, 14) + ')' : '')).join(' ')).join('\n')));
   for (; sauts > 0; sauts--) { await p.evaluate(() => document.getElementById('wk-prev').click()); await p.waitForTimeout(900); }
 }
 // Feedback : envoi d'un retour, lu dans Moi › Administration avec le code

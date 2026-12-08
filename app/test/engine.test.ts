@@ -255,7 +255,9 @@ const marathonien = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 6), 
 
 test('Moteur : le volume au pic choisi par le coureur est respecté (dans les limites de sécurité)', () => {
   const p110 = buildPlan(marathonien({ peak: 110 })), max = Math.max(...p110.weeks.map((w: any) => w.vol));
-  assert.ok(Math.abs(max - 110) <= 3, `pic ${max}`); assert.deepEqual(check(p110, marathonien({ peak: 110 })), []);
+  // lot 3 du cahier du coach : la charge mécanique monte de 10 % au plus par semaine, l'entrée dans le travail spécifique
+  // (VMA, seuil) ralentit la montée : le pic arrive à 5 % près au lieu de 3 km
+  assert.ok(max <= 113 && max >= 110 * 0.95, `pic ${max}`); assert.deepEqual(check(p110, marathonien({ peak: 110 })), []);
   const p80 = buildPlan(marathonien({ peak: 80 }));
   assert.ok(Math.max(...p80.weeks.map((w: any) => w.vol)) <= 83, 'un pic plus bas que le volume actuel est respecté aussi');
   const p300 = buildPlan(marathonien({ peak: 300 }));

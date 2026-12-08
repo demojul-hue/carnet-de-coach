@@ -9,6 +9,9 @@
   const spd = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1;
   const anim = (el, k, o) => el && el.animate && el.animate(k, { duration: (o.d || 600) * spd(), delay: (o.delay || 0) * spd(), easing: o.e || 'cubic-bezier(.16,1,.3,1)', fill: 'both' });
   const fr = (n, d = 0) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+  // niveau estimé sans chrono (cardio, statut et volume) : entier, « ≈ » et « estimé » (cahier du coach, lot 4, P3.1)
+  const vEst = () => D.vdotSrc === 'cardio' || (D.vdotSrc === 'plan' && /estimé/.test(D.vdotPlan || ''));
+  const vTxt = () => vEst() ? `≈ ${Math.round(D.vdot)} (estimé)` : fr(D.vdot, 1);
   const nb = (n) => Math.round(n).toLocaleString('fr-FR');
   const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   const pace = (s) => { s = Math.round(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
@@ -58,7 +61,7 @@
   seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; page = PAGES[$$('button', seg).indexOf(b)]; show(); });
   function show() {
     const f = page === 'forme'; forme.forEach((n) => { n.hidden = !f; }); box.hidden = f;
-    $('.top .r', root).textContent = { forme: '12 dernières semaines', evolution: 'depuis ta première sortie', allures: `issues du VDOT ${fr(D.vdot, 1)}`, plus: 'tout le détail' }[page];
+    $('.top .r', root).textContent = { forme: '12 dernières semaines', evolution: 'depuis ta première sortie', allures: `issues du VDOT ${vTxt()}`, plus: 'tout le détail' }[page];
     if (f) return; box.innerHTML = page === 'evolution' ? evolution() : page === 'allures' ? allures() : plus();
     root.scrollTop = 0;
     $$('.pr-in', box).forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 60 + i * 60 }));
@@ -111,7 +114,7 @@
     return `<h2 class="hello pr-h pr-in">Ton évolution.</h2>
       <div class="pr-clair pr-in"><p class="mono">En clair</p><ul>
         ${semi0 && semiN ? `<li>Ton meilleur semi mesuré est passé de <b>${hms(semi0.t)}</b> (${semi0.y}) à <b>${hms(semiN.t)}</b> (${semiN.y}).</li>` : ''}
-        <li>Ton niveau (VDOT) est passé de <b>${fr(first.v, 1)}</b> à <b>${fr(D.vdot, 1)}</b>. Il vient de tes meilleures sorties : ce n’est pas un chrono.</li>
+        <li>Ton niveau (VDOT) est passé de <b>${fr(first.v, 1)}</b> à <b>${vTxt()}</b>. Il vient de tes meilleures sorties : ce n’est pas un chrono.</li>
         <li>Tu as couru <b>${nb(total)} km</b> au total, dont ${nb(D.km12m)} km ces 12 derniers mois.</li>
         <li>Ces 18 derniers mois, ton VDOT a pris ${fr(perY, 1)} points par an. La progression ralentit avec le niveau : le scénario réaliste table sur ${fr(in12, 1)} dans un an, soit un semi plus rapide d’environ <b>${hms(D.proj[1].h[0].semi - D.proj[1].h[3].semi)}</b>. C’est une projection, pas une promesse.</li></ul></div>
       <div class="sec-h pr-in"><span class="mono">VDOT, du premier jour à aujourd’hui</span><span class="mono">— enveloppe · - - scénario réaliste</span></div>
@@ -215,7 +218,7 @@
       <div class="sec-h pr-in"><span class="mono">Tes records et ton potentiel</span><span class="mono">potentiel = niveau actuel</span></div>
       <div class="pr-rec pr-in">${Object.entries(pot).map(([ev, p]) => { const r = recDe(ev); return `<div><span class="mono">${ev}</span><b>${r ? hms(r.t) : '—'}</b><small class="mono">${r ? `${recSrc(r)} · ${r.y}` : 'jamais couru'}</small><em>potentiel ${hms(p)}</em></div>`; }).join('')}</div>
       ${SRCREC}
-      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ton niveau, VDOT ${fr(D.vdot, 1)}</b> : ${origine()}</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
+      ${more('Comment on obtient tes temps', `<ol class="pr-how"><li><b>Ton niveau, VDOT ${vTxt()}</b> : ${origine()}</li><li><b>Même note, autres distances</b> : les tables de Daniels traduisent ce VDOT en temps jusqu’au semi.</li><li><b>Le marathon</b> : Daniels donnerait ${hms(tD(D.vdot, 42195))}. Avec ${fr(D.km12w, 0)} km par semaine, le modèle de Vickers et Vertosick ajoute environ ${hms(D.eq['42195'] - tD(D.vdot, 42195))} : il tient compte de ce que ton volume permet de tenir.</li><li><b>Et dans le futur</b> : la tendance de ton VDOT, freinée (prudent), telle quelle (réaliste) ou accélérée par les priorités de « Progresser » (ambitieux).</li></ol><p class="pr-n0">Pourquoi pas le même chiffre que ta montre : elle part d’une estimation de VO2max par le cardio, Tempo part de tes chronos réels et de ton volume.</p>`)}
       ${src('daniels', 'vickers')}`;
   }
   function stats() {
