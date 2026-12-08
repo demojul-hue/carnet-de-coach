@@ -7692,5 +7692,11 @@
 "{0} courses en charge : courues comme une séance, sans affûtage ni semaine allégée. Chacune compte dans le volume de sa semaine, qui ne baisse pas.": "{0} training races: run like sessions, with no taper or lighter week. Each counts in its week’s volume, which does not drop.",
 "Niveau plus sûr.": "Safer level.",
 "Une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus ton niveau ni tes allures.": "An aberrant activity (a ride saved as a run, GPS jumps) no longer sets your level or your paces.",
-"Et tu peux courir une course intermédiaire « en charge », sans affûtage.": "And you can run an intermediate race “as training”, without a taper."
+"Et tu peux courir une course intermédiaire « en charge », sans affûtage.": "And you can run an intermediate race “as training”, without a taper.",
+"Tempo à l’allure marathon · {0} km": "Marathon-pace tempo · {0} km",
+"Plus de qualité.": "More quality.",
+"Coureur confirmé : {0} séances clés par semaine et une sortie longue qui travaille.": "Experienced runner: 3 key sessions a week and a long run that works.",
+"Des séances dès la base, et jamais deux footings de suite.": "Real sessions from the base phase, and never two easy runs in a row.",
+"En marathon, un tempo à l’allure marathon chaque semaine.": "For the marathon, a marathon-pace tempo every week.",
+"Coureur confirmé : {0} séances clés par semaine (vitesse puis « force » le mardi, tempo à l’allure marathon le jeudi, de {1} à {2} km, sortie longue), footings entre les deux. Seuils d’accès dans Tempo (VDOT ≥ {3}, {4} ans, {5} sorties) et fartlek au lieu de deux footings de suite = règles de terrain.": "Experienced runner: 3 key sessions a week (speed then “strength” on Tuesday, marathon-pace tempo on Thursday, 8 to 16 km, long run), easy runs in between. Tempo’s entry thresholds (VDOT ≥ 50, 2 years, 6 runs) and a fartlek instead of two easy runs in a row are field rules."
 }
