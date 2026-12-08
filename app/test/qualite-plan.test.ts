@@ -42,3 +42,20 @@ test('jamais deux footings de suite dans les semaines pleines, 5 sorties et plus
   }
   assert.deepEqual(bad.slice(0, 5), []);
 });
+
+// 9 déc. 2026 (« fini la prudence », demande de judo) : les limites propres à Tempo sont retirées pour les coureurs sans
+// facteur de risque ; celles des méthodes éprouvées restent (Daniels par séance, Frandsen pour la longue, Seiler 80/20)
+test('Sans facteur de risque : +10 % par semaine, pas de plafond Tempo sur le temps intense ; facteurs de risque : +5 %', () => {
+  const inp = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 9), declared: { age: 35, kmv: 50, dur: '2-5', refs: { '10k': { s: 40 * 60, year: 2026 } }, ...o },
+    goal: { type: 'course', dist: 'mara', weeks: 18, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 120, peak: 120 } });
+  const hausse = (pl: any) => { const f = pl.weeks.filter((w: any) => w.ph < 3 && !w.light).map((w: any) => w.vol); return Math.max(...f.slice(1).map((v: number, i: number) => v / f[i])); };
+  const libre = buildPlan(inp()), prudent = buildPlan(inp({ age: 55 }));
+  assert.equal(libre.hausse, 10); assert.equal(libre.intenseLibre, true);
+  assert.equal(prudent.hausse, 5); assert.ok(!prudent.intenseLibre);
+  assert.ok(hausse(libre) > 1.07 && hausse(libre) <= 1.13, String(hausse(libre)));
+  assert.ok(hausse(prudent) <= 1.1, String(hausse(prudent)));
+  assert.deepEqual(check(libre, inp()), []); assert.deepEqual(check(prudent, inp({ age: 55 })), []);
+  // 3 séances clés dès 6 mois de course, sans seuil de VDOT (Hansons 2016)
+  const q = (pl: any) => pl.weeks.filter((w: any) => w.ph >= 1 && w.ph < 3 && !w.light).map((w: any) => w.days.filter((s: any) => ['q', 'v'].includes(s.f)).length);
+  assert.ok(q(buildPlan(inp({ refs: { '10k': { s: 52 * 60, year: 2026 } }, dur: '6-24' }))).some((n: number) => n >= 3));
+});
