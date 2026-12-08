@@ -123,7 +123,7 @@
   };
   const brief = (s) => {
     const sp = s.spec; if (!sp) return '';
-    if (s.f === 'race') return s.inter ? `${s.prio === 'A' ? 'course principale' : 'course de préparation'} · objectif ${hmsT(s.sec)} · départ à ${mmss(s.sec / s.km)}/km` : RACE_TXT;
+    if (s.f === 'race') return s.inter ? `${s.prio === 'A' ? 'course principale' : s.prio === 'C' ? 'course en charge, comme une séance' : 'course de préparation'} · objectif ${hmsT(s.sec)} · départ à ${mmss(s.sec / (s.dist || s.km))}/km` : RACE_TXT;
     const rep = sp.seq.find((g) => g.k === 'rep'), wu = sp.seq.find((g) => g.k === 'wu');
     // séance en plusieurs blocs (pyramide, échelle, 30/30, Mona…) : le titre dit la forme, on ajoute l'allure et le cardio
     if (sp.seq.filter((g) => g.k === 'rep').length > 1) return [wu ? `${fr(wu.km)} km d’éch.` : '', rep.p === 'fart' || sp.jeu === 'mona' ? 'au ressenti' : `à ${paceR(rep.p)}`, sp.hr].filter(Boolean).join(' · ');
@@ -307,7 +307,7 @@
     if (s.f === 'r') return s.adapted ? 'pas de course' : s.autre ? 'vélo ou natation faciles possibles' : '';
     return (today ? 'aujourd’hui · ' : '') + brief(s);
   };
-  const weekKm = (w) => W[w].days.filter((s) => s.f !== 'race').reduce((a, s) => a + (s.cancel ? 0 : s.km), 0);
+  const weekKm = (w) => W[w].days.filter((s) => s.f !== 'race' || s.charge).reduce((a, s) => a + (s.cancel ? 0 : s.km), 0);
   const runs = (w) => W[w].days.filter((s) => s.km > 0 && !s.cancel).length;
   const card = (s, i, w) => {
     const today = w === NOW && i === TODAY, d = dayDate(w, i), stt = status(s);

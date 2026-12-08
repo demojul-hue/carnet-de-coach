@@ -458,7 +458,8 @@ function core(input: any): any {
   // Contenu selon les 3 semaines d'avant : volume en hausse → −20 % et une seule séance de qualité courte ; volume au
   // plafond → −10 % et pas de qualité (allègement de l'intensité).
   const cycleL = age50 || injured || multi6 ? 3 : 4;
-  const autresW = new Set<number>((Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1).map((o: any) => +o.w));
+  // course « en charge » (prio 'C', demande de judo, 8 déc. 2026) : courue comme un entraînement, sa semaine n'est pas allégée
+  const autresW = new Set<number>((Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1 && o.prio !== 'C').map((o: any) => +o.w));
   const VOL = [], LIGHT = new Set(), LTYPE = new Map<number, string>(), fulls: number[] = [];
   let since = 0;
   let v = beginner ? Math.max(6, kmNow) : Math.max(kmNow * (injured ? 0.7 : 1), 8), lastFull = v;
@@ -867,19 +868,63 @@ function core(input: any): any {
     if (was.f === 'r') { const runs = c0.wk.days.map((s: any, i: number) => ({ s, i })).filter(({ s, i }: any) => i !== c0.i && s.f === 'e'); if (c0.wk.days.filter((s: any) => s.f !== 'r').length > n && runs.length) { const m = runs.sort((a: any, b: any) => a.s.km - b.s.km)[0]; c0.wk.days[m.i] = S.repos(); } }
     return true;
   };
-  const revol = () => weeksOut.forEach((wk: any) => { wk.vol = Math.round(wk.days.reduce((a: number, s: any) => a + (s.f === 'race' ? 0 : s.km), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.km, 0)); });
+  const revol = () => weeksOut.forEach((wk: any) => { wk.vol = Math.round(wk.days.reduce((a: number, s: any) => a + (s.f === 'race' && !s.charge ? 0 : s.km), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.km, 0)); });
   if (course && !input.noRace && Number.isInteger(G.raceDay) && G.raceDay >= 0 && G.raceDay <= 6 && G.raceDay !== dayIdx(longDay) && weeksOut.length) {
     const last = weeksOut[weeksOut.length - 1], li = dayIdx(longDay), main = last.days[li];
     if (main && main.f === 'race') { last.days[li] = S.repos(); placeRace((weeksOut.length - 1) * 7 + G.raceDay, main, true, true); }
   }
   const autres = (Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1 && o.d >= 0 && o.d <= 6 && o.w <= weeksOut.length && !(course && !input.noRace && o.w === weeksOut.length))
     .sort((a: any, b: any) => (a.w * 7 + a.d) - (b.w * 7 + b.d));
-  const posees: any[] = [];
+  const posees: any[] = [], enCharge: any[] = [];
+  const volSem = (wk: any) => wk.days.reduce((a: number, s: any) => a + (s.f === 'race' && !s.charge ? 0 : s.km || 0), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.km, 0);
+  /* course « en charge » (demande de judo, 8 déc. 2026 ; ex. un semi dans une préparation marathon) : courue comme une séance,
+     sans affûtage ni semaine allégée. Elle compte dans le volume de la semaine, qui ne baisse pas : échauffement et retour au
+     calme autour de la course, puis les footings de la semaine, rallongés d'un tiers au plus. Elle prend la place de la séance
+     dure de la semaine (la plus proche à 2 jours, et la sortie longue dès 15 km de course) ; la veille, un footing avec lignes
+     droites ; le lendemain, un footing de récupération. Pas de repos imposé : règle de terrain des préparations marathon. */
+  const placeCharge = (g0: number, race: any) => {
+    const c0 = at(g0); if (!c0 || c0.wk.ph >= 3) return false;
+    const wk = c0.wk, km = race.km || 5;
+    const avant = new Map<any, number>(); for (let k = -2; k <= 2; k++) { const c = at(g0 + k); if (c && !avant.has(c.wk)) avant.set(c.wk, volSem(c.wk)); }
+    const vol0 = avant.get(wk) as number;
+    race.charge = true; race.t = `${race.t} · en charge`;
+    const was = wk.days[c0.i]; wk.days[c0.i] = race; sansDouble(c0);
+    for (const k of [-2, -1, 1, 2]) {
+      const c = at(g0 + k); if (!c) continue; const s = c.wk.days[c.i]; if (s.f === 'race' || s.f === 'r') continue;
+      if (k === -1 && ['q', 'v', 'l'].includes(s.f)) c.wk.days[c.i] = easyAt(s, 0.8, { strides: 4, title: 'Footing et lignes droites' }, c.i);
+      else if (k === 1) { c.wk.days[c.i] = easyAt(s, s.f === 'e' ? 1 : 0.7, { rec: true, title: 'Footing de récupération' }, c.i); sansDouble(c); }
+      else if (['q', 'v'].includes(s.f) || (s.f === 'l' && km >= 15)) c.wk.days[c.i] = easyAt(s, 0.9, { title: 'Footing facile' }, c.i);
+    }
+    if (km >= 15) wk.days.forEach((s: any, i: number) => { if (s.f === 'l') wk.days[i] = easyAt(s, 0.7, { title: 'Footing facile' }, i); });
+    // posée un jour de repos : le plus petit footing de la semaine devient le repos (nombre de séances inchangé)
+    if (was.f === 'r') { const L1 = at(g0 + 1); const e = wk.days.map((s: any, i: number) => ({ s, i })).filter(({ s, i }: any) => s.f === 'e' && !(L1 && L1.wk === wk && L1.i === i)).sort((a: any, b: any) => a.s.km - b.s.km)[0]; if (e) { wk.days[e.i] = S.repos(); sansDouble({ wk, i: e.i }); } }
+    const manque = vol0 - volSem(wk);
+    if (manque >= 1) {
+      const ext = Math.min(Math.round(manque), Math.max(5, Math.round(km * 0.4)), 10), wu = Math.max(1, Math.round(ext * 0.6)), cd = Math.max(1, ext - wu);
+      race.spec.seq = [{ k: 'run', km: wu, p: 'E' }, ...race.spec.seq, { k: 'run', km: cd, p: 'E' }]; race.km = Math.round((race.km + wu + cd) * 10) / 10;
+      race.dist = km;
+    }
+    // footings de chaque semaine touchée (la course et les jours autour), sans le footing de récupération du lendemain
+    const lendemain = at(g0 + 1);
+    avant.forEach((v0, W) => {
+      let m = v0 - volSem(W);
+      const F = W.days.map((s: any, i: number) => ({ s, i })).filter(({ s, i }: any) => s.f === 'e' && !(lendemain && lendemain.wk === W && lendemain.i === i) && s.spec && s.spec.seq.length === 1);
+      for (const { s, i } of F) {
+        if (m < 1) break;
+        const max = Math.min(Math.round(s.km / 3), Math.floor(durOf(DAYS[i]) * 1.1 / (s.sec / s.km || KT.paceMid('E'))) - s.km), plus = Math.min(Math.round(m), Math.max(0, max));
+        if (plus >= 1) { s.km += plus; s.spec.seq[0].km = s.km; s.sec = KT.specSec(s.spec); m -= plus; }
+      }
+      W.vol = Math.round(volSem(W));
+    });
+    return true;
+  };
   autres.forEach((o: any) => {
+    if (o.prio === 'C') { const race = S.race(o.m, o.name || lbl(o.m), o.target || predict(vd, o.m, kmNow)); race.inter = true; race.prio = 'C'; if (placeCharge((o.w - 1) * 7 + o.d, race)) enCharge.push(o); return; }
     const race = S.race(o.m, o.name || lbl(o.m), o.target || predict(vd, o.m, kmNow)); race.prio = o.prio === 'A' ? 'A' : 'B'; race.inter = true;
     if (placeRace((o.w - 1) * 7 + o.d, race, race.prio === 'A')) { posees.push(o); const wk = weeksOut[o.w - 1]; wk.race = true; wk.light = true; const nx = weeksOut[o.w]; if (nx && o.m >= 21000) nx.light = true; }
   });
   if (posees.length) weeksOut.forEach((wk: any) => { if (touches.has(wk.w) && wk.ph < 3) wk.light = true; });
+  if (enCharge.length) notes.push({ k: 'charge', t: `${enCharge.length > 1 ? enCharge.length + ' courses en charge' : 'Une course en charge'} : courue${enCharge.length > 1 ? 's' : ''} comme une séance, sans affûtage ni semaine allégée. ${enCharge.length > 1 ? 'Chacune compte dans le volume de sa semaine' : 'Elle compte dans le volume de la semaine'}, qui ne baisse pas.` });
   if (posees.length) notes.push({ k: 'courses', t: `${posees.length} autre${posees.length > 1 ? 's' : ''} course${posees.length > 1 ? 's' : ''} dans ton plan : séances allégées les jours d’avant, récupération facile après (un jour par 3 km de course).` });
   // la sortie longue garde sa part de la semaine (cahier du coach, lot 2 ; avant : 69 à 78 % de la semaine avec 2 ou 3
   // sorties) : L ≤ part × (reste de la semaine + L). Revu une fois le plan posé (courses comprises) : le volume en trop est
