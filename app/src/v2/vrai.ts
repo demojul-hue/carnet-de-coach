@@ -11,6 +11,7 @@ import { dispo, VERDICT_TXT, sortieDuJour, texteApres } from '../core/dispo';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
+import { vdotSeances, releverPlan } from '../core/vdotseances';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -80,6 +81,19 @@ export function construire(DATA: any, montre: any): any {
   let EPn: any = null; try { const j = JSON.parse(localStorage.getItem('coach-nolio-plan') || 'null'); EPn = j && JSON.parse(localStorage.getItem('coach-nolio-on') || 'false') ? nolioVersPlan(j.rows) : null; } catch { EPn = null; }
   V.planNolio = !!EPn;
   const EPu = EPn || P?.EP || null;
+  // VDOT des séances (core/vdotseances.ts) : les séances de qualité des 4 dernières semaines contre les allures prévues ;
+  // 3 séances nettement plus rapides relèvent le plan d'un point (au plus une fois toutes les 3 semaines), enregistré tout de suite
+  if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut) {
+    try {
+      let F = vdotSeances(DATA?.runs || [], P.EP);
+      if (F.relever && F.ecart != null) {
+        releverPlan(P.EP, 1, Date.now(), { n: F.n, ecart: F.ecart }); V.releve = P.EP.releves[P.EP.releves.length - 1];
+        try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : le relevé sera refait */ }
+        F = vdotSeances(DATA?.runs || [], P.EP);
+      }
+      V.formeSeances = F;
+    } catch (e) { console.error('vdotSeances', e); }
+  }
   V.plan = P ? dansLePlan(EPu) : null;
   const runs = DATA?.runs || [];
   V.faite = sortieDuJour(runs, today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
