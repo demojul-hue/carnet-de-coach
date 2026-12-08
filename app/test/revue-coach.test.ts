@@ -2,7 +2,8 @@
 // servent de jeu de non-régression. On vérifie des propriétés des plans, pas des chiffres figés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlan, check, proposeVolume, evaluerFaisabilite, pacesOf } from '../src/core/engine.ts';
+import { buildPlan, check, proposeVolume, evaluerFaisabilite, pacesOf, ecartsPlan, niveauTexte, vdotEstime } from '../src/core/engine.ts';
+import { chargeSemaine } from '../src/core/charge.ts';
 import { evaluerSante } from '../src/core/sante.ts';
 import { nettoyer, pourMoteur } from '../src/core/testeffort.ts';
 // @ts-expect-error module JavaScript sans types (profils fictifs partagés avec le script de génération)
@@ -164,4 +165,50 @@ test('Lot 2 · allures : endurance tirée des chronos de 3 km et plus, vitesse d
   }
   const p29 = plan('P29').pl, Pd = pacesOf(p29.vdot);
   assert.ok(Math.abs(p29.paces.M - p29.paces.T * Pd.M / Pd.T) < 1, `M ${p29.paces.M} T ${p29.paces.T}`);
+});
+
+// —— lots 3 et 4 ——
+const dure = (s: any) => ['q', 'v'].includes(s.f) || !!(s.spec && s.spec.test);
+
+test('TEST-018 (P08, objectif « Progresser » en 30 min) : de la qualité chaque semaine, cycles de 6 semaines avec un test', () => {
+  const { pl } = plan('P08');
+  assert.ok(pl.cycle); assert.ok(pl.notes.some((n: any) => n.k === 'cycle'));
+  const tests = pl.weeks.filter((wk: any) => wk.days.some((s: any) => s.spec && s.spec.test)).map((wk: any) => wk.w);
+  assert.deepEqual(tests, [6, 12]);
+  for (const wk of pl.weeks) assert.ok(wk.days.some((s: any) => dure(s) || /×/.test(s.t || '')), `S${wk.w} sans qualité`);
+  for (const wk of pl.weeks) for (const s of wk.days) if (s.spec && s.spec.court) assert.ok((s.sec || 0) <= 32 * 60 || s.f === 'l', `S${wk.w} ${s.t} trop longue`);
+});
+
+test('TEST-019 (P32, triathlète : plus de 10 h de sport, course comprise) : une seule séance dure à pied, allégée toutes les 3 semaines, vélo compté dans la charge', () => {
+  const { pl } = plan('P32');
+  assert.ok(pl.autres.heures >= 6 && pl.autres.heures < 12, 'les heures de course sont retirées de la tranche'); assert.ok(pl.notes.some((n: any) => n.k === 'multisport'));
+  for (const wk of pl.weeks) { assert.ok(wk.days.filter(dure).length <= 1, `S${wk.w}`); assert.ok(wk.charge && wk.charge.autres > 0); }
+  assert.ok(pl.weeks[2].light && pl.weeks[5].light, 'semaines 3 et 6 allégées');
+  assert.ok(pl.weeks[1].days.some((s: any) => s.f === 'r' && s.autre), 'jour de repos : vélo ou natation faciles possibles');
+});
+
+test('TEST-020 (P24, aucun chrono) : niveau estimé affiché en entier et marqué « estimé »', () => {
+  const { pl } = plan('P24');
+  assert.ok(vdotEstime(pl.src.vdot)); assert.match(niveauTexte(pl.vdot, true), /^≈ \d+ \(estimé\)$/);
+  assert.equal(niveauTexte(48.25, false), '48,3');
+});
+
+test('Lot 3 · semaines allégées : la charge de course baisse vraiment ; l’affûtage garde de la qualité', () => {
+  for (const p of PROFILS as any[]) {
+    const { pl } = plan(p.id); if (pl.beginner || !pl.paces) continue;
+    for (const wk of pl.weeks) {
+      if (!wk.allegee || !wk.chargeRef || wk.days.some((s: any) => s.spec && s.spec.test)) continue;
+      const auMin = wk.days.every((s: any) => s.f === 'r' || s.f === 'l' || (s.f === 'e' && s.km <= 3.2));
+      const c = chargeSemaine(wk.days, pl.paces, wk.doubles || []).course.interne;
+      if (!auMin) assert.ok(c <= wk.chargeRef * (wk.allegee === 'intensite' ? 0.9 : 0.85) + 2, `${p.id} S${wk.w} : ${c} pour ${wk.chargeRef}`);
+    }
+    const tp = pl.weeks.filter((wk: any) => wk.ph === 3 && !wk.days.some((s: any) => s.f === 'race'));
+    if (!pl.sante || pl.sante.niveau < 2) for (const wk of tp) assert.ok(wk.days.some(dure) || wk.days.some((s: any) => /×/.test(s.t || '')), `${p.id} S${wk.w} : affûtage sans qualité`);
+  }
+});
+
+test('Lot 4 · renfo sans sauts pour une reprise (P30) ; aucun écart muet entre l’onboarding et le plan', () => {
+  assert.ok(plan('P30').pl.renfo.sautsDes > 1);
+  assert.equal(plan('P01').pl.renfo.sautsDes, null, 'débutant : pas de pliométrie');
+  for (const p of PROFILS as any[]) { const { pl, input } = plan(p.id); assert.deepEqual(ecartsPlan(pl, input).filter((x) => !x.explique), [], p.id); }
 });

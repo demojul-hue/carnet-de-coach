@@ -93,7 +93,7 @@ export const PROFILS = [
     goal: { type: 'course', dist: 'semi', weeks: 16, target: sec('1:45:00'), sessions: 3, dur: 60 } },
   { id: 'P31', titre: 'Semi avec un 10 km de préparation en semaine 8', sexe: 'f', age: 47, poids: 59, taille: 169, cur: 'reg', dur: '5p', kmv: 45, refs: { semi: ref('1:48:00', 2026, 4) }, since: 'autant', sports: [], h: '0', terrain: ['route'],
     goal: { type: 'course', dist: 'semi', weeks: 18, target: sec('1:44:00'), sessions: 5, dur: 60, raceDay: 6, others: [{ m: 10000, w: 8, d: 6, prio: 'B', target: sec('48:00'), name: '10 km de préparation' }] } },
-  { id: 'P32', titre: 'Triathlète (6–10 h d’autres sports), 3 sorties à pied', sexe: 'h', age: 39, poids: 73, taille: 180, cur: 'reg', dur: '5p', kmv: 25, refs: { semi: ref('1:38:00', 2026, 6) }, since: 'autant', sports: ['triathlon', 'velo', 'natation'], h: '6', terrain: ['route'],
+  { id: 'P32', titre: 'Triathlète (6–10 h d’autres sports, plus de 10 h avec la course), 3 sorties à pied', sexe: 'h', age: 39, poids: 73, taille: 180, cur: 'reg', dur: '5p', kmv: 25, refs: { semi: ref('1:38:00', 2026, 6) }, since: 'autant', sports: ['triathlon', 'velo', 'natation'], h: '10', terrain: ['route'],
     goal: { type: 'course', dist: 'semi', weeks: 12, target: sec('1:35:00'), sessions: 3, days: ['ma', 'je', 'di'], long: 'di', dur: 60 } },
   // ——— marathon ———
   { id: 'P33', titre: 'Marathon 3:45 → vise 3:30', sexe: 'h', age: 45, poids: 78, taille: 178, cur: 'reg', dur: '5p', kmv: 50, refs: { mara: ref('3:45:00', 2025, 10) }, since: 'autant', sports: [], h: '0', terrain: ['route'],

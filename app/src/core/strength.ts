@@ -8,7 +8,7 @@
 //  - le renforcement réduit les blessures (Lauersen 2014) ;
 //  - les jours de séance de qualité (« dur reste dur »), après la course, loin des séances clés du lendemain.
 
-export type Cat = 'force' | 'pliométrie' | 'gainage' | 'prévention';
+export type Cat = 'force' | 'pliométrie' | 'gainage' | 'prévention' | 'mobilité';
 export type Equip = 0 | 1 | 2; // 0 : sans matériel, 1 : haltères ou kettlebell, 2 : salle (barre, banc)
 export interface Pose { fx: number; fy: number; sh: number; th: number; tr: number; th2: number; sh2: number; ua: number; fa: number; ua2?: number; fa2?: number; toe?: number; toe2?: number }
 export interface Exercise {
@@ -109,6 +109,40 @@ export const EXERCISES: Exercise[] = [
     how: ['Sur un pied, genou souple, 30 à 45 secondes.', 'Ferme les yeux quand c’est facile.', 'Puis sur un coussin ou une serviette pliée.'],
     why: 'Entraîne les réflexes de la cheville : moins d’entorses sur sentier.', src: ['lauersen2014'],
     poses: [P({ th2: 300, sh2: 260, ua: 200, fa: 200, ua2: 340, fa2: 340 }), P({ th2: 300, sh2: 255, ua: 205, fa: 205, ua2: 335, fa2: 335 })] },
+  // ---------- trail (cahier du coach, lot 4) : travail excentrique des cuisses pour les descentes
+  { id: 'descente-marche', name: 'Descente de marche lente', cat: 'force', eq: 0, level: 1, muscles: 'quadriceps (en freinant), genou',
+    how: ['Debout sur une marche, sur une jambe.', 'Descends l’autre talon vers le sol en 3 à 4 secondes, genou dans l’axe du pied.', 'Effleure le sol du talon et remonte. Même nombre de chaque côté.'],
+    why: 'Les descentes font travailler la cuisse en freinant (travail excentrique) : c’est ce qui courbature après un trail. On s’y prépare progressivement.', src: ['vernillo2017'],
+    poses: [P({ fx: 50, fy: 74, th2: 280, sh2: 270 }), P({ fx: 50, fy: 74, sh: 62, th: 118, tr: 82, th2: 290, sh2: 278 })], prop: 'box' },
+  // ---------- mobilité (lot 4, P2.2) : modules courts, avant une séance dure ou un jour facile
+  { id: 'balancier', name: 'Balancements de jambe', cat: 'mobilité', eq: 0, level: 1, muscles: 'hanches, ischio-jambiers',
+    how: ['Une main contre un mur, debout sur une jambe.', 'Balance l’autre jambe d’avant en arrière, de plus en plus haut, sans forcer.', '10 à 15 balancements, puis de côté devant toi.'],
+    why: 'Réveille les hanches avant une séance rapide : mobilité dynamique plutôt qu’étirement tenu.', src: ['behm2016'],
+    poses: [P({ th2: 235, sh2: 250, ua: 160, fa: 160 }), P({ th2: 330, sh2: 310, ua: 160, fa: 160 })], prop: 'mur' },
+  { id: 'genou-mur', name: 'Cheville genou-au-mur', cat: 'mobilité', eq: 0, level: 1, muscles: 'cheville, mollet, tendon d’Achille',
+    how: ['Face au mur, pied avant à une main du mur, talon au sol.', 'Avance le genou jusqu’à toucher le mur sans décoller le talon.', '10 allers-retours par côté ; recule le pied quand c’est facile.'],
+    why: 'Une cheville qui plie bien soulage le tendon d’Achille et le genou à chaque appui.', src: ['behm2016'],
+    poses: [P({ fx: 62, sh: 72, th: 100, tr: 92, th2: 240, sh2: 245, ua: 10, fa: 10 }), P({ fx: 62, sh: 55, th: 112, tr: 88, th2: 240, sh2: 245, ua: 10, fa: 10 })], prop: 'mur' },
+  { id: 'fente-rotation', name: 'Fente avec rotation', cat: 'mobilité', eq: 0, level: 1, muscles: 'hanches, dos',
+    how: ['Grande fente avant, genou arrière près du sol.', 'Tourne le buste vers la jambe avant, bras tendus.', '5 par côté, en avançant.'],
+    why: 'Ouvre la hanche arrière et fait tourner le haut du dos : la foulée devient plus libre.', src: ['behm2016'],
+    poses: [P({ fx: 64, sh: 90, th: 150, tr: 90, th2: 235, sh2: 200, ua: 0, fa: 0 }), P({ fx: 64, sh: 90, th: 150, tr: 90, th2: 235, sh2: 200, ua: 180, fa: 180 })] },
+  { id: 'montees-genoux', name: 'Montées de genoux', cat: 'mobilité', eq: 0, level: 1, muscles: 'hanches, pieds',
+    how: ['Sur place ou en avançant doucement.', 'Monte un genou à hauteur de hanche, pose l’avant du pied sous toi.', '20 appuis, bras qui accompagnent.'],
+    why: 'Coordination et pied actif avant de courir vite.', src: ['behm2016'],
+    poses: [P({ th2: 350, sh2: 270, ua: 300, fa: 330 }), P({ th2: 275, sh2: 270, ua: 240, fa: 210 })] },
+  { id: 'pied-court', name: 'Pied court (voûte)', cat: 'mobilité', eq: 0, level: 1, muscles: 'muscles de la voûte plantaire', hold: true,
+    how: ['Pied nu, assis ou debout.', 'Rapproche la base du gros orteil du talon sans plier les orteils : la voûte se creuse.', 'Tiens 5 secondes, 10 fois par pied.'],
+    why: 'Les petits muscles du pied amortissent chaque appui ; les renforcer réduit les blessures du coureur.', src: ['taddei2020'],
+    poses: [P({}), P({ toe: 8 })] },
+  { id: 'hanche-9090', name: 'Hanche 90/90', cat: 'mobilité', eq: 0, level: 1, muscles: 'hanches (rotation)',
+    how: ['Assis au sol, jambe avant et jambe arrière pliées à 90°.', 'Buste droit, penche-toi doucement au-dessus de la jambe avant.', 'Change de côté sans les mains si tu peux. 5 par côté.'],
+    why: 'Entretient la rotation de hanche, souvent raide chez les coureurs.', src: ['behm2016'],
+    poses: [P({ fx: 38, sh: 0, th: 180, tr: 85, th2: 178, sh2: 125, ua: 250, fa: 270 }), P({ fx: 38, sh: 0, th: 180, tr: 60, th2: 178, sh2: 125, ua: 230, fa: 250 })] },
+  { id: 'fente-flechisseur', name: 'Fente du fléchisseur de hanche', cat: 'mobilité', eq: 0, level: 1, muscles: 'avant de la hanche (psoas)', hold: true,
+    how: ['Un genou au sol, l’autre pied devant.', 'Serre la fesse du côté du genou au sol et avance doucement le bassin.', 'Tiens 30 secondes par côté, sans cambrer.'],
+    why: 'Le devant de la hanche raccourcit quand on reste assis : le détendre libère la foulée.', src: ['behm2016'],
+    poses: [P({ fx: 64, sh: 90, th: 180, tr: 90, th2: 250, sh2: 180 }), P({ fx: 64, sh: 80, th: 172, tr: 95, th2: 245, sh2: 180 })] },
 ];
 export const EX: Record<string, Exercise> = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 
@@ -136,19 +170,62 @@ export const FOCUS: Record<string, string[]> = {
   achille: ['mollets-assis', 'mollets'], mollet: ['mollets', 'mollets-assis'], tibia: ['tibias', 'mollets'], pied: ['mollets', 'equilibre'], cheville: ['equilibre', 'mollets'],
   genou: ['step-up', 'planche-laterale'], itb: ['planche-laterale', 'pont-unipodal'], ischio: ['sdl-unipodal', 'pont-unipodal'], hanche: ['copenhague', 'planche-laterale'], dos: ['planche', 'pont-unipodal'],
 };
-export function buildSession(key: string, eq: Equip = 1, level: 1 | 2 = 1, focus: string[] = []): Session {
+/** Individualisation (cahier du coach, lot 4) : `sauts` faux = pas de pliométrie (course-marche, reprise, blessure, grossesse,
+ * santé) ; `spec` = spécialité : 'piste' (jusqu'au 10 km), 'route' (semi, marathon : plus de soléaires, moins de sauts),
+ * 'trail' (excentrique des cuisses et cheville). */
+export interface RenfoOpts { sauts?: boolean; spec?: 'piste' | 'route' | 'trail' }
+export function buildSession(key: string, eq: Equip = 1, level: 1 | 2 = 1, focus: string[] = [], o: RenfoOpts = {}): Session {
   const s = SESSIONS[key]; if (!s) throw new Error('séance inconnue ' + key);
   // jamais deux fois le même exercice : si la variante disponible est déjà dans la séance, le créneau saute
   const used = new Set<string>(); const items: Item[] = [];
+  let sauts = 0;
   for (const [ids, dose, light] of s.slots) {
-    const ex = pick(ids, eq, level, used); if (!ex) continue; used.add(ex.id);
+    let ex = pick(ids, eq, level, used); if (!ex) continue;
+    if (ex.cat === 'pliométrie') {
+      sauts++;
+      // sans les prérequis, ou au-delà du premier exercice de sauts pour la route longue : mollets lents à la place
+      if (o.sauts === false || (o.spec === 'route' && sauts > 1)) {
+        const m = pick(o.spec === 'route' ? ['mollets-assis', 'mollets'] : ['mollets', 'mollets-assis'], eq, 1, used); if (!m) continue;
+        used.add(m.id); items.push({ ex: m, dose: '3 × 12, descente en 3 s' }); continue;
+      }
+    }
+    used.add(ex.id);
     const loaded = ex.eq > 0 || ex.id === ids[0]; items.push({ ex, dose: !loaded && light ? light : dose });
   }
+  // trail : descente de marche lente et équilibre en fin de séance (hors entretien d'affûtage)
+  if (o.spec === 'trail' && key !== 'taper') for (const id of ['descente-marche', 'equilibre']) { const ex = EX[id]; if (!used.has(id)) { used.add(id); items.push({ ex, dose: ex.hold ? '2 × 30 s par pied' : '2 × 8 par jambe, 4 s en descente' }); } }
   // prévention ciblée : jusqu'à 2 exercices de plus pour les zones blessées récemment
   let extra = 0;
   for (const z of focus) { if (extra >= 2) break; const ex = pick(FOCUS[z] || [], eq, 1, used); if (ex) { used.add(ex.id); items.push({ ex, dose: ex.hold ? '2 × 30 s · prévention ciblée' : '2 × 12 · prévention ciblée' }); extra++; } }
-  return { key, title: s.title, goal: s.goal, minutes: s.minutes + extra * 4, load: eq === 0 ? 'Sans matériel : contrôle la descente (3 s) pour rendre l’exercice exigeant. Il te reste 2 répétitions en réserve.' : s.load, items, src: s.src };
+  const plus = o.spec === 'trail' && key !== 'taper' ? 6 : 0;
+  return { key, title: s.title, goal: s.goal, minutes: s.minutes + extra * 4 + plus, load: eq === 0 ? 'Sans matériel : contrôle la descente (3 s) pour rendre l’exercice exigeant. Il te reste 2 répétitions en réserve.' : s.load, items, src: s.src };
 }
+/* —— mobilité (cahier du coach, lot 4, P2.2) : modules courts, jamais une séance de plus —— */
+export interface Mobilite { key: string; title: string; minutes: number; items: Item[]; src: string[] }
+const MOB: Record<string, { title: string; minutes: number; items: [string, string][]; src: string[] }> = {
+  avant: { title: 'Mobilité avant séance', minutes: 5, items: [['balancier', '10 + 10 par jambe'], ['genou-mur', '10 par côté'], ['fente-rotation', '5 par côté'], ['montees-genoux', '2 × 20 appuis']], src: ['behm2016'] },
+  pieds: { title: 'Pieds et hanches', minutes: 10, items: [['pied-court', '10 × 5 s par pied'], ['equilibre', '2 × 30 s par pied'], ['genou-mur', '10 par côté'], ['hanche-9090', '5 par côté'], ['fente-flechisseur', '30 s par côté'], ['pont-unipodal', '2 × 10 par jambe']], src: ['taddei2020', 'behm2016'] },
+};
+/** Zones du bilan qui ajoutent un exercice au module (comme FOCUS pour le renfo). */
+const MOB_FOCUS: Record<string, string> = { cheville: 'equilibre', pied: 'pied-court', achille: 'genou-mur', hanche: 'fente-flechisseur', itb: 'hanche-9090' };
+export function buildMobilite(key: 'avant' | 'pieds', focus: string[] = []): Mobilite {
+  const m = MOB[key]; const items: Item[] = m.items.map(([id, dose]) => ({ ex: EX[id], dose }));
+  for (const z of focus) { const id = MOB_FOCUS[z]; if (id && !items.some((x) => x.ex.id === id)) items.push({ ex: EX[id], dose: EX[id].hold ? '2 × 30 s · zone signalée' : '2 × 10 · zone signalée' }); }
+  return { key, title: m.title, minutes: m.minutes + (items.length - m.items.length) * 2, items, src: m.src };
+}
+/** Jours de mobilité d'une semaine du plan : « avant » les séances dures et la sortie longue ; « pieds » deux jours
+ * faciles ou de repos (repos d'abord), jamais la veille d'une course. Aucun jour n'est ajouté. */
+export function joursMobilite(days: { f: string }[]): { avant: number[]; pieds: number[] } {
+  const avant = days.map((d, i) => ['q', 'v', 'l'].includes(d.f) ? i : -1).filter((i) => i >= 0);
+  const libre = (i: number) => !(i < 6 && days[i + 1] && days[i + 1].f === 'race');
+  const repos = days.map((d, i) => d.f === 'r' && libre(i) ? i : -1).filter((i) => i >= 0);
+  const faciles = days.map((d, i) => d.f === 'e' && libre(i) ? i : -1).filter((i) => i >= 0);
+  const pieds: number[] = [];
+  for (const i of [...repos, ...faciles]) { if (pieds.length >= 2) break; if (!pieds.some((j) => Math.abs(j - i) < 2)) pieds.push(i); }
+  if (pieds.length < 2) for (const i of [...repos, ...faciles]) { if (pieds.length >= 2) break; if (!pieds.includes(i)) pieds.push(i); }
+  return { avant, pieds: pieds.sort((a, b) => a - b) };
+}
+
 /** Séance de renforcement d'un jour du plan, ou null. Variante A le 1er jour marqué de la semaine, B le 2e. */
 export function sessionKeyFor(phase: string, nth: number, raceInDays: number | null): string | null {
   if (phase === 'développement' || phase === 'entretien') return nth === 0 ? 'base-A' : 'base-B';
