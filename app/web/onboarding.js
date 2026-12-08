@@ -6,7 +6,7 @@
   const root = $('#ob');
   if (!root) return;
 
-  const fresh = () => ({ lang: null, kmv: null, kmUnknown: false, prenom: '', stravaState: null, stravaPct: 0, brand: null, consent: false, fromWatch: false, connecting: false, sexe: null, unit: 'km', jj: '', mm: '', aaaa: '', taille: '', poids: '', ed: {}, t: {}, sports: [], h: null, cur: null, dur: null, km: null, race: null, terrain: [], refs: {}, sante: {}, att: null, fc: 'montre', fcMax: '', fcRepos: '' });
+  const fresh = () => ({ lang: null, kmv: null, kmUnknown: false, prenom: '', stravaState: null, stravaPct: 0, brand: null, consent: false, fromWatch: false, connecting: false, sexe: null, jj: '', mm: '', aaaa: '', taille: '', poids: '', ed: {}, t: {}, sports: [], h: null, cur: null, dur: null, km: null, refs: {}, sante: {}, fc: 'montre', fcMax: '', fcRepos: '' });
   let O = fresh();
   let step = null;
   let notesBackup = null;
@@ -16,18 +16,15 @@
   const HOURS = [['0', '0–1 h', 2.6], ['1', '1–3 h', 1.9], ['3', '3–6 h', 1.3], ['6', '6–10 h', 0.9], ['10', '10 h +', 0.6]];
   const CUR = [['reg', 'Oui, régulièrement'], ['occ', 'De temps en temps'], ['rep', 'Non, je reprends'], ['jamais', 'Jamais couru']];
   const DUR = [['lt6', '< 6 mois'], ['6-24', '6–24 mois'], ['2-5', '2–5 ans'], ['5p', '5 ans +']];
-  const KM = [['0', '0–10'], ['10', '10–25'], ['25', '25–40'], ['40', '40–60'], ['60', '60 +']];
-  const TER = [['route', 'Route'], ['trail', 'Trail'], ['piste', 'Piste'], ['tapis', 'Tapis']];
   const REFS = [['800', '800 m', 0.8, 100, 420, 'm:ss'], ['1500', '1 500 m', 1.5, 200, 900, 'm:ss'], ['3000', '3 000 m', 3, 420, 1800, 'm:ss'], ['5k', '5 km', 5, 750, 3600, 'mm:ss'], ['10k', '10 km', 10, 1560, 7200, 'mm:ss'], ['semi', 'Semi', 21.0975, 3420, 14400, 'h:mm:ss'], ['mara', 'Marathon', 42.195, 7200, 25200, 'h:mm:ss'], ['autre', 'Autre', null, 0, 0, 'h:mm:ss']];
   const SANTE = [['coeur', 'Problème cardiaque ou hypertension diagnostiqués ?', 'stop'], ['poitrine', 'Douleur à la poitrine, au repos ou à l’effort ?', 'stop'], ['malaise', 'Malaise ou perte de connaissance ces 12 derniers mois ?', 'stop'], ['chronique', 'Autre maladie chronique diagnostiquée ?', 'avis'], ['traitement', 'Traitement en cours pour une maladie chronique ?', 'avis'], ['blessure', 'Blessure ou douleur qui gêne la course en ce moment ?', 'blessure'], ['grossesse', 'Grossesse en cours ou accouchement il y a moins de 6 mois ?', 'grossesse'], ['encadre', 'Un médecin t’a conseillé une activité encadrée seulement ?', 'stop']];
-  const ATT = [['forme', 'Me mettre en forme'], ['plaisir', 'Courir régulièrement, avec plaisir'], ['progres', 'Progresser, battre mes chronos'], ['course', 'Préparer une course'], ['complement', 'Compléter un autre sport'], ['blessure', 'Revenir après une blessure'], ['analyse', 'Analyser mes séances (j’ai un plan)']];
   /* ---------- langue ---------- */
   const LANGS = [['fr', 'Français', 'Commençons.'], ['en', 'English', 'Let’s begin.'], ['pt', 'Português', 'Vamos começar.']];
   const TR = {
     en: { 'Continuer': 'Continue', 'Passer': 'Skip', '← Retour': '← Back', 'Étape': 'Step', 'sur': 'of', 'Complète tes repères': 'Complete your details', 'Continuer sans montre': 'Continue without a watch', 'Importe ton archive': 'Import your archive', 'Corrige tes temps': 'Fix your times', 'Je n’ai pas de référence': 'I have no reference', 'Choisis ta langue': 'Choose your language', 'Indique ton volume': 'Set your volume',
-      t_prenom: 'Let’s get<br>to know<br>each other.', t_montre: 'Your watch.', t_strava: 'Your Strava.', t_profil: 'tell me<br>about<br>yourself.', t_moteur: 'Your engine.', t_exp: 'Your<br>experience.', t_volume: 'Your<br>volume.', t_refs: 'Your<br>references.', t_attentes: 'Your<br>goals.', p_prenom: 'First name' },
+      t_prenom: 'Let’s get<br>to know<br>each other.', t_montre: 'Your watch.', t_strava: 'Your Strava.', t_profil: 'tell me<br>about<br>yourself.', t_moteur: 'Your engine.', t_exp: 'Your<br>experience.', t_volume: 'Your current<br>volume.', t_refs: 'Your<br>references.', t_sante: 'Your<br>health.', p_prenom: 'First name' },
     pt: { 'Continuer': 'Continuar', 'Passer': 'Saltar', '← Retour': '← Voltar', 'Étape': 'Etapa', 'sur': 'de', 'Complète tes repères': 'Completa os teus dados', 'Continuer sans montre': 'Continuar sem relógio', 'Importe ton archive': 'Importa o teu arquivo', 'Corrige tes temps': 'Corrige os teus tempos', 'Je n’ai pas de référence': 'Não tenho referência', 'Choisis ta langue': 'Escolhe a tua língua', 'Indique ton volume': 'Indica o teu volume',
-      t_prenom: 'Vamos<br>conhecer-nos.', t_montre: 'O teu relógio.', t_strava: 'O teu Strava.', t_profil: 'fala-me<br>de ti.', t_moteur: 'O teu motor.', t_exp: 'A tua<br>experiência.', t_volume: 'O teu<br>volume.', t_refs: 'As tuas<br>referências.', t_attentes: 'As tuas<br>expectativas.', p_prenom: 'Nome próprio' }
+      t_prenom: 'Vamos<br>conhecer-nos.', t_montre: 'O teu relógio.', t_strava: 'O teu Strava.', t_profil: 'fala-me<br>de ti.', t_moteur: 'O teu motor.', t_exp: 'A tua<br>experiência.', t_volume: 'O teu<br>volume.', t_refs: 'As tuas<br>referências.', p_prenom: 'Nome próprio' }
   };
   const T = (fr, key) => { const d = TR[O.lang]; if (!d) return fr; return d[key || fr] || fr; };
   const lab = (list, id) => (list.find((x) => x[0] === id) || [])[1] || '';
@@ -106,7 +103,7 @@
     return { rows, anyErr: rows.some((p) => p.err && (p.v.touched || p.v.time || p.v.year)), filled: rows.filter((p) => p.v.time && !p.err).length };
   }
   const showKm = () => O.cur === 'reg' || O.cur === 'occ';
-  const expFrac = () => (!O.cur ? 0 : O.cur === 'jamais' ? 1 : [O.cur, O.dur, O.race, O.terrain.length ? 1 : 0].filter(Boolean).length / 4);
+  const expFrac = () => (!O.cur ? 0 : O.cur === 'jamais' ? 1 : [O.cur, O.dur].filter(Boolean).length / 2);
   const santeN = () => SANTE.filter((q) => O.sante[q[0]]).length;
   // FC de la montre (ce que le moteur prendrait sans saisie) et contrôle de la saisie ; la saisie va dans tempo-test,
   // comme un test d'effort (core/testeffort.ts), qui passe avant la montre dans le moteur et dans Progrès
@@ -142,19 +139,19 @@
     moteur: () => O.sports.length > 0 && !!O.h,
     coeur: () => fcEval().ok,
     exp: () => expFrac() === 1,
-    sante: () => santeN() === SANTE.length,
-    attentes: () => !!O.att
+    sante: () => santeN() === SANTE.length
   };
-  const CORE = [['profil', 'Profil'], ['moteur', 'Moteur'], ['exp', 'Expérience'], ['attentes', 'Attentes']];
+  const CORE = [['profil', 'Profil'], ['moteur', 'Moteur'], ['exp', 'Expérience'], ['sante', 'Santé']];
 
   /* ---------- navigation ---------- */
-  const NUM = { langue: 0, prenom: 1, montre: 2, strava: 3, profil: 4, moteur: 5, coeur: 5, exp: 6, volume: 7, refs: 7, attentes: 8 };
-  const TOTAL = 8;
-  const NEXT = { langue: 'prenom', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'coeur', coeur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), volume: () => (O.race === 'oui' ? 'refs' : 'attentes'), refs: 'attentes', attentes: 'recap' };
-  const PREV = { prenom: 'langue', volume: 'exp', montre: 'prenom', strava: 'montre', profil: 'strava', moteur: 'profil', coeur: 'moteur', exp: 'coeur', refs: 'volume', attentes: () => (O.cur === 'jamais' ? 'exp' : O.race === 'oui' ? 'refs' : 'volume'), recap: 'attentes' };
-  const SKIP = { langue: 'prenom', volume: 'attentes', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'coeur', coeur: 'exp', exp: () => (O.cur === 'jamais' ? 'attentes' : 'volume'), refs: 'attentes', attentes: 'recap' };
+  const NUM = { langue: 0, prenom: 1, montre: 2, strava: 3, profil: 4, moteur: 5, coeur: 6, exp: 7, refs: 8, sante: 9 };
+  const TOTAL = 9;
+  // l'onboarding sert à connaître l'athlète : aucun plan à la fin. Volume actuel, séances, jours, piste… se règlent avec l'objectif.
+  const NEXT = { langue: 'prenom', prenom: 'montre', montre: 'strava', strava: 'profil', profil: 'moteur', moteur: 'coeur', coeur: 'exp', exp: () => (O.cur === 'jamais' ? 'sante' : 'refs'), refs: 'sante', sante: 'recap' };
+  const PREV = { prenom: 'langue', montre: 'prenom', strava: 'montre', profil: 'strava', moteur: 'profil', coeur: 'moteur', exp: 'coeur', refs: 'exp', sante: () => (O.cur === 'jamais' ? 'exp' : 'refs'), recap: 'sante' };
+  const SKIP = NEXT;
   const val = (x) => (typeof x === 'function' ? x() : x);
-  const FRAC = { langue: () => (O.lang ? 1 : 0), volume: () => (O.kmv !== null || O.kmUnknown ? 1 : 0), prenom: () => (O.prenom.trim() ? 1 : 0), montre: () => (O.brand ? 1 : 0), strava: () => (['done', 'later', 'none'].includes(O.stravaState) ? 1 : O.stravaState === 'importing' ? O.stravaPct / 100 : 0), profil: () => profilEval().n / 3, moteur: () => ((O.sports.length ? 1 : 0) + (O.h ? 1 : 0)) / 2, exp: expFrac, coeur: () => (O.fc === 'moi' ? (fcEval().ok ? 1 : 0.5) : 1), refs: () => 1, sante: () => santeN() / SANTE.length, attentes: () => (O.att ? 1 : 0) };
+  const FRAC = { langue: () => (O.lang ? 1 : 0), prenom: () => (O.prenom.trim() ? 1 : 0), montre: () => (O.brand ? 1 : 0), strava: () => (['done', 'later', 'none'].includes(O.stravaState) ? 1 : O.stravaState === 'importing' ? O.stravaPct / 100 : 0), profil: () => profilEval().n / 3, moteur: () => ((O.sports.length ? 1 : 0) + (O.h ? 1 : 0)) / 2, exp: expFrac, coeur: () => (O.fc === 'moi' ? (fcEval().ok ? 1 : 0.5) : 1), refs: () => 1, sante: () => santeN() / SANTE.length };
 
   const hdr = (s, extra) => (isG(s) ? hdrG(s) : hdrOnb(s, extra));
   const hdrOnb = (s, extra) => `
@@ -199,7 +196,6 @@
     exp: () => { const P = [30, 36, 42, 28, 40, 48, 54, 34, 50, 58, 64, 38, 56, 66, 74, 44, 62, 72, 80, 46, 68, 78, 88, 40, 30, 96]; let b = ''; for (let k = 0; k < 2; k++) P.forEach((h, i) => { const hh = h * 0.72; b += `<rect class="ob-barv" x="${k * 468 + i * 18 + 6}" y="${182 - hh}" width="12" height="${hh}" fill="${i === 25 ? '#D23A14' : '#DAD7CD'}" style="animation-delay:-${((i * 0.37) % 3.2).toFixed(2)}s"/>`; }); return `<g class="ob-weeks">${b}</g><path d="M 0 182 H 390" stroke="#111"/>`; },
     refs: () => { let t = ''; for (let i = 0; i < 60; i++) { const a = (i / 60) * Math.PI * 2, big = i % 5 === 0, r1 = big ? 112 : 120; t += `<path d="M ${(300 + r1 * Math.sin(a)).toFixed(1)} ${(150 - r1 * Math.cos(a)).toFixed(1)} L ${(300 + 128 * Math.sin(a)).toFixed(1)} ${(150 - 128 * Math.cos(a)).toFixed(1)}" stroke="${big ? '#111' : '#C9C6BC'}" stroke-width="${big ? 1.5 : 1}"/>`; } return `<circle cx="300" cy="150" r="128" fill="none" stroke="#C9C6BC"/>${t}<g class="ob-hand lap"><path d="M 300 150 L 300 70" stroke="#A9A69C" stroke-width="2" stroke-linecap="round"/></g><g class="ob-hand"><path d="M 300 172 L 300 30" stroke="#D23A14" stroke-width="2" stroke-linecap="round"/><circle cx="300" cy="150" r="5" fill="#D23A14"/></g><rect x="290" y="0" width="20" height="10" fill="#111"/>`; },
     sante: () => { let d = 'M 0 150'; for (let k = 0; k < 5; k++) { const x = k * 130; d += ` H ${x + 40} Q ${x + 47} 142 ${x + 55} 150 H ${x + 62} L ${x + 66} 156 L ${x + 71} 108 L ${x + 76} 164 L ${x + 81} 150 H ${x + 98} Q ${x + 109} 136 ${x + 120} 150 H ${x + 130}`; } return `<path d="M 0 150 H 390" stroke="#DAD7CD"/><g class="ob-ecg"><path d="${d}" stroke="#A9A69C" stroke-width="1.5" stroke-linejoin="round" fill="none"/></g><circle class="ob-blip" cx="352" cy="108" r="5" fill="#D23A14"/>`; },
-    attentes: () => `<circle cx="300" cy="140" r="60" fill="none" stroke="#C9C6BC"/><circle cx="300" cy="140" r="110" fill="none" stroke="#C9C6BC"/><circle cx="300" cy="140" r="160" fill="none" stroke="#DAD7CD"/><path d="M 300 0 V 300 M 140 140 H 390" stroke="#DAD7CD"/>${[0, -2, -4].map((d) => `<circle class="ob-ringp" cx="300" cy="140" r="200" fill="none" stroke="#A9A69C" style="animation-delay:${d}s"/>`).join('')}<g class="ob-aim"><circle cx="300" cy="140" r="7" fill="#D23A14"/><circle cx="300" cy="140" r="16" fill="none" stroke="#D23A14"/></g>`,
     strava: () => { let c = ''; const lv = ['#E5E2D9', '#DAD7CD', '#C9C6BC', '#A9A69C', '#5E5E5A', '#111']; for (let x = 0; x < 24; x++) for (let y = 0; y < 7; y++) { const r = Math.sin((x * 7 + y) * 12.9898) * 43758.5453, f = r - Math.floor(r); const k = Math.min(5, Math.floor(f * f * 6 + x / 12)); c += `<rect class="ob-cell" x="${15 + x * 15}" y="${114 + y * 15}" width="12" height="12" rx="2" fill="${f > 0.97 ? '#D23A14' : lv[k]}" style="animation-delay:${(x * 0.05 + y * 0.012).toFixed(2)}s"/>`; } return c + '<rect class="ob-scan" x="9" y="108" width="24" height="111" rx="3" fill="none" stroke="#D23A14" stroke-width="1.5"/>'; },
     goal: () => `<path d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#C9C6BC" stroke-width="2" stroke-dasharray="4 6"/><path class="ob-route" pathLength="1000" d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#D23A14" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="310" r="5" fill="#111"/><path d="M 340 140 V 96" stroke="#111" stroke-width="1.5"/><path class="ob-flag" d="M 340 96 L 372 106 L 340 116 Z" fill="#D23A14"/>`,
     goaldet: () => { let c = ''; for (let r = 0; r < 3; r++) for (let d = 0; d < 7; d++) { const hit = r === 1 && d === 6; c += `<rect x="${60 + d * 40}" y="${104 + r * 26}" width="30" height="18" rx="3" fill="${hit ? '#111' : '#E5E2D9'}"/>`; } return c + '<circle class="ob-ringp" cx="315" cy="139" r="60" fill="none" stroke="#D23A14" stroke-width="1.5"/><circle cx="315" cy="139" r="15" fill="none" stroke="#D23A14" stroke-width="2"/>'; },
@@ -215,7 +211,7 @@
   const TOP = {
     langue: () => `<h1 class="ob-h1 xl" style="margin-top:250px">Bonjour.<br>Hello.<br>Olá.</h1>`,
     prenom: () => `<h1 class="ob-h1 xl" style="margin-top:46px">${T('Apprenons<br>à nous<br>connaître.', 't_prenom')}</h1>`,
-    volume: () => `<h1 class="ob-h1" style="margin-top:236px">${T('Ton<br>volume.', 't_volume')}</h1>`,
+    volume: () => `<h1 class="ob-h1" style="margin-top:236px">${T('Ton volume<br>actuel.', 't_volume')}</h1>`,
     montre: () => `<h1 class="ob-h1" style="margin-top:276px">${T('Ta montre.', 't_montre')}</h1>`,
     strava: () => `<h1 class="ob-h1" style="margin-top:150px">${T('Ton Strava.', 't_strava')}</h1><p class="ob-lead">C’est ton historique Strava qui permet à Tempo de connaître tes vraies capacités. Plus il y a de données, plus ton plan sera précis.</p>`,
     profil: () => `<h1 class="ob-h1 m" style="margin-top:26px">${esc(O.prenom.trim() || 'Toi')},<br>${T('parle-moi<br>de toi.', 't_profil')}</h1>`,
@@ -223,8 +219,7 @@
     coeur: () => `<h1 class="ob-h1 xl" style="margin-top:228px">Ton cœur.</h1>`,
     exp: () => `<h1 class="ob-h1" style="margin-top:92px">${T('Ton<br>expérience.', 't_exp')}</h1>`,
     refs: () => `<h1 class="ob-h1" style="margin-top:58px">${T('Tes<br>références.', 't_refs')}</h1>`,
-    sante: () => `<h1 class="ob-h1" style="margin-top:76px">Ta santé.</h1>`,
-    attentes: () => `<h1 class="ob-h1" style="margin-top:76px">${T('Tes<br>attentes.', 't_attentes')}</h1>`,
+    sante: () => `<h1 class="ob-h1" style="margin-top:76px">${T('Ta<br>santé.', 't_sante')}</h1>`,
     goal: () => `<h1 class="ob-h1" style="margin-top:236px">Ton objectif.</h1>`,
     goaldet: () => `<h1 class="ob-h1 m" style="margin-top:104px">${O.g.type === 'course' ? 'Ta course.' : 'Ta distance.'}</h1>`,
     dispo: () => `<h1 class="ob-h1" style="margin-top:128px">Ton temps.</h1>`,
@@ -287,7 +282,6 @@
           <div class="ob-f" style="gap:2px"><label class="ob-lab" for="ob-poids">Poids${W('poids')}<span data-nw="poids"${O.fromWatch && !O.ed.poids ? ' hidden' : ''}> · facultatif</span></label><div style="display:flex;align-items:baseline;gap:6px"><input class="ob-inp" style="width:76px" id="ob-poids" inputmode="decimal" placeholder="68" value="${esc(O.poids)}" data-in="poids"><span class="ob-unit">kg</span></div></div>
         </div>
         <span class="ob-msg" id="ob-m-corps" style="margin-top:-10px" aria-live="polite"></span>
-        <div class="ob-f"><span class="ob-lab" id="l-unit">Unités</span><div class="ob-grid" role="group" aria-labelledby="l-unit" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['km', 'km · min/km'], ['mi', 'miles · min/mi']], O.unit, 'unit')}</div></div>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     coeur: () => {
@@ -315,9 +309,7 @@
       const more = O.cur && O.cur !== 'jamais';
       return `${svCard('exp')}${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-stack" style="margin-top:16px;gap:12px">
         <div class="ob-f"><span class="ob-lab" id="l-cur">Tu cours en ce moment ?</span><div class="ob-grid" role="group" aria-labelledby="l-cur" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs(CUR, O.cur, 'cur')}</div></div>
-        ${more ? `<div class="ob-f"><span class="ob-lab" id="l-dur">${O.cur === 'rep' ? 'Combien de temps as-tu couru avant ta pause ?' : 'Depuis combien de temps ?'}</span><div class="ob-grid" role="group" aria-labelledby="l-dur" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs(DUR, O.dur, 'dur')}</div></div>
-        <div class="ob-f"><span class="ob-lab" id="l-ter">Où cours-tu ? · plusieurs choix</span><div class="ob-grid" role="group" aria-labelledby="l-ter" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs(TER, O.terrain, 'ter')}</div></div>` : ''}
-        ${more ? `<div class="ob-f"><span class="ob-lab" id="l-race">Déjà couru une course chronométrée ?</span><div class="ob-grid" role="group" aria-labelledby="l-race" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['oui', 'Oui'], ['non', 'Non']], O.race, 'race')}</div></div>` : ''}
+        ${more ? `<div class="ob-f"><span class="ob-lab" id="l-dur">${O.cur === 'rep' ? 'Combien de temps as-tu couru avant ta pause ?' : 'Depuis combien de temps ?'}</span><div class="ob-grid" role="group" aria-labelledby="l-dur" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs(DUR, O.dur, 'dur')}</div></div>` : ''}
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     refs: () => `${svCard('refs')}<div class="ob-f" style="margin-top:14px"><span class="ob-lab" id="l-since">Depuis ces temps, tu t’entraînes…</span><div class="ob-grid" role="group" aria-labelledby="l-since" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['moins', 'Moins'], ['autant', 'Autant'], ['plus', 'Plus']], O.since, 'since')}</div><span class="ob-mono" style="margin-top:4px">${O.fromWatch || SDONE() ? 'Tes séances le diront aussi : Tempo compare ton cardio d’alors et d’aujourd’hui.' : 'Sans montre, Tempo garde tes temps tels quels et réajuste après 2 à 3 semaines.'}</span></div><p class="ob-mono ink" style="margin:8px 0 0">Tempo part de ton meilleur temps, puis regarde comment ton entraînement a évolué depuis.</p>${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-ref-h" style="margin-top:16px"><span class="ob-mono">Distance</span><span class="ob-mono">Meilleur temps</span><span class="ob-mono">Année</span></div>
@@ -326,7 +318,6 @@
     sante: () => `<span class="ob-mono" style="margin-top:10px;border-bottom:1px solid #111;padding-bottom:4px">8 questions · oui ou non</span>
       <div>${SANTE.map((q) => `<div class="ob-q" role="group" aria-labelledby="q-${q[0]}"><span id="q-${q[0]}">${q[1]}</span><span class="yn"><button type="button" class="ob-seg" aria-pressed="${O.sante[q[0]] === 'oui'}" data-act="sante" data-k="${q[0]}" data-v="oui">Oui</button><button type="button" class="ob-seg" aria-pressed="${O.sante[q[0]] === 'non'}" data-act="sante" data-k="${q[0]}" data-v="non">Non</button></span></div>`).join('')}</div>
       <p class="ob-alert" id="ob-alert" role="status"></p><div class="ob-sp"></div>${nextBtn()}`,
-    attentes: () => `<span class="ob-mono" id="l-att" style="margin-top:22px;border-bottom:1px solid #111;padding-bottom:4px">Ce que tu viens chercher · un seul choix</span><div class="ob-radio" role="radiogroup" aria-labelledby="l-att">${opts(ATT, O.att, 'att')}</div><div class="ob-sp"></div>${nextBtn()}`,
     goal: () => `<span class="ob-mono" id="l-goal" style="margin-top:14px;border-bottom:1px solid #111;padding-bottom:4px">Ce que tu vises · c’est toi qui choisis</span><div class="ob-radio" role="radiogroup" aria-labelledby="l-goal">${opts(GTYPES, O.g.type, 'gtype')}</div><div class="ob-sp"></div>${nextBtn()}`,
     goaldet: () => {
       const g = O.g, other = g.dist === 'trail' || g.dist === 'autre';
@@ -389,11 +380,10 @@
       const vals = {
         profil: [pe.date.ok ? pe.date.age + ' ans' : '', pe.tOk ? O.taille + ' cm' : ''].filter(Boolean).join(' · '),
         moteur: (O.sports.includes('aucun') ? 'Aucun autre sport' : O.sports.slice(0, 2).map((s) => lab(SPORTS, s)).join(', ') + (O.sports.length > 2 ? ' +' + (O.sports.length - 2) : '')) + (O.h ? ' · ' + lab(HOURS, O.h) : ''),
-        exp: O.cur === 'jamais' ? 'Jamais couru' : [O.terrain.map((t) => lab(TER, t)).join(', '), O.kmv !== null ? O.kmv + ' km/sem.' : lab(DUR, O.dur)].filter(Boolean).join(' · '),
-        sante: SANTE.some((q) => O.sante[q[0]] === 'oui') ? 'À surveiller' : 'Aucun signal',
-        attentes: lab(ATT, O.att)
+        exp: O.cur === 'jamais' ? 'Jamais couru' : [lab(CUR, O.cur), lab(DUR, O.dur)].filter(Boolean).join(' · '),
+        sante: SANTE.some((q) => O.sante[q[0]] === 'oui') ? 'À surveiller' : 'Aucun signal'
       };
-      const rows = [['profil', 'Profil'], ['moteur', 'Moteur'], ['exp', 'Expérience'], ['refs', 'Références'], ['attentes', 'Attentes']].map(([k, name]) => {
+      const rows = [['profil', 'Profil'], ['moteur', 'Moteur'], ['exp', 'Expérience'], ['refs', 'Références'], ['sante', 'Santé']].map(([k, name]) => {
         if (k === 'refs') { const v = rv.filled ? rv.filled + (rv.filled > 1 ? ' temps' : ' temps') : ''; return `<button type="button" class="ob-rec" data-act="goto" data-v="refs"><b>${name}</b><span class="${v ? '' : 'todo'}">${v || 'Facultatif →'}</span></button>`; }
         const ok = DONE[k]();
         return `<button type="button" class="ob-rec" data-act="goto" data-v="${k}"><b>${name}</b><span class="${ok ? '' : 'todo'}">${ok ? esc(vals[k]) : 'À compléter →'}</span></button>`;
@@ -446,11 +436,10 @@
       else if (yes.includes('grossesse')) { a = 'Avis médical conseillé. Tempo adapte le plan : pas d’intensité, volume réduit.'; strong = true; }
       else if (yes.includes('avis')) a = 'Parles-en à ton médecin. Tempo reste prudent sur l’intensité.';
       else if (yes.includes('blessure')) a = 'Tempo prévoit un retour progressif et te demandera où tu as mal.';
-      const al = $('#ob-alert'); al.textContent = a; al.classList.toggle('strong', strong);
-      $('.ob-bg').style.setProperty('--beat', yes.includes('stop') ? '1.4s' : '0.95s');
+      const al = $('#ob-alert'); if (al) { al.textContent = a; al.classList.toggle('strong', strong); }
+      const bg = $('.ob-bg'); if (bg) bg.style.setProperty('--beat', yes.includes('stop') ? '1.4s' : '0.95s');
       const left = SANTE.length - santeN(); setBtn(left === 0, left === 0 ? 'Continuer' : left === 1 ? 'Encore 1 question' : 'Encore ' + left + ' questions');
     }
-    if (step === 'attentes') setBtn(!!O.att, 'Continuer');
     if (isG(step)) syncGoal();
   }
 
@@ -470,31 +459,30 @@
     setBtn(O.kmv !== null, O.kmv !== null ? T('Continuer') : T('Indique ton volume'));
   }
   /* ---------- rendu ---------- */
-  const TITLES = { langue: 'Langue', volume: 'Ton volume', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', coeur: 'Ton cœur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', attentes: 'Tes attentes', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
+  const TITLES = { langue: 'Langue', volume: 'Ton volume actuel', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', coeur: 'Ton cœur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
   const SDONE = () => O.stravaState === 'done';
   const NOTEW = {
     get moteur() { return SDONE() ? 'D’après ton archive Strava : autres sports et volume réel. Vérifie.' : 'D’après ta montre : sports détectés et volume récent. Vérifie.'; },
-    get exp() { return SDONE() ? 'D’après ton archive Strava : ancienneté, volume, terrain et courses. Vérifie.' : 'D’après ta montre : volume, terrain et régularité récents. Vérifie.'; },
+    get exp() { return SDONE() ? 'D’après ton archive Strava : depuis quand tu cours. Vérifie.' : 'D’après ta montre : ta régularité récente. Vérifie.'; },
     get refs() { return SDONE() ? 'Tirés de ton archive : courses marquées « Course » et meilleurs efforts. Corrige si besoin.' : 'Meilleurs segments trouvés dans tes séances, pas des temps de course. Corrige si besoin.'; }
   };
   const NOTES = {
     langue: [['Avant tout', 'Premier écran : la langue, avant le prénom. Chaque langue s’écrit dans sa propre langue.'], ['Prototype', 'Ici, seuls les titres et les boutons de l’onboarding changent de langue. L’appli réelle a déjà ses traductions complètes en anglais et en portugais (i18n/en.json, pt.json).']],
-    volume: [['Volume actuel', 'Kilomètres par semaine en moyenne sur les 4 à 8 dernières semaines (avant la pause pour une reprise). C’est le point de départ du plan, pas un modèle générique.'], ['Contrôles', 'Comparé aux heures de sport déclarées (≈ 6 min/km) ; « Je ne sais pas » donne un départ prudent.'], ['Montre ou Strava', 'Prérempli avec la moyenne réelle, à ajuster.']],
+    volume: [['Volume actuel', 'Demandé avec l’objectif, pas dans l’onboarding. Kilomètres par semaine en moyenne sur les 4 à 8 dernières semaines (avant la pause pour une reprise). C’est le point de départ du plan.'], ['Contrôles', 'Comparé aux heures de sport déclarées (≈ 6 min/km) ; « Je ne sais pas » donne un départ prudent.'], ['Montre ou Strava', 'Relu à chaque ouverture de l’objectif tant que tu ne l’as pas réglé toi-même.']],
     prenom: [['Mode test', 'Parcours complet de premier lancement. Tes réponses suivent d’un écran à l’autre et personnalisent l’appli à la fin.'], ['À essayer', 'Passe des étapes pour voir le mode basique, ou connecte une montre pour voir le préremplissage.']],
     montre: [['Montre', 'Garmin ou COROS avec consentement explicite ; « Connecter » simule la synchro puis préremplit le profil.'], ['Sans montre', 'Le parcours reste identique, rien n’est bloqué.']],
     strava: [['Import unique', 'L’archive .zip demandée sur strava.com est importée une seule fois, sans API, et analysée sur le téléphone.'], ['Pourquoi', 'Des années d’activités : allures réelles, volume, régularité, courses. C’est la base des plans précis.'], ['Prototype', 'L’analyse est simulée : n’importe quel fichier ou « archive d’exemple » remplit les écrans suivants.']],
     profil: [['Contrôles', 'Date réelle, 12 à 100 ans, taille 120–230 cm, poids 30–200 kg, cohérence taille/poids.'], ['Montre', 'Les champs importés portent « · montre » jusqu’à ce que tu les corriges.']],
     moteur: [['Moteur', 'Le régime du moteur suit le volume choisi.']],
     coeur: [['FC max', 'Montre : 2e plus haute FC de tes sorties sur 24 mois, sinon le réglage de la montre, sinon la formule d’âge (Tanaka, Gulati).'], ['Ta saisie', 'Elle passe avant tout : un test d’effort ou une valeur que tu connais. Seuils SV1/SV2 dans Progrès › Allures.']],
-    exp: [['Adaptatif', '« Jamais couru » masque le reste ; les km ne sont demandés qu’à ceux qui courent ; « oui » à la course ouvre les références.']],
+    exp: [['Adaptatif', '« Jamais couru » masque le reste et passe les références.']],
     refs: [['Récence', 'Un temps ancien n’est pas périmé : Tempo l’ajuste selon le cardio à l’entraînement depuis (−10 % à +6 %), sinon selon les pauses et le volume ; sans données, gardé tel quel jusqu’à 12 mois. Au-delà de 3 ans : ignoré.'], ['Contrôles', 'Plausibilité par distance, cohérence entre distances, kilomètre-effort pour le trail.']],
     sante: [['Par paliers', 'Cœur, hypertension ou activité encadrée : endurance douce, sans course ni intensité, jusqu’à l’accord du médecin (bouton dans Plan). Douleur à la poitrine ou malaise : aucune séance avant d’avoir consulté. Maladie chronique ou traitement : plan complet, avis médical conseillé (ACSM, Riebe 2015).']],
-    attentes: [['Un seul choix', 'L’objectif de course précis se définira dans l’appli.']],
     goal: [['Pas de plan sans objectif', 'Après l’onboarding, Tempo ne propose rien tant que tu n’as pas choisi ce que tu vises.'], ['Mode analyse', '« Juste analyser mes séances » : pas de plan, seulement l’analyse.']],
     goaldet: [['Météo', 'Lieu + date : la maquette affiche des normales d’exemple. La vraie appli lira les normales climatiques du lieu, puis la prévision réelle à J-14, et adaptera le plan (chaleur, froid).'], ['Contrôles', 'Date à venir, délai minimal par distance, chrono comparé à tes références des 12–24 derniers mois (formule de Riegel).'], ['Non bloquant', 'Un objectif ambitieux est signalé, jamais refusé.']],
     cross: [['Sports de substitution', 'Home trainer (Zwift…), vélo, natation, elliptique ou aquajogging à la place de footings faciles.'], ['Garde-fou', 'Au moins 2 vraies séances de course restent : la qualité et la sortie longue.']],
     dispo: [['Disponibilités', 'Séances, biquotidien, jours possibles (7 séances sans biquotidien = 7 jours cochés), piste et jour de piste, sortie longue, durée max.']],
-    recap: [['Mode basique', 'Si une étape essentielle manque, Tempo démarre en mode basique et propose de compléter depuis l’appli.']]
+    recap: [['Pas de plan ici', 'L’onboarding sert à connaître l’athlète. Le plan se crée quand tu définis un objectif.'], ['Mode basique', 'Si une étape essentielle manque, Tempo démarre en mode basique et propose de compléter depuis l’appli.']]
   };
   function panelNotes() {
     const r = $('.panel.right'); if (!r) return;
@@ -543,7 +531,7 @@
     if (pr.naissance) { const d = new Date(pr.naissance); if (!isNaN(d)) { set('jj', String(d.getUTCDate()).padStart(2, '0')); set('mm', String(d.getUTCMonth() + 1).padStart(2, '0')); set('aaaa', String(d.getUTCFullYear())); } }
     set('sexe', pr.sexe); set('taille', pr.taille ? String(Math.round(pr.taille)) : null); set('poids', pr.poids ? String(Math.round(pr.poids * 10) / 10) : null);
     if (!O.sports.length && RW.sports.length) O.sports = RW.sports.slice(); set('h', RW.h);
-    set('cur', RW.cur); set('dur', RW.dur); if (!O.terrain.length && RW.terrain.length) O.terrain = RW.terrain.slice();
+    set('cur', RW.cur); set('dur', RW.dur);
     if (O.kmv === null && !O.kmUnknown && RW.kmv != null) { O.kmv = RW.kmv; O.km = KMB(RW.kmv); }
     Object.entries(RW.refs).forEach(([k, r]) => { if (O.refs[k] && !O.refs[k].time) { O.refs[k].time = r.time; O.refs[k].year = r.year; } });
     O.t = { date: !!pr.naissance, taille: !!pr.taille, poids: !!pr.poids }; O.ed = {};
@@ -570,8 +558,8 @@
   function loadState() { try { const j = JSON.parse(localStorage.getItem(OB_KEY) || 'null'); return j && Date.now() - j.t < 3600e3 ? j : null; } catch (e) { return null; } }
   // Strava remplace tout ce qu'il sait (il voit 7 ans d'activités, plus que la montre et que la mémoire).
   // Ce qu'il remplace est gardé de côté : à chaque étape, la personne garde Strava ou revient à la valeur d'avant.
-  const SVLAB = { sports: 'Autres sports', h: 'Heures par semaine', cur: 'Tu cours', dur: 'Depuis', terrain: 'Terrain', kmv: 'Volume', race: 'Courses', ref: 'Temps' };
-  const SVSTEP = { moteur: ['sports', 'h'], exp: ['cur', 'dur', 'terrain', 'race'], volume: ['kmv'], refs: Object.keys(DIST_KEYS()) };
+  const SVLAB = { sports: 'Autres sports', h: 'Heures par semaine', cur: 'Tu cours', dur: 'Depuis', kmv: 'Volume', ref: 'Temps' };
+  const SVSTEP = { moteur: ['sports', 'h'], exp: ['cur', 'dur'], volume: ['kmv'], refs: Object.keys(DIST_KEYS()) };
   function DIST_KEYS() { const o = {}; REFS.forEach((r) => { if (r[0] !== 'autre') o['ref:' + r[0]] = r[1]; }); return o; }
   const empty = (v) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -579,11 +567,11 @@
     O.sv = {}; O.fromStrava = {}; RS = D().resume('strava');
     const oldSrc = (k) => (O.fromWatch && !O.ed[k] ? 'montre' : 'ta réponse');
     const put = (k, v) => { if (empty(v)) return; const old = O[k]; if (!empty(old) && !same(old, v)) O.sv[k] = { old, src: oldSrc(k) }; O[k] = v; O.fromStrava[k] = true; };
-    put('cur', RS.cur); put('dur', RS.dur); put('terrain', RS.terrain);
+    put('cur', RS.cur); put('dur', RS.dur);
     if (RS.kmv != null) { const kmOld = O.kmv; if (kmOld !== null && kmOld !== RS.kmv) O.sv.kmv = { old: kmOld, src: oldSrc('kmv'), km: O.km }; O.kmv = RS.kmv; O.km = KMB(RS.kmv); O.kmUnknown = false; O.fromStrava.kmv = true; }
     Object.entries(RS.refs).forEach(([k, r]) => { const cur = O.refs[k], key = 'ref:' + k; if (!cur) return; if (cur.time && cur.time !== r.time) O.sv[key] = { old: { time: cur.time, year: cur.year }, src: O.fromWatch ? 'montre' : 'ta réponse' }; cur.time = r.time; cur.year = r.year; O.fromStrava[key] = true; });
   }
-  const svFmt = (k, v) => k === 'sports' ? (v.map((x) => lab(SPORTS, x)).join(', ') || 'aucun') : k === 'h' ? lab(HOURS, v) : k === 'cur' ? lab(CUR, v) : k === 'dur' ? lab(DUR, v) : k === 'terrain' ? v.map((x) => lab(TER, x)).join(', ') : k === 'race' ? (v === 'oui' ? 'oui' : 'non') : k === 'kmv' ? v + ' km/sem' : k.startsWith('ref:') ? v.time + (v.year ? ' (' + v.year + ')' : '') : String(v);
+  const svFmt = (k, v) => k === 'sports' ? (v.map((x) => lab(SPORTS, x)).join(', ') || 'aucun') : k === 'h' ? lab(HOURS, v) : k === 'cur' ? lab(CUR, v) : k === 'dur' ? lab(DUR, v) : k === 'kmv' ? v + ' km/sem' : k.startsWith('ref:') ? v.time + (v.year ? ' (' + v.year + ')' : '') : String(v);
   const svNow = (k) => k.startsWith('ref:') ? { time: O.refs[k.slice(4)].time, year: O.refs[k.slice(4)].year } : O[k];
   // carte « Strava a remplacé » en tête d'étape : une ligne par donnée changée, avec Garder Strava / Revenir
   function svCard(st) {
@@ -613,7 +601,7 @@
       // montre, et s'arrête à la date de l'export.
       watch: O.fromWatch ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RW, true), km4w: undefined, long30: undefined } : { ...mesures(RW, true), ...volTout() }) : {}, strava: SDONE() ? (O.fromStrava && O.fromStrava.kmv ? { ...mesures(RS), ...volTout() } : { ...mesures(RS), km4w: undefined, long30: undefined }) : {},
       test: (() => { const TT = window.TempoTest; try { return TT ? TT.pourMoteur(TT.lire((k) => localStorage.getItem(k))) : null; } catch (e) { return null; } })(), // test d'effort saisi (Progrès › Allures)
-      declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, santeAccord: O.santeAccord || null, sports: O.sports, h: O.h, terrain: O.terrain, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
+      declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, santeAccord: O.santeAccord || null, sports: O.sports, h: O.h, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
         others: g.type === 'course' ? autresValides().map((a) => { const w = gWeeksOf(a.date); return { m: gaKm(a) * 1000, w, d: dowOf(a.date), prio: a.prio === 'A' ? 'A' : 'B', target: secs(a.target) || null, name: a.name.trim() || null }; }) : [], target: secs(g.target) || null, sessions: +g.sessions || 3, days: g.days, long: g.long, dur: +g.dur || 60, piste: g.piste, pisteDays: g.pisteDays, bi: g.bi, doubles: +g.doubles || 0,
@@ -642,19 +630,14 @@
     if (a === 'strava') O.stravaState = v;
     if (a === 'brand') { O.brand = v; O.consent = false; if (v === 'none') O.fromWatch = false; }
     if (a === 'sexe') { O.sexe = v; O.ed.sexe = true; }
-    if (a === 'unit') O.unit = v;
-    const touch = { sport: 'sports', hours: 'h', cur: 'cur', dur: 'dur', ter: 'terrain', race: 'race' }[a]; if (touch && O.sv) delete O.sv[touch];
+    const touch = { sport: 'sports', hours: 'h', cur: 'cur', dur: 'dur' }[a]; if (touch && O.sv) delete O.sv[touch];
     if (a === 'sport') { if (v === 'aucun') O.sports = O.sports.includes('aucun') ? [] : ['aucun']; else { O.sports = O.sports.filter((x) => x !== 'aucun'); O.sports = O.sports.includes(v) ? O.sports.filter((x) => x !== v) : O.sports.concat(v); } }
     if (a === 'hours') O.h = v;
     if (a === 'cur') O.cur = v;
     if (a === 'dur') O.dur = v;
-    if (a === 'km') O.km = v;
     if (a === 'lang') { O.lang = v; if (window.TempoLangue) window.TempoLangue.choisir(v); const vp = $('.viewport'); if (vp) vp.setAttribute('lang', v); render('langue'); return; }
-    if (a === 'kmunk') { O.kmUnknown = !O.kmUnknown; if (O.kmUnknown) { O.kmv = null; O.km = null; } }
-    if (a === 'race') O.race = v;
-    if (a === 'ter') O.terrain = O.terrain.includes(v) ? O.terrain.filter((x) => x !== v) : O.terrain.concat(v);
+    if (a === 'kmunk') { O.kmUnknown = !O.kmUnknown; O.ed.kmv = true; if (O.kmUnknown) { O.kmv = null; O.km = null; } }
     if (a === 'sante') { O.sante[el.dataset.k] = v; O.santeAccord = null; } // réponses changées : l'accord du médecin est à redonner
-    if (a === 'att') O.att = v;
     if (a === 'fc') { O.fc = v; if (v === 'moi') { const T0 = window.TempoTest && window.TempoTest.lire((k) => localStorage.getItem(k)); if (T0 && !O.fcMax && T0.hrMax) O.fcMax = String(T0.hrMax); if (T0 && !O.fcRepos && T0.hrRest) O.fcRepos = String(T0.hrRest); } fcSauver(); }
     if (a === 'since') O.since = v;
     rerender();
@@ -675,7 +658,7 @@
       if (k === 'ga-km') { it.km = String(i.value).replace(/[^0-9.,]/g, '').slice(0, 5); i.value = it.km; }
       if (k === 'ga-target') { it.target = fmtTime(i.value); i.value = it.target; } }
     if (k === 'kmv' && O.sv && O.sv.kmv) { delete O.sv.kmv; }
-    if (k === 'kmv') { O.kmv = +i.value; O.km = KMB(O.kmv); O.kmUnknown = false; const bars = i.closest('.ob-in'); if (bars) bars.style.setProperty('--fill', (O.kmv / 250 * 100).toFixed(1) + '%'); }
+    if (k === 'kmv') { O.kmv = +i.value; O.km = KMB(O.kmv); O.kmUnknown = false; O.ed.kmv = true; const bars = i.closest('.ob-in'); if (bars) bars.style.setProperty('--fill', (O.kmv / 250 * 100).toFixed(1) + '%'); }
     if (k === 'gpeak' && O.g) { O.g.peakMoi = +i.value; const n = $('#ob-pv-n'), m = $('#ob-m-pv'), P = propVol(); if (n) n.textContent = O.g.peakMoi; if (m && P) m.textContent = pvMsg(O.g.peakMoi, P); return; }
     if (k === 'gkey') { O.gkey = i.value.trim().slice(0, 200); O.watchErr = ''; sync(); return; }
     if (k === 'prenom') O.prenom = i.value.slice(0, 30);
@@ -709,9 +692,11 @@
   const DAYS = [['lu', 'L'], ['ma', 'M'], ['me', 'M'], ['je', 'J'], ['ve', 'V'], ['sa', 'S'], ['di', 'D']];
   const MINW = { '1500': 4, '3000': 4, '5k': 4, '10k': 6, semi: 8, mara: 12, trail: 10, autre: 6 };
   const BOUNDS = { '1500': [200, 900], '3000': [420, 1800], '5k': [750, 3600], '10k': [1560, 7200], semi: [3420, 14400], mara: [7200, 25200] };
-  const GOAL_STEPS = ['goal', 'goaldet', 'dispo', 'volplan', 'cross'];
+  const GOAL_STEPS = ['goal', 'goaldet', 'volume', 'dispo', 'volplan', 'cross'];
   // volume au pic : proposé par Tempo (12 derniers mois, niveau, limites de sécurité), ou choisi par le coureur
   const needVol = () => O.g && (O.g.type === 'course' || O.g.type === 'progres') && O.cur !== 'jamais';
+  // volume actuel (point de départ du plan) : demandé avec l'objectif, à tous ceux qui courent déjà
+  const needVolNow = () => O.g && O.g.type && O.g.type !== 'analyse' && O.cur !== 'jamais';
   let PV = null, PVk = '';
   function propVol() {
     if (!window.TempoEngine || !window.TempoEngine.proposeVolume) return null;
@@ -742,8 +727,8 @@
   }
   const isG = (s) => GOAL_STEPS.includes(s);
   const needDet = () => O.g && (O.g.type === 'course' || O.g.type === 'progres');
-  const gTot = () => 3 + (needDet() ? 1 : 0) + (needVol() ? 1 : 0);
-  const gNum = (s) => (s === 'goal' ? 1 : s === 'goaldet' ? 2 : s === 'dispo' ? (needDet() ? 3 : 2) : s === 'volplan' ? (needDet() ? 4 : 3) : gTot());
+  const gTot = () => 3 + (needDet() ? 1 : 0) + (needVolNow() ? 1 : 0) + (needVol() ? 1 : 0);
+  const gNum = (s) => { const d = needDet() ? 1 : 0, v = needVolNow() ? 1 : 0; return s === 'goal' ? 1 : s === 'goaldet' ? 2 : s === 'volume' ? 2 + d : s === 'dispo' ? 2 + d + v : s === 'volplan' ? 3 + d + v : gTot(); };
   const gKm = () => { const g = O.g; const d = GDIST.find((x) => x[0] === g.dist); if (!d) return null; if (d[2]) return d[2]; const k = num(g.km); return isNaN(k) ? null : k; };
   const gEff = () => { const k = gKm(); return k ? k + (O.g.dist === 'trail' ? (+O.g.dplus || 0) / 100 : 0) : null; };
   // semaines du plan : comptées depuis le lundi de cette semaine, semaine de la course comprise (le plan démarre ce lundi-là).
@@ -848,6 +833,7 @@
   const FRACG = {
     goal: () => (O.g.type ? 1 : 0),
     goaldet: () => { const g = O.g; return ((g.dist ? 1 : 0) + (g.type !== 'course' || (g.date && !evalGoal().badDate) ? 1 : 0)) / 2; },
+    volume: () => (O.kmv !== null || O.kmUnknown ? 1 : 0),
     volplan: () => 1,
     cross: () => (O.g.cx === 'non' ? 1 : O.g.cx === 'oui' ? ((O.g.cxSports.length ? 1 : 0) + (O.g.cxN ? 1 : 0) + 1) / 3 : 0),
     dispo: () => [O.g.sessions, O.g.days.length, O.g.long, O.g.dur, O.g.bi === 'non' || O.g.doubles, O.g.piste === 'non' || O.g.pisteDays.length].filter(Boolean).length / 6
@@ -870,11 +856,12 @@
   function actGoal(a, v) {
     const g = O.g;
     if (a === 'later') return closeGoal();
-    if (a === 'back') { if (step === 'goal') return closeGoal(); if (step === 'goaldet') return render('goal', -1); if (step === 'cross') return render(needVol() ? 'volplan' : 'dispo', -1); if (step === 'volplan') return render('dispo', -1); return render(needDet() ? 'goaldet' : 'goal', -1); }
+    if (a === 'back') { if (step === 'goal') return closeGoal(); if (step === 'goaldet') return render('goal', -1); if (step === 'dispo' && needVolNow()) return render('volume', -1); if (step === 'cross') return render(needVol() ? 'volplan' : 'dispo', -1); if (step === 'volplan') return render('dispo', -1); return render(needDet() ? 'goaldet' : 'goal', -1); }
     if (a === 'next') {
       if ($('#ob-next').getAttribute('aria-disabled') === 'true') return;
-      if (step === 'goal') { if (g.type === 'analyse') { setAnalyse(); return closeGoal(); } return render(needDet() ? 'goaldet' : 'dispo'); }
-      if (step === 'goaldet') return render('dispo');
+      if (step === 'goal') { if (g.type === 'analyse') { setAnalyse(); return closeGoal(); } return render(needDet() ? 'goaldet' : needVolNow() ? 'volume' : 'dispo'); }
+      if (step === 'goaldet') return render(needVolNow() ? 'volume' : 'dispo');
+      if (step === 'volume') return render('dispo');
       if (step === 'dispo') return render(needVol() ? 'volplan' : 'cross');
       if (step === 'volplan') return render('cross');
       if (step === 'cross') return buildPlan();
@@ -902,11 +889,12 @@
     rerender();
   }
   function openGoal() {
-    const pre = { course: 'course', progres: 'progres', plaisir: 'regulier', forme: 'regulier', complement: 'regulier', blessure: 'reprise', analyse: 'analyse' };
     const sess = { '0': '3', '10': '3', '25': '4', '40': '5', '60': '6' };
     rafraichirMesures();
+    // volume actuel relu dans les séances (montre et Strava réunies) tant que la personne ne l'a pas réglé elle-même
+    if (!O.ed.kmv) { try { const R = D().resume(); if (R && R.kmv != null) { O.kmv = R.kmv; O.km = KMB(R.kmv); O.kmUnknown = false; if (O.sv) delete O.sv.kmv; } } catch (e) { /* données pas prêtes */ } }
     if (O.g && !O.g.autres) O.g.autres = [];
-    if (!O.g) O.g = { autres: [], type: pre[O.att] || null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
+    if (!O.g) O.g = { autres: [], type: null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
     root.hidden = false; render('goal');
   }
   function closeGoal() { root.classList.add('out'); setTimeout(cleanup, 480 * speedNow()); }
@@ -1053,7 +1041,7 @@
       const first = CORE.find(([k]) => !DONE[k]())[0];
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'ob-banner'; b.dataset.obGoto = first;
-      b.innerHTML = `<span><b>Mode basique · profil à ${Math.round(n / CORE.length * 100)} %</b><span class="mono">Plan prudent, valeurs estimées. Complète pour l’affiner.</span></span><span class="arr" aria-hidden="true">→</span>`;
+      b.innerHTML = `<span><b>Mode basique · profil à ${Math.round(n / CORE.length * 100)} %</b><span class="mono">Valeurs estimées. Complète ton profil pour les affiner.</span></span><span class="arr" aria-hidden="true">→</span>`;
       const row = $('#s-jour .hello-row'); if (row) row.after(b);
     }
   }
