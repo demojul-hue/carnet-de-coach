@@ -14,8 +14,8 @@
     lauersen2014: 'Lauersen, Bertelsen & Andersen 2014, Br J Sports Med 48:871-877'
   };
   const src = (ids) => `<p class="rf-src mono">${[...new Set(ids)].map((k) => SRC[k]).join(' · ')}.</p>`;
-  const CATS = [['tout', 'Tout'], ['force', 'Force'], ['pliométrie', 'Pliométrie'], ['gainage', 'Gainage'], ['prévention', 'Prévention']];
-  const CAT_T = { force: 'Force', 'pliométrie': 'Pliométrie', gainage: 'Gainage', 'prévention': 'Prévention' };
+  const CATS = [['tout', 'Tout'], ['force', 'Force'], ['pliométrie', 'Pliométrie'], ['gainage', 'Gainage'], ['prévention', 'Prévention'], ['mobilité', 'Mobilité']];
+  const CAT_T = { force: 'Force', 'pliométrie': 'Pliométrie', gainage: 'Gainage', 'prévention': 'Prévention', 'mobilité': 'Mobilité' };
   const EQS = [[0, 'Sans matériel'], [1, 'Haltères'], [2, 'Salle']];
   const EQ_L = ['sans matériel', 'haltères ou kettlebell', 'salle (barre, banc, box)'];
   const ZONES = [['achille', 'Tendon d’Achille'], ['mollet', 'Mollet'], ['tibia', 'Tibias'], ['pied', 'Voûte plantaire'], ['cheville', 'Cheville'], ['genou', 'Genou'], ['itb', 'Bandelette (côté du genou)'], ['ischio', 'Arrière de la cuisse'], ['hanche', 'Hanche, aine'], ['dos', 'Bas du dos']];
@@ -29,7 +29,7 @@
   /* ═════ La semaine du plan ═════ */
   const weekSessions = () => {
     const T = window.TempoPlan; if (!T) return [];
-    const out = []; T.W[T.NOW].days.forEach((d, i) => { const k = T.renfoKey(T.NOW, i); if (k) out.push({ i, day: JOURS[i], after: d.f === 'r' ? '' : d.t, s: R.buildSession(k, eq, eq === 2 ? 2 : 1), done: ['ok', 'mid', 'rok'].includes(d.st) || i < T.TODAY }); });
+    const out = []; T.W[T.NOW].days.forEach((d, i) => { const k = T.renfoKey(T.NOW, i); if (k) out.push({ i, day: JOURS[i], after: d.f === 'r' ? '' : d.t, s: (() => { const o = T.renfoOpts ? T.renfoOpts(T.NOW, eq) : { level: eq === 2 ? 2 : 1, opts: {} }; return R.buildSession(k, eq, o.level, [], o.opts); })(), done: ['ok', 'mid', 'rok'].includes(d.st) || i < T.TODAY }); });
     return out;
   };
 

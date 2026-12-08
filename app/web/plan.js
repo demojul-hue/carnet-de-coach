@@ -115,6 +115,12 @@
     const nth = D.slice(0, i).filter((x) => x.renfo).length % 2, nm = (PH[phaseOf(w)] || {}).n;
     return nm === 'Spécifique' ? (nth ? 'spec-B' : 'spec-A') : nm === 'Affûtage' ? (nth ? null : 'taper') : (nth ? 'base-B' : 'base-A');
   };
+  // renfo individualisé (moteur, cahier du coach lot 4) : niveau selon l'expérience, sauts selon les prérequis, spécialité
+  const renfoOpts = (w, eqP) => {
+    const R = ENGINE && ENGINE.renfo;
+    if (!R) return { level: eqP === 2 ? 2 : 1, opts: {} };
+    return { level: w + 1 >= R.niveau2Des ? 2 : 1, opts: { sauts: R.sautsDes != null && w + 1 >= R.sautsDes, spec: R.spec } };
+  };
   const brief = (s) => {
     const sp = s.spec; if (!sp) return '';
     if (s.f === 'race') return s.inter ? `${s.prio === 'A' ? 'course principale' : 'course de préparation'} · objectif ${hmsT(s.sec)} · départ à ${mmss(s.sec / s.km)}/km` : RACE_TXT;
@@ -298,7 +304,7 @@
     if (s.st === 'miss') return 'manqué';
     if (isPastS(s)) return s.d ? (s.st === 'rok' ? s.d : 'fait · ' + s.d) : '';
     if (s.cancel) return 'pas rattrapée';
-    if (s.f === 'r') return s.adapted ? 'pas de course' : '';
+    if (s.f === 'r') return s.adapted ? 'pas de course' : s.autre ? 'vélo ou natation faciles possibles' : '';
     return (today ? 'aujourd’hui · ' : '') + brief(s);
   };
   const weekKm = (w) => W[w].days.filter((s) => s.f !== 'race').reduce((a, s) => a + (s.cancel ? 0 : s.km), 0);
@@ -363,7 +369,9 @@
   };
   const guard = document.createElement('div');
   guard.className = 'guard';
-  const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && g.p === 'M').reduce((a, g) => a + g.n * g.d / 1000, 0) : 0;
+  // km soutenus d'une sortie longue : à l'allure marathon ou au seuil (une sortie longue avec 6 km au seuil est une séance
+  // dure, comme pour le moteur ; avant, seule l'allure marathon comptait)
+  const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && (g.p === 'M' || g.p === 'T')).reduce((a, g) => a + g.n * (g.d || 0) / 1000, 0) : 0;
   const isHardPair = (s) => !s.cancel && (['q', 'v', 'race'].includes(s.f) || (s.f === 'l' && amKm(s) >= 6));
   // séances dures qui se suivent autour des jours i et k de la semaine w (dimanche précédent et lundi suivant compris),
   // si on échangeait ces deux jours : [[jour, jour suivant], …] en index -1..7 dans la semaine w
@@ -399,7 +407,7 @@
       const tt = ($('.goal-t', plan) || {}).textContent || 'Ton objectif';
       const pur = window.TempoEngine && window.TempoEngine.timeOf ? window.TempoEngine.timeOf(pl.vdot, pl.goalM) : pl.pred;
       const long = pl.goalM > 21100, lo = pl.pred * 0.975, hi = pl.pred * 1.025;
-      const kv = `<div class="kv3"><span>Niveau (VDOT)</span><span>${fr(pl.vdot)}</span><span>Volume actuel</span><span>${Math.round(pl.kmNow)} km/sem</span><span>Temps « pur » au VDOT</span><span>${hmsT(pur)}</span>${long ? `<span>Corrigé par le volume</span><span>${hmsT(pl.pred)}</span>` : ''}</div>`;
+      const kv = `<div class="kv3"><span>Niveau (VDOT)</span><span>${window.TempoEngine && window.TempoEngine.niveauTexte ? window.TempoEngine.niveauTexte(pl.vdot, window.TempoEngine.vdotEstime(pl.src && pl.src.vdot)) : fr(pl.vdot)}</span><span>Volume actuel</span><span>${Math.round(pl.kmNow)} km/sem</span><span>Temps « pur » au VDOT</span><span>${hmsT(pur)}</span>${long ? `<span>Corrigé par le volume</span><span>${hmsT(pl.pred)}</span>` : ''}</div>`;
       const why = long ? '<p><b>Pourquoi une fourchette</b> — <span>Au-delà du semi, le niveau seul surestime quand le volume est faible : Tempo allonge le temps de Daniels jusqu’à 9 % sous 60 km par semaine (règle de terrain), et garde ± 2,5 % de marge.</span></p>'
         : '<p><b>Pourquoi une fourchette</b> — <span>Temps de Daniels pour ton niveau, avec ± 2,5 % de marge : forme du jour, parcours, météo.</span></p>';
       const vis = pl.target ? `<p class="note-np">${pl.target < lo ? `Le temps visé (${hmsT(pl.target)}) est plus rapide que la fourchette : ambitieux, les allures du plan partent de ton niveau actuel.` : pl.target > hi ? `Le temps visé (${hmsT(pl.target)}) est plus lent que la fourchette : prudent.` : `Le temps visé (${hmsT(pl.target)}) est dans la fourchette : objectif réaliste.`}</p>` : '';
@@ -466,10 +474,18 @@
     const rk = renfoKey(w, i), RC = window.TempoRenfoCore;
     if (rk && RC) {
       let eqP = 1; try { eqP = JSON.parse(localStorage.getItem('tempo-renfo-eq') || '1'); } catch {}
-      const rs = RC.buildSession(rk, eqP, eqP === 2 ? 2 : 1);
+      const ro = renfoOpts(w, eqP), rs = RC.buildSession(rk, eqP, ro.level, [], ro.opts);
       body += `<div class="bk-rf"><p class="bk-h mono">Renfo ${past ? 'fait' : 'prévu'} après la course</p><button type="button" class="bk-rf-h" data-act="renfo" data-k="${rk}"><b>${rs.title}</b><span class="mono">${rs.minutes} min · ${rs.items.length} exercices</span><i>→</i></button>
         <ol>${rs.items.map((it) => `<li><button type="button" data-act="renfo" data-k="${rk}" data-ex="${it.ex.id}"><span class="rf-mini">${RC.figureSvg(it.ex, 44, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></button></li>`).join('')}</ol>
         <p class="bk-p small">${rs.load} Touche un exercice pour le voir bouger et comprendre ce qu’il fait.</p></div>`;
+    }
+    // mobilité (cahier du coach, lot 4) : 5 min avant les séances dures et la sortie longue, 10 min deux jours faciles par semaine
+    const MB = RC && RC.joursMobilite && W[w] && !s.cancel ? RC.joursMobilite(W[w].days) : null;
+    const mk = MB ? (MB.avant.includes(i) ? 'avant' : MB.pieds.includes(i) ? 'pieds' : null) : null;
+    if (mk) {
+      const m = RC.buildMobilite(mk);
+      body += `<div class="bk-rf bk-mob"><p class="bk-h mono">${mk === 'avant' ? 'Avant la séance' : 'Dans la journée'}</p><p class="bk-rf-h"><b>${m.title}</b><span class="mono">${m.minutes} min · ${m.items.length} exercices</span></p>
+        <ol>${m.items.map((it) => `<li><span class="rf-mini">${RC.figureSvg(it.ex, 44, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></li>`).join('')}</ol></div>`;
     }
     body += `<div class="sci"><span class="mono">La philosophie</span><p>${f.p}</p></div>${src([...f.s, ...(x.s2 || [])])}`;
     const send = !past && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
@@ -852,7 +868,8 @@
     // estimation affichée en haut du Plan : celle du moteur (même calcul que la fiche « D'où vient cette fourchette ? »)
     EST = pl.goalM && pl.pred && pl.vdot ? { vdot: pl.vdot, goalM: pl.goalM, pred: pl.pred, kmNow: pl.kmNow || 0, target: pl.target || null } : null;
     if (EST) { const dd = $$('.goal-kv dd', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(EST.pred); }
-    RACE_TXT = pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
+    // trail : une allure au km n'a pas de sens avec du dénivelé ; durée estimée sur le km-effort, effort au ressenti
+    RACE_TXT = pl.trail ? `durée estimée ${hmsT(pl.target || pl.pred)} · effort au ressenti` : pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
     const TXT = { Base: ['Monter le volume facile par paliers et habituer tendons et muscles.', 'Footings, sortie longue, lignes droites, côtes courtes.', ['seiler', 'terrain']], Développement: ['Relever le seuil et la VO2 max, sur une base facile qui continue de grandir.', 'Seuil en blocs, VMA, côtes.', ['jones', 'billat']], Spécifique: ['Rendre l’allure de course facile à tenir. Le volume atteint son pic.', 'Séances à l’allure de course, seuil, sortie longue.', ['daniels', 'maunder']], Affûtage: ['Faire disparaître la fatigue sans perdre la forme : volume réduit, intensité gardée.', 'Séances courtes à l’allure de course.', ['bosquet']], 'Plan du coach': ['Le plan de ton coach, lu sur Nolio et affiché tel quel. Tempo ne le modifie pas.', 'Les séances prévues par ton coach.', []] };
     PH = pl.phases.map((p) => ({ n: p.n, c: p.n === 'Développement' && pl.phases.length > 3 ? 'Dévelop.' : p.n === 'Affûtage' ? 'Affût.' : p.n, a: p.a, b: p.b, but: TXT[p.n][0], cle: TXT[p.n][1], s: TXT[p.n][2] }));
     VOL = pl.weeks.map((w) => w.vol); LIGHT = new Set(pl.weeks.filter((w) => w.light).map((w) => w.w)); MAX = Math.max(...VOL);
@@ -903,11 +920,14 @@
     const cs = (pl.courses || []).filter((c) => c && c.date);
     const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
     const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 8);
-    const maj = vieux ? `<div class="goal-maj"><p>${pl.v === 7 ? '<b>Footings plus lents.</b> <span>Endurance recalculée depuis ton chrono, plus tranquille.</span>' : pl.v === 6 ? '<b>Allures tirées de tes chronos.</b> <span>Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.</span>' : pl.v === 5 ? '<b>Nouveau : allures variées et zones recalculées.</b> <span>Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.</span> <span>Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.</span>' : pl.v === 4 ? '<b>Nouveau : changer de séance.</b> <span>Les jours de qualité, tu peux choisir une autre séance de qualité.</span> <span>Et ton jour de piste ne porte plus que des séances sur la piste.</span>' : pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
+    const maj = vieux ? `<div class="goal-maj"><p>${pl.v >= 8 ? '<b>Plan revu avec un coach.</b> ' + (pl.v >= 10 ? '' : '<span>Le nombre de séances par semaine est celui que tu as choisi, footings du matin compris.</span> <span>Plus de séance le lendemain d’un marathon.</span> <span>Le volume proposé garde toujours ton objectif préparable.</span> <span>Sortie longue de 35 km au plus, et jamais une trop grosse part de la semaine.</span> <span>Footings et seuil tirés de tes chronos de 3 km et plus.</span> <span>Trail : côtes, descentes et dénivelé dans la sortie longue.</span>') + '<span>Charge de chaque semaine estimée : jamais plus de 7 % d’une semaine à l’autre.</span> <span>Semaines allégées vraiment plus légères, plus souvent dès 50 ans, après une blessure ou avec beaucoup d’autres sports.</span> <span>Une séance de qualité courte même avec peu de temps.</span> <span>Renfo selon ton expérience, et mobilité avant les séances dures.</span>' : pl.v === 7 ? '<b>Footings plus lents.</b> <span>Endurance recalculée depuis ton chrono, plus tranquille.</span>' : pl.v === 6 ? '<b>Allures tirées de tes chronos.</b> <span>Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.</span>' : pl.v === 5 ? '<b>Nouveau : allures variées et zones recalculées.</b> <span>Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.</span> <span>Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.</span>' : pl.v === 4 ? '<b>Nouveau : changer de séance.</b> <span>Les jours de qualité, tu peux choisir une autre séance de qualité.</span> <span>Et ton jour de piste ne porte plus que des séances sur la piste.</span>' : pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
+    // santé « stop » (cœur, hypertension, activité encadrée, douleur à la poitrine, malaise) : course suspendue jusqu'à l'accord du médecin
+    const sa = pl.sante && pl.sante.bloque ? `<div class="goal-maj"><p><b>Avis médical attendu.</b> ${pl.sante.niveau >= 4 ? '<span>Tu as signalé une douleur à la poitrine ou un malaise.</span> <span>Consulte un médecin avant de courir : Tempo ne prépare aucune séance d’ici là.</span>' : '<span>Tu as signalé un problème cardiaque, de l’hypertension ou une activité encadrée.</span> <span>En attendant l’avis de ton médecin : endurance douce, sans course ni intensité.</span>'}</p><button type="button" class="pill" data-sante-ok>Mon médecin m’a donné son accord</button><p class="mono">Le plan complet, avec ta course, repart alors de cette semaine.</p></div>` : '';
     const TO = window.TempoOnboarding, av = TO && TO.planAvant ? TO.planAvant() : null;
     const avant = av ? `<button type="button" class="goal-edit" data-plan-avant><span>Revenir à mon plan d’avant la mise à jour (${av.EP.weeks[0].vol} → ${Math.max(...av.EP.weeks.map((w) => w.vol))} km/sem)</span><span aria-hidden="true">↩</span></button>` : '';
-    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
+    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${sa}${list}${maj}${avant}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
   }
+  plan.addEventListener('click', (e) => { if (e.target.closest('[data-sante-ok]') && window.TempoOnboarding && window.TempoOnboarding.accordMedical && !window.TempoOnboarding.accordMedical()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
   plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-avant]') && window.TempoOnboarding) window.TempoOnboarding.revenirPlan(); });
   plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-maj]') && window.TempoOnboarding && !window.TempoOnboarding.majPlan()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
@@ -924,5 +944,5 @@
     setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; const t = $('#tabbar .tab[data-tab="plan"]'); if (t) t.click(); setTimeout(ressenti, 450); });
-  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, RF_MIN, RF_T, phaseOf, load, ressenti };
+  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };
 })();

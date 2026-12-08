@@ -26,3 +26,7 @@
 .bk-rf .ds{font-size:10px;text-align:right;max-width:100px}
 .bk-rf .rf-mini{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--paper);overflow:hidden}
 .bk-rf .rf-mini svg{width:44px;height:44px}
+/* mobilité (lot 4) : même liste que le renfo, sans bouton */
+.bk-mob .bk-rf-h{cursor:default;margin:0}
+.bk-mob li{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;min-height:50px;padding:3px 0;border-bottom:1px solid var(--line)}
+.bk-mob li .ds{font-size:10px;opacity:.75;text-align:right}
