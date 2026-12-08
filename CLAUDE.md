@@ -26,8 +26,9 @@ Avant chaque envoi : tests serveur + tests appli + `tsc` + build + parcours e2e 
 - **Tempo V2 (décembre 2026) : l'interface est le prototype « Tempo v2 — écran par écran », mis en production à l'identique.**
   L'ancienne interface (Svelte, `app/shell.html`, `app/src/ui`, `app/src/pwa`) a été retirée : voir l'historique git pour la reprendre.
 - `app/web/` — les écrans (JS sans module, un fichier par écran) : `index.html` (structure, ordre de chargement), `v2.js` (navigation, Aujourd'hui,
-  fiches), `jour.js` (semaine, pourquoi de la séance, détail des séances jugées), `onboarding.js` (premier lancement : langue, prénom, montre,
-  Strava avec « Garder Strava / Revenir », profil, expérience, références, santé, objectif, plan), `plan.js` (plan : cartes retournables,
+  fiches), `jour.js` (semaine, pourquoi de la séance, détail des séances jugées), `onboarding.js` (premier lancement, **sert seulement à connaître l'athlète** : langue, prénom, montre,
+  Strava avec « Garder Strava / Revenir », profil, moteur, cœur, expérience, références, santé ; **aucun plan à la fin** : le plan naît de l'objectif
+  (objectif › volume actuel › temps › volume au pic › à-côté). Pas de champ d'onboarding qui ne sert à rien ensuite), `plan.js` (plan : cartes retournables,
   garde-fous derrière la barre de semaine, « Pas faite » qui adapte la semaine suivante, renfo au dos), `engine.js` (moteur de plan : **généré au build** depuis
   core/engine.ts, seule source, testée), `renfo.js` + `renfo-core.js` (Muscu = renfo du coureur, personnages animés ; renfo-core.js **généré au build** depuis core/strength.ts), `body.js` (« Dans ton corps »), `nutrition2.js` +
   `nutri-core.js` + `recettes-plus.js` (250 recettes), `progres2.js` (Évolution, Allures, Plus), `mots.js` + `mots-plus.js` + `coach.js` (Le mot du coach, « En détail »), `photo.js` (photo de profil, gardée sur le téléphone), `dial.js` (molette du bas, style Fil),
