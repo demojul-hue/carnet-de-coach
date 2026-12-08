@@ -7679,5 +7679,15 @@
 "Proposition de Tempo, d’après ton objectif. Tu peux la changer à l’étape « Jusqu’où monter ».": "Tempo’s suggestion, based on your goal. You can change it at the “How high to go” step.",
 "Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines": "Kilometres per week, on average over the last 4 to 8 weeks",
 "Kilomètres par semaine avant ta pause": "Kilometres per week before your break",
-"Je ne sais pas, Tempo estimera": "I don’t know, Tempo will estimate"
+"Je ne sais pas, Tempo estimera": "I don’t know, Tempo will estimate",
+"En charge": "As training",
+"en charge": "as training",
+"Course en charge : comme une séance, la semaine garde son volume": "Training race: run like a session, the week keeps its volume",
+"Course en charge : comme une séance, la semaine garde son volume · semaine {0} du plan.": "Training race: run like a session, the week keeps its volume · week {0} of the plan.",
+"Courue comme une séance : pas d’affûtage, la semaine garde son volume.": "Run like a session: no taper, the week keeps its volume.",
+"Courues comme une séance : pas d’affûtage, la semaine garde son volume.": "Run like sessions: no taper, the week keeps its volume.",
+"Sauf en charge : comme une séance, la semaine garde son volume.": "Except training races: run like a session, the week keeps its volume.",
+"course en charge, comme une séance": "training race, run like a session",
+"Une course en charge : courue comme une séance, sans affûtage ni semaine allégée. Elle compte dans le volume de la semaine, qui ne baisse pas.": "One training race: run like a session, with no taper or lighter week. It counts in the week’s volume, which does not drop.",
+"{0} courses en charge : courues comme une séance, sans affûtage ni semaine allégée. Chacune compte dans le volume de sa semaine, qui ne baisse pas.": "{0} training races: run like sessions, with no taper or lighter week. Each counts in its week’s volume, which does not drop."
 }

@@ -204,13 +204,15 @@ await p.evaluate(() => document.querySelector('#s-plan [data-goal-open]').click(
 await act(p, 'next'); await act(p, 'gaadd'); await act(p, 'gadist', '0:10k');
 const d10 = new Date(Date.now() + 42 * 86400e3).toISOString().slice(0, 10);
 await p.fill('.ob input[data-in="ga-name"][data-i="0"]', '10 km du parc'); await p.fill('.ob input[data-in="ga-date"][data-i="0"]', d10); await p.waitForTimeout(400);
-ok(!(await disabled(p)), 'objectif : une course de préparation se remplit et se valide');
+await act(p, 'gaprio', '0:C');
+ok(!(await disabled(p)) && /Course en charge/.test(await p.textContent('[data-ga-m="0"]')), 'objectif : une course en charge se remplit et se valide');
+await shot(p, '05-course-en-charge');
 await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
 await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click()); await pret(p);
 const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
   return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
-ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc' && ga.li === 1 && ga.v >= 2 && ga.edit, `course de préparation dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
+ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc · en charge' && ga.s.charge && ga.li === 1 && ga.v >= 2 && ga.edit, `course en charge dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
 // « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), et retour possible au plan d'avant
 const pv = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length }; });
 await marquer(p); await p.evaluate(() => window.TempoOnboarding.majPlan()); await pret(p);
