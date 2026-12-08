@@ -45,7 +45,7 @@ export const kmFootingMin = (km: number) => (Number.isFinite(km) && km > 3 ? km 
  * Cohérents avec les volumes observés : amateurs de Vickers 2016 (le volume suit le niveau), fondeurs de très haut niveau
  * 160–200 km/sem (Haugen 2022), et avec la relation de Tanda 2011 (volume, allure d'entraînement → allure marathon).
  * Distance : × 0,95 au 5 km, × 1,1 au semi, × 1,2 au marathon et au-delà. Borné par le nombre de sorties (13 km par sortie + 8).
- * Règle de terrain de Tempo : atteint par paliers de +7 %/sem (Nielsen 2014), sans autre plafond que le temps disponible.
+ * Règle de terrain de Tempo : atteint par paliers de +10 %/sem (+5 % avec un facteur de risque ; Buist 2008, Nielsen 2014), sans autre plafond que le temps disponible.
  */
 const NIVEAU: Array<[number, number]> = [[30, 22], [35, 30], [40, 40], [45, 52], [50, 65], [55, 80], [60, 95], [65, 115], [70, 135], [80, 170]];
 export function volumeNiveau(vdot: number): number {
@@ -78,7 +78,7 @@ export function plafondAvecCible(pk: number, cible: number, cap0: number): numbe
  * - `niveau` : volume de référence au pic pour son niveau (VDOT) et sa distance (volumeCible : Vickers 2016, Tanda 2011) ;
  * - la proposition dépend d'abord de l'OBJECTIF (demande de Julien, 8 déc. 2026) : `niveau` est calculé avec le VDOT que
  *   demande le chrono visé (vdotBut) et la distance ; elle ne descend pas sous le volume actuel `kmNow` et ne dépasse pas la
- *   limite de sécurité `secu` (temps disponible ; montée de 7 %/sem, Nielsen 2014). L'historique (`histo`) n'est plus qu'un
+ *   limite de sécurité `secu` (temps disponible ; montée de 10 %/sem, 5 % avec un facteur de risque ; Buist 2008, Nielsen 2014). L'historique (`histo`) n'est plus qu'un
  *   repère affiché : avant, la proposition restait entre `histo` et `histo` + 25 %.
  * Le coureur choisit : la proposition se change librement, sans plafond (un avertissement seulement).
  * Fourchette : ± 8 % autour de la proposition, dans la même limite.

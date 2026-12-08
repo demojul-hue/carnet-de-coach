@@ -7698,5 +7698,9 @@
 "Coureur confirmé : {0} séances clés par semaine et une sortie longue qui travaille.": "Experienced runner: 3 key sessions a week and a long run that works.",
 "Des séances dès la base, et jamais deux footings de suite.": "Real sessions from the base phase, and never two easy runs in a row.",
 "En marathon, un tempo à l’allure marathon chaque semaine.": "For the marathon, a marathon-pace tempo every week.",
-"Coureur confirmé : {0} séances clés par semaine (vitesse puis « force » le mardi, tempo à l’allure marathon le jeudi, de {1} à {2} km, sortie longue), footings entre les deux. Seuils d’accès dans Tempo (VDOT ≥ {3}, {4} ans, {5} sorties) et fartlek au lieu de deux footings de suite = règles de terrain.": "Experienced runner: 3 key sessions a week (speed then “strength” on Tuesday, marathon-pace tempo on Thursday, 8 to 16 km, long run), easy runs in between. Tempo’s entry thresholds (VDOT ≥ 50, 2 years, 6 runs) and a fartlek instead of two easy runs in a row are field rules."
+"Coureur confirmé : {0} séances clés par semaine (vitesse puis « force » le mardi, tempo à l’allure marathon le jeudi, de {1} à {2} km, sortie longue), footings entre les deux. Seuils d’accès dans Tempo (VDOT ≥ {3}, {4} ans, {5} sorties) et fartlek au lieu de deux footings de suite = règles de terrain.": "Experienced runner: 3 key sessions a week (speed then “strength” on Tuesday, marathon-pace tempo on Thursday, 8 to 16 km, long run), easy runs in between. Tempo’s entry thresholds (VDOT ≥ 50, 2 years, 6 runs) and a fartlek instead of two easy runs in a row are field rules.",
+"Plus de progression.": "More progression.",
+"Sans facteur de risque, le volume peut monter de {0} % par semaine.": "With no risk factor, volume can rise by {0} % a week.",
+"Les séances suivent les limites de Daniels, sans plafond ajouté par Tempo.": "Sessions follow Daniels' limits, with no extra cap from Tempo.",
+"{0} séances clés dès {1} mois de course et {2} sorties par semaine.": "{0} key sessions from {1} months of running and {2} runs a week."
 }
