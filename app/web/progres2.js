@@ -35,11 +35,20 @@
   const jour = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   const distL = (m) => ({ 800: '800 m', 1500: '1 500 m', 3000: '3 000 m', 5000: '5 km', 10000: '10 km', 21097.5: 'semi', 42195: 'marathon' })[m] || `${fr(m / 1000, 1)} km`;
   /* D'où vient le niveau affiché (core/analyse : vdotSrc) ; chaque phrase dans son élément, pour la traduction */
+  // VDOT des séances (core/vdotseances.ts) : séances de qualité des 4 dernières semaines contre les allures prévues
+  function fs() {
+    const F = VV.formeSeances; if (!F) return '';
+    const R = EP && EP.releves && EP.releves.length ? EP.releves[EP.releves.length - 1] : null;
+    const rel = R ? ` <span>Relevé de ${fr(R.de, 1)} à ${fr(R.a, 1)} le ${jour(R.at)} : ${R.n} séances de qualité plus rapides que prévu.</span>` : '';
+    if (!F.n) return ` <span>Il monte d’un point quand 3 séances de qualité en 4 semaines sont nettement plus rapides que prévu.</span>${rel}`;
+    const e = F.ecart || 0;
+    return ` <span>Tes séances de qualité des 4 dernières semaines :</span> <b>${F.n} séance${F.n > 1 ? 's' : ''}, ${e > 0 ? '+' : ''}${fr(e, 1)} point${Math.abs(e) >= 2 ? 's' : ''}</b> <span>par rapport au plan (VDOT ≈ ${fr(F.vdot, 1)}).</span> <span>${F.n >= 3 && e >= 1 ? 'Assez pour relever le plan : c’est fait au plus une fois toutes les 3 semaines.' : 'Le plan monte d’un point quand 3 séances en 4 semaines ont au moins +1.'}</span>${rel}`;
+  }
   function origine() {
     const R = D.vdotRun;
     if (D.vdotSrc === 'plan') {
       const sv = D.vdotSeances && D.vdotSeances.vdot;
-      return `<span>C’est le niveau de ton plan : le même que dans Plan et Allures.</span>${D.vdotPlan ? ` <span>Base retenue :</span> <b>${esc(D.vdotPlan)}</b>.` : ''}${D.vdotPlanAt ? ` <span>Calculé le ${jour(D.vdotPlanAt)}, il change quand ton plan est refait (Moi › Modifier mes réponses).</span>` : ''}${sv && Math.abs(sv - D.vdot) >= 1 ? ` <span>Tes séances seules donneraient ${fr(sv, 1)} : c’est ce que montre la courbe.</span>` : ''}`;
+      return `<span>C’est le niveau de ton plan : le même que dans Plan et Allures.</span>${D.vdotPlan ? ` <span>Base retenue :</span> <b>${esc(D.vdotPlan)}</b>.` : ''}${D.vdotPlanAt ? ` <span>Calculé le ${jour(D.vdotPlanAt)}, il change quand ton plan est refait (Moi › Modifier mes réponses).</span>` : ''}${fs()}${sv && Math.abs(sv - D.vdot) >= 1 ? ` <span>Tes séances seules donneraient ${fr(sv, 1)} : c’est ce que montre la courbe.</span>` : ''}`;
     }
     if (D.vdotSrc === 'perf' && R) return `<span>Ta meilleure performance des 12 derniers mois :</span> <b>${R.manual ? 'chrono saisi' : R.name ? `<span translate="no">${esc(R.name)}</span>` : 'une séance'}, le ${jour(R.date)}</b>${R.d && R.mov ? ` <span>(${distL(R.d)} en ${hms(R.mov)}).</span>` : '.'}${D.vdotDecote > 0.005 ? ` <span>Décote de ${fr(D.vdotDecote * 100, 1)} % : elle date et ta charge d’entraînement a baissé depuis.</span>` : ''}`;
     if (D.vdotSrc === 'cardio') return `<span>Aucune course ni sortie à fond récente : niveau estimé par ton cardio à l’entraînement${D.vdotCardioN ? ` sur ${D.vdotCardioN} sorties` : ''} (rapport allure / fréquence cardiaque, Swain 1997).</span>`;
