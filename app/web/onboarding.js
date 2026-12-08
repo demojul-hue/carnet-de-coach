@@ -720,7 +720,7 @@
     return PV;
   }
   const pvMsg = (v, P) => P.picMin && v < P.picMin ? `En dessous de ${P.picMin} km par semaine, ton ${P.objectif} n’est plus préparable : Tempo préparerait une distance plus courte.`
-    : v > P.secu ? `Au-dessus de ce que ton plan peut atteindre : il s’arrêtera à ${P.secu} km par semaine.`
+    : v > P.secu ? `Au-dessus de ce que tes créneaux et une hausse sûre permettent (${P.secu} km) : le plan y montera quand même, avec des séances plus longues et une hausse plus rapide. Risque de blessure plus élevé.`
     : v > P.haut ? `Au-dessus de la proposition de Tempo (${P.bas} à ${P.haut} km) : possible, écoute bien la fatigue.`
     : v < P.bas ? `Sous la proposition de Tempo (${P.bas} à ${P.haut} km) : un plan plus prudent.` : `Dans la fourchette de Tempo (${P.bas} à ${P.haut} km).`;
   // « Autres courses » : une course de préparation (B) ou un autre objectif principal (A) avant l'objectif
