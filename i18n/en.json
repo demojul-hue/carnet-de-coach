@@ -7702,5 +7702,17 @@
 "Plus de progression.": "More progression.",
 "Sans facteur de risque, le volume peut monter de {0} % par semaine.": "With no risk factor, volume can rise by {0} % a week.",
 "Les séances suivent les limites de Daniels, sans plafond ajouté par Tempo.": "Sessions follow Daniels' limits, with no extra cap from Tempo.",
-"{0} séances clés dès {1} mois de course et {2} sorties par semaine.": "{0} key sessions from {1} months of running and {2} runs a week."
+"{0} séances clés dès {1} mois de course et {2} sorties par semaine.": "{0} key sessions from {1} months of running and {2} runs a week.",
+"Avant ta pause, tu courais {0} km par semaine.": "Before your break, you ran {0} km per week.",
+"Pas de course depuis {0} semaine : la forme baisse dès 2 à 4 semaines d’arrêt.": "No running for {0} week: fitness drops after 2 to 4 weeks off.",
+"Pas de course depuis {0} semaines : la forme baisse dès 2 à 4 semaines d’arrêt.": "No running for {0} weeks: fitness drops after 2 to 4 weeks off.",
+"Tempo propose de repartir à {0} km, {1} % de ton volume habituel, puis de remonter.": "Tempo suggests restarting at {0} km, {1} % of your usual volume, then building back up.",
+"Avant ta pause de {0} semaine, tu courais {1} km par semaine.": "Before your {0}-week break, you ran {1} km per week.",
+"Avant ta pause de {0} semaines, tu courais {1} km par semaine.": "Before your {0}-week break, you ran {1} km per week.",
+"Tu as repris il y a {0} semaine : Tempo propose {1} km, en remontant vers ton volume habituel.": "You started again {0} week ago: Tempo suggests {1} km, building back towards your usual volume.",
+"Tu as repris il y a {0} semaines : Tempo propose {1} km, en remontant vers ton volume habituel.": "You started again {0} weeks ago: Tempo suggests {1} km, building back towards your usual volume.",
+"Tu as repris il y a moins d’une semaine : Tempo propose {0} km, en remontant vers ton volume habituel.": "You started again less than a week ago: Tempo suggests {0} km, building back towards your usual volume.",
+"Depuis ta reprise : {0} km par semaine.": "Since you started again: {0} km per week.",
+"{0} semaine sans course mise de côté (vacances, maladie) : {1} km les semaines où tu as couru.": "{0} week without running left out (holiday, illness): {1} km in the weeks you ran.",
+"{0} semaines sans course mises de côté (vacances, maladie) : {1} km les semaines où tu as couru.": "{0} weeks without running left out (holiday, illness): {1} km in the weeks you ran."
 }

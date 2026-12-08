@@ -163,8 +163,16 @@ await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
 // volume actuel : demandé avec l'objectif (plus dans l'onboarding), prérempli par les séances
 const vn = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '', n: document.getElementById('ob-vol-n')?.textContent, tempo: document.querySelector('[data-act="kmvc"][data-v="tempo"]')?.getAttribute('aria-pressed') }));
-ok(vn.s === 'volume' && vn.tempo === 'true' && new RegExp('8 dernières semaines de séances.*: ' + vn.n + ' km').test(vn.t) && +vn.n > 0 && !(await disabled(p)), `objectif : volume actuel proposé par Tempo d’après les séances (${vn.n} km/sem)`);
+ok(vn.s === 'volume' && vn.tempo === 'true' && /8 dernières semaines de séances|Avant ta pause|Depuis ta reprise/.test(vn.t) && +vn.n > 0 && !(await disabled(p)), `objectif : volume actuel proposé par Tempo d’après les séances (${vn.n} km/sem)`);
 await shot(p, '04-volume-actuel');
+// pause d'un mois après 100 km/sem (core/volactuel.ts) : l'écran explique le départ réduit (données posées pour la capture)
+const sauve = await p.evaluate(() => { const O = window.TempoOnboarding.state(); const s = { P: O.kmvProp, V: O.kmvVol, k: O.kmv }; O.kmvProp = 60; O.kmvVol = { depart: 60, habituel: 100, moy8: 50, vides: 0, pause: 30, enCours: true, depuis: null, facteur: 0.6 }; return s; });
+await act(p, 'kmvc', 'tempo');
+const tp = await p.evaluate(() => document.querySelector('.ob-body').textContent);
+ok(/Avant ta pause, tu courais 100 km/.test(tp) && /repartir à 60 km/.test(tp), 'volume actuel après un mois sans courir : habituel 100 km, départ proposé 60 km');
+await shot(p, '04-volume-pause');
+await p.evaluate((s) => { const O = window.TempoOnboarding.state(); O.kmvProp = s.P; O.kmvVol = s.V; }, sauve);
+await act(p, 'kmvc', 'tempo');
 await act(p, 'kmvc', 'moi');
 ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume actuel : « Mon volume » ouvre le réglage, jusqu’à 250 km par semaine');
 await shot(p, '04-volume-actuel-moi');
