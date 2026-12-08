@@ -54,7 +54,8 @@ const finirOnboarding = async (p) => {
       ok(!(await p.evaluate(() => localStorage.getItem('tempo-test'))), 'étape Ton cœur : revenir aux valeurs de la montre efface la saisie');
     }
     // santé : 8 questions oui/non, toutes à « non » (sinon l'étape reste incomplète)
-    if (s === 'sante') { await p.evaluate(() => document.querySelectorAll('.ob [data-act="sante"][data-v="non"]').forEach((b) => b.click())); await p.waitForTimeout(300); }
+    if (s === 'sante') { await p.evaluate(() => { for (let i = 0; i < 8; i++) { const b = document.querySelector('.ob [data-act="sante"][data-v="non"][aria-pressed="false"]'); if (b) b.click(); } }); await p.waitForTimeout(300); if (!p.__sante) { p.__sante = 1; await shot(p, '02-sante'); } }
+    if (s === 'exp' && !p.__exp) { p.__exp = 1; await shot(p, '02-experience'); }
     if (s === 'refs' && !p.__refs) {
       p.__refs = 1;
       // chrono effacé, année gardée : l'étape reste franchissable
@@ -142,8 +143,9 @@ const taille = await p.inputValue('#ob-taille').catch(() => '');
 ok(taille === '178', `profil prérempli par la montre (taille ${taille} cm), rien d’inventé`);
 await shot(p, '02-profil');
 const vus = await finirOnboarding(p);
-ok(vus.includes('sante') && !vus.includes('volume') && !vus.includes('attentes') && (await step(p)) === 'recap', `onboarding parcouru jusqu’au récapitulatif : santé posée, ni volume ni attentes (${vus.join(' › ')})`);
+ok(vus.includes('sante') && (await p.evaluate(() => Object.keys(window.TempoOnboarding.state().sante).length)) === 8 && !vus.includes('volume') && !vus.includes('attentes') && (await step(p)) === 'recap', `onboarding parcouru jusqu’au récapitulatif : santé posée, ni volume ni attentes (${vus.join(' › ')})`);
 ok(await p.evaluate(() => !/\bplan\b/i.test(document.querySelector('.ob [data-act="finish"]').textContent)), 'fin de l’onboarding : aucun plan proposé');
+await shot(p, '02-recap');
 await marquer(p); await act(p, 'finish', null, 200);
 await pret(p);
 ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil')), 'onboarding terminé : réponses gardées (tempo-profil)');

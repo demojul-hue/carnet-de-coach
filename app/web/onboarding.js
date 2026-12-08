@@ -436,8 +436,8 @@
       else if (yes.includes('grossesse')) { a = 'Avis médical conseillé. Tempo adapte le plan : pas d’intensité, volume réduit.'; strong = true; }
       else if (yes.includes('avis')) a = 'Parles-en à ton médecin. Tempo reste prudent sur l’intensité.';
       else if (yes.includes('blessure')) a = 'Tempo prévoit un retour progressif et te demandera où tu as mal.';
-      const al = $('#ob-alert'); al.textContent = a; al.classList.toggle('strong', strong);
-      $('.ob-bg').style.setProperty('--beat', yes.includes('stop') ? '1.4s' : '0.95s');
+      const al = $('#ob-alert'); if (al) { al.textContent = a; al.classList.toggle('strong', strong); }
+      const bg = $('.ob-bg'); if (bg) bg.style.setProperty('--beat', yes.includes('stop') ? '1.4s' : '0.95s');
       const left = SANTE.length - santeN(); setBtn(left === 0, left === 0 ? 'Continuer' : left === 1 ? 'Encore 1 question' : 'Encore ' + left + ' questions');
     }
     if (isG(step)) syncGoal();
