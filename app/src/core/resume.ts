@@ -4,6 +4,7 @@
 
 import { fcMaxVue } from './fcmax.ts';
 import { vdotOf } from './engine.ts';
+import { volumeActuel, type VolActuel } from './volactuel.ts';
 
 const DAY = 86400e3;
 
@@ -28,7 +29,11 @@ export function volumeAnnee(runs: { date: number; km: number }[], now = Date.now
 }
 export interface Resume {
   n: number;
-  km4w: number | null; long30: number | null; kmv: number | null;
+  km4w: number | null; long30: number | null;
+  /** volume actuel proposé (km/sem) : habituel, réduit après une pause (core/volactuel.ts) */
+  kmv: number | null;
+  /** détail du volume actuel : habituel, pause, semaines vides mises de côté */
+  vol: VolActuel | null;
   perfs: Perf[]; refs: Record<string, { time: string; year: string }>;
   hrMaxMeasured: number | null;
   /** séances des 120 derniers jours avec cardio (date, km, durée, FC moyenne) : niveau et allures faciles d'après le cardio */
@@ -118,11 +123,13 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
   const r365 = rs.filter((r) => r.date > now - 365 * DAY);
   const trail = r365.filter((r) => (r.elev || 0) / Math.max(r.km, 1) >= 25).length;
   const terrain = !r365.length ? [] : trail >= Math.max(3, 0.15 * r365.length) ? (trail > 0.7 * r365.length ? ['trail'] : ['route', 'trail']) : ['route'];
+  const vol = volumeActuel(rs, now);
   return {
     n: rs.length,
     km4w: rs.length ? Math.round(km(r4) / 4) : null,
     long30: r30.length ? Math.round(Math.max(...r30.map((r) => r.km))) : null,
-    kmv: rs.length ? Math.round(km(r8) / 8) : null,
+    // plus une simple moyenne de 8 semaines : un mois de vacances après 100 km/sem donnait 50 km (core/volactuel.ts)
+    kmv: vol ? vol.depart : null, vol,
     perfs, refs, hrMaxMeasured, cur, dur, h, sports, terrain,
     volAn: volumeAnnee(rs, now),
     runs: rs.filter((r) => r.date > now - 120 * DAY && +(r as any).hrAvg > 0 && r.mov > 0).map((r) => ({ t: r.date, km: r.km, sec: r.mov, hr: +(r as any).hrAvg })),

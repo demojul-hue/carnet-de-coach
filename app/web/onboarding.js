@@ -234,7 +234,14 @@
       const P = O.kmvProp, tempo = P != null && !O.ed.kmv, rep = O.cur === 'rep';
       const v = tempo ? P : O.kmv === null ? (P != null ? P : 30) : O.kmv;
       const choix = P != null ? `<div class="ob-grid" role="group" aria-label="Volume actuel" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px">${segs([['tempo', 'Proposé par Tempo'], ['moi', 'Mon volume']], tempo ? 'tempo' : 'moi', 'kmvc')}</div>` : '';
-      const vu = P != null ? `<div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt"><li><span>Tes 8 dernières semaines de séances (montre et Strava) : ${P} km par semaine en moyenne.</span></li></ul></div>`
+      // pause (vacances, blessure) : le volume habituel d'avant, réduit selon la durée de l'arrêt (core/volactuel.ts)
+      const V = O.kmvVol, sem = (j) => Math.round(j / 7), pl = (n, m) => n + ' ' + m + (n > 1 ? 's' : '');
+      const lis = !V ? [`Tes 8 dernières semaines de séances (montre et Strava) : ${P} km par semaine en moyenne.`]
+        : V.pause && V.enCours ? [`Avant ta pause, tu courais ${V.habituel} km par semaine.`, `Pas de course depuis ${pl(sem(V.pause), 'semaine')} : la forme baisse dès 2 à 4 semaines d’arrêt.`, `Tempo propose de repartir à ${V.depart} km, ${Math.round(V.facteur * 100)} % de ton volume habituel, puis de remonter.`]
+        : V.pause ? [`Avant ta pause de ${pl(sem(V.pause), 'semaine')}, tu courais ${V.habituel} km par semaine.`, V.depuis != null && V.facteur < 1 ? `Tu as repris il y a ${V.depuis ? pl(V.depuis, 'semaine') : 'moins d’une semaine'} : Tempo propose ${V.depart} km, en remontant vers ton volume habituel.` : `Depuis ta reprise : ${V.depart} km par semaine.`]
+        : V.vides ? [`Tes 8 dernières semaines de séances (montre et Strava) : ${V.moy8} km par semaine en moyenne.`, `${pl(V.vides, 'semaine')} sans course mise${V.vides > 1 ? 's' : ''} de côté (vacances, maladie) : ${V.habituel} km les semaines où tu as couru.`]
+        : [`Tes 8 dernières semaines de séances (montre et Strava) : ${V.moy8} km par semaine en moyenne.`];
+      const vu = P != null ? `<div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt">${lis.map((t) => `<li><span>${esc(t)}</span></li>`).join('')}</ul></div>`
         : '<p class="ob-mono ink" style="margin:6px 0 0">Pas assez de séances pour proposer un volume : indique-le, ou laisse Tempo estimer.</p>';
       return `${vu}<span class="ob-lab" id="l-vol" style="margin-top:12px">${rep ? 'Kilomètres par semaine avant ta pause' : 'Kilomètres par semaine, en moyenne sur les 4 à 8 dernières semaines'}</span>
       ${choix}
@@ -898,7 +905,7 @@
     const sess = { '0': '3', '10': '3', '25': '4', '40': '5', '60': '6' };
     rafraichirMesures();
     // volume actuel relu dans les séances (montre et Strava réunies) tant que la personne ne l'a pas réglé elle-même
-    O.kmvProp = null; try { const R = D().resume(); if (R && R.kmv != null && R.n > 0) O.kmvProp = R.kmv; } catch (e) { /* données pas prêtes */ }
+    O.kmvProp = null; O.kmvVol = null; try { const R = D().resume(); if (R && R.kmv != null && R.n > 0) { O.kmvProp = R.kmv; O.kmvVol = R.vol || null; } } catch (e) { /* données pas prêtes */ }
     if (!O.ed.kmv && O.kmvProp != null) { O.kmv = O.kmvProp; O.km = KMB(O.kmv); O.kmUnknown = false; if (O.sv) delete O.sv.kmv; }
     if (O.g && !O.g.autres) O.g.autres = [];
     if (!O.g) O.g = { autres: [], type: null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };

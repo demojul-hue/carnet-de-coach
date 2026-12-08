@@ -7698,5 +7698,17 @@
 "Coureur confirmé : {0} séances clés par semaine et une sortie longue qui travaille.": "Experienced runner: 3 key sessions a week and a long run that works.",
 "Des séances dès la base, et jamais deux footings de suite.": "Real sessions from the base phase, and never two easy runs in a row.",
 "En marathon, un tempo à l’allure marathon chaque semaine.": "For the marathon, a marathon-pace tempo every week.",
-"Coureur confirmé : {0} séances clés par semaine (vitesse puis « force » le mardi, tempo à l’allure marathon le jeudi, de {1} à {2} km, sortie longue), footings entre les deux. Seuils d’accès dans Tempo (VDOT ≥ {3}, {4} ans, {5} sorties) et fartlek au lieu de deux footings de suite = règles de terrain.": "Experienced runner: 3 key sessions a week (speed then “strength” on Tuesday, marathon-pace tempo on Thursday, 8 to 16 km, long run), easy runs in between. Tempo’s entry thresholds (VDOT ≥ 50, 2 years, 6 runs) and a fartlek instead of two easy runs in a row are field rules."
+"Coureur confirmé : {0} séances clés par semaine (vitesse puis « force » le mardi, tempo à l’allure marathon le jeudi, de {1} à {2} km, sortie longue), footings entre les deux. Seuils d’accès dans Tempo (VDOT ≥ {3}, {4} ans, {5} sorties) et fartlek au lieu de deux footings de suite = règles de terrain.": "Experienced runner: 3 key sessions a week (speed then “strength” on Tuesday, marathon-pace tempo on Thursday, 8 to 16 km, long run), easy runs in between. Tempo’s entry thresholds (VDOT ≥ 50, 2 years, 6 runs) and a fartlek instead of two easy runs in a row are field rules.",
+"Avant ta pause, tu courais {0} km par semaine.": "Before your break, you ran {0} km per week.",
+"Pas de course depuis {0} semaine : la forme baisse dès 2 à 4 semaines d’arrêt.": "No running for {0} week: fitness drops after 2 to 4 weeks off.",
+"Pas de course depuis {0} semaines : la forme baisse dès 2 à 4 semaines d’arrêt.": "No running for {0} weeks: fitness drops after 2 to 4 weeks off.",
+"Tempo propose de repartir à {0} km, {1} % de ton volume habituel, puis de remonter.": "Tempo suggests restarting at {0} km, {1} % of your usual volume, then building back up.",
+"Avant ta pause de {0} semaine, tu courais {1} km par semaine.": "Before your {0}-week break, you ran {1} km per week.",
+"Avant ta pause de {0} semaines, tu courais {1} km par semaine.": "Before your {0}-week break, you ran {1} km per week.",
+"Tu as repris il y a {0} semaine : Tempo propose {1} km, en remontant vers ton volume habituel.": "You started again {0} week ago: Tempo suggests {1} km, building back towards your usual volume.",
+"Tu as repris il y a {0} semaines : Tempo propose {1} km, en remontant vers ton volume habituel.": "You started again {0} weeks ago: Tempo suggests {1} km, building back towards your usual volume.",
+"Tu as repris il y a moins d’une semaine : Tempo propose {0} km, en remontant vers ton volume habituel.": "You started again less than a week ago: Tempo suggests {0} km, building back towards your usual volume.",
+"Depuis ta reprise : {0} km par semaine.": "Since you started again: {0} km per week.",
+"{0} semaine sans course mise de côté (vacances, maladie) : {1} km les semaines où tu as couru.": "{0} week without running left out (holiday, illness): {1} km in the weeks you ran.",
+"{0} semaines sans course mises de côté (vacances, maladie) : {1} km les semaines où tu as couru.": "{0} weeks without running left out (holiday, illness): {1} km in the weeks you ran."
 }
