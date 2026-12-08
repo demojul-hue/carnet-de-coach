@@ -2,7 +2,7 @@
 // servent de jeu de non-régression. On vérifie des propriétés des plans, pas des chiffres figés.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPlan, check, proposeVolume, evaluerFaisabilite } from '../src/core/engine.ts';
+import { buildPlan, check, proposeVolume, evaluerFaisabilite, pacesOf } from '../src/core/engine.ts';
 import { evaluerSante } from '../src/core/sante.ts';
 import { nettoyer, pourMoteur } from '../src/core/testeffort.ts';
 // @ts-expect-error module JavaScript sans types (profils fictifs partagés avec le script de génération)
@@ -21,7 +21,7 @@ const seances = (wk: any) => wk.days.filter((s: any) => s.f !== 'r').length + (w
 
 test('Revue coach : les 50 plans passent tous les contrôles du moteur', () => {
   assert.equal((PROFILS as any[]).length, 50);
-  const bad = (PROFILS as any[]).map((p) => { const { input, pl } = plan(p.id); return [p.id, check(pl, input).map((x) => `S${x.w} ${x.rule} : ${x.msg}`)]; }).filter(([id, x]) => x.length && id !== 'P46');
+  const bad = (PROFILS as any[]).map((p) => { const { input, pl } = plan(p.id); return [p.id, check(pl, input).map((x) => `S${x.w} ${x.rule} : ${x.msg}`)]; }).filter(([, x]) => x.length);
   assert.deepEqual(bad, []);
 });
 
@@ -98,4 +98,70 @@ test('Faisabilité : sans pic sûr suffisant, l’objectif n’est pas forcé', 
   const F = evaluerFaisabilite(input);
   assert.equal(F.faisable, false);
   assert.notEqual(buildPlan(input).goalM, 42195);
+});
+
+/* ═════════ Lot 2 : trail, débutants et reprises, sorties longues, allures par spécialité ═════════ */
+const longues = (pl: any) => pl.weeks.flatMap((w: any) => w.days.filter((s: any) => s.f === 'l').map((s: any) => ({ w, s })));
+
+test('Lot 2 · trail (P47, P48) : côtes et descentes, D+ dans la sortie longue, course sous son vrai nom, pas d’allure marathon', () => {
+  for (const id of ['P47', 'P48']) {
+    const { pl, input, p } = plan(id);
+    assert.ok(pl.trail, id);
+    const tous = pl.weeks.flatMap((w: any) => w.days);
+    assert.ok(tous.some((s: any) => s.spec && s.spec.seq.some((g: any) => g.p === 'hill')), `${id} : côtes`);
+    assert.ok(tous.some((s: any) => /^Côtes longues/.test(s.t)), `${id} : côtes longues en spécifique`);
+    assert.ok(tous.some((s: any) => /descentes/i.test(s.t)), `${id} : descentes`);
+    assert.ok(longues(pl).some(({ s }: any) => s.dplus > 0 && /D\+/.test(s.t)), `${id} : D+ en sortie longue`);
+    assert.ok(!tous.some((s: any) => /allure marathon/i.test(s.t)), `${id} : pas d’allure marathon`);
+    const race = tous.find((s: any) => s.f === 'race');
+    assert.equal(race.t, `Trail ${p.goal.km} km · ${p.goal.dplus.toLocaleString('fr-FR')} m D+`); assert.equal(race.km, p.goal.km);
+    assert.deepEqual(check(pl, input), []);
+  }
+});
+
+test('Lot 2 · débutant (P01) : le 5 km se prépare en course-marche étirée sur le plan, jusqu’à 30 min sans marcher', () => {
+  const { pl } = plan('P01');
+  assert.equal(pl.goalM, 5000); assert.ok(!pl.goalAsked); assert.ok(pl.beginner);
+  const avant = pl.weeks.filter((w: any) => w.ph < 3);
+  assert.ok(avant[avant.length - 1].days.some((s: any) => /Footing 30 min sans marcher/.test(s.t)), avant[avant.length - 1].days.map((s: any) => s.t).join(' | '));
+  assert.ok(pl.weeks[0].days.some((s: any) => s.spec && s.spec.seq.some((g: any) => g.k === 'walk')));
+});
+
+test('Lot 2 · reprise (P30) : un ancien coureur à 6 km/sem repart en footing continu, pas en course-marche', () => {
+  const { pl, input } = plan('P30');
+  assert.ok(!pl.beginner); assert.ok(pl.reprise);
+  assert.ok(pl.weeks.every((w: any) => w.days.every((s: any) => !(s.spec && s.spec.seq.some((g: any) => g.k === 'walk')))));
+  assert.ok(pl.weeks.slice(0, 2).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))), 'pas d’intensité les 2 premières semaines');
+  assert.ok(pl.notes.some((n: any) => n.k === 'reprise'));
+  assert.ok(pl.goalM >= 10000, String(pl.goalM));
+  assert.deepEqual(check(pl, input), []);
+});
+
+test('Lot 2 · débutant sans course possible (P46) : la progression continue en minutes, sans affûtage d’un plan sans course', () => {
+  const { pl } = plan('P46');
+  const mins = pl.weeks.filter((w: any) => w.ph < 3 && !w.light).map((w: any) => w.days.reduce((a: number, s: any) => a + (s.f === 'race' ? 0 : s.sec), 0) / 60);
+  assert.ok(mins[mins.length - 1] > mins[0] * 2, mins.map(Math.round).join(' '));
+  const base = buildPlan({ ...plan('P46').input, noRace: true });
+  assert.ok(base.weeks.every((w: any) => w.ph < 3), 'pas d’affûtage sans course');
+});
+
+test('Lot 2 · sorties longues : 35 km au plus partout, jamais une trop grosse part de la semaine (P19, P27, P36, P41)', () => {
+  for (const p of PROFILS as any[]) { const { pl } = plan(p.id); if (pl.trail) continue; longues(pl).forEach(({ s, w }: any) => assert.ok(s.km <= 35, `${p.id} S${w.w} : ${s.km} km`)); }
+  for (const id of ['P19', 'P27', 'P36', 'P41']) {
+    const { pl } = plan(id); const part = pl.n <= 2 ? 0.62 : 0.5;
+    longues(pl).filter(({ w }: any) => w.ph < 3 && !w.light).forEach(({ s, w }: any) => assert.ok(s.km <= w.vol * part + 1.5, `${id} S${w.w} : ${s.km} km pour ${w.vol} km`));
+  }
+  // P07 : sa plus longue sortie estimée (30 % de 110 km) ne fait plus de plancher : la sortie longue suit un plan de 5 km
+  assert.ok(Math.max(...longues(plan('P07').pl).map(({ s }: any) => s.km)) <= 27);
+});
+
+test('Lot 2 · allures : endurance tirée des chronos de 3 km et plus, vitesse du meilleur chrono ; le marathon suit le seuil du test', () => {
+  const p50 = plan('P50').pl, p07 = plan('P07').pl;
+  for (const pl of [p50, p07]) {
+    const e = pl.profile.vdotE; assert.ok(e && e < pl.profile.vdot - 1, String(e));
+    assert.ok(Math.abs(pl.paces.T - pacesOf(e).T) < 1, 'seuil du VDOT d’endurance');
+    assert.ok(Math.abs(pl.paces.I - pacesOf(pl.profile.vdot).I) < 1, 'VMA du meilleur chrono');
+  }
+  const p29 = plan('P29').pl, Pd = pacesOf(p29.vdot);
+  assert.ok(Math.abs(p29.paces.M - p29.paces.T * Pd.M / Pd.T) < 1, `M ${p29.paces.M} T ${p29.paces.T}`);
 });
