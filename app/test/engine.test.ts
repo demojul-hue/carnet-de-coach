@@ -19,7 +19,8 @@ test('Moteur : 200 profils simulés, du débutant au niveau mondial, passent tou
 test('Moteur : un débutant qui vise un marathon reçoit une distance atteignable, et le message le dit', () => {
   const p = PROFILS.find((x) => x.ci === 0 && x.input.goal.dist === 'mara');
   const pl = buildPlan(p.input);
-  assert.ok(pl.goalAsked === 42195 && pl.goalM < 42195);
+  // distance plus courte, ou (45 min de sortie longue au plus, footings à 65–75 % du seuil) plan de mise en route sans course
+  assert.ok((pl.goalAsked === 42195 && pl.goalM < 42195) || pl.notes.some((n: any) => n.k === 'faisable' && /mise en route/.test(n.t)));
   assert.ok(pl.notes.some((n: any) => n.k === 'faisable'));
   assert.ok(pl.weeks.slice(0, 4).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))));
 });
@@ -155,14 +156,14 @@ test('Moteur : footings tirés du chrono, l’allure courue en Z2 n’est qu’u
   const refs = { semi: { s: 4440, year: 2026 } };
   const input = { year: 2026, now, watch: { km4w: 90, hrMaxMeasured: 193, hrRest: 55, runs }, declared: { kmv: 90, refs }, goal: { type: 'course', dist: '10k', weeks: 8, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
   const pl = buildPlan(input);
-  // 72–82 % de la vitesse au seuil du plan, et non 5:27–5:57 autour de l'allure de la montre
-  assert.ok(Math.abs(pl.paces.E[0] - pl.paces.T / 0.82) < 1 && Math.abs(pl.paces.E[1] - pl.paces.T / 0.72) < 1 && pl.paces.E[1] < 330, pl.paces.E.map(mmss).join('–'));
+  // 65–75 % de la vitesse au seuil du plan, et non 5:27–5:57 autour de l'allure de la montre
+  assert.ok(Math.abs(pl.paces.E[0] - pl.paces.T / 0.75) < 1 && Math.abs(pl.paces.E[1] - pl.paces.T / 0.65) < 1, pl.paces.E.map(mmss).join('–'));
   assert.ok(pl.paces.REC >= pl.paces.E[1] + 9.5);
   assert.ok(pl.notes.some((n: any) => n.k === 'allures' && /Repère/.test(n.t) && /5:42/.test(n.t)));
   assert.deepEqual(check(pl, input), []);
-  // sans montre : semi en 1:14 → 4:15–4:51 (comme Gemini)
+  // sans montre : semi en 1:14 → 4:39–5:22 (choix de Julien)
   const sans = buildPlan({ ...input, watch: { km4w: 90 } });
-  assert.deepEqual(sans.paces.E.map(mmss), ['4:15', '4:51']);
+  assert.deepEqual(sans.paces.E.map(mmss), ['4:39', '5:22']);
 });
 
 test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course est écartée grâce au cardio', () => {
@@ -247,9 +248,10 @@ test('Moteur : « Changer de séance » propose d’autres séances de qualité 
   assert.ok(n > 1000, String(n)); assert.deepEqual(bad.slice(0, 5), []);
 });
 
+// 100 min par jour : à 65–75 % du seuil (footings plus lents, 7 déc. 2026), 90 min ne portaient plus 110 km
 const marathonien = (o: any = {}) => ({ year: 2026, now: Date.UTC(2026, 11, 6), watch: { km4w: 85, long30: 26, perfs: [], hrMaxMeasured: 188, hrRest: 48, age: 35, sexe: 'h', volAn: { moy: 80, haut: 90, sem: 26 } }, strava: {},
   declared: { age: 35, sexe: 'h', kmv: 85, cur: 'reg', refs: { semi: { s: 4800, year: 2026 } }, sante: {}, sports: [] },
-  goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90, piste: 'non', pisteDays: [], bi: 'non', doubles: 0, ...o } });
+  goal: { type: 'course', dist: 'mara', weeks: 16, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 100, piste: 'non', pisteDays: [], bi: 'non', doubles: 0, ...o } });
 
 test('Moteur : le volume au pic choisi par le coureur est respecté (dans les limites de sécurité)', () => {
   const p110 = buildPlan(marathonien({ peak: 110 })), max = Math.max(...p110.weeks.map((w: any) => w.vol));

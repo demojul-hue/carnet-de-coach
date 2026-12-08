@@ -35,7 +35,7 @@ const ecarts = (vd: number) => { const I = secPerKm(vAt(vd, 0.975)), T = secPerK
 export const avecDerivees = <P extends Paces>(P: P, vd: number): P => { const e = ecarts(vd); return Object.assign(P, { K3: P.I * e.k3, K5: P.I * e.k5, K10: P.T * e.k10 }); };
 export const pacesOf = (vd: number): Paces => {
   const T = secPerKm(vAt(vd, 0.88));
-  // endurance : 72 à 82 % de la vitesse au seuil (core/zonesfc.ts ; avant : E de Daniels, 65 à 74 % de la VO2max, plus vif)
+  // endurance : 65 à 75 % de la vitesse au seuil (core/zonesfc.ts ; avant : E de Daniels, 65 à 74 % de la VO2max, plus vif)
   const P: any = { E: enduranceSeuil(T), M: timeOf(vd, 42195) / 42.195, T, I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1609.34) / 1.60934 };
   P.REC = P.E[1] + 10; return avecDerivees(P, vd);
 };
@@ -263,7 +263,7 @@ function core(input: any): any {
     const z2 = runsHR.filter((r: any) => r && r.hr >= lo && r.hr < hr.vt1 && r.km >= 5 && r.sec >= 1500 && r.t > nowC - 120 * 864e5 && r.t <= nowC).map((r: any) => r.sec / r.km).filter((x: number) => x > 150 && x < 600).sort((a: number, b: number) => a - b);
     if (z2.length >= 5) {
       const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
-      // choix de Julien (7 déc. 2026) : les footings suivent le chrono (72–82 % de la vitesse au seuil), plus l'allure
+      // choix de Julien (7 déc. 2026) : les footings suivent le chrono (65–75 % de la vitesse au seuil), plus l'allure
       // courue en Z2 (avant : la plage se centrait sur elle, jusqu'à 5:42/km pour un semi en 1:14). Elle reste un repère.
       if (Math.abs(obs - (P.E[0] + P.E[1]) / 2) > 10) notes.push({ k: 'allures', t: `Repère : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), ta montre te voit en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue du plan : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km, tirés de ton chrono.` });
     }
@@ -383,7 +383,9 @@ function core(input: any): any {
     // —— sortie longue ——
     goalLong = goalLongOf(V);
     const capL = Math.max(...longs.slice(-4)) * 1.1;
-    const timeL = Math.floor(3 * 3600 / KT.paceMid('E'));
+    // 3 h au plus, comptées à la borne rapide de l'endurance : depuis les footings à 65–75 % du seuil (7 déc. 2026), le milieu
+    // de la plage coupait la sortie longue marathon sous les 35 km choisis par Julien (règle de terrain)
+    const timeL = Math.floor(3 * 3600 / P.E[0]);
     const shareL = goalM >= 42000 ? (n <= 3 ? 0.55 : n === 4 ? 0.48 : 0.4) : goalM >= 21000 ? (n <= 3 ? 0.45 : 0.38) : (n <= 3 ? 0.42 : n === 4 ? 0.35 : 0.3); // Pfitzinger, Higdon : la sortie longue marathon pèse 35 à 50 % de la semaine
     const capL1 = Math.max(capL, Math.min(Math.max(...longs.slice(-4)) + 1, 10)); // +10 % (Frandsen) ou +1 km pour les sorties de moins de 10 km
     let L = ph === 3 ? Math.min(goalLong * 0.6, V * 0.4, capL) : Math.min(capL1, timeL, V * shareL, goalLong);
