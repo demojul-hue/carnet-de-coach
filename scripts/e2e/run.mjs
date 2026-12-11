@@ -53,7 +53,9 @@ const finirOnboarding = async (p) => {
       await act(p, 'fc', 'montre'); await p.waitForTimeout(200);
       ok(!(await p.evaluate(() => localStorage.getItem('tempo-test'))), 'étape Ton cœur : revenir aux valeurs de la montre efface la saisie');
     }
-    if (s === 'volume' && !p.__vol) { p.__vol = 1; ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume : jusqu’à 250 km par semaine'); }
+    // santé : 8 questions oui/non, toutes à « non » (sinon l'étape reste incomplète)
+    if (s === 'sante') { await p.evaluate(() => { for (let i = 0; i < 8; i++) { const b = document.querySelector('.ob [data-act="sante"][data-v="non"][aria-pressed="false"]'); if (b) b.click(); } }); await p.waitForTimeout(300); if (!p.__sante) { p.__sante = 1; await shot(p, '02-sante'); } }
+    if (s === 'exp' && !p.__exp) { p.__exp = 1; await shot(p, '02-experience'); }
     if (s === 'refs' && !p.__refs) {
       p.__refs = 1;
       // chrono effacé, année gardée : l'étape reste franchissable
@@ -141,11 +143,13 @@ const taille = await p.inputValue('#ob-taille').catch(() => '');
 ok(taille === '178', `profil prérempli par la montre (taille ${taille} cm), rien d’inventé`);
 await shot(p, '02-profil');
 const vus = await finirOnboarding(p);
-ok(vus.includes('volume') && (await step(p)) === 'recap', 'onboarding parcouru jusqu’au récapitulatif');
+ok(vus.includes('sante') && (await p.evaluate(() => Object.keys(window.TempoOnboarding.state().sante).length)) === 8 && !vus.includes('volume') && !vus.includes('attentes') && (await step(p)) === 'recap', `onboarding parcouru jusqu’au récapitulatif : santé posée, ni volume ni attentes (${vus.join(' › ')})`);
+ok(await p.evaluate(() => !/\bplan\b/i.test(document.querySelector('.ob [data-act="finish"]').textContent)), 'fin de l’onboarding : aucun plan proposé');
+await shot(p, '02-recap');
 await marquer(p); await act(p, 'finish', null, 200);
 await pret(p);
 ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil')), 'onboarding terminé : réponses gardées (tempo-profil)');
-ok((await p.evaluate(() => window.TempoVrai.etat)) === 'noobj', 'Aujourd’hui : sans objectif, avec les données de la montre');
+ok((await p.evaluate(() => window.TempoVrai.etat)) === 'noobj' && (await p.evaluate(() => !JSON.parse(localStorage.getItem('tempo-profil')).EP)), 'Aujourd’hui : sans objectif ni plan, avec les données de la montre');
 const v = await p.evaluate(() => ({ cases: (TempoVrai.cases || []).length, dispo: TempoVrai.dispo && TempoVrai.dispo.score, dbf: (TempoVrai.debrief || []).length, txt: document.querySelector('#s-jour .dispo-num').textContent }));
 ok(v.cases === 6 && v.dbf > 0, `six cases et ${v.dbf} séances jugées, calculées sur les vraies sorties`);
 ok(v.dispo == null || String(v.dispo) === v.txt.trim(), `disponibilité affichée = calculée (${v.txt.trim()})`);
@@ -157,15 +161,33 @@ await p.evaluate(() => document.querySelector('[data-goal-open]').click()); awai
 await act(p, 'gtype', 'course'); await act(p, 'next');
 await act(p, 'gdist', 'semi');
 await p.fill('#ob-gdate', new Date(Date.now() + 84 * 86400e3).toISOString().slice(0, 10)); await p.waitForTimeout(300); await act(p, 'next');
+// volume actuel : demandé avec l'objectif (plus dans l'onboarding), prérempli par les séances
+const vn = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '', n: document.getElementById('ob-vol-n')?.textContent, tempo: document.querySelector('[data-act="kmvc"][data-v="tempo"]')?.getAttribute('aria-pressed') }));
+ok(vn.s === 'volume' && vn.tempo === 'true' && /8 dernières semaines de séances|Avant ta pause|Depuis ta reprise/.test(vn.t) && +vn.n > 0 && !(await disabled(p)), `objectif : volume actuel proposé par Tempo d’après les séances (${vn.n} km/sem)`);
+await shot(p, '04-volume-actuel');
+// pause d'un mois après 100 km/sem (core/volactuel.ts) : l'écran explique le départ réduit (données posées pour la capture)
+const sauve = await p.evaluate(() => { const O = window.TempoOnboarding.state(); const s = { P: O.kmvProp, V: O.kmvVol, k: O.kmv }; O.kmvProp = 60; O.kmvVol = { depart: 60, habituel: 100, moy8: 50, vides: 0, pause: 30, enCours: true, depuis: null, facteur: 0.6 }; return s; });
+await act(p, 'kmvc', 'tempo');
+const tp = await p.evaluate(() => document.querySelector('.ob-body').textContent);
+ok(/Avant ta pause, tu courais 100 km/.test(tp) && /repartir à 60 km/.test(tp), 'volume actuel après un mois sans courir : habituel 100 km, départ proposé 60 km');
+await shot(p, '04-volume-pause');
+await p.evaluate((s) => { const O = window.TempoOnboarding.state(); O.kmvProp = s.P; O.kmvVol = s.V; }, sauve);
+await act(p, 'kmvc', 'tempo');
+await act(p, 'kmvc', 'moi');
+ok((await p.getAttribute('#ob-vol', 'max')) === '250', 'volume actuel : « Mon volume » ouvre le réglage, jusqu’à 250 km par semaine');
+await shot(p, '04-volume-actuel-moi');
+await act(p, 'kmvc', 'tempo'); await act(p, 'next');
 await act(p, 'gsess', '5'); await act(p, 'gbi', 'non'); for (const d of ['lu', 'me', 'je', 've', 'di']) await act(p, 'gday', d);
-await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60'); await act(p, 'next');
+await act(p, 'gpiste', 'oui'); await act(p, 'gpday', 'me'); await act(p, 'glong', 'di'); await act(p, 'gdur', '60');
+ok(await p.evaluate(() => { const b = document.querySelector('[data-act="gpday"][data-v="me"]'); return !!b && b.getBoundingClientRect().height > 0 && b.getAttribute('aria-pressed') === 'true'; }), 'objectif : « Jour(s) de piste » visible et choisi');
+await shot(p, '04-disponibilites'); await act(p, 'next');
 // volume au pic : proposition de Tempo (12 derniers mois, niveau) ou volume choisi par le coureur
 const vp = await p.evaluate(() => ({ s: document.querySelector('.ob-scr')?.dataset.step, t: document.querySelector('.ob-body')?.textContent || '' }));
-ok(vp.s === 'volplan' && /12 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
+ok(vp.s === 'volplan' && /Ton objectif \(.*\) : environ \d+ km par semaine au pic/.test(vp.t) && /12 derniers mois/.test(vp.t) && /Fourchette conseillée : \d+ à \d+ km/.test(vp.t) && /VDOT/.test(vp.t), `volume au pic : Tempo propose une fourchette (${(vp.t.match(/Fourchette conseillée : \d+ à \d+ km/) || [''])[0]})`);
 await act(p, 'gvol', 'moi');
 await p.evaluate(() => { const r = document.getElementById('ob-pv'); r.value = '240'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
 const pvm = await p.evaluate(() => document.getElementById('ob-m-pv')?.textContent || '');
-ok(/peut atteindre/.test(pvm), `volume choisi trop haut : Tempo prévient (${pvm.slice(0, 60)}…)`);
+ok(/le plan y montera quand même/.test(pvm), `volume choisi trop haut : Tempo prévient sans plafonner (${pvm.slice(0, 60)}…)`);
 await shot(p, '04-volume-au-pic');
 await act(p, 'gvol', 'tempo'); await act(p, 'next');
 await act(p, 'gcx', 'non'); await act(p, 'next', null, 1500);
@@ -190,13 +212,15 @@ await p.evaluate(() => document.querySelector('#s-plan [data-goal-open]').click(
 await act(p, 'next'); await act(p, 'gaadd'); await act(p, 'gadist', '0:10k');
 const d10 = new Date(Date.now() + 42 * 86400e3).toISOString().slice(0, 10);
 await p.fill('.ob input[data-in="ga-name"][data-i="0"]', '10 km du parc'); await p.fill('.ob input[data-in="ga-date"][data-i="0"]', d10); await p.waitForTimeout(400);
-ok(!(await disabled(p)), 'objectif : une course de préparation se remplit et se valide');
-await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
+await act(p, 'gaprio', '0:C');
+ok(!(await disabled(p)) && /Course en charge/.test(await p.textContent('[data-ga-m="0"]')), 'objectif : une course en charge se remplit et se valide');
+await shot(p, '05-course-en-charge');
+await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
 await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click()); await pret(p);
 const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
   return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
-ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc' && ga.li === 1 && ga.v >= 2 && ga.edit, `course de préparation dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
+ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc · en charge' && ga.s.charge && ga.li === 1 && ga.v >= 2 && ga.edit, `course en charge dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
 // « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), et retour possible au plan d'avant
 const pv = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length }; });
 await marquer(p); await p.evaluate(() => window.TempoOnboarding.majPlan()); await pret(p);
@@ -205,17 +229,26 @@ ok(pm.v >= pv.v * 0.9 && pm.b, `mise à jour du plan : volume de départ ${pv.v}
 await marquer(p); await p.evaluate(() => document.querySelector('#s-plan [data-plan-avant]').click()); await pret(p);
 const pr = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
 ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d’avant : plan restauré à l’identique');
-// Moi › Modifier mes réponses : le volume réglé dans l'onboarding devient le volume de départ ; le plan est refait, même objectif
-await onglet(p, 'moi');
+// Objectif › volume actuel réglé à la main : il devient le volume de départ du plan
 const g0 = await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-profil')).O.g.date);
-ok(await p.evaluate(() => !!document.querySelector('#s-moi [data-ob-edit]')), 'Moi : « Modifier mes réponses »');
-await p.evaluate(() => window.TempoOnboarding.start('volume', false)); await waitStep(p, 'volume');
+await onglet(p, 'plan');
+await p.evaluate(() => document.querySelector('#s-plan [data-goal-open]').click()); await p.waitForTimeout(1200);
+await act(p, 'next'); await act(p, 'next'); await waitStep(p, 'volume', 10000); await act(p, 'kmvc', 'moi');
 await p.evaluate(() => { const r = document.getElementById('ob-vol'); r.value = '70'; r.dispatchEvent(new Event('input', { bubbles: true })); }); await p.waitForTimeout(300);
+for (let i = 0; i < 5 && !(await p.$('#ob-see')); i++) await act(p, 'next', null, 1500);
+await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
+await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click()); await pret(p);
+const ed = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); return { k: j.EP && j.EP.kmNow, s: j.EP && j.EP.src.kmWeek, d: j.O.g && j.O.g.date, w: j.EP && j.EP.weeks[0].vol }; });
+ok(ed.k === 70 && ed.s === 'déclaré' && ed.d === g0 && ed.w > 0, `volume actuel réglé avec l’objectif = volume de départ : ${ed.k} km/sem, semaine 1 = ${ed.w} km`);
+// Moi › Modifier mes réponses : même objectif, le plan est refait avec les réponses à jour (volume gardé)
+await onglet(p, 'moi');
+ok(await p.evaluate(() => !!document.querySelector('#s-moi [data-ob-edit]')), 'Moi : « Modifier mes réponses »');
+await p.evaluate(() => window.TempoOnboarding.start('refs', false)); await waitStep(p, 'refs');
 for (let i = 0; i < 6 && (await step(p)) !== 'recap'; i++) { if (await disabled(p)) await act(p, 'skip'); else await act(p, 'next'); }
 ok((await step(p)) === 'recap' && /refaire mon plan/.test(await p.evaluate(() => document.querySelector('.ob [data-act="finish"]').textContent)), 'fin des réponses modifiées : « Enregistrer et refaire mon plan »');
 await marquer(p); await act(p, 'finish', null, 500); await pret(p);
-const ed = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); return { k: j.EP && j.EP.kmNow, s: j.EP && j.EP.src.kmWeek, d: j.O.g && j.O.g.date, w: j.EP && j.EP.weeks[0].vol }; });
-ok(ed.k === 70 && ed.s === 'déclaré' && ed.d === g0 && ed.w > 0, `volume de l’onboarding = volume de départ : ${ed.k} km/sem, semaine 1 = ${ed.w} km, même objectif`);
+const ed2 = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); return { k: j.EP && j.EP.kmNow, d: j.O.g && j.O.g.date }; });
+ok(ed2.k === 70 && ed2.d === g0, `réponses modifiées : plan refait, même objectif, volume gardé (${ed2.k} km/sem)`);
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach', 'feedback']) {
   await onglet(p, t);
   ok((await actif(p)) === 's-' + t && !(await deborde(p)), `${t} : écran ouvert, rien ne dépasse à 360 px`);

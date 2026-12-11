@@ -197,7 +197,7 @@ test('Objectif plus rapide que le niveau : volume au pic et allures de qualité 
   assert.equal(lent.vdotBut, lent.vdot); assert.equal(lent.peak, sans.peak);
 });
 
-test('Volume : plus de plafond à 1,7 × le volume actuel, la hausse reste de 7 % par semaine au plus', () => {
+test('Volume : plus de plafond à 1,7 × le volume actuel, la hausse reste de 10 % par semaine au plus (Buist 2008, Nielsen 2014)', () => {
   const now = Date.UTC(2026, 11, 5);
   const input = { now, declared: { kmv: 30, refs: { '10k': { s: 37 * 60, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 20, sessions: 6, days: ['lu', 'ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 120, target: 34 * 60 } };
   const pl = buildPlan(input);
@@ -279,7 +279,10 @@ test('Moteur : proposition de volume (6 mois, niveau, sécurité) que le plan sa
 test('Moteur : marathon, allure marathon dans les sorties longues et répétition générale 3 semaines avant', () => {
   const pl = buildPlan(marathonien({ peak: 110 }));
   const spe = pl.weeks.filter((w: any) => w.ph === 2 && !w.light);
-  assert.ok(spe.length >= 3 && spe.every((w: any) => w.days.some((s: any) => s.f === 'l' && /allure marathon/.test(s.t))), spe.map((w: any) => w.days[6].t).join(' | '));
+  // chaque semaine spécifique a de l'allure marathon : dans la sortie longue, ou (coureur confirmé, une semaine sur deux) dans
+  // le tempo du jeudi, la longue restant facile pour que la séance du samedi soit vraie (Hansons, Pfitzinger ; 9 déc. 2026)
+  assert.ok(spe.length >= 3 && spe.every((w: any) => w.days.some((s: any) => /allure marathon/.test(s.t))), spe.map((w: any) => w.days[6].t).join(' | '));
+  assert.ok(spe.filter((w: any) => w.days.some((s: any) => s.f === 'l' && /allure marathon/.test(s.t))).length >= spe.length / 2);
   const rep = pl.weeks[pl.weeks.length - 4].days.find((s: any) => s.f === 'l');
   assert.match(rep.t, /Répétition générale/);
   const mp = rep.spec.seq.filter((g: any) => g.k === 'rep' && g.p === 'M').reduce((a: number, g: any) => a + g.n * g.d / 1000, 0);
