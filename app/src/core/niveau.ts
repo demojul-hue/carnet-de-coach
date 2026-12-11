@@ -39,3 +39,11 @@ export function penteMax(vdot: number): number {
   if (vdot >= 60) return 0.1;
   return 0.3 - (vdot - 40) * 0.01;
 }
+
+/** Record plausible d'un segment de la montre (retour utilisateur du 9 déc. 2026 : 10 km en 53 min, projection à 24 min) :
+ *  VDOT sous 85, et pas plus de 8 points au-dessus du niveau retenu (même seuil que engine.ts D.niveauConnu). Un GPS qui
+ *  saute ou un vélo enregistré en course donne ces segments. Règle de terrain de Tempo. */
+export function recordPlausible(vdSegment: number, niveau: number): boolean {
+  if (!ok(vdSegment) || vdSegment >= 85) return false;
+  return !(ok(niveau) && niveau > 15 && vdSegment > niveau + 8);
+}
