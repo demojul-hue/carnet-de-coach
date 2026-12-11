@@ -8,9 +8,7 @@ import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
 import { zonesAllure } from './zonesallure.ts';
-import { perfSeance } from './vdotperf.ts';
-import { pacesOf } from './engine.ts';
-import { zonesFc } from './zonesfc.ts';
+import { zonesFc, enduranceSeuil } from './zonesfc.ts';
 import { fusionRecords, MARGE } from './references.ts';
 
 /* =====================================================================
@@ -49,8 +47,9 @@ export function analyse(D,p){
     r.cond=CM[runKey(r)]||0;
     // conditions : celles choisies à la main, sinon la météo de la sortie (chaleur, humidité, vent ; ui/weather.ts)
     const cf=1/(1+(r.cond?COND[r.cond].p:(r.wx&&r.wx.cost>0?Math.min(r.wx.cost,0.15):0)));r.movAdj=r.mov*cf;
-    // même règle que le niveau du plan (core/vdotperf.ts) : sortie entière, meilleurs efforts de 1 500 m et plus, répétitions
-    const pf=perfSeance(r,cf);r.perf=pf?{d:pf.d,t:pf.t*cf,v:pf.vdot,whole:pf.genre==='course'&&Math.abs(pf.d-r.km*1000)<1,rep:pf.genre==='rep'}:null;r.vd=r.perf?r.perf.v:null;
+    const c=[];if(r.best)for(const L of [5000,10000,21097.5,42195])if(r.best[L])c.push({d:L,t:r.best[L]*cf,v:vdotOf(L,r.best[L]*cf)});
+    if(r.km>=4.8)c.push({d:r.km*1000,t:r.movAdj,v:vdotOf(r.km*1000,r.movAdj),whole:true});
+    const ok=c.filter(x=>x.v>25&&x.v<85);r.perf=ok.sort((a,b)=>b.v-a.v)[0]||null;r.vd=r.perf?r.perf.v:null;
     r.ef=(r.hrAvg&&r.km>=6)?(r.km*1000/(r.mov/60))/r.hrAvg:null;
   }
   // écarte les valeurs aberrantes (GPS, activité mal typée) : > 4 points au-dessus du 2e meilleur VDOT sur ±365 j
@@ -133,12 +132,7 @@ export function analyse(D,p){
   const months=d3.rollups(runs,v=>{const z=zsum(v);return{km:d3.sum(v,r=>r.km),h:d3.sum(v,r=>r.mov)/3600,n:v.length,vd:d3.max(v,r=>r.vd),long:d3.max(v,r=>r.km),z}},r=>mk(r.date)).sort((a,b)=>a[0]-b[0]);
   A.months=months.map(([t,o])=>({t,...o}));
   // enveloppe VDOT (max glissant 3 mois)
-  // un seul chiffre (demande de judo, 9 déc. 2026) : depuis la création du plan, la courbe ne dépasse pas le niveau du plan, et
-  // finit sur le niveau affiché. Une séance plus rapide relève le plan (core/vdotperf.ts) ; une séance qui reste au-dessus a été
-  // écartée par ses garde-fous (activité aberrante, +8 points, parcours vallonné).
   A.env=A.months.map((m,i,arr)=>({t:m.t,v:d3.max(arr.filter(x=>x.t<=m.t&&x.t>m.t-92*DAY),x=>x.vd)})).filter(x=>x.v);
-  if(A.vdotSrc==='plan'&&A.vdotPlanAt){const mk0=(t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)})(A.vdotPlanAt);A.env.forEach(e=>{if(e.t>=mk0&&e.v>A.vdot)e.v=A.vdot});
-    const L=A.env[A.env.length-1],mNow=(t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)})(today);if(L&&L.t===mNow)L.v=A.vdot;else A.env.push({t:mNow,v:A.vdot})}
   // tendance 18 mois
   const envR=A.env.filter(x=>x.t>today-548*DAY);
   if(envR.length>=6){const xs=envR.map(e=>(e.t-today)/(30.44*DAY)),ys=envR.map(e=>e.v);const mx=d3.mean(xs),my=d3.mean(ys);const b=d3.sum(xs.map((x,i)=>(x-mx)*(ys[i]-my)))/d3.sum(xs.map(x=>(x-mx)**2));A.slope=b;A.trendA=my-b*mx}else A.slope=0;
@@ -173,16 +167,21 @@ export function analyse(D,p){
   A.bf=p.bf||null;
   // ---- allures et zones
   const v=A.vdot;
-  // allures de Daniels du niveau retenu : la même fonction que le plan (core/engine.ts pacesOf)
-  {const Q=pacesOf(v);A.paces={E:Q.E.slice(),M:Q.M,T:Q.T,I:Q.I,R:Q.R}}
+  A.paces={E:[0,0],M:timeFor(v,42195)/42.195,T:0,I:60000/velAtVO2(v),R:timeFor(v,1609.34)/1.60934};
+  A.paces.T=3600/(distIn(v,3600)/1000);
   // relation FC–vitesse personnelle (sorties plates ≥ 6 km, 6 derniers mois) pour les allures faciles
   const hrRuns=runs.filter(r=>r.date>today-182*DAY&&r.km>=6&&r.hrAvg&&(r.elev/r.km)<12&&r.mov<r.km*480);
   A.hrReg=null;
   if(hrRuns.length>=15){const xs=hrRuns.map(r=>r.hrAvg),ys=hrRuns.map(r=>r.km*1000/r.mov);const mx=d3.mean(xs),my=d3.mean(ys);const sxy=d3.sum(xs.map((x,i)=>(x-mx)*(ys[i]-my))),sxx=d3.sum(xs.map(x=>(x-mx)**2)),syy=d3.sum(ys.map(y=>(y-my)**2));const b=sxy/sxx,rr=sxy/Math.sqrt(sxx*syy);if(b>0&&rr>0.45)A.hrReg={a:my-b*mx,b,r:rr,n:hrRuns.length}}
   const vv=velAtVO2(v)/60;const pHR=h=>A.hrReg?1000/(A.hrReg.a+A.hrReg.b*h):null;
-  // footings tirés du chrono (E de Daniels) ; la relation FC–allure de la personne reste un repère (A.hrReg)
-  A.paceSrc='daniels';A.paceFc=A.hrReg?[pHR(A.zoneBpm[1]),pHR(A.zoneBpm[0])]:null;
-  A.zonePace=zonesAllure(A.paces); // core/zonesallure.ts : même échelle que le plan
+  // sans relation cardio–vitesse : endurance à 65–75 % de la vitesse au seuil (core/zonesfc.ts), comme le plan
+  const ES=enduranceSeuil(A.paces.T);
+  // footings tirés du chrono (choix de Julien, 7 déc. 2026) ; la relation FC–allure de la personne reste un repère (A.hrReg)
+  let eF=ES[0];eF=Math.max(eF,A.paces.M*1.08);
+  // plage facile : 10 % de largeur au plus (comme Daniels) ; Z1 : 8 % (avant : jusqu'à 25 % et 15 %, plages illisibles)
+  let eS=Math.max(ES[1],eF*1.06);
+  A.paces.E=[eF,eS];A.paceSrc='daniels';A.paceFc=A.hrReg?[pHR(A.zoneBpm[1]),pHR(A.zoneBpm[0])]:null;
+  A.zonePace=zonesAllure(eF,eS,A.paces.M,A.paces.T,A.paces.I); // core/zonesallure.ts : Z3 étroite autour de l'allure marathon
   // le temps de marathon n'est tenable qu'avec une base d'endurance : règle de terrain de Tempo, 35 km/sem et une sortie longue d'au moins 20 km
   A.marOk=(A.km12w||0)>=35&&(A.long8w||0)>=20;
   // temps réalistes : Daniels jusqu'au semi ; au-delà, corrigé par le volume habituel (Vickers 2016) ou par ton propre marathon (core/predire.ts)

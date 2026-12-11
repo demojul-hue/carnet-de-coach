@@ -12,7 +12,6 @@ import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
 import { vdotSeances, releverPlan } from '../core/vdotseances';
-import { meilleurePerf, relevePerf, libellePerf } from '../core/vdotperf';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -84,22 +83,12 @@ export function construire(DATA: any, montre: any): any {
   const EPu = EPn || P?.EP || null;
   // VDOT des séances (core/vdotseances.ts) : les séances de qualité des 4 dernières semaines contre les allures prévues ;
   // 3 séances nettement plus rapides relèvent le plan d'un point (au plus une fois toutes les 3 semaines), enregistré tout de suite
-  const garder = () => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P!.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : refait à la prochaine ouverture */ } };
-  // VDOT de la dernière meilleure performance (core/vdotperf.ts) : une course, un meilleur effort ou une répétition courue depuis
-  // la création du plan, plus rapide que son niveau, relève tout le plan à ce VDOT (jamais de baisse). Un seul chiffre ensuite :
-  // celui du plan, affiché dans Progrès, Plan et Allures, et la courbe s'y arrête (core/analyse).
-  if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut && P.EP.vdot > 0) {
-    try {
-      const B = meilleurePerf(DATA?.runs || [], P.EP.cree || P.EP.debut, P.EP.vdot);
-      const d = relevePerf(P.EP.vdot, B);
-      if (B && d > 0) { releverPlan(P.EP, d, Date.now(), { n: 1, ecart: d, perf: libellePerf(B), date: B.date }); V.releve = P.EP.releves[P.EP.releves.length - 1]; garder(); }
-    } catch (e) { console.error('vdotPerf', e); }
-  }
   if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut) {
     try {
       let F = vdotSeances(DATA?.runs || [], P.EP);
       if (F.relever && F.ecart != null) {
-        releverPlan(P.EP, 1, Date.now(), { n: F.n, ecart: F.ecart }); V.releve = P.EP.releves[P.EP.releves.length - 1]; garder();
+        releverPlan(P.EP, 1, Date.now(), { n: F.n, ecart: F.ecart }); V.releve = P.EP.releves[P.EP.releves.length - 1];
+        try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : le relevé sera refait */ }
         F = vdotSeances(DATA?.runs || [], P.EP);
       }
       V.formeSeances = F;
