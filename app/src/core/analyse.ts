@@ -49,8 +49,8 @@ export function analyse(D,p){
     r.cond=CM[runKey(r)]||0;
     // conditions : celles choisies à la main, sinon la météo de la sortie (chaleur, humidité, vent ; ui/weather.ts)
     const cf=1/(1+(r.cond?COND[r.cond].p:(r.wx&&r.wx.cost>0?Math.min(r.wx.cost,0.15):0)));r.movAdj=r.mov*cf;
-    // même règle que le niveau du plan (core/vdotperf.ts) : sortie entière, meilleurs efforts de 1 500 m et plus, répétitions
-    const pf=perfSeance(r,cf);r.perf=pf?{d:pf.d,t:pf.t*cf,v:pf.vdot,whole:pf.genre==='course'&&Math.abs(pf.d-r.km*1000)<1,rep:pf.genre==='rep'}:null;r.vd=r.perf?r.perf.v:null;
+    // même règle que le niveau du plan (core/vdotperf.ts) : la sortie entière seulement (choix de judo, 11 déc. 2026)
+    const pf=perfSeance(r,cf);r.perf=pf?{d:pf.d,t:pf.t*cf,v:pf.vdot,whole:true}:null;r.vd=r.perf?r.perf.v:null;
     r.ef=(r.hrAvg&&r.km>=6)?(r.km*1000/(r.mov/60))/r.hrAvg:null;
   }
   // écarte les valeurs aberrantes (GPS, activité mal typée) : > 4 points au-dessus du 2e meilleur VDOT sur ±365 j
@@ -135,7 +135,7 @@ export function analyse(D,p){
   // enveloppe VDOT (max glissant 3 mois)
   // un seul chiffre (demande de judo, 9 déc. 2026) : depuis la création du plan, la courbe ne dépasse pas le niveau du plan, et
   // finit sur le niveau affiché. Une séance plus rapide relève le plan (core/vdotperf.ts) ; une séance qui reste au-dessus a été
-  // écartée par ses garde-fous (activité aberrante, +8 points, parcours vallonné).
+  // écartée par ses garde-fous (activité aberrante, +8 points).
   A.env=A.months.map((m,i,arr)=>({t:m.t,v:d3.max(arr.filter(x=>x.t<=m.t&&x.t>m.t-92*DAY),x=>x.vd)})).filter(x=>x.v);
   if(A.vdotSrc==='plan'&&A.vdotPlanAt){const mk0=(t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)})(A.vdotPlanAt);A.env.forEach(e=>{if(e.t>=mk0&&e.v>A.vdot)e.v=A.vdot});
     const L=A.env[A.env.length-1],mNow=(t=>{const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1)})(today);if(L&&L.t===mNow)L.v=A.vdot;else A.env.push({t:mNow,v:A.vdot})}
