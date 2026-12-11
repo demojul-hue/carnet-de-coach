@@ -13,3 +13,16 @@ html,body{height:100%;margin:0;background:var(--paper)}
 /* glissement entre écrans (v2.js › TempoPager) : les voisins s'affichent pendant que la molette tourne */
 .screen.peek{display:block;will-change:transform}
 .screen.loin{visibility:hidden}
+/* iPhone (encoche, île dynamique, barre d'accueil) : avec viewport-fit=cover, l'appli passe sous la barre d'état
+   et sous la barre d'accueil. Les écrans commencent sous la barre d'état, la molette et les boutons du bas
+   restent au-dessus de la barre d'accueil. --sat/--sab : réglables dans les tests (Chromium n'a pas d'encoche). */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+.viewport .screen,.viewport .mu-ov,.viewport .curtain,.viewport .countdown{top:var(--sat)}
+.viewport .ob-scr{top:var(--sat)}
+/* plein écran jusqu'en bas (rien ne doit apparaître dessous), contenu qui s'arrête au-dessus de la barre d'accueil */
+.viewport .ob,.viewport .mu-ov{background:var(--paper)}
+.viewport .ob-scr,.viewport .mu-ov{padding-bottom:var(--sab);box-sizing:border-box}
+.viewport .screen.has-nav{padding-bottom:calc(100px + var(--sab))}
+.viewport .dial{padding-bottom:calc(6px + var(--sab))}
+.viewport .tabbar6{padding-bottom:calc(16px + var(--sab));height:calc(84px + var(--sab))}
+.viewport .sheet{padding-bottom:calc(26px + var(--sab));max-height:calc(78% - var(--sat))}
