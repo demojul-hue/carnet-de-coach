@@ -267,7 +267,7 @@
     strava: () => {
       const st = O.stravaState;
       if (st === 'importing') return `<div class="ob-imp"><span class="ob-mono ink">Analyse de ton archive…</span><div class="ob-bar"><i id="ob-ip" style="width:${O.stravaPct}%"></i></div><span class="ob-mono" id="ob-it">${O.stravaPct} %</span></div><div class="ob-sp"></div>${nextBtn()}`;
-      if (st === 'done') return `<div class="ob-res"><span class="ob-mono">Archive importée</span><b>${RS && RS.n ? RS.n + ' sortie' + (RS.n > 1 ? 's' : '') + ' de course' : 'Archive lue'}</b><ul><li>Tes allures réelles, séance par séance</li><li>Ton volume et ta régularité</li><li>Tes courses et tes meilleurs efforts</li></ul>${O.sv && Object.keys(O.sv).length ? `<p class="ob-mono ink" style="margin:10px 0 0">Strava a remplacé ${Object.keys(O.sv).length} donnée${Object.keys(O.sv).length > 1 ? 's' : ''} venue${Object.keys(O.sv).length > 1 ? 's' : ''} de ta montre ou de tes réponses. Aux étapes suivantes, tu pourras garder Strava ou revenir à chacune.</p>` : ''}</div><div class="ob-sp"></div>${nextBtn()}`;
+      if (st === 'done') return `<div class="ob-res"><span class="ob-mono">Archive importée</span><b>${nStrava() ? nStrava() + ' sortie' + (nStrava() > 1 ? 's' : '') + ' de course' : 'Archive lue'}</b><ul><li>Tes allures réelles, séance par séance</li><li>Ton volume et ta régularité</li><li>Tes courses et tes meilleurs efforts</li></ul>${O.sv && Object.keys(O.sv).length ? `<p class="ob-mono ink" style="margin:10px 0 0">Strava a remplacé ${Object.keys(O.sv).length} donnée${Object.keys(O.sv).length > 1 ? 's' : ''} venue${Object.keys(O.sv).length > 1 ? 's' : ''} de ta montre ou de tes réponses. Aux étapes suivantes, tu pourras garder Strava ou revenir à chacune.</p>` : ''}</div><div class="ob-sp"></div>${nextBtn()}`;
       return `${NOTE_STRAVA()}
       <label class="ob-btn ghost" style="margin-top:16px;cursor:pointer"><span>Importer mon archive (.zip)</span><span aria-hidden="true">↑</span><input type="file" accept=".zip,application/zip" data-in="zip" class="sr"></label>
       ${O.stravaErr ? `<p class="ob-msg bad" role="alert">${esc(O.stravaErr)}</p>` : ''}
@@ -473,6 +473,9 @@
   /* ---------- rendu ---------- */
   const TITLES = { langue: 'Langue', volume: 'Ton volume actuel', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', coeur: 'Ton cœur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
   const SDONE = () => O.stravaState === 'done';
+  // sorties de course lues dans l'archive Strava. Celles déjà reçues de la montre restent sous la montre (pas de doublon) :
+  // compter les séances marquées « strava » donnait « 0 sortie » à qui avait déjà relié sa montre (retour d'un utilisateur, 8 déc.)
+  const nStrava = () => { if (O.stravaN > 0) return O.stravaN; try { const i = JSON.parse(localStorage.getItem('coach-strava-import') || 'null'); if (i && i.n > 0) return i.n; } catch (e) { /* */ } return RS && RS.n || 0; };
   const NOTEW = {
     get moteur() { return SDONE() ? 'D’après ton archive Strava : autres sports et volume réel. Vérifie.' : 'D’après ta montre : sports détectés et volume récent. Vérifie.'; },
     get exp() { return SDONE() ? 'D’après ton archive Strava : depuis quand tu cours. Vérifie.' : 'D’après ta montre : ta régularité récente. Vérifie.'; },
@@ -1115,7 +1118,7 @@
     const name = O.prenom.trim();
     const basic = CORE.some(([k]) => !DONE[k]());
     const tasks = [
-      SDONE() ? 'Analyse de ' + (RS && RS.n || 0) + ' sorties Strava' : O.fromWatch ? 'Lecture des données de ta montre' : 'Lecture de ton profil',
+      SDONE() ? (nStrava() ? 'Analyse de ' + nStrava() + ' sortie' + (nStrava() > 1 ? 's' : '') + ' Strava' : 'Lecture de ton archive Strava') : O.fromWatch ? 'Lecture des données de ta montre' : 'Lecture de ton profil',
       basic ? 'Estimation prudente de tes allures' : 'Calcul de tes allures et de tes zones',
       'Préparation de ton espace'
     ];
