@@ -903,7 +903,10 @@ function core(input: any): any {
      Une course posée un jour de repos prend la place du plus petit footing de la semaine (nombre de séances inchangé). */
   const at = (g: number) => { const wk = weeksOut[Math.floor(g / 7)]; return g >= 0 && wk ? { wk, i: g % 7 } : null; };
   // footing de remplacement : jamais plus long que le temps disponible ce jour-là
-  const easyAt = (s: any, f: number, o: any, i: number) => S.footing(Math.max(Math.min(3, Math.floor(durOf(DAYS[i]) / KT.paceMid('E'))), Math.min(Math.round(Math.min(s.km || 6, 10) * f), Math.floor(durOf(DAYS[i]) / KT.paceMid(o.rec ? 'REC' : 'E')))), o);
+  /* un jour de piste reste sur la piste (choix du coureur) : le footing qui remplace la séance avant une course y garde des
+     lignes droites ; la récupération d'après course reste un footing libre */
+  const easyAt = (s: any, f: number, o: any, i: number) => { const t = easyAt0(s, f, piste && !o.rec && pisteDays.includes(DAYS[i]) ? { strides: 4, title: 'Footing et lignes droites sur la piste' } : o, i); if (piste && !o.rec && pisteDays.includes(DAYS[i])) t.spec.piste = true; return t; };
+  const easyAt0 = (s: any, f: number, o: any, i: number) => S.footing(Math.max(Math.min(3, Math.floor(durOf(DAYS[i]) / KT.paceMid('E'))), Math.min(Math.round(Math.min(s.km || 6, 10) * f), Math.floor(durOf(DAYS[i]) / KT.paceMid(o.rec ? 'REC' : 'E')))), o);
   const touches = new Set<number>(); // semaines modifiées par une course : comptées comme allégées par les contrôles
   // course principale : le plan s'arrête le jour de la course (plus rien après, cahier du coach, P0.2 ; avant : un footing de
   // récupération le lendemain d'un marathon couru le samedi). Autre course de 21 km et plus, ou prioritaire : repos le
