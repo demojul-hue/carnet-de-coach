@@ -85,7 +85,7 @@ export function construire(DATA: any, montre: any): any {
   // VDOT des séances (core/vdotseances.ts) : les séances de qualité des 4 dernières semaines contre les allures prévues ;
   // 3 séances nettement plus rapides relèvent le plan d'un point (au plus une fois toutes les 3 semaines), enregistré tout de suite
   const garder = () => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P!.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : refait à la prochaine ouverture */ } };
-  // VDOT de la dernière meilleure performance (core/vdotperf.ts) : une course ou une sortie entière courue depuis
+  // VDOT de la dernière meilleure performance (core/vdotperf.ts) : une course, un meilleur effort ou une répétition courue depuis
   // la création du plan, plus rapide que son niveau, relève tout le plan à ce VDOT (jamais de baisse). Un seul chiffre ensuite :
   // celui du plan, affiché dans Progrès, Plan et Allures, et la courbe s'y arrête (core/analyse).
   if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut && P.EP.vdot > 0) {

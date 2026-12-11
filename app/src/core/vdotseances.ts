@@ -94,7 +94,7 @@ export function releverPlan(EP: any, delta: number, now = Date.now(), info: { n:
   EP.log = EP.log || {}; const L = (EP.log[w0 + 1] = EP.log[w0 + 1] || []); // Plan range le journal par numéro de semaine (1 = première)
   if (info.perf) {
     L.push({ id: 900000 + EP.releves.length, title: `Niveau relevé : ${info.perf}`, items, changes: [], srcs: ['daniels'],
-      notes: [`<span>Ta meilleure course depuis la création du plan vaut un VDOT de ${fv(EP.vdot)}.</span> <span>Toutes les allures des semaines à venir en découlent (tables de Daniels).</span>`] });
+      notes: [`<span>Ta meilleure performance depuis la création du plan vaut un VDOT de ${fv(EP.vdot)}.</span> <span>Toutes les allures des semaines à venir en découlent (tables de Daniels).</span> <span>Une répétition de fractionné compte : courue sans être à fond, elle sous-estime plutôt ton niveau.</span>`] });
     return EP;
   }
   L.push({ id: 900000 + EP.releves.length, title: `Allures relevées : ${info.n} séances plus rapides que prévu`, items, changes: [], srcs: ['daniels'],

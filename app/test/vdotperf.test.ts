@@ -16,15 +16,14 @@ test('Un 10 km en 52 min après la création du plan relève le niveau de 35 à 
   assert.equal(relevePerf(35, p), 3.2);
 });
 
-test('Courses seulement (choix de judo, 11 déc. 2026) : ni répétition ni meilleur effort de la montre', () => {
+test('Une répétition d’un 6 × 1 000 m plus rapide que le niveau compte', () => {
   const rep = (t: number) => ({ d: 1000, t, v: 1000 / t });
-  const s = { date: NOW - DAY, km: 11, mov: 4500, best: { 1500: 330, 3000: 700 }, reps: { reps: [rep(290), rep(288), rep(250), rep(287), rep(289), rep(291)] } };
+  const s = { date: NOW - DAY, km: 11, mov: 3600, reps: { reps: [rep(290), rep(288), rep(270), rep(287), rep(289), rep(291)] } };
   const p = perfSeance(s)!;
-  assert.equal(p.genre, 'course'); assert.equal(p.d, 11000);
-  assert.ok(Math.abs(p.vdot - vdotOf(11000, 4500)) < 1e-9);
-  assert.equal(relevePerf(35, meilleurePerf([...fond, s], NOW - 30 * DAY, 35, NOW)), 0);
-  assert.equal(perfSeance({ date: NOW, km: 2.5, mov: 600 }), null); // moins de 3 km : pas une course
-  assert.equal(libellePerf({ vdot: 38, d: 10000, t: 3120, genre: 'course', date: NOW }), '10 km en 52:00');
+  assert.equal(p.genre, 'rep'); assert.equal(p.t, 270);
+  assert.ok(Math.abs(p.vdot - vdotOf(1000, 270)) < 1e-9);
+  assert.ok(relevePerf(35, meilleurePerf([...fond, s], NOW - 30 * DAY, 35, NOW)) > 0);
+  assert.match(libellePerf(p), /répétition de 1000 m en 4:30/);
 });
 
 test('Garde-fous : avant le plan, au-delà de +8 points, aberrant ou vallonné : rien ne monte', () => {
@@ -33,6 +32,8 @@ test('Garde-fous : avant le plan, au-delà de +8 points, aberrant ou vallonné :
   const gps = { date: NOW - DAY, km: 10, mov: 40 * 60 }; // VDOT 52 : +17 points
   const p = meilleurePerf([...fond, gps], NOW - 30 * DAY, 35, NOW);
   assert.ok(!p || p.vdot < 43);
+  const cote = { date: NOW - DAY, km: 8, mov: 3000, elev: 200, best: { 1500: 300 } };
+  assert.equal(perfSeance(cote)!.genre, 'course');
   assert.equal(relevePerf(35, { vdot: 35.2, d: 1, t: 1, genre: 'course', date: 0 }), 0);
 });
 
