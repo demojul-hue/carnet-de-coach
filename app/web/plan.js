@@ -9,7 +9,9 @@
   const anim = (el, k, o) => el && el.animate && el.animate(k, { duration: (o.d || 600) * spd(), delay: (o.delay || 0) * spd(), easing: o.e || 'cubic-bezier(.16,1,.3,1)', fill: o.fill || 'both' });
   const fr = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
   let NOW = 6, TODAY = 5, TOTAL = 25, START = new Date(2026, 9, 19), RACE_TXT = 'objectif 3:15:00 · départ à 4:37/km';
-  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], JL = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+  const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'], JLx = { fr: ['L', 'M', 'M', 'J', 'V', 'S', 'D'], en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] };
+  // initiales des jours dans la langue choisie (une lettre seule ne passe pas par la traduction)
+  const jl = () => JLx[(window.TempoLangue || {}).lang] || JLx.fr;
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const openSheet = (k, t, body) => {
     const sh = $('#sheet'), sc = $('#scrim');
@@ -314,7 +316,7 @@
     const cls = ['dc', 'fam-' + FAMC[s.f], s.f === 'r' ? 'repos' : '', today ? 'today' : '', s.manual ? 'manual' : '', s.adapted ? 'adapted' : '', s.cancel ? 'cancel' : ''].join(' ');
     const chips = [s.spec && s.spec.piste && !s.cancel ? `<span class="chip2 pst">${pisteOn ? 'Piste' : 'Sur route'}</span>` : '', renfoKey(w, i) ? `<span class="chip2 r">+ Renfo ${RF_MIN[renfoKey(w, i)]} min</span>` : ''].join('');
     return `<li class="v6"><button type="button" class="${cls}" data-i="${i}">
-      <span class="dd">${JL[i]}<b>${d.getDate()}</b></span>
+      <span class="dd">${jl()[i]}<b>${d.getDate()}</b></span>
       <span><span class="dt2">${s.t}</span>${subText(s, today) ? `<span class="ds">${subText(s, today)}</span>` : ''}${s.spec && !s.cancel && !isPastS(s) ? shape(s) : ''}${chips ? `<span class="chips2">${chips}</span>` : ''}</span>
       <span class="dk2">${s.km && !s.cancel ? `<span class="km2">${fr(s.km)} km</span>` : ''}${s.spec && !s.cancel ? `<span class="zn mono">${s.spec.zone}</span>` : ''}${stt ? `<span class="st2"><i class="${stt[0]}"></i>${stt[1]}</span>` : ''}</span>
     </button></li>`;
@@ -457,9 +459,9 @@
     race: (s) => ({ why: s.prio === 'B' ? 'Course de préparation : un test grandeur nature de ton allure, de ton échauffement et de ton ravitaillement.' : 'Le jour J.', ok: 'Allure régulière : écart sous 2 % entre la première et la seconde moitié.' })
   };
   // déplacer la séance : un jour de la semaine au choix, échangé avec ce qui y est prévu (jours passés et course exclus)
-  const moveHTML = (i, w) => `<div class="bk-mv"><p class="bk-h mono">Déplacer à un autre jour</p><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${JL.map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
+  const moveHTML = (i, w) => `<div class="bk-mv"><p class="bk-h mono">Déplacer à un autre jour</p><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${jl().map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
     const risque = ok && pairesDures(w, i, k).length > pairesDures(w, i, i).length;
-    return `<button type="button" class="mv-d${k === i ? ' cur' : ''}${risque ? ' risque' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i>${risque ? '<em aria-hidden="true">!</em>' : ''}</button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p>${JL.some((_, k) => k !== i && movable(k) && pairesDures(w, i, k).length > pairesDures(w, i, i).length) ? '<p class="bk-p small mv-warn"><b aria-hidden="true">!</b> <span>Deux séances dures se suivraient : garde un jour facile entre les deux.</span></p>' : ''}</div>`;
+    return `<button type="button" class="mv-d${k === i ? ' cur' : ''}${risque ? ' risque' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i>${risque ? '<em aria-hidden="true">!</em>' : ''}</button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p>${jl().some((_, k) => k !== i && movable(k) && pairesDures(w, i, k).length > pairesDures(w, i, i).length) ? '<p class="bk-p small mv-warn"><b aria-hidden="true">!</b> <span>Deux séances dures se suivraient : garde un jour facile entre les deux.</span></p>' : ''}</div>`;
   const backHTML = (s, i, w) => {
     const x = Object.assign({}, (GEN[s.f] || GEN.e)(s), DET[s.det] && !s.adapted && !ENGINE ? DET[s.det] : {}), f = FAM[s.f] || FAM.e;
     const past = isPastS(s), today = w === NOW && i === TODAY, stt = status(s), d = dayDate(w, i);

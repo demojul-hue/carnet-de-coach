@@ -100,7 +100,7 @@ export function construire(DATA: any, montre: any): any {
   // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
   if (V.plan && V.plan.wk) {
     const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
-    const L = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
     V.semaine = V.plan.wk.days.map((x: any, i: number) => {
       const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
       const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
