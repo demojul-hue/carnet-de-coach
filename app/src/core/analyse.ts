@@ -3,7 +3,7 @@ import { DAY, distIn, store, timeFor, vdotOf, velAtVO2 } from './util';
 import { vdotCardio } from './vdotcardio.ts';
 import { labo } from './labo';
 import { tempsRealiste } from './predire';
-import { choisirNiveau, penteMax } from './niveau';
+import { choisirNiveau, penteMax, recordPlausible } from './niveau';
 import { parseHMS } from './temps';
 import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
@@ -151,8 +151,12 @@ export function analyse(D,p){
   const defs=[];mars.forEach(m=>{m.marVd=vdotOf(42195,(m.movAdj||m.mov)*(42195/(m.km*1000)));const ctx=lvPool.filter(r=>r!==m&&Math.abs(r.date-m.date)<120*DAY&&r.km<30).map(r=>r.vd).sort((a,b)=>b-a);const ref=ctx.length>=2?(ctx[0]+ctx[1])/2:ctx[0];if(ref)defs.push({m,ref,def:Math.max(0,Math.min(5,ref-m.marVd))})});
   if(defs.length){const b=defs.reduce((a,c)=>c.def<a.def?c:a);A.marDef=b.def;A.marRef=b.m;A.marRefVd=b.ref}
   // ---- niveau de référence : forme actuelle + records des 24 derniers mois
+  // record plausible (retour utilisateur du 9 déc. 2026 : 10 km en 53 min, projection à 24 min) : un segment de la montre
+  // (GPS qui saute, vélo enregistré en course) ne fait pas un record s'il vaut un VDOT de 85 ou plus, ou plus de 8 points
+  // au-dessus du niveau retenu (même seuil que engine.ts D.niveauConnu ; règle de terrain de Tempo)
+  const plausible=(L,ta)=>recordPlausible(vdotOf(L,ta),A.vdot);
   const pbs={};for(const [L,lab] of STD){let best=null;
-    lvPool.forEach(r=>{if(r.date<today-730*DAY)return;let t=null;if(Math.abs(r.km*1000-L)/L<0.03)t=r.mov*(L/(r.km*1000));if(L<=21097.5&&r.best&&r.best[L]&&!r.manual&&(!t||r.best[L]<t))t=r.best[L];if(!t)return;if(t/(L/1000)>390)return;const ta=t/(1+COND[r.cond||0].p);if(!best||ta<best.ta)best={t,ta,cond:r.cond||0,date:r.date,name:r.name,manual:!!r.manual}});
+    lvPool.forEach(r=>{if(r.date<today-730*DAY)return;let t=null;if(Math.abs(r.km*1000-L)/L<0.03)t=r.mov*(L/(r.km*1000));if(L<=21097.5&&r.best&&r.best[L]&&!r.manual&&(!t||r.best[L]<t))t=r.best[L];if(!t)return;if(t/(L/1000)>390)return;const ta=t/(1+COND[r.cond||0].p);if(!r.manual&&!plausible(L,ta))return;if(!best||ta<best.ta)best={t,ta,cond:r.cond||0,date:r.date,name:r.name,manual:!!r.manual}});
     if(best){best.vd=vdotOf(L,best.ta);pbs[L]=best}}
   for(const d of DECL){if(!STD.some(x=>x[0]===d.L))continue;const dt=Date.UTC(d.y,6,1);if(dt<today-730*DAY)continue;const m=pbs[d.L];if(m&&new Date(m.date).getUTCFullYear()>d.y&&m.ta<d.t)continue;
     pbs[d.L]={t:d.t,ta:d.t,cond:0,date:dt,name:'Ta référence (onboarding)',manual:true,decl:true,vd:vdotOf(d.L,d.t)}}
