@@ -7839,5 +7839,8 @@
 "✓ Performance au niveau de ton meilleur (VDOT {0}).": "✓ Performance at your best level (VDOT {0}).",
 "Cardio": "Heart rate",
 "Format": "Format",
-"journée légère": "light day"
+"journée légère": "light day",
+"Calculé le {0}, il monte dès qu’une course vaut plus.": "Calculated on {0}, it goes up as soon as a race is worth more.",
+"Ton niveau suit ta dernière meilleure course.": "Your level follows your latest best race.",
+"Ta meilleure course depuis la création du plan vaut un VDOT de {0}.": "Your best race since the plan was created is worth a VDOT of {0}."
 }

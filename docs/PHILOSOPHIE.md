@@ -14,10 +14,9 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   à 65–75 % de la vitesse au seuil (plus lents).
 - **Zones d'allure Z1–Z5** (core/zonesallure.ts, une seule règle pour Progrès et le plan) : Z1 plus lent que E, Z2 = E,
   Z3 autour de M, Z4 autour de T, Z5 = I et R ; bornes à mi-chemin entre deux allures de Daniels (*règle de Tempo*).
-- **Niveau qui suit les performances** (core/vdotperf.ts) : après la création du plan, une course, un meilleur effort de
-  1 500 m et plus ou une répétition de 1 000 m et plus qui vaut un VDOT plus haut relève tout le plan (jamais de baisse).
-  Une répétition non courue à fond est une borne basse du niveau (*règle de Tempo*). Garde-fous : activité aberrante,
-  plus de 8 points au-dessus du plan, parcours vallonné pour les segments.
+- **Niveau qui suit les courses** (core/vdotperf.ts) : après la création du plan, une course ou une sortie entière (3 km et
+  plus) qui vaut un VDOT plus haut relève tout le plan (jamais de baisse). Jamais une répétition ni un meilleur effort de la
+  montre (choix de judo, 11 déc. 2026). Garde-fous : activité aberrante, plus de 8 points au-dessus du plan.
 - **Zones cardiaques** : une seule règle pour Progrès et le plan (core/zonesfc.ts). FC de repos connue : Karvonen, bornes à
   60, 70, 80 et 90 % de la FC de réserve (pourcentages = repères d'entraîneurs). Sinon % de FC max (Seiler). Un test
   d'effort saisi passe avant.
