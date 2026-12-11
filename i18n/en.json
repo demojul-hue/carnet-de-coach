@@ -7829,5 +7829,8 @@
 "Format": "Format",
 "journée légère": "light day",
 "Allures d’avant.": "Previous paces.",
-"Tes footings et ton niveau reviennent au calcul d’avant le {0} décembre.": "Your easy runs and your level go back to the calculation used before December {0}."
+"Tes footings et ton niveau reviennent au calcul d’avant le {0} décembre.": "Your easy runs and your level go back to the calculation used before December {0}.",
+"Mois/année": "Month/year",
+"Mois entre {0} et {1} (ex. {2}/{3}).": "Month between {0} and {1} (e.g. {2}/{3}).",
+"Ce mois n’est pas encore passé.": "That month hasn’t happened yet."
 }

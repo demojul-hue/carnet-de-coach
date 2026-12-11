@@ -66,7 +66,7 @@
 .ob-q .ob-seg{width:52px;height:44px;font-size:14px}
 .ob-consent{margin-top:14px;display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.35;cursor:pointer}
 .ob-consent input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}
-.ob-ref-h,.ob-ref-r{display:grid;grid-template-columns:minmax(0,1fr) 112px 64px;column-gap:14px;align-items:center}
+.ob-ref-h,.ob-ref-r{display:grid;grid-template-columns:minmax(0,1fr) 104px 84px;column-gap:10px;align-items:center}
 .ob-ref-h{border-bottom:1px solid var(--ink);padding-bottom:4px}
 .ob-ref{border-bottom:1px solid var(--line);padding:4px 0 2px}
 .ob-ref-r{min-height:40px}
