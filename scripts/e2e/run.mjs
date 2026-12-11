@@ -564,6 +564,8 @@ await s.setInputFiles('.ob input[data-in="zip"]', { name: 'export.zip', mimeType
 await s.waitForFunction(() => window.TempoOnboarding.state().stravaState === 'done', null, { timeout: 30000 }).catch(() => {});
 const sv = await s.evaluate(() => ({ st: window.TempoOnboarding.state().stravaState, n: window.TempoDonnees.etat().sorties, ref: window.TempoOnboarding.state().refs['10k'].time }));
 ok(sv.st === 'done' && sv.n === 40, `archive Strava importée (${sv.n} sorties)`);
+// le nombre affiché vient de l'archive, pas des séances marquées « strava » (0 quand elles étaient déjà venues de la montre)
+ok(await s.evaluate(() => /40 sorties de course/.test(document.querySelector('.ob-res')?.textContent || '')), 'Strava : « 40 sorties de course » affiché après l’import');
 ok(sv.ref === '41:25', `meilleur temps sur 10 km lu dans l’archive (${sv.ref})`);
 await shot(s, '07-strava');
 await act(s, 'next'); await finirSansObjectif(s);
