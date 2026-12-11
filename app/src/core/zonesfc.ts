@@ -18,7 +18,6 @@ export function zonesFc(hrMax: number, hrRest?: number | null): ZonesFc {
   return { bornes: SEILER.map((p) => Math.round(p * hrMax)) as ZonesFc['bornes'], methode: 'fcmax' };
 }
 /**
- * PLUS UTILISÉ depuis le 9 déc. 2026 (footings = E de Daniels, core/engine.ts pacesOf) ; gardé pour mémoire et pour les tests.
  * Allures d'endurance (s/km, [rapide, lente]) : 65 à 75 % de la vitesse au seuil (avant le 7 déc. au soir : 72 à 82 %) (T de Daniels, l'allure tenue environ
  * une heure). Règle de terrain (choix de Julien, déc. 2026) : c'est 57 à 65 % de la VMA environ, le bas de l'« endurance
  * fondamentale » des entraîneurs français ; les allures E de Daniels (78 à 87 % de la vitesse au seuil) étaient plus vives.

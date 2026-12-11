@@ -9,14 +9,8 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **Cinq allures** (facile, marathon, seuil, VMA, vitesse) par les équations de Daniels (2014). Les allures faciles suivent
   le chrono (voir Endurance) : depuis le 7 déc. 2026, plus aucune allure du plan ne vient du cardio de la montre (jugé peu
   fiable par Julien) ; l'allure courue en Z2 et la relation cardio–vitesse ne sont plus que des repères.
-- **Allures** (9 déc. 2026, demande de judo) : toutes selon Daniels, du VDOT du plan. E = 59 à 74 % de la VO2max, M = allure
-  de course du marathon, T = 88 %, I = 97,5 %, R = allure du mile (core/engine.ts pacesOf). Du 7 au 9 déc., les footings étaient
-  à 65–75 % de la vitesse au seuil (plus lents).
-- **Zones d'allure Z1–Z5** (core/zonesallure.ts, une seule règle pour Progrès et le plan) : Z1 plus lent que E, Z2 = E,
-  Z3 autour de M, Z4 autour de T, Z5 = I et R ; bornes à mi-chemin entre deux allures de Daniels (*règle de Tempo*).
-- **Niveau qui suit les courses** (core/vdotperf.ts) : après la création du plan, une course ou une sortie entière (3 km et
-  plus) qui vaut un VDOT plus haut relève tout le plan (jamais de baisse). Jamais une répétition ni un meilleur effort de la
-  montre (choix de judo, 11 déc. 2026). Garde-fous : activité aberrante, plus de 8 points au-dessus du plan.
+- **Endurance** (décembre 2026, choix de Julien) : 65 à 75 % de la vitesse au seuil (≈ 57–65 % de la VMA ; 72–82 % jugé un peu vif par Julien le 7 déc.), *règle de
+  terrain* des entraîneurs français, plus lente que le E de Daniels. Marathon, seuil, VMA et vitesse restent de Daniels.
 - **Zones cardiaques** : une seule règle pour Progrès et le plan (core/zonesfc.ts). FC de repos connue : Karvonen, bornes à
   60, 70, 80 et 90 % de la FC de réserve (pourcentages = repères d'entraîneurs). Sinon % de FC max (Seiler). Un test
   d'effort saisi passe avant.

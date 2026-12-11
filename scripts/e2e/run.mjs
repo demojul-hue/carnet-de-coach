@@ -286,9 +286,8 @@ await onglet(p, 'plan');
 const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
 ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);
 // jour de piste (mercredi) : uniquement des séances sur la piste ; « Changer de séance » propose une autre séance de qualité
-// (les 4 jours qui suivent une course sont de la récupération, les 3 qui la précèdent un footing d'avant-course : exclus, sinon
-// le contrôle dépend de la date du jour, qui place la course de préparation)
-const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const flat = EP.weeks.flatMap((w) => w.days); const apres = (g) => flat.slice(Math.max(0, g - 4), g + 4).some((s) => s.f === 'race');
+// (les 4 jours qui suivent une course sont de la récupération : exclus, sinon le contrôle dépend de la date du jour, qui place la course de préparation)
+const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const flat = EP.weeks.flatMap((w) => w.days); const apres = (g) => flat.slice(Math.max(0, g - 4), g).some((s) => s.f === 'race');
   const me = EP.weeks.map((w, k) => ({ s: w.days[2], g: k * 7 + 2 })).filter(({ s, g }) => s.f !== 'race' && !/course|^Footing court/.test(s.t) && !apres(g)).map(({ s }) => s);
   return { n: me.length, hors: me.filter((s) => !(s.spec && s.spec.piste)).map((s) => s.t) }; });
 ok(pi.n > 5 && !pi.hors.length, `jour de piste respecté : ${pi.n} mercredis sur la piste${pi.hors.length ? ' — hors piste : ' + pi.hors.join(', ') : ''}`);
