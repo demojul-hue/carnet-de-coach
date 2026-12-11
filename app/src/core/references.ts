@@ -9,7 +9,9 @@ const pct = (t: number): number => 0.8 + 0.1894393 * Math.exp(-0.012778 * t) + 0
 /** VDOT de Daniels et Gilbert pour une distance (m) courue en sec secondes. */
 export const vdotDe = (m: number, sec: number): number => { const t = sec / 60; return vo2(m / t) / pct(t); };
 
-export interface Reference { L: number; t: number; y: number }
+export interface Reference { L: number; t: number; y: number; /** mois (1 à 12), facultatif : sans lui, le 15 juillet */ m?: number }
+/** Date d'une référence : son mois s'il est connu, sinon le milieu de l'année. */
+export const dateRef = (d: { y: number; m?: number }): number => Date.UTC(d.y, d.m ? d.m - 1 : 6, d.m ? 15 : 1);
 export interface Record { ev: string; L: number; y: number; t: number; date?: number; name?: string; decl?: boolean }
 
 const DIST: { [k: string]: number } = { '800': 800, '1500': 1500, '3000': 3000, '5k': 5000, '10k': 10000, semi: 21097.5, mara: 42195 };
@@ -23,7 +25,8 @@ export function refsDeclarees(refs: unknown, annee: number): Reference[] {
     const L = DIST[k]; if (!L || !r || !r.time) continue;
     const t = lireCible(r.time, L); if (t == null || t <= 0) continue;
     const y = +r.year > 1900 && +r.year <= annee + 1 ? Math.round(+r.year) : annee;
-    out.push({ L, t, y });
+    const m = +r.month >= 1 && +r.month <= 12 ? Math.round(+r.month) : undefined;
+    out.push(m ? { L, t, y, m } : { L, t, y });
   }
   return out;
 }
@@ -42,6 +45,6 @@ export function fusionRecords(mesures: Record[], refs: Reference[], annee: numbe
     if (d && r.y <= d.y && (r.y === d.y || r.t < d.t)) return false;
     return vdotDe(r.L, r.t) <= cap;
   });
-  for (const d of refs) if (noms[d.L]) gardes.push({ ev: noms[d.L], L: d.L, y: d.y, t: d.t, date: Date.UTC(d.y, 6, 1), name: 'Ta référence (onboarding)', decl: true });
+  for (const d of refs) if (noms[d.L]) gardes.push({ ev: noms[d.L], L: d.L, y: d.y, t: d.t, date: dateRef(d), name: 'Ta référence (onboarding)', decl: true });
   return gardes;
 }

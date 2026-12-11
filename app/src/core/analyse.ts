@@ -9,7 +9,7 @@ import { chargeAutre } from './autres.ts';
 import { choisirFcMax, fcMaxFormule, fcMaxVue } from './fcmax.ts';
 import { zonesAllure } from './zonesallure.ts';
 import { zonesFc, enduranceSeuil } from './zonesfc.ts';
-import { fusionRecords, MARGE } from './references.ts';
+import { fusionRecords, MARGE, dateRef } from './references.ts';
 
 /* =====================================================================
    ANALYSE
@@ -154,7 +154,7 @@ export function analyse(D,p){
   const pbs={};for(const [L,lab] of STD){let best=null;
     lvPool.forEach(r=>{if(r.date<today-730*DAY)return;let t=null;if(Math.abs(r.km*1000-L)/L<0.03)t=r.mov*(L/(r.km*1000));if(L<=21097.5&&r.best&&r.best[L]&&!r.manual&&(!t||r.best[L]<t))t=r.best[L];if(!t)return;if(t/(L/1000)>390)return;const ta=t/(1+COND[r.cond||0].p);if(!best||ta<best.ta)best={t,ta,cond:r.cond||0,date:r.date,name:r.name,manual:!!r.manual}});
     if(best){best.vd=vdotOf(L,best.ta);pbs[L]=best}}
-  for(const d of DECL){if(!STD.some(x=>x[0]===d.L))continue;const dt=Date.UTC(d.y,6,1);if(dt<today-730*DAY)continue;const m=pbs[d.L];if(m&&new Date(m.date).getUTCFullYear()>d.y&&m.ta<d.t)continue;
+  for(const d of DECL){if(!STD.some(x=>x[0]===d.L))continue;const dt=dateRef(d);if(dt<today-730*DAY)continue;const m=pbs[d.L];if(m&&new Date(m.date).getUTCFullYear()>d.y&&m.ta<d.t)continue;
     pbs[d.L]={t:d.t,ta:d.t,cond:0,date:dt,name:'Ta référence (onboarding)',manual:true,decl:true,vd:vdotOf(d.L,d.t)}}
   if(DECL.length){const c=DECL.filter(d=>annee-d.y<=2);const cap=c.length?Math.max(...c.map(d=>vdotOf(d.L,d.t)))*MARGE:Infinity;for(const L in pbs)if(!pbs[L].decl&&pbs[L].vd>cap)delete pbs[L]}
   const pbList=Object.entries(pbs).map(([L,b])=>({L:+L,...b}));
