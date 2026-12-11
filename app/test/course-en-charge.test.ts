@@ -19,7 +19,8 @@ test('semi en charge dans une préparation marathon : semaine pleine, volume gar
   assert.equal(wk.light, false); assert.ok(!wk.race);
   assert.ok(wk.vol >= sans.weeks[9].vol - 1, `${wk.vol} < ${sans.weeks[9].vol}`);
   assert.ok(wk.vol >= wk.days.filter((s: any) => s.f !== 'race').reduce((a: number, s: any) => a + s.km, 0) + 21); // la course compte
-  assert.ok(pl.weeks[10].vol >= sans.weeks[10].vol * 0.95 && !pl.weeks[10].light, `semaine d’après gardée : ${pl.weeks[10].vol} contre ${sans.weeks[10].vol}`);
+  // 0,93 depuis les footings de Daniels (9 déc. 2026) : les lendemains de course, plus courts en temps, pèsent un peu plus
+  assert.ok(pl.weeks[10].vol >= sans.weeks[10].vol * 0.93 && !pl.weeks[10].light, `semaine d’après gardée : ${pl.weeks[10].vol} contre ${sans.weeks[10].vol}`);
   assert.ok(!wk.days.some((s: any) => s.f === 'l'), 'la course remplace la sortie longue');
   assert.ok(pl.notes.some((n: any) => n.k === 'charge'));
   assert.deepEqual(check(pl, inp), []);

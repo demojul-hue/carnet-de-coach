@@ -61,13 +61,14 @@ export function vdotSeances(runs: RunS[], EP: any, now = Date.now()): VdotSeance
   }
   out.sort((a, b) => b.date - a.date);
   const ecart = out.length ? Math.round(med(out.map((x) => x.ecart)) * 10) / 10 : null;
-  const dernier = EP && Array.isArray(EP.releves) && EP.releves.length ? EP.releves[EP.releves.length - 1].at : 0;
+  const rs = EP && Array.isArray(EP.releves) ? EP.releves.filter((x: any) => !x.perf) : []; // relevés par une performance (core/vdotperf) : pas de délai
+  const dernier = rs.length ? rs[rs.length - 1].at : 0;
   const relever = out.length >= MIN_SEANCES && ecart != null && ecart >= SEUIL && now - dernier >= ECART_RELEVE * DAY;
   return { n: out.length, ecart, vdot: ecart != null && EP && EP.vdot ? Math.round((EP.vdot + ecart) * 10) / 10 : null, seances: out, relever };
 }
 
 /** Plan relevé de `delta` points : allures des semaines à venir et niveau du plan (les semaines passées gardent les leurs). */
-export function releverPlan(EP: any, delta: number, now = Date.now(), info: { n: number; ecart: number } = { n: 0, ecart: 0 }): any {
+export function releverPlan(EP: any, delta: number, now = Date.now(), info: { n: number; ecart: number; perf?: string; date?: number } = { n: 0, ecart: 0 }): any {
   const j = Math.floor((now - EP.debut) / DAY), w0 = Math.max(0, Math.floor(j / 7));
   const monte = (P: any, vd: number) => {
     if (!P) return P;
@@ -82,8 +83,8 @@ export function releverPlan(EP: any, delta: number, now = Date.now(), info: { n:
   EP.weeks.forEach((wk: any, i: number) => { if (i >= w0 && wk.paces) { const v = wk.vdot || de; wk.paces = monte(wk.paces, v); wk.vdot = Math.round((v + delta) * 10) / 10; } });
   EP.paces = monte(EP.paces, de);
   EP.vdot = Math.round((de + delta) * 10) / 10;
-  EP.src = { ...(EP.src || {}), vdot: `séances · ${info.n} séances de qualité plus rapides que prévu (VDOT ${String(de).replace('.', ',')} → ${String(EP.vdot).replace('.', ',')})` };
-  EP.releves = [...(EP.releves || []), { at: now, de, a: EP.vdot, n: info.n, ecart: info.ecart }];
+  EP.src = { ...(EP.src || {}), vdot: info.perf ? `séance · ${info.perf}${info.date ? `, le ${new Date(info.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}` : ''}` : `séances · ${info.n} séances de qualité plus rapides que prévu (VDOT ${String(de).replace('.', ',')} → ${String(EP.vdot).replace('.', ',')})` };
+  EP.releves = [...(EP.releves || []), { at: now, de, a: EP.vdot, n: info.n, ecart: info.ecart, ...(info.perf ? { perf: info.perf } : {}) }];
   // trace dans « Le plan s'est adapté » (Plan) : chaque phrase dans son élément, pour la traduction
   const fv = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
   const ms = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, '0')}`;
@@ -91,6 +92,11 @@ export function releverPlan(EP: any, delta: number, now = Date.now(), info: { n:
   const items = [`<span>Niveau du plan : VDOT ${fv(de)} → ${fv(EP.vdot)}.</span>`];
   if (av && wk && wk.paces) for (const [k, nom] of [['T', 'Seuil'], ['I', 'VMA']] as const) items.push(`<span>${nom} : ${ms(av[k])} → ${ms(wk.paces[k])}/km.</span>`);
   EP.log = EP.log || {}; const L = (EP.log[w0 + 1] = EP.log[w0 + 1] || []); // Plan range le journal par numéro de semaine (1 = première)
+  if (info.perf) {
+    L.push({ id: 900000 + EP.releves.length, title: `Niveau relevé : ${info.perf}`, items, changes: [], srcs: ['daniels'],
+      notes: [`<span>Ta meilleure performance depuis la création du plan vaut un VDOT de ${fv(EP.vdot)}.</span> <span>Toutes les allures des semaines à venir en découlent (tables de Daniels).</span> <span>Une répétition de fractionné compte : courue sans être à fond, elle sous-estime plutôt ton niveau.</span>`] });
+    return EP;
+  }
   L.push({ id: 900000 + EP.releves.length, title: `Allures relevées : ${info.n} séances plus rapides que prévu`, items, changes: [], srcs: ['daniels'],
     notes: [`<span>Tes séances de qualité des 4 dernières semaines ont été courues ${fv(info.ecart)} point${info.ecart >= 2 ? 's' : ''} de VDOT plus vite que prévu (écart médian).</span> <span>Les allures des semaines à venir montent d’un point, comme le conseille Daniels quand elles deviennent faciles.</span> <span>Pas plus d’une fois toutes les 3 semaines, et jamais de baisse sur des séances lentes (règle de terrain).</span>`] });
   return EP;

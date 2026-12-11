@@ -1,4 +1,6 @@
-import { zonesFc, enduranceSeuil } from './zonesfc.ts';
+import { zonesFc } from './zonesfc.ts';
+import { zonesAllure, ZONE_DE } from './zonesallure.ts';
+export { zonesAllure, ZONE_DE };
 import { volumePropose } from './planrules.ts';
 // Moteur de plan de Tempo v2 : profil (onboarding + montre + Strava) → plan semaine par semaine, et contrôles de sécurité.
 // Calculs purs, testés dans app/test/engine.test.ts (dont les 200 profils simulés de l'audit du 3 décembre 2026).
@@ -40,10 +42,13 @@ export interface Paces { E: [number, number]; M: number; T: number; I: number; R
 const ecarts = (vd: number) => { const I = secPerKm(vAt(vd, 0.975)), T = secPerKm(vAt(vd, 0.88));
   return { k3: Math.min(timeOf(vd, 3000) / 3 / I, 0.985), k5: Math.max(timeOf(vd, 5000) / 5 / I, 1.005), k10: Math.min(timeOf(vd, 10000) / 10 / T, 0.985) }; };
 export const avecDerivees = <P extends Paces>(P: P, vd: number): P => { const e = ecarts(vd); return Object.assign(P, { K3: P.I * e.k3, K5: P.I * e.k5, K10: P.T * e.k10 }); };
+export const E_DANIELS = [0.74, 0.59] as const;
 export const pacesOf = (vd: number): Paces => {
   const T = secPerKm(vAt(vd, 0.88));
-  // endurance : 65 à 75 % de la vitesse au seuil (core/zonesfc.ts ; avant : E de Daniels, 65 à 74 % de la VO2max, plus vif)
-  const P: any = { E: enduranceSeuil(T), M: timeOf(vd, 42195) / 42.195, T, I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1609.34) / 1.60934 };
+  // endurance : E de Daniels, 59 à 74 % de la VO2max (demande de judo, 9 déc. 2026 : toutes les allures selon Daniels ;
+  // du 7 au 9 déc. : 65 à 75 % de la vitesse au seuil, plus lent). M = allure de course du marathon, T = 88 % de la VO2max,
+  // I = 97,5 %, R = allure de course du mile (Daniels' Running Formula, 3e éd.)
+  const P: any = { E: [secPerKm(vAt(vd, E_DANIELS[0])), secPerKm(vAt(vd, E_DANIELS[1]))], M: timeOf(vd, 42195) / 42.195, T, I: secPerKm(vAt(vd, 0.975)), R: timeOf(vd, 1609.34) / 1.60934 };
   P.REC = P.E[1] + 10; return avecDerivees(P, vd);
 };
 // temps prédit : Daniels jusqu'au semi ; au-delà, correction par le volume (règle de terrain, d'après Vickers & Vertosick 2016 :
@@ -143,14 +148,17 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   const bm = best(measured), bd = best(declared);
   // les temps saisis dans l'onboarding priment sur ceux trouvés dans les séances (meilleurs segments Strava ou montre),
   // comme le test d'effort prime sur la montre (choix de Julien, 7 déc. 2026) ; un écart net reste signalé.
-  if (bm && bd && Math.abs(bm.raw - bd.raw) / bm.raw > 0.05 && Math.abs(bm.age - bd.age) < 6) warn.push(`Ton ${lbl(bd.m)} déclaré (${hms(bd.s)}) ne colle pas avec tes données mesurées (${lbl(bm.m)} en ${hms(bm.s)}) : Tempo garde ta saisie. Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.`);
-  const lvl = bd || bm;
+  // sauf une performance mesurée plus récente ET meilleure : la dernière meilleure performance fait le niveau (demande de judo,
+  // 9 déc. 2026 : un 10 km couru en 52 min après un 56 min saisi doit compter)
+  const recente = !!(bm && bd && bm.vd > bd.vd + 0.3 && bm.age < bd.age - 0.25);
+  if (!recente && bm && bd && Math.abs(bm.raw - bd.raw) / bm.raw > 0.05 && Math.abs(bm.age - bd.age) < 6) warn.push(`Ton ${lbl(bd.m)} déclaré (${hms(bd.s)}) ne colle pas avec tes données mesurées (${lbl(bm.m)} en ${hms(bm.s)}) : Tempo garde ta saisie. Corrige-la dans Moi › Modifier mes réponses si elle n’est plus d’actualité.`);
+  const lvl = recente ? bm : bd || bm;
   // deux niveaux (cahier du coach, lot 2) : le meilleur chrono, toutes distances, donne la vitesse (VMA, répétitions) ;
   // le meilleur chrono de 3 000 m ou plus donne l'endurance (footings, sortie longue, marathon, seuil). Daniels conseille de
   // tirer les allures de la course la plus proche de l'effort visé : un 800 m rapide ne dit rien de l'endurance.
   // Écart d’un point au moins (règle de terrain de Tempo), sinon un seul niveau comme avant.
   if (lvl) {
-    const pool = bd ? declared : measured, longues = pool.filter((p: any) => p.m >= 3000);
+    const pool = bd && !recente ? declared : measured, longues = pool.filter((p: any) => p.m >= 3000);
     const e = longues.length ? best(longues) : pool.slice().sort((a: any, b: any) => b.m - a.m)[0];
     if (e && lvl.vd - e.vd >= 1) { out.vdotE = Math.round(e.vd * 10) / 10; src.vdotE = `${e.from} · ${lbl(e.m)} en ${hms(e.s)}`; }
   }
@@ -183,7 +191,7 @@ export function kit(P: Paces, hr: { vt1: number; vt2: number; z?: number[] } | n
     : { E: 'aisance respiratoire : tu peux parler', REC: 'très facile', M: 'soutenu, phrases courtes', T: 'quelques mots', I: 'très dur, pas de phrase', R: 'vite et relâché', hill: 'effort fort, contrôlé', fart: 'au ressenti' };
   // allure 10 km : haut de Z4 (zones de Karvonen) ou un peu au-dessus du 2e seuil (test d'effort)
   Object.assign(HR, { K3: HR.I, K5: HR.I, K10: z ? `FC ${Math.round((z[2] + z[3]) / 2)}–${z[3]}` : hr ? `FC ${hr.vt2 + 4}–${hr.vt2 + 10}` : 'quelques mots, à peine' });
-  const ZONE: Record<string, string> = { E: 'Z1–Z2', REC: 'Z1', M: 'Z3', T: 'Z4', I: 'Z5', R: 'Z5+', hill: 'Z5', fart: 'Z2–Z4', K3: 'Z5', K5: 'Z5', K10: 'Z4' };
+  const ZONE: Record<string, string> = ZONE_DE; // core/zonesallure.ts : même échelle que Progrès
   const tps = (sec: any) => sec < 60 ? `${sec} s` : sec % 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec / 60} min`;
   const mk = (t: any, f: any, seq: any, o: any = {}) => { const spec = { seq, ...o }; const s: any = { t, f, spec, renfo: !!o.renfo }; s.km = specKm(spec); s.sec = specSec(spec); return s; };
   // échauffement et retour au calme : 5 km au plus, le volume en trop va aux footings (ou au footing du matin)
@@ -375,7 +383,7 @@ function core(input: any): any {
     const z2 = runsHR.filter((r: any) => r && r.hr >= lo && r.hr < hr.vt1 && r.km >= 5 && r.sec >= 1500 && r.t > nowC - 120 * 864e5 && r.t <= nowC).map((r: any) => r.sec / r.km).filter((x: number) => x > 150 && x < 600).sort((a: number, b: number) => a - b);
     if (z2.length >= 5) {
       const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
-      // choix de Julien (7 déc. 2026) : les footings suivent le chrono (65–75 % de la vitesse au seuil), plus l'allure
+      // choix de Julien (7 déc. 2026) : les footings suivent le chrono (E de Daniels depuis le 9 déc.), plus l'allure
       // courue en Z2 (avant : la plage se centrait sur elle, jusqu'à 5:42/km pour un semi en 1:14). Elle reste un repère.
       if (Math.abs(obs - (P.E[0] + P.E[1]) / 2) > 10) notes.push({ k: 'allures', t: `Repère : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), ta montre te voit en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue du plan : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km, tirés de ton chrono.` });
     }
@@ -852,6 +860,10 @@ function core(input: any): any {
           for (let r = 0; r < 4 && sh > Math.max(0.2, base) + 0.005; r++) { const g = a.spec.seq.find((x: any) => x.k === 'rep'); if (!g || g.n <= 2) break; g.n--; a.t = a.t.replace(/\d+ ×/, g.n + ' ×'); a.km = KT.specKm(a.spec); a.sec = KT.specSec(a.spec); sh = hardShare(); }
           out[i] = cur;
           if (sh > Math.max(0.2, base) + 0.005 || seen.has(a.t)) continue;
+          // jamais plus longue que la plus longue sortie de la semaine (progression de la plus longue sortie, Frandsen 2025)
+          // ni plus courte quand c'est elle, la plus longue : la progression des semaines suivantes en dépend
+          const autres = Math.max(0, ...out.filter((x: any) => x && x !== cur && x.f !== 'race' && !(x.spec && x.spec.test)).map((x: any) => x.km || 0));
+          if (a.km > Math.max(cur.km, autres) || (cur.km > autres && a.km < cur.km)) continue;
           seen.add(a.t); alt.push(a);
         }
         if (alt.length) cur.alt = alt;
@@ -1318,7 +1330,8 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     wk.days.forEach((s: any, i: any) => { if (i < 5 && s.f !== 'l' && s.f !== 'race' && s.f !== 'r' && G.dur && !plan.volumeLibre && s.sec > (+G.dur * 60) * 1.15 + 300) add('durée-semaine', wk.w, `${s.t} : ${Math.round(s.sec / 60)} min pour ${G.dur} min disponibles`); });
     for (let i = 0; i < 7; i++) { const a = wk.days[i], b = wk.days[(i + 1) % 7]; if (i < 6 && hard(a) && hard(b)) add('dur-dur', wk.w, `${a.t} puis ${b.t}`); }
     const tot = wk.days.reduce((a: any, s: any) => a + (s.f === 'race' ? 0 : s.sec), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.sec, 0);
-    const hardSec = wk.days.reduce((a: any, s: any) => a + (s.spec && s.f !== 'race' ? s.spec.seq.filter((g: any) => g.k === 'rep' && g.p !== 'fart' && g.p !== 'M').reduce((b: any, g: any) => b + g.n * (g.t || g.d / 1000 * plan.kit.paceMid(g.p)), 0) : 0), 0);
+    // un test à fond compte comme une course (même règle que la garde 80/20 du plan)
+    const hardSec = wk.days.reduce((a: any, s: any) => a + (s.spec && s.f !== 'race' && !s.spec.test ? s.spec.seq.filter((g: any) => g.k === 'rep' && g.p !== 'fart' && g.p !== 'M').reduce((b: any, g: any) => b + g.n * (g.t || g.d / 1000 * plan.kit.paceMid(g.p)), 0) : 0), 0);
     if (tot && !wk.days.some((s: any) => s.f === 'race') && hardSec / tot > 0.25) add('80/20', wk.w, `${Math.round(hardSec / tot * 100)} % du temps en intensité`);
     if ((plan.stop || G.healthStop) && hardSec > 0) add('santé', wk.w, 'intensité malgré une réponse santé à vérifier');
     // cahier du coach : séances annoncées = séances placées (footings du matin compris), hors semaines de course
@@ -1340,8 +1353,8 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     else if (hard(nx.s)) add('après-course', nx.w, `${nx.s.t} le lendemain d’une course`);
   });
   const P = plan.paces; if (!(P.E[1] > P.E[0] && P.E[0] > P.M && P.M > P.T && P.T > P.I && P.I > P.R)) add('allures', 0, 'allures dans le désordre');
-  // footings à 65–75 % de la vitesse au seuil (choix de Julien) : jamais plus vite que 75 % (marge d'une seconde)
-  if (!(plan.src && plan.src.allures) && P.E[0] < P.T / 0.75 - 1) add('allures', 0, `footing à ${Math.round(P.T / P.E[0] * 100)} % de la vitesse au seuil (75 % au plus)`);
+  // footing jamais plus vif que le haut de E de Daniels (74 % de la VO2max), au niveau d'endurance du plan
+  if (!(plan.src && plan.src.allures) && plan.vdot > 0 && P.E[0] < pacesOf(Math.max(plan.vdot, plan.profile && plan.profile.vdot || 0)).E[0] - 1) add('allures', 0, `footing à ${mmss(P.E[0])}/km, plus vif que E de Daniels`);
   // trail (cahier du coach, lot 2) : des côtes et du D+ dans la sortie longue dès le développement
   if (plan.trail && G.type === 'course' && !plan.noRace && W.some((wk: any) => wk.ph >= 1 && wk.ph <= 2)) {
     const travail = W.filter((wk: any) => wk.ph >= 1 && wk.ph <= 2);

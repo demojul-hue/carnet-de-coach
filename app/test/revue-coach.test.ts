@@ -152,8 +152,9 @@ test('Lot 2 · sorties longues : 35 km au plus partout, jamais une trop grosse p
     const { pl } = plan(id); const part = pl.n <= 2 ? 0.62 : 0.5;
     longues(pl).filter(({ w }: any) => w.ph < 3 && !w.light).forEach(({ s, w }: any) => assert.ok(s.km <= w.vol * part + 1.5, `${id} S${w.w} : ${s.km} km pour ${w.vol} km`));
   }
-  // P07 : sa plus longue sortie estimée (30 % de 110 km) ne fait plus de plancher : la sortie longue suit un plan de 5 km
-  assert.ok(Math.max(...longues(plan('P07').pl).map(({ s }: any) => s.km)) <= 27);
+  // P07 : sa plus longue sortie estimée (30 % de 110 km = 33 km) ne fait plus de plancher : la sortie longue suit un plan de 5 km
+  // (30 km au plus depuis les footings de Daniels, plus vifs : même durée, plus de kilomètres)
+  assert.ok(Math.max(...longues(plan('P07').pl).map(({ s }: any) => s.km)) <= 30);
 });
 
 test('Lot 2 · allures : endurance tirée des chronos de 3 km et plus, vitesse du meilleur chrono ; le marathon suit le seuil du test', () => {
