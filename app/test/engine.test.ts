@@ -72,6 +72,19 @@ test('Moteur : pause comptée sur toutes les sorties, marche en montagne = sport
   assert.match(v2.src.vdot, /sport croisé/);
 });
 
+test('Moteur : un temps mesuré à deux fois le chrono visé est écarté (bug du 12 déc. 2026 : 49:00 visé, estimé à 25 min)', () => {
+  const now = Date.UTC(2026, 11, 12), goal = { type: 'course', dist: '10k', target: 2940 };
+  // une activité aberrante donne des « meilleurs temps » sur plusieurs distances à la fois (l'isolement ne les voit pas)
+  const perfs = [{ m: 5000, s: 760, year: 2026, month: 11 }, { m: 10000, s: 1560, year: 2026, month: 11 }, { m: 3000, s: 440, year: 2026, month: 11 }];
+  const r = merge({ now, goal, watch: { perfs }, declared: { niveauConnu: 81 } });
+  assert.ok(!(r.profile.vdot > 55), `niveau ${r.profile.vdot}`);
+  assert.ok(r.warn.some((w) => /erreur de mesure/.test(w)));
+  // sans chrono visé : rien ne change
+  assert.ok(merge({ now, goal: { type: 'course', dist: '10k' }, watch: { perfs } }).profile.vdot > 75);
+  // un vrai coureur rapide qui vise large garde son niveau (dans les 12 points)
+  assert.equal(merge({ now, goal: { ...goal, target: 2400 }, watch: { perfs: [{ m: 10000, s: 2010, year: 2026, month: 11 }] } }).profile.vdot, 63.9);
+});
+
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {
   let seed = 3; const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; const pick = <T,>(a: T[]): T => a[Math.floor(r() * a.length)];
   const D = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];

@@ -7867,5 +7867,6 @@
 "Niveau confirmé par tes séances.": "Level confirmed by your sessions.",
 "Un chrono n’est plus baissé pour une pause quand une séance faite depuis vaut autant.": "A race time is no longer lowered for a break when a session run since is just as good.",
 "Pauses selon Daniels.": "Breaks according to Daniels.",
-"Après une pause, ton chrono baisse selon le tableau de Daniels (environ {0} % par semaine), et plus du tout si une séance faite depuis vaut autant.": "After a break, your race time is lowered using Daniels’ table (about {0}% per week), and not at all if a session run since is just as good."
+"Après une pause, ton chrono baisse selon le tableau de Daniels (environ {0} % par semaine), et plus du tout si une séance faite depuis vaut autant.": "After a break, your race time is lowered using Daniels’ table (about {0}% per week), and not at all if a session run since is just as good.",
+"Un temps de la montre bien plus rapide que ton objectif est écarté.": "A watch time far faster than your goal is ignored."
 }
