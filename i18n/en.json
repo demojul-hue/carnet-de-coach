@@ -7865,5 +7865,7 @@
 "Pour garder le semi, ajoute une sortie par semaine.": "To keep the half marathon, add one run per week.",
 "Pour garder le marathon, ajoute une sortie par semaine.": "To keep the marathon, add one run per week.",
 "Niveau confirmé par tes séances.": "Level confirmed by your sessions.",
-"Un chrono n’est plus baissé pour une pause quand une séance faite depuis vaut autant.": "A race time is no longer lowered for a break when a session run since is just as good."
+"Un chrono n’est plus baissé pour une pause quand une séance faite depuis vaut autant.": "A race time is no longer lowered for a break when a session run since is just as good.",
+"Pauses selon Daniels.": "Breaks according to Daniels.",
+"Après une pause, ton chrono baisse selon le tableau de Daniels (environ {0} % par semaine), et plus du tout si une séance faite depuis vaut autant.": "After a break, your race time is lowered using Daniels’ table (about {0}% per week), and not at all if a session run since is just as good."
 }

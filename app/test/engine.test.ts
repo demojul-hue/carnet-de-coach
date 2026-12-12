@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss, proposeVolume } from '../src/core/engine.ts';
+import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss, proposeVolume, fvdotPause } from '../src/core/engine.ts';
 import { PROFILS } from './profils200.ts';
 
 test('Moteur : VDOT de Daniels (10 km en 45:10 → 45,1 ; 2:00:35 au marathon → ≈ 85,5)', () => {
@@ -44,6 +44,14 @@ test('Moteur : une performance ancienne n’est pas périmée d’office ; elle 
   assert.equal(conf.profile.vdot, 45.1); assert.match(conf.src.vdot, /confirmé/);
   // une séance aberrante (vélo, GPS : +8 points et plus) ne confirme rien
   assert.ok(merge({ ...base, watch: { runs: [...runs((d) => (d < 60 && d > 25 ? 0 : 330)), { t: now - 10 * DAY, km: 10, sec: 1500 }] } }).profile.vdot < 45.1);
+});
+
+test('Moteur : baisse après une pause = tableau de Daniels (FVDOT-1, FVDOT-2 avec sport croisé)', () => {
+  assert.equal(fvdotPause(3), 1); assert.equal(fvdotPause(5), 1);
+  assert.equal(fvdotPause(28), 0.931); assert.equal(fvdotPause(28, true), 0.965);
+  assert.ok(Math.abs(fvdotPause(17.5) - (0.973 + 0.952) / 2) < 1e-9);
+  assert.equal(fvdotPause(200), 0.8); assert.equal(fvdotPause(200, true), 0.9);
+  for (let j = 5; j < 80; j++) assert.ok(fvdotPause(j + 1) <= fvdotPause(j) && fvdotPause(j + 1, true) <= fvdotPause(j, true), 'jamais de remontée');
 });
 
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {
