@@ -7863,5 +7863,7 @@
 "Pour garder le marathon, allonge tes séances de semaine à {0} min.": "To keep the marathon, make your weekday sessions {0} min long.",
 "Pour garder le {0} km, ajoute une sortie par semaine.": "To keep the {0} km, add one run per week.",
 "Pour garder le semi, ajoute une sortie par semaine.": "To keep the half marathon, add one run per week.",
-"Pour garder le marathon, ajoute une sortie par semaine.": "To keep the marathon, add one run per week."
+"Pour garder le marathon, ajoute une sortie par semaine.": "To keep the marathon, add one run per week.",
+"Niveau confirmé par tes séances.": "Level confirmed by your sessions.",
+"Un chrono n’est plus baissé pour une pause quand une séance faite depuis vaut autant.": "A race time is no longer lowered for a break when a session run since is just as good."
 }

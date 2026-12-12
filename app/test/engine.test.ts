@@ -39,6 +39,11 @@ test('Moteur : une performance ancienne n’est pas périmée d’office ; elle 
   // le cardio de la montre ne corrige plus le chrono (choix de Julien, 7 déc. 2026 : cardio souvent faux)
   assert.equal(merge({ ...base, watch: { hrMaxMeasured: 190, hrRest: 50, runs: runs((d) => (d > 200 ? 330 : d > 100 ? 320 : 310)) } }).profile.vdot, 45.1);
   assert.ok(merge({ ...base, watch: { runs: runs((d) => (d < 60 && d > 25 ? 0 : 330)) } }).profile.vdot < 45.1); // pause de 5 semaines
+  // pause, mais une séance depuis vaut autant que le chrono : pas de baisse (choix de judo, 12 déc. 2026)
+  const conf = merge({ ...base, watch: { runs: [...runs((d) => (d < 60 && d > 25 ? 0 : 330)), { t: now - 10 * DAY, km: 10, sec: 2700, hr: 170 }] } });
+  assert.equal(conf.profile.vdot, 45.1); assert.match(conf.src.vdot, /confirmé/);
+  // une séance aberrante (vélo, GPS : +8 points et plus) ne confirme rien
+  assert.ok(merge({ ...base, watch: { runs: [...runs((d) => (d < 60 && d > 25 ? 0 : 330)), { t: now - 10 * DAY, km: 10, sec: 1500 }] } }).profile.vdot < 45.1);
 });
 
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {

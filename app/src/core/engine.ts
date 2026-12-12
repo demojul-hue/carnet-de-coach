@@ -114,6 +114,13 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
     // plus de correction par le cardio à l'entraînement (avant : −10 à +6 % selon l'estimation de Swain) : choix de Julien
     // (7 déc. 2026), le cardio de la montre est souvent faux ; le niveau suit les chronos, les pauses et le volume.
     if (runs.some((r: any) => r.t > t)) {
+      // niveau confirmé depuis : une séance ou un meilleur effort mesuré après ce chrono vaut au moins autant (à 0,5 point
+      // près, et pas plus de 8 points au-dessus : sinon une mesure aberrante) ; pas de baisse pour une pause ou un volume en
+      // baisse, que les séances démentent (choix de judo, 12 déc. 2026 : 5 km à 64 baissé à 58,8 alors que ses séances valaient 67)
+      const raw = vdotOf(p.m, p.s), vaut = (x: number) => x >= raw - 0.5 && x <= raw + 8 && x < 85;
+      const confirme = runs.some((r: any) => r.t > t && r.km >= 3 && r.sec > 0 && vaut(vdotOf(r.km * 1000, r.sec)))
+        || [...(W.perfs || []), ...(S.perfs || [])].some((q: any) => q && q.m && q.s && tOf(q) > t && vaut(vdotOf(q.m, q.s)));
+      if (confirme) return { f: 1, why: 'niveau confirmé par tes séances depuis' };
       const gap = longestGap(t), r = volIn(now - 28 * DAY, now) / Math.max(1, volIn(t - 56 * DAY, t));
       let loss = gap >= 28 ? 0.08 : gap >= 14 ? 0.04 : 0; if (r < 0.8) loss += Math.min(0.06, (0.8 - r) * 0.2);
       return { f: 1 - Math.min(0.12, loss), why: loss ? `−${fr(Math.min(0.12, loss) * 100)} % : ${gap >= 14 ? `pause de ${Math.round(gap / 7)} semaines` : 'volume en baisse'} depuis` : 'entraînement régulier depuis, valeur gardée' };
