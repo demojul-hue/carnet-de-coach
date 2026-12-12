@@ -1308,7 +1308,7 @@ export function buildPlan(input: any): any {
         : dOk ? `Pour garder le ${first.nomCourse}, allonge tes séances de semaine à ${dOk} min.`
         : sOk ? `Pour garder le ${first.nomCourse}, ajoute une sortie par semaine.`
         : `Pour viser le ${first.nomCourse}, choisis une course plus lointaine.`;
-      alt.notes.unshift({ k: 'faisable', t: `${cause} Tempo prépare un ${lbl(alt.goalM)} à la même date. ${remede}` }); alt.goalAsked = first.goalM; return alt;
+      alt.notes.unshift({ k: 'faisable', t: `${cause} Tempo prépare un ${lbl(alt.goalM)} à la même date. ${remede}` }); alt.goalAsked = first.goalM; alt.targetAsked = first.target || undefined; return alt;
     }
   }
   const base = core({ ...input, noRace: true }); base.noRace = true;

@@ -868,7 +868,13 @@
     START = new Date(pl.debut); TOTAL = pl.weeks.length; TODAY = dow;
     NOW = Math.max(1, Math.min(TOTAL, Math.floor((lundi - START) / (7 * 864e5) + 0.5) + 1));
     // estimation affichée en haut du Plan : celle du moteur (même calcul que la fiche « D'où vient cette fourchette ? »)
-    EST = pl.goalM && pl.pred && pl.vdot ? { vdot: pl.vdot, goalM: pl.goalM, pred: pl.pred, kmNow: pl.kmNow || 0, target: pl.target || null } : null;
+    // objectif déclassé (ex. 10 km jugé trop long pour le temps disponible, plan d'un 5 km) : l'estimation reste celle de la
+    // course que la personne a choisie, pas de la distance préparée (bug du 12 déc. 2026 : 10 km estimé à 25 min = temps du 5 km)
+    const TE = window.TempoEngine, gA = pl.goalAsked && pl.goalAsked !== pl.goalM && TE && TE.predict ? pl.goalAsked : 0;
+    const gM = gA || pl.goalM, pr = gA ? TE.predict(pl.vdot, gA, pl.kmNow || 0) : pl.pred;
+    const enS = (x) => { const p = String(x || '').split(':').map(Number); return p.length && !p.some(isNaN) ? p.reduce((a, b) => a * 60 + b, 0) || null : null; };
+    const tg = gA ? (pl.targetAsked || enS(window.TempoOnboarding && window.TempoOnboarding.state && (window.TempoOnboarding.state().g || {}).target)) : pl.target;
+    EST = gM && pr && pl.vdot ? { vdot: pl.vdot, goalM: gM, pred: pr, kmNow: pl.kmNow || 0, target: tg || null, src: pl.src } : null;
     if (EST) { const dd = $$('.goal-kv dd', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(EST.pred); }
     // trail : une allure au km n'a pas de sens avec du dénivelé ; durée estimée sur le km-effort, effort au ressenti
     RACE_TXT = pl.trail ? `durée estimée ${hmsT(pl.target || pl.pred)} · effort au ressenti` : pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
