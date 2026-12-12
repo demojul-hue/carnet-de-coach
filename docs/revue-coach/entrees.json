@@ -1,0 +1,8612 @@
+{
+ "moteur": "5ecf4d3",
+ "date": "2026-12-08T09:00:00.000Z",
+ "profils": [
+  {
+   "id": "P01",
+   "titre": "Débutante absolue, premier 5 km",
+   "profil": {
+    "id": "P01",
+    "titre": "Débutante absolue, premier 5 km",
+    "sexe": "f",
+    "age": 34,
+    "poids": 68,
+    "taille": 165,
+    "cur": "jamais",
+    "dur": null,
+    "kmv": 0,
+    "refs": {},
+    "sports": [
+     "yoga"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 12,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "sa"
+     ],
+     "long": "sa",
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 34,
+     "sexe": "f",
+     "poids": 68,
+     "taille": 165,
+     "kmv": 0,
+     "km": "0",
+     "cur": "jamais",
+     "dur": null,
+     "refs": {},
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "yoga"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": null,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "sa"
+     ],
+     "long": "sa",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0
+    }
+   },
+   "propositionVolume": null
+  },
+  {
+   "id": "P02",
+   "titre": "Reprise après 10 ans d’arrêt, ancien 5 km en 22:30",
+   "profil": {
+    "id": "P02",
+    "titre": "Reprise après 10 ans d’arrêt, ancien 5 km en 22:30",
+    "sexe": "h",
+    "age": 52,
+    "poids": 84,
+    "taille": 178,
+    "cur": "rep",
+    "dur": "5p",
+    "kmv": 8,
+    "refs": {
+     "5k": {
+      "s": 1350,
+      "year": 2014
+     }
+    },
+    "since": "moins",
+    "sports": [
+     "velo"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 8,
+     "target": 1500,
+     "sessions": 3,
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 52,
+     "sexe": "h",
+     "poids": 84,
+     "taille": 178,
+     "kmv": 8,
+     "km": "10",
+     "cur": "rep",
+     "dur": "5p",
+     "refs": {
+      "5k": {
+       "s": 1350,
+       "year": 2014
+      }
+     },
+     "since": "moins",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 8,
+     "others": [],
+     "target": 1500,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 10,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 10,
+    "bas": 9,
+    "haut": 12,
+    "histo": 8,
+    "niveau": 35,
+    "secu": 14,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 8,
+    "vdot": 33,
+    "tempo": 14
+   }
+  },
+  {
+   "id": "P03",
+   "titre": "Lycéenne de 16 ans, piste le mardi",
+   "profil": {
+    "id": "P03",
+    "titre": "Lycéenne de 16 ans, piste le mardi",
+    "sexe": "f",
+    "age": 16,
+    "poids": 52,
+    "taille": 162,
+    "cur": "occ",
+    "dur": "6-24",
+    "kmv": 10,
+    "refs": {
+     "5k": {
+      "s": 1560,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "collectif"
+    ],
+    "h": "3",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 10,
+     "target": 1440,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 16,
+     "sexe": "f",
+     "poids": 52,
+     "taille": 162,
+     "kmv": 10,
+     "km": "10",
+     "cur": "occ",
+     "dur": "6-24",
+     "refs": {
+      "5k": {
+       "s": 1560,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "collectif"
+     ],
+     "h": "3",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 1440,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 13,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 13,
+    "bas": 12,
+    "haut": 15,
+    "histo": 10,
+    "niveau": 38,
+    "secu": 15,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 10,
+    "vdot": 36.6,
+    "tempo": 15
+   }
+  },
+  {
+   "id": "P04",
+   "titre": "Coureur confirmé, 5 km en 18:30, vise 17:45",
+   "profil": {
+    "id": "P04",
+    "titre": "Coureur confirmé, 5 km en 18:30, vise 17:45",
+    "sexe": "h",
+    "age": 28,
+    "poids": 70,
+    "taille": 180,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 45,
+    "refs": {
+     "5k": {
+      "s": 1110,
+      "year": 2026,
+      "month": 9
+     },
+     "10k": {
+      "s": 2320,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 10,
+     "target": 1065,
+     "sessions": 5,
+     "days": [
+      "lu",
+      "ma",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "je"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 28,
+     "sexe": "h",
+     "poids": 70,
+     "taille": 180,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "5k": {
+       "s": 1110,
+       "year": 2026,
+       "month": 9
+      },
+      "10k": {
+       "s": 2320,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 1065,
+     "sessions": 5,
+     "days": [
+      "lu",
+      "ma",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "je"
+     ],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 56,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 56,
+    "bas": 52,
+    "haut": 56,
+    "histo": 45,
+    "niveau": 82,
+    "secu": 56,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 54.6,
+    "tempo": 56
+   }
+  },
+  {
+   "id": "P05",
+   "titre": "Objectif 5 km hors de portée (−9 %)",
+   "profil": {
+    "id": "P05",
+    "titre": "Objectif 5 km hors de portée (−9 %)",
+    "sexe": "f",
+    "age": 41,
+    "poids": 60,
+    "taille": 168,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 30,
+    "refs": {
+     "5k": {
+      "s": 1390,
+      "year": 2026,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "muscu"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 8,
+     "target": 1260,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 41,
+     "sexe": "f",
+     "poids": 60,
+     "taille": 168,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "5k": {
+       "s": 1390,
+       "year": 2026,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "muscu"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 8,
+     "others": [],
+     "target": 1260,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 37,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 37,
+    "bas": 34,
+    "haut": 37,
+    "histo": 30,
+    "niveau": 54,
+    "secu": 37,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 41.9,
+    "tempo": 35
+   }
+  },
+  {
+   "id": "P06",
+   "titre": "Senior de 67 ans avec test d’effort en labo",
+   "profil": {
+    "id": "P06",
+    "titre": "Senior de 67 ans avec test d’effort en labo",
+    "sexe": "h",
+    "age": 67,
+    "poids": 72,
+    "taille": 172,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 25,
+    "refs": {
+     "5k": {
+      "s": 1470,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "rando"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "test": {
+     "date": 1793264400000,
+     "hrMax": 158,
+     "hrRest": 58,
+     "vt1": 124,
+     "vt2": 145,
+     "paceVt1": 365,
+     "paceVt2": 305,
+     "vma": 13.2
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 12,
+     "target": 1440,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": {
+     "date": 1793264400000,
+     "hrMax": 158,
+     "hrRest": 58,
+     "vt1": 124,
+     "vt2": 145,
+     "paceVt1": 365,
+     "paceVt2": 305,
+     "vma": 13.2,
+     "zones": null
+    },
+    "declared": {
+     "fcmax": null,
+     "age": 67,
+     "sexe": "h",
+     "poids": 72,
+     "taille": 172,
+     "kmv": 25,
+     "km": "25",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "5k": {
+       "s": 1470,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 1440,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 31,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 31,
+    "bas": 29,
+    "haut": 33,
+    "histo": 25,
+    "niveau": 38,
+    "secu": 37,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 25,
+    "vdot": 39.2,
+    "tempo": 29
+   }
+  },
+  {
+   "id": "P07",
+   "titre": "Élite 5 km (14:05), 110 km/sem, biquotidien",
+   "profil": {
+    "id": "P07",
+    "titre": "Élite 5 km (14:05), 110 km/sem, biquotidien",
+    "sexe": "h",
+    "age": 23,
+    "poids": 62,
+    "taille": 176,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 110,
+    "refs": {
+     "1500": {
+      "s": 222,
+      "year": 2026,
+      "month": 6
+     },
+     "5k": {
+      "s": 845,
+      "year": 2026,
+      "month": 7
+     },
+     "10k": {
+      "s": 1770,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "weeks": 12,
+     "target": 830,
+     "sessions": 7,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "ve"
+     ],
+     "bi": "oui",
+     "doubles": 3
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 23,
+     "sexe": "h",
+     "poids": 62,
+     "taille": 176,
+     "kmv": 110,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "1500": {
+       "s": 222,
+       "year": 2026,
+       "month": 6
+      },
+      "5k": {
+       "s": 845,
+       "year": 2026,
+       "month": 7
+      },
+      "10k": {
+       "s": 1770,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 830,
+     "sessions": 7,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "ve"
+     ],
+     "bi": "oui",
+     "doubles": 3,
+     "peak": 138,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 138,
+    "bas": 127,
+    "haut": 149,
+    "histo": 110,
+    "niveau": 151,
+    "secu": 156,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 110,
+    "vdot": 76.7,
+    "tempo": 156
+   }
+  },
+  {
+   "id": "P08",
+   "titre": "Progresser sur 5 km sans date, 40 min par séance",
+   "profil": {
+    "id": "P08",
+    "titre": "Progresser sur 5 km sans date, 40 min par séance",
+    "sexe": "f",
+    "age": 30,
+    "poids": 64,
+    "taille": 170,
+    "cur": "occ",
+    "dur": "6-24",
+    "kmv": 15,
+    "refs": {
+     "5k": {
+      "s": 1800,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "natation"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "progres",
+     "dist": "5k",
+     "sessions": 3,
+     "dur": 30
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 30,
+     "sexe": "f",
+     "poids": 64,
+     "taille": 170,
+     "kmv": 15,
+     "km": "10",
+     "cur": "occ",
+     "dur": "6-24",
+     "refs": {
+      "5k": {
+       "s": 1800,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "natation"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "progres",
+     "dist": "5k",
+     "km": null,
+     "dplus": 0,
+     "weeks": null,
+     "others": [],
+     "target": null,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 30,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 15,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 15,
+    "bas": 14,
+    "haut": 15,
+    "histo": 15,
+    "niveau": 22,
+    "secu": 15,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 15,
+    "vdot": 30.8,
+    "tempo": 11
+   }
+  },
+  {
+   "id": "P09",
+   "titre": "Coureur loisir, 10 km en 52:00, vise 48:00",
+   "profil": {
+    "id": "P09",
+    "titre": "Coureur loisir, 10 km en 52:00, vise 48:00",
+    "sexe": "h",
+    "age": 35,
+    "poids": 80,
+    "taille": 182,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 25,
+    "refs": {
+     "10k": {
+      "s": 3120,
+      "year": 2025,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "collectif"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2880,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 35,
+     "sexe": "h",
+     "poids": 80,
+     "taille": 182,
+     "kmv": 25,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3120,
+       "year": 2025,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "collectif"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2880,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 31,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 31,
+    "bas": 29,
+    "haut": 33,
+    "histo": 25,
+    "niveau": 45,
+    "secu": 34,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 25,
+    "vdot": 37.9,
+    "tempo": 34
+   }
+  },
+  {
+   "id": "P10",
+   "titre": "FC max et FC repos saisies (Karvonen), 10 km 47:30",
+   "profil": {
+    "id": "P10",
+    "titre": "FC max et FC repos saisies (Karvonen), 10 km 47:30",
+    "sexe": "f",
+    "age": 45,
+    "poids": 58,
+    "taille": 163,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 35,
+    "refs": {
+     "10k": {
+      "s": 2850,
+      "year": 2026,
+      "month": 5
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "velo"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "test": {
+     "hrMax": 182,
+     "hrRest": 52
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 10,
+     "target": 2700,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": {
+     "date": null,
+     "hrMax": 182,
+     "hrRest": 52,
+     "vt1": null,
+     "vt2": null,
+     "paceVt1": null,
+     "paceVt2": null,
+     "vma": null,
+     "zones": null
+    },
+    "declared": {
+     "fcmax": null,
+     "age": 45,
+     "sexe": "f",
+     "poids": 58,
+     "taille": 163,
+     "kmv": 35,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "10k": {
+       "s": 2850,
+       "year": 2026,
+       "month": 5
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 2700,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 41,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 41,
+    "bas": 38,
+    "haut": 41,
+    "histo": 35,
+    "niveau": 53,
+    "secu": 41,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 35,
+    "vdot": 42.5,
+    "tempo": 40
+   }
+  },
+  {
+   "id": "P11",
+   "titre": "Junior de 19 ans, 10 km 33:40, deux jours de piste",
+   "profil": {
+    "id": "P11",
+    "titre": "Junior de 19 ans, 10 km 33:40, deux jours de piste",
+    "sexe": "h",
+    "age": 19,
+    "poids": 63,
+    "taille": 178,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 60,
+    "refs": {
+     "10k": {
+      "s": 2020,
+      "year": 2026,
+      "month": 10
+     },
+     "5k": {
+      "s": 970,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "plus",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 14,
+     "target": 1950,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "je"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 19,
+     "sexe": "h",
+     "poids": 63,
+     "taille": 178,
+     "kmv": 60,
+     "km": "60",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 2020,
+       "year": 2026,
+       "month": 10
+      },
+      "5k": {
+       "s": 970,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "plus",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 14,
+     "others": [],
+     "target": 1950,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "je"
+     ],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 75,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 75,
+    "bas": 69,
+    "haut": 81,
+    "histo": 60,
+    "niveau": 120,
+    "secu": 87,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 60,
+    "vdot": 63.8,
+    "tempo": 87
+   }
+  },
+  {
+   "id": "P12",
+   "titre": "Femme de 58 ans, 3 séances fixes lu/me/sa",
+   "profil": {
+    "id": "P12",
+    "titre": "Femme de 58 ans, 3 séances fixes lu/me/sa",
+    "sexe": "f",
+    "age": 58,
+    "poids": 66,
+    "taille": 160,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 20,
+    "refs": {
+     "10k": {
+      "s": 3720,
+      "year": 2026,
+      "month": 5
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "rando",
+     "yoga"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 16,
+     "target": 3600,
+     "sessions": 3,
+     "days": [
+      "lu",
+      "me",
+      "sa"
+     ],
+     "long": "sa",
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 58,
+     "sexe": "f",
+     "poids": 66,
+     "taille": 160,
+     "kmv": 20,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3720,
+       "year": 2026,
+       "month": 5
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando",
+      "yoga"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 3600,
+     "sessions": 3,
+     "days": [
+      "lu",
+      "me",
+      "sa"
+     ],
+     "long": "sa",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 23,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 23,
+    "bas": 21,
+    "haut": 23,
+    "histo": 20,
+    "niveau": 26,
+    "secu": 23,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 20,
+    "vdot": 31,
+    "tempo": 19
+   }
+  },
+  {
+   "id": "P13",
+   "titre": "10 km d’il y a 2 ans, s’entraîne moins depuis",
+   "profil": {
+    "id": "P13",
+    "titre": "10 km d’il y a 2 ans, s’entraîne moins depuis",
+    "sexe": "h",
+    "age": 40,
+    "poids": 77,
+    "taille": 176,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 40,
+    "refs": {
+     "10k": {
+      "s": 2460,
+      "year": 2024,
+      "month": 11
+     }
+    },
+    "since": "moins",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2400,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 40,
+     "sexe": "h",
+     "poids": 77,
+     "taille": 176,
+     "kmv": 40,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "10k": {
+       "s": 2460,
+       "year": 2024,
+       "month": 11
+      }
+     },
+     "since": "moins",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2400,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 45,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 45,
+    "bas": 41,
+    "haut": 45,
+    "histo": 40,
+    "niveau": 71,
+    "secu": 45,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 40,
+    "vdot": 46.4,
+    "tempo": 45
+   }
+  },
+  {
+   "id": "P14",
+   "titre": "Objectif 10 km très ambitieux (45:00 → 38:00)",
+   "profil": {
+    "id": "P14",
+    "titre": "Objectif 10 km très ambitieux (45:00 → 38:00)",
+    "sexe": "h",
+    "age": 31,
+    "poids": 75,
+    "taille": 179,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 30,
+    "refs": {
+     "10k": {
+      "s": 2700,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "muscu"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2280,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 31,
+     "sexe": "h",
+     "poids": 75,
+     "taille": 179,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 2700,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "muscu"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2280,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 38,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 38,
+    "bas": 35,
+    "haut": 41,
+    "histo": 30,
+    "niveau": 81,
+    "secu": 42,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 45.3,
+    "tempo": 42
+   }
+  },
+  {
+   "id": "P15",
+   "titre": "10 km dans 4 semaines seulement",
+   "profil": {
+    "id": "P15",
+    "titre": "10 km dans 4 semaines seulement",
+    "sexe": "f",
+    "age": 26,
+    "poids": 55,
+    "taille": 166,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 50,
+    "refs": {
+     "10k": {
+      "s": 2310,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 4,
+     "target": 2250,
+     "sessions": 5,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 26,
+     "sexe": "f",
+     "poids": 55,
+     "taille": 166,
+     "kmv": 50,
+     "km": "60",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 2310,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 4,
+     "others": [],
+     "target": 2250,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 50,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 50,
+    "bas": 46,
+    "haut": 50,
+    "histo": 50,
+    "niveau": 83,
+    "secu": 50,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 50,
+    "vdot": 54.3,
+    "tempo": 50
+   }
+  },
+  {
+   "id": "P16",
+   "titre": "Blessure déclarée en cours, 10 km",
+   "profil": {
+    "id": "P16",
+    "titre": "Blessure déclarée en cours, 10 km",
+    "sexe": "h",
+    "age": 48,
+    "poids": 79,
+    "taille": 180,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 30,
+    "refs": {
+     "10k": {
+      "s": 2640,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "autant",
+    "sante": {
+     "coeur": "non",
+     "poitrine": "non",
+     "malaise": "non",
+     "chronique": "non",
+     "traitement": "non",
+     "blessure": "oui",
+     "grossesse": "non",
+     "encadre": "non"
+    },
+    "sports": [
+     "velo"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2580,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 48,
+     "sexe": "h",
+     "poids": 79,
+     "taille": 180,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "10k": {
+       "s": 2640,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "oui",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2580,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 38,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 38,
+    "bas": 35,
+    "haut": 41,
+    "histo": 30,
+    "niveau": 59,
+    "secu": 41,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 46.5,
+    "tempo": 41
+   }
+  },
+  {
+   "id": "P17",
+   "titre": "Post-partum (accouchement < 6 mois), reprise en douceur",
+   "profil": {
+    "id": "P17",
+    "titre": "Post-partum (accouchement < 6 mois), reprise en douceur",
+    "sexe": "f",
+    "age": 33,
+    "poids": 70,
+    "taille": 168,
+    "cur": "rep",
+    "dur": "2-5",
+    "kmv": 10,
+    "refs": {
+     "10k": {
+      "s": 3000,
+      "year": 2024,
+      "month": 9
+     }
+    },
+    "since": "moins",
+    "sante": {
+     "coeur": "non",
+     "poitrine": "non",
+     "malaise": "non",
+     "chronique": "non",
+     "traitement": "non",
+     "blessure": "non",
+     "grossesse": "oui",
+     "encadre": "non"
+    },
+    "sports": [
+     "yoga"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "reprise",
+     "sessions": 3,
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 33,
+     "sexe": "f",
+     "poids": 70,
+     "taille": 168,
+     "kmv": 10,
+     "km": "10",
+     "cur": "rep",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3000,
+       "year": 2024,
+       "month": 9
+      }
+     },
+     "since": "moins",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "oui",
+      "encadre": "non"
+     },
+     "sports": [
+      "yoga"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "reprise",
+     "dist": null,
+     "km": null,
+     "dplus": 0,
+     "weeks": null,
+     "others": [],
+     "target": null,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0
+    }
+   },
+   "propositionVolume": null
+  },
+  {
+   "id": "P18",
+   "titre": "Hypertension diagnostiquée (réponse santé « stop »)",
+   "profil": {
+    "id": "P18",
+    "titre": "Hypertension diagnostiquée (réponse santé « stop »)",
+    "sexe": "h",
+    "age": 55,
+    "poids": 88,
+    "taille": 175,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 25,
+    "refs": {
+     "10k": {
+      "s": 3000,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sante": {
+     "coeur": "oui",
+     "poitrine": "non",
+     "malaise": "non",
+     "chronique": "non",
+     "traitement": "oui",
+     "blessure": "non",
+     "grossesse": "non",
+     "encadre": "non"
+    },
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2940,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 55,
+     "sexe": "h",
+     "poids": 88,
+     "taille": 175,
+     "kmv": 25,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3000,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "oui",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "oui",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2940,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 25,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 25,
+    "bas": 23,
+    "haut": 25,
+    "histo": 25,
+    "niveau": 42,
+    "secu": 25,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 25,
+    "vdot": 40,
+    "tempo": 25
+   }
+  },
+  {
+   "id": "P19",
+   "titre": "Deux séances par semaine seulement",
+   "profil": {
+    "id": "P19",
+    "titre": "Deux séances par semaine seulement",
+    "sexe": "h",
+    "age": 37,
+    "poids": 73,
+    "taille": 177,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 22,
+    "refs": {
+     "10k": {
+      "s": 2880,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "collectif"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 12,
+     "target": 2760,
+     "sessions": 2,
+     "days": [
+      "me",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 37,
+     "sexe": "h",
+     "poids": 73,
+     "taille": 177,
+     "kmv": 22,
+     "km": "25",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "10k": {
+       "s": 2880,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "collectif"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 2760,
+     "sessions": 2,
+     "days": [
+      "me",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 24,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 24,
+    "bas": 22,
+    "haut": 24,
+    "histo": 22,
+    "niveau": 50,
+    "secu": 24,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 22,
+    "vdot": 42,
+    "tempo": 24
+   }
+  },
+  {
+   "id": "P20",
+   "titre": "Aucun chrono déclaré : tout vient de la montre",
+   "profil": {
+    "id": "P20",
+    "titre": "Aucun chrono déclaré : tout vient de la montre",
+    "sexe": "f",
+    "age": 29,
+    "poids": 57,
+    "taille": 167,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": null,
+    "refs": {},
+    "since": null,
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "trail"
+    ],
+    "watch": {
+     "km4w": 42,
+     "long30": 15,
+     "hrRest": 48,
+     "hrMaxMeasured": 191,
+     "hrMaxMontre": 190,
+     "age": 29,
+     "sexe": "f",
+     "perfs": [
+      {
+       "m": 10000,
+       "s": 2640,
+       "t": 1792400400000
+      },
+      {
+       "m": 5000,
+       "s": 1265,
+       "t": 1794992400000
+      }
+     ],
+     "runs": [
+      {
+       "t": 1787043600000,
+       "km": 8,
+       "sec": 2760,
+       "hr": 153
+      },
+      {
+       "t": 1787130000000,
+       "km": 8.5,
+       "sec": 2904,
+       "hr": 151
+      },
+      {
+       "t": 1787302800000,
+       "km": 9,
+       "sec": 3045,
+       "hr": 149
+      },
+      {
+       "t": 1787475600000,
+       "km": 9.5,
+       "sec": 3183,
+       "hr": 147
+      },
+      {
+       "t": 1787648400000,
+       "km": 10,
+       "sec": 3317,
+       "hr": 154
+      },
+      {
+       "t": 1787734800000,
+       "km": 10.5,
+       "sec": 3447,
+       "hr": 152
+      },
+      {
+       "t": 1787907600000,
+       "km": 11,
+       "sec": 3574,
+       "hr": 150
+      },
+      {
+       "t": 1788080400000,
+       "km": 11.5,
+       "sec": 3968,
+       "hr": 148
+      },
+      {
+       "t": 1788253200000,
+       "km": 12,
+       "sec": 4100,
+       "hr": 146
+      },
+      {
+       "t": 1788339600000,
+       "km": 8,
+       "sec": 2707,
+       "hr": 153
+      },
+      {
+       "t": 1788512400000,
+       "km": 8.5,
+       "sec": 2848,
+       "hr": 151
+      },
+      {
+       "t": 1788685200000,
+       "km": 9,
+       "sec": 2985,
+       "hr": 149
+      },
+      {
+       "t": 1788858000000,
+       "km": 9.5,
+       "sec": 3119,
+       "hr": 147
+      },
+      {
+       "t": 1788944400000,
+       "km": 10,
+       "sec": 3250,
+       "hr": 154
+      },
+      {
+       "t": 1789117200000,
+       "km": 10.5,
+       "sec": 3623,
+       "hr": 152
+      },
+      {
+       "t": 1789290000000,
+       "km": 11,
+       "sec": 3759,
+       "hr": 150
+      },
+      {
+       "t": 1789462800000,
+       "km": 11.5,
+       "sec": 3891,
+       "hr": 148
+      },
+      {
+       "t": 1789549200000,
+       "km": 12,
+       "sec": 4020,
+       "hr": 146
+      },
+      {
+       "t": 1789722000000,
+       "km": 8,
+       "sec": 2653,
+       "hr": 153
+      },
+      {
+       "t": 1789894800000,
+       "km": 8.5,
+       "sec": 2791,
+       "hr": 151
+      },
+      {
+       "t": 1790067600000,
+       "km": 9,
+       "sec": 2925,
+       "hr": 149
+      },
+      {
+       "t": 1790154000000,
+       "km": 9.5,
+       "sec": 3278,
+       "hr": 147
+      },
+      {
+       "t": 1790326800000,
+       "km": 10,
+       "sec": 3417,
+       "hr": 154
+      },
+      {
+       "t": 1790499600000,
+       "km": 10.5,
+       "sec": 3553,
+       "hr": 152
+      },
+      {
+       "t": 1790672400000,
+       "km": 11,
+       "sec": 3685,
+       "hr": 150
+      },
+      {
+       "t": 1790758800000,
+       "km": 11.5,
+       "sec": 3814,
+       "hr": 148
+      },
+      {
+       "t": 1790931600000,
+       "km": 12,
+       "sec": 3940,
+       "hr": 146
+      },
+      {
+       "t": 1791104400000,
+       "km": 8,
+       "sec": 2600,
+       "hr": 153
+      },
+      {
+       "t": 1791277200000,
+       "km": 8.5,
+       "sec": 2933,
+       "hr": 151
+      },
+      {
+       "t": 1791363600000,
+       "km": 9,
+       "sec": 3075,
+       "hr": 149
+      },
+      {
+       "t": 1791536400000,
+       "km": 9.5,
+       "sec": 3214,
+       "hr": 147
+      },
+      {
+       "t": 1791709200000,
+       "km": 10,
+       "sec": 3350,
+       "hr": 154
+      },
+      {
+       "t": 1791882000000,
+       "km": 10.5,
+       "sec": 3482,
+       "hr": 152
+      },
+      {
+       "t": 1791968400000,
+       "km": 11,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1792141200000,
+       "km": 11.5,
+       "sec": 3737,
+       "hr": 148
+      },
+      {
+       "t": 1792314000000,
+       "km": 12,
+       "sec": 4141,
+       "hr": 146
+      },
+      {
+       "t": 1792486800000,
+       "km": 8,
+       "sec": 2734,
+       "hr": 153
+      },
+      {
+       "t": 1792573200000,
+       "km": 8.5,
+       "sec": 2876,
+       "hr": 151
+      },
+      {
+       "t": 1792746000000,
+       "km": 9,
+       "sec": 3015,
+       "hr": 149
+      },
+      {
+       "t": 1792918800000,
+       "km": 9.5,
+       "sec": 3151,
+       "hr": 147
+      },
+      {
+       "t": 1793091600000,
+       "km": 10,
+       "sec": 3283,
+       "hr": 154
+      },
+      {
+       "t": 1793178000000,
+       "km": 10.5,
+       "sec": 3412,
+       "hr": 152
+      },
+      {
+       "t": 1793350800000,
+       "km": 11,
+       "sec": 3796,
+       "hr": 150
+      },
+      {
+       "t": 1793523600000,
+       "km": 11.5,
+       "sec": 3930,
+       "hr": 148
+      },
+      {
+       "t": 1793696400000,
+       "km": 12,
+       "sec": 4060,
+       "hr": 146
+      },
+      {
+       "t": 1793782800000,
+       "km": 8,
+       "sec": 2680,
+       "hr": 153
+      },
+      {
+       "t": 1793955600000,
+       "km": 8.5,
+       "sec": 2819,
+       "hr": 151
+      },
+      {
+       "t": 1794128400000,
+       "km": 9,
+       "sec": 2955,
+       "hr": 149
+      },
+      {
+       "t": 1794301200000,
+       "km": 9.5,
+       "sec": 3087,
+       "hr": 147
+      },
+      {
+       "t": 1794387600000,
+       "km": 10,
+       "sec": 3451,
+       "hr": 154
+      },
+      {
+       "t": 1794560400000,
+       "km": 10.5,
+       "sec": 3588,
+       "hr": 152
+      },
+      {
+       "t": 1794733200000,
+       "km": 11,
+       "sec": 3722,
+       "hr": 150
+      },
+      {
+       "t": 1794906000000,
+       "km": 11.5,
+       "sec": 3853,
+       "hr": 148
+      },
+      {
+       "t": 1794992400000,
+       "km": 12,
+       "sec": 3980,
+       "hr": 146
+      },
+      {
+       "t": 1795165200000,
+       "km": 8,
+       "sec": 2626,
+       "hr": 153
+      },
+      {
+       "t": 1795338000000,
+       "km": 8.5,
+       "sec": 2762,
+       "hr": 151
+      },
+      {
+       "t": 1795510800000,
+       "km": 9,
+       "sec": 3105,
+       "hr": 149
+      },
+      {
+       "t": 1795597200000,
+       "km": 9.5,
+       "sec": 3246,
+       "hr": 147
+      },
+      {
+       "t": 1795770000000,
+       "km": 10,
+       "sec": 3384,
+       "hr": 154
+      },
+      {
+       "t": 1795942800000,
+       "km": 10.5,
+       "sec": 3518,
+       "hr": 152
+      },
+      {
+       "t": 1796115600000,
+       "km": 11,
+       "sec": 3648,
+       "hr": 150
+      },
+      {
+       "t": 1796202000000,
+       "km": 11.5,
+       "sec": 3775,
+       "hr": 148
+      },
+      {
+       "t": 1796374800000,
+       "km": 12,
+       "sec": 3899,
+       "hr": 146
+      },
+      {
+       "t": 1796547600000,
+       "km": 8,
+       "sec": 2760,
+       "hr": 153
+      }
+     ]
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "weeks": 10,
+     "target": 2550,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {
+     "km4w": 42,
+     "long30": 15,
+     "hrRest": 48,
+     "hrMaxMeasured": 191,
+     "hrMaxMontre": 190,
+     "age": 29,
+     "sexe": "f",
+     "perfs": [
+      {
+       "m": 10000,
+       "s": 2640,
+       "t": 1792400400000
+      },
+      {
+       "m": 5000,
+       "s": 1265,
+       "t": 1794992400000
+      }
+     ],
+     "runs": [
+      {
+       "t": 1787043600000,
+       "km": 8,
+       "sec": 2760,
+       "hr": 153
+      },
+      {
+       "t": 1787130000000,
+       "km": 8.5,
+       "sec": 2904,
+       "hr": 151
+      },
+      {
+       "t": 1787302800000,
+       "km": 9,
+       "sec": 3045,
+       "hr": 149
+      },
+      {
+       "t": 1787475600000,
+       "km": 9.5,
+       "sec": 3183,
+       "hr": 147
+      },
+      {
+       "t": 1787648400000,
+       "km": 10,
+       "sec": 3317,
+       "hr": 154
+      },
+      {
+       "t": 1787734800000,
+       "km": 10.5,
+       "sec": 3447,
+       "hr": 152
+      },
+      {
+       "t": 1787907600000,
+       "km": 11,
+       "sec": 3574,
+       "hr": 150
+      },
+      {
+       "t": 1788080400000,
+       "km": 11.5,
+       "sec": 3968,
+       "hr": 148
+      },
+      {
+       "t": 1788253200000,
+       "km": 12,
+       "sec": 4100,
+       "hr": 146
+      },
+      {
+       "t": 1788339600000,
+       "km": 8,
+       "sec": 2707,
+       "hr": 153
+      },
+      {
+       "t": 1788512400000,
+       "km": 8.5,
+       "sec": 2848,
+       "hr": 151
+      },
+      {
+       "t": 1788685200000,
+       "km": 9,
+       "sec": 2985,
+       "hr": 149
+      },
+      {
+       "t": 1788858000000,
+       "km": 9.5,
+       "sec": 3119,
+       "hr": 147
+      },
+      {
+       "t": 1788944400000,
+       "km": 10,
+       "sec": 3250,
+       "hr": 154
+      },
+      {
+       "t": 1789117200000,
+       "km": 10.5,
+       "sec": 3623,
+       "hr": 152
+      },
+      {
+       "t": 1789290000000,
+       "km": 11,
+       "sec": 3759,
+       "hr": 150
+      },
+      {
+       "t": 1789462800000,
+       "km": 11.5,
+       "sec": 3891,
+       "hr": 148
+      },
+      {
+       "t": 1789549200000,
+       "km": 12,
+       "sec": 4020,
+       "hr": 146
+      },
+      {
+       "t": 1789722000000,
+       "km": 8,
+       "sec": 2653,
+       "hr": 153
+      },
+      {
+       "t": 1789894800000,
+       "km": 8.5,
+       "sec": 2791,
+       "hr": 151
+      },
+      {
+       "t": 1790067600000,
+       "km": 9,
+       "sec": 2925,
+       "hr": 149
+      },
+      {
+       "t": 1790154000000,
+       "km": 9.5,
+       "sec": 3278,
+       "hr": 147
+      },
+      {
+       "t": 1790326800000,
+       "km": 10,
+       "sec": 3417,
+       "hr": 154
+      },
+      {
+       "t": 1790499600000,
+       "km": 10.5,
+       "sec": 3553,
+       "hr": 152
+      },
+      {
+       "t": 1790672400000,
+       "km": 11,
+       "sec": 3685,
+       "hr": 150
+      },
+      {
+       "t": 1790758800000,
+       "km": 11.5,
+       "sec": 3814,
+       "hr": 148
+      },
+      {
+       "t": 1790931600000,
+       "km": 12,
+       "sec": 3940,
+       "hr": 146
+      },
+      {
+       "t": 1791104400000,
+       "km": 8,
+       "sec": 2600,
+       "hr": 153
+      },
+      {
+       "t": 1791277200000,
+       "km": 8.5,
+       "sec": 2933,
+       "hr": 151
+      },
+      {
+       "t": 1791363600000,
+       "km": 9,
+       "sec": 3075,
+       "hr": 149
+      },
+      {
+       "t": 1791536400000,
+       "km": 9.5,
+       "sec": 3214,
+       "hr": 147
+      },
+      {
+       "t": 1791709200000,
+       "km": 10,
+       "sec": 3350,
+       "hr": 154
+      },
+      {
+       "t": 1791882000000,
+       "km": 10.5,
+       "sec": 3482,
+       "hr": 152
+      },
+      {
+       "t": 1791968400000,
+       "km": 11,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1792141200000,
+       "km": 11.5,
+       "sec": 3737,
+       "hr": 148
+      },
+      {
+       "t": 1792314000000,
+       "km": 12,
+       "sec": 4141,
+       "hr": 146
+      },
+      {
+       "t": 1792486800000,
+       "km": 8,
+       "sec": 2734,
+       "hr": 153
+      },
+      {
+       "t": 1792573200000,
+       "km": 8.5,
+       "sec": 2876,
+       "hr": 151
+      },
+      {
+       "t": 1792746000000,
+       "km": 9,
+       "sec": 3015,
+       "hr": 149
+      },
+      {
+       "t": 1792918800000,
+       "km": 9.5,
+       "sec": 3151,
+       "hr": 147
+      },
+      {
+       "t": 1793091600000,
+       "km": 10,
+       "sec": 3283,
+       "hr": 154
+      },
+      {
+       "t": 1793178000000,
+       "km": 10.5,
+       "sec": 3412,
+       "hr": 152
+      },
+      {
+       "t": 1793350800000,
+       "km": 11,
+       "sec": 3796,
+       "hr": 150
+      },
+      {
+       "t": 1793523600000,
+       "km": 11.5,
+       "sec": 3930,
+       "hr": 148
+      },
+      {
+       "t": 1793696400000,
+       "km": 12,
+       "sec": 4060,
+       "hr": 146
+      },
+      {
+       "t": 1793782800000,
+       "km": 8,
+       "sec": 2680,
+       "hr": 153
+      },
+      {
+       "t": 1793955600000,
+       "km": 8.5,
+       "sec": 2819,
+       "hr": 151
+      },
+      {
+       "t": 1794128400000,
+       "km": 9,
+       "sec": 2955,
+       "hr": 149
+      },
+      {
+       "t": 1794301200000,
+       "km": 9.5,
+       "sec": 3087,
+       "hr": 147
+      },
+      {
+       "t": 1794387600000,
+       "km": 10,
+       "sec": 3451,
+       "hr": 154
+      },
+      {
+       "t": 1794560400000,
+       "km": 10.5,
+       "sec": 3588,
+       "hr": 152
+      },
+      {
+       "t": 1794733200000,
+       "km": 11,
+       "sec": 3722,
+       "hr": 150
+      },
+      {
+       "t": 1794906000000,
+       "km": 11.5,
+       "sec": 3853,
+       "hr": 148
+      },
+      {
+       "t": 1794992400000,
+       "km": 12,
+       "sec": 3980,
+       "hr": 146
+      },
+      {
+       "t": 1795165200000,
+       "km": 8,
+       "sec": 2626,
+       "hr": 153
+      },
+      {
+       "t": 1795338000000,
+       "km": 8.5,
+       "sec": 2762,
+       "hr": 151
+      },
+      {
+       "t": 1795510800000,
+       "km": 9,
+       "sec": 3105,
+       "hr": 149
+      },
+      {
+       "t": 1795597200000,
+       "km": 9.5,
+       "sec": 3246,
+       "hr": 147
+      },
+      {
+       "t": 1795770000000,
+       "km": 10,
+       "sec": 3384,
+       "hr": 154
+      },
+      {
+       "t": 1795942800000,
+       "km": 10.5,
+       "sec": 3518,
+       "hr": 152
+      },
+      {
+       "t": 1796115600000,
+       "km": 11,
+       "sec": 3648,
+       "hr": 150
+      },
+      {
+       "t": 1796202000000,
+       "km": 11.5,
+       "sec": 3775,
+       "hr": 148
+      },
+      {
+       "t": 1796374800000,
+       "km": 12,
+       "sec": 3899,
+       "hr": 146
+      },
+      {
+       "t": 1796547600000,
+       "km": 8,
+       "sec": 2760,
+       "hr": 153
+      }
+     ]
+    },
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 29,
+     "sexe": "f",
+     "poids": 57,
+     "taille": 167,
+     "kmv": null,
+     "km": null,
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {},
+     "since": null,
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "trail"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "10k",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 2550,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 46,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 46,
+    "bas": 42,
+    "haut": 46,
+    "histo": 42,
+    "niveau": 61,
+    "secu": 46,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 42,
+    "vdot": 46.8,
+    "tempo": 46
+   }
+  },
+  {
+   "id": "P21",
+   "titre": "Semi en 2:05, vise 1:59",
+   "profil": {
+    "id": "P21",
+    "titre": "Semi en 2:05, vise 1:59",
+    "sexe": "f",
+    "age": 38,
+    "poids": 63,
+    "taille": 164,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 30,
+    "refs": {
+     "semi": {
+      "s": 7500,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 14,
+     "target": 7140,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 38,
+     "sexe": "f",
+     "poids": 63,
+     "taille": 164,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "semi": {
+       "s": 7500,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 14,
+     "others": [],
+     "target": 7140,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 37,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 37,
+    "bas": 34,
+    "haut": 39,
+    "histo": 30,
+    "niveau": 37,
+    "secu": 39,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 34.7,
+    "tempo": 35
+   }
+  },
+  {
+   "id": "P22",
+   "titre": "Semi 1:32 et 10 km 42:30, vise 1:28",
+   "profil": {
+    "id": "P22",
+    "titre": "Semi 1:32 et 10 km 42:30, vise 1:28",
+    "sexe": "h",
+    "age": 44,
+    "poids": 74,
+    "taille": 181,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 50,
+    "refs": {
+     "semi": {
+      "s": 5520,
+      "year": 2026,
+      "month": 3
+     },
+     "10k": {
+      "s": 2550,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "velo"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 16,
+     "target": 5280,
+     "sessions": 5,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 44,
+     "sexe": "h",
+     "poids": 74,
+     "taille": 181,
+     "kmv": 50,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 5520,
+       "year": 2026,
+       "month": 3
+      },
+      "10k": {
+       "s": 2550,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 5280,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 63,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 63,
+    "bas": 58,
+    "haut": 68,
+    "histo": 50,
+    "niveau": 79,
+    "secu": 70,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 50,
+    "vdot": 49.7,
+    "tempo": 66
+   }
+  },
+  {
+   "id": "P23",
+   "titre": "Semi 1:12, 80 km/sem, piste le mardi",
+   "profil": {
+    "id": "P23",
+    "titre": "Semi 1:12, 80 km/sem, piste le mardi",
+    "sexe": "h",
+    "age": 26,
+    "poids": 64,
+    "taille": 175,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 80,
+    "refs": {
+     "semi": {
+      "s": 4320,
+      "year": 2026,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 16,
+     "target": 4170,
+     "sessions": 6,
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 26,
+     "sexe": "h",
+     "poids": 64,
+     "taille": 175,
+     "kmv": 80,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 4320,
+       "year": 2026,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 4170,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 94,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 94,
+    "bas": 86,
+    "haut": 94,
+    "histo": 80,
+    "niveau": 143,
+    "secu": 94,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 80,
+    "vdot": 65.9,
+    "tempo": 94
+   }
+  },
+  {
+   "id": "P24",
+   "titre": "Courir régulièrement, sans objectif ni chrono",
+   "profil": {
+    "id": "P24",
+    "titre": "Courir régulièrement, sans objectif ni chrono",
+    "sexe": "f",
+    "age": 50,
+    "poids": 71,
+    "taille": 162,
+    "cur": "occ",
+    "dur": "6-24",
+    "kmv": 15,
+    "refs": {},
+    "since": null,
+    "sports": [
+     "rando"
+    ],
+    "h": "1",
+    "terrain": [
+     "route",
+     "trail"
+    ],
+    "goal": {
+     "type": "regulier",
+     "sessions": 3,
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 50,
+     "sexe": "f",
+     "poids": 71,
+     "taille": 162,
+     "kmv": 15,
+     "km": "10",
+     "cur": "occ",
+     "dur": "6-24",
+     "refs": {},
+     "since": null,
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando"
+     ],
+     "h": "1",
+     "terrain": [
+      "route",
+      "trail"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "regulier",
+     "dist": null,
+     "km": null,
+     "dplus": 0,
+     "weeks": null,
+     "others": [],
+     "target": null,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0
+    }
+   },
+   "propositionVolume": null
+  },
+  {
+   "id": "P25",
+   "titre": "Semi 1:45 → vise 1:30 en 12 semaines (hors de portée)",
+   "profil": {
+    "id": "P25",
+    "titre": "Semi 1:45 → vise 1:30 en 12 semaines (hors de portée)",
+    "sexe": "h",
+    "age": 33,
+    "poids": 82,
+    "taille": 185,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 40,
+    "refs": {
+     "semi": {
+      "s": 6300,
+      "year": 2026,
+      "month": 5
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 12,
+     "target": 5400,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 33,
+     "sexe": "h",
+     "poids": 82,
+     "taille": 185,
+     "kmv": 40,
+     "km": "40",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "semi": {
+       "s": 6300,
+       "year": 2026,
+       "month": 5
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 5400,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 44,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 44,
+    "bas": 40,
+    "haut": 44,
+    "histo": 40,
+    "niveau": 75,
+    "secu": 44,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 40,
+    "vdot": 42.6,
+    "tempo": 44
+   }
+  },
+  {
+   "id": "P26",
+   "titre": "Semi dans 6 semaines (préparation courte)",
+   "profil": {
+    "id": "P26",
+    "titre": "Semi dans 6 semaines (préparation courte)",
+    "sexe": "f",
+    "age": 24,
+    "poids": 54,
+    "taille": 160,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 45,
+    "refs": {
+     "semi": {
+      "s": 5880,
+      "year": 2026,
+      "month": 3
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 6,
+     "target": 5760,
+     "sessions": 5,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 24,
+     "sexe": "f",
+     "poids": 54,
+     "taille": 160,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "semi": {
+       "s": 5880,
+       "year": 2026,
+       "month": 3
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 6,
+     "others": [],
+     "target": 5760,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 53,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 53,
+    "bas": 49,
+    "haut": 53,
+    "histo": 45,
+    "niveau": 64,
+    "secu": 53,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 46.2,
+    "tempo": 53
+   }
+  },
+  {
+   "id": "P27",
+   "titre": "Homme de 61 ans, 3 séances de 45 min",
+   "profil": {
+    "id": "P27",
+    "titre": "Homme de 61 ans, 3 séances de 45 min",
+    "sexe": "h",
+    "age": 61,
+    "poids": 76,
+    "taille": 174,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 35,
+    "refs": {
+     "semi": {
+      "s": 6600,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "velo",
+     "natation"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 16,
+     "target": 6480,
+     "sessions": 3,
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 61,
+     "sexe": "h",
+     "poids": 76,
+     "taille": 174,
+     "kmv": 35,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 6600,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo",
+      "natation"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 6480,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 37,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 37,
+    "bas": 34,
+    "haut": 37,
+    "histo": 35,
+    "niveau": 47,
+    "secu": 37,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 35,
+    "vdot": 40.4,
+    "tempo": 37
+   }
+  },
+  {
+   "id": "P28",
+   "titre": "Élite féminine, semi 1:12, 110 km/sem, biquotidien",
+   "profil": {
+    "id": "P28",
+    "titre": "Élite féminine, semi 1:12, 110 km/sem, biquotidien",
+    "sexe": "f",
+    "age": 35,
+    "poids": 50,
+    "taille": 164,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 110,
+    "refs": {
+     "semi": {
+      "s": 4320,
+      "year": 2026,
+      "month": 10
+     },
+     "10k": {
+      "s": 2000,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 14,
+     "target": 4230,
+     "sessions": 7,
+     "dur": 90,
+     "bi": "oui",
+     "doubles": 2,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 35,
+     "sexe": "f",
+     "poids": 50,
+     "taille": 164,
+     "kmv": 110,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 4320,
+       "year": 2026,
+       "month": 10
+      },
+      "10k": {
+       "s": 2000,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 14,
+     "others": [],
+     "target": 4230,
+     "sessions": 7,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ],
+     "bi": "oui",
+     "doubles": 2,
+     "peak": 110,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 110,
+    "bas": 101,
+    "haut": 110,
+    "histo": 110,
+    "niveau": 138,
+    "secu": 110,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 110,
+    "vdot": 65.9,
+    "tempo": 109
+   }
+  },
+  {
+   "id": "P29",
+   "titre": "Test d’effort complet (seuils, allures, VMA)",
+   "profil": {
+    "id": "P29",
+    "titre": "Test d’effort complet (seuils, allures, VMA)",
+    "sexe": "h",
+    "age": 42,
+    "poids": 75,
+    "taille": 178,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 45,
+    "refs": {
+     "semi": {
+      "s": 5700,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "test": {
+     "date": 1794128400000,
+     "hrMax": 186,
+     "hrRest": 50,
+     "vt1": 148,
+     "vt2": 168,
+     "paceVt1": 330,
+     "paceVt2": 270,
+     "vma": 16.5
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 14,
+     "target": 5520,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": {
+     "date": 1794128400000,
+     "hrMax": 186,
+     "hrRest": 50,
+     "vt1": 148,
+     "vt2": 168,
+     "paceVt1": 330,
+     "paceVt2": 270,
+     "vma": 16.5,
+     "zones": null
+    },
+    "declared": {
+     "fcmax": null,
+     "age": 42,
+     "sexe": "h",
+     "poids": 75,
+     "taille": 178,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 5700,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 14,
+     "others": [],
+     "target": 5520,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 53,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 53,
+    "bas": 49,
+    "haut": 53,
+    "histo": 45,
+    "niveau": 71,
+    "secu": 53,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 47.9,
+    "tempo": 52
+   }
+  },
+  {
+   "id": "P30",
+   "titre": "Bon chrono (semi 1:40) mais 6 km/sem aujourd’hui",
+   "profil": {
+    "id": "P30",
+    "titre": "Bon chrono (semi 1:40) mais 6 km/sem aujourd’hui",
+    "sexe": "h",
+    "age": 30,
+    "poids": 71,
+    "taille": 180,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 6,
+    "refs": {
+     "semi": {
+      "s": 6000,
+      "year": 2026,
+      "month": 2
+     }
+    },
+    "since": "moins",
+    "sports": [
+     "muscu"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 16,
+     "target": 6300,
+     "sessions": 3,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 30,
+     "sexe": "h",
+     "poids": 71,
+     "taille": 180,
+     "kmv": 6,
+     "km": "10",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "semi": {
+       "s": 6000,
+       "year": 2026,
+       "month": 2
+      }
+     },
+     "since": "moins",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "muscu"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 6300,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0
+    }
+   },
+   "propositionVolume": null
+  },
+  {
+   "id": "P31",
+   "titre": "Semi avec un 10 km de préparation en semaine 8",
+   "profil": {
+    "id": "P31",
+    "titre": "Semi avec un 10 km de préparation en semaine 8",
+    "sexe": "f",
+    "age": 47,
+    "poids": 59,
+    "taille": 169,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 45,
+    "refs": {
+     "semi": {
+      "s": 6480,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 18,
+     "target": 6240,
+     "sessions": 5,
+     "dur": 60,
+     "raceDay": 6,
+     "others": [
+      {
+       "m": 10000,
+       "w": 8,
+       "d": 6,
+       "prio": "B",
+       "target": 2880,
+       "name": "10 km de préparation"
+      }
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 47,
+     "sexe": "f",
+     "poids": 59,
+     "taille": 169,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 6480,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 18,
+     "raceDay": 6,
+     "others": [
+      {
+       "m": 10000,
+       "w": 8,
+       "d": 6,
+       "prio": "B",
+       "target": 2880,
+       "name": "10 km de préparation"
+      }
+     ],
+     "target": 6240,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 52,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 52,
+    "bas": 48,
+    "haut": 56,
+    "histo": 45,
+    "niveau": 52,
+    "secu": 59,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 41.3,
+    "tempo": 52
+   }
+  },
+  {
+   "id": "P32",
+   "titre": "Triathlète (6–10 h d’autres sports), 3 sorties à pied",
+   "profil": {
+    "id": "P32",
+    "titre": "Triathlète (6–10 h d’autres sports), 3 sorties à pied",
+    "sexe": "h",
+    "age": 39,
+    "poids": 73,
+    "taille": 180,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 25,
+    "refs": {
+     "semi": {
+      "s": 5880,
+      "year": 2026,
+      "month": 6
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "triathlon",
+     "velo",
+     "natation"
+    ],
+    "h": "6",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "weeks": 12,
+     "target": 5700,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 39,
+     "sexe": "h",
+     "poids": 73,
+     "taille": 180,
+     "kmv": 25,
+     "km": "25",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "semi": {
+       "s": 5880,
+       "year": 2026,
+       "month": 6
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "triathlon",
+      "velo",
+      "natation"
+     ],
+     "h": "6",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "semi",
+     "km": null,
+     "dplus": 0,
+     "weeks": 12,
+     "others": [],
+     "target": 5700,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 31,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 31,
+    "bas": 29,
+    "haut": 32,
+    "histo": 25,
+    "niveau": 65,
+    "secu": 32,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 25,
+    "vdot": 46.2,
+    "tempo": 32
+   }
+  },
+  {
+   "id": "P33",
+   "titre": "Marathon 3:45 → vise 3:30",
+   "profil": {
+    "id": "P33",
+    "titre": "Marathon 3:45 → vise 3:30",
+    "sexe": "h",
+    "age": 45,
+    "poids": 78,
+    "taille": 178,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 50,
+    "refs": {
+     "mara": {
+      "s": 13500,
+      "year": 2025,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 18,
+     "target": 12600,
+     "sessions": 5,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 45,
+     "sexe": "h",
+     "poids": 78,
+     "taille": 178,
+     "kmv": 50,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 13500,
+       "year": 2025,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 18,
+     "others": [],
+     "target": 12600,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 57,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 57,
+    "bas": 52,
+    "haut": 57,
+    "histo": 50,
+    "niveau": 61,
+    "secu": 57,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 50,
+    "vdot": 40.7,
+    "tempo": 57
+   }
+  },
+  {
+   "id": "P34",
+   "titre": "Premier marathon, semi 1:55, vise 4:00",
+   "profil": {
+    "id": "P34",
+    "titre": "Premier marathon, semi 1:55, vise 4:00",
+    "sexe": "f",
+    "age": 32,
+    "poids": 60,
+    "taille": 167,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 35,
+    "refs": {
+     "semi": {
+      "s": 6900,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "muscu"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 16,
+     "target": 14400,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 32,
+     "sexe": "f",
+     "poids": 60,
+     "taille": 167,
+     "kmv": 35,
+     "km": "40",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "semi": {
+       "s": 6900,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "muscu"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 14400,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 44,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 44,
+    "bas": 40,
+    "haut": 46,
+    "histo": 35,
+    "niveau": 44,
+    "secu": 46,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 35,
+    "vdot": 38.3,
+    "tempo": 45
+   }
+  },
+  {
+   "id": "P35",
+   "titre": "Marathon 2:38, montre avec FC repos, biquotidien",
+   "profil": {
+    "id": "P35",
+    "titre": "Marathon 2:38, montre avec FC repos, biquotidien",
+    "sexe": "h",
+    "age": 29,
+    "poids": 66,
+    "taille": 177,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 90,
+    "refs": {
+     "mara": {
+      "s": 9480,
+      "year": 2026,
+      "month": 4
+     },
+     "semi": {
+      "s": 4440,
+      "year": 2026,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "watch": {
+     "km4w": 92,
+     "long30": 30,
+     "hrRest": 44,
+     "hrMaxMeasured": 192,
+     "hrMaxMontre": 190,
+     "age": 29,
+     "sexe": "h"
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 18,
+     "target": 9120,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "bi": "oui",
+     "doubles": 2
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {
+     "km4w": 92,
+     "long30": 30,
+     "hrRest": 44,
+     "hrMaxMeasured": 192,
+     "hrMaxMontre": 190,
+     "age": 29,
+     "sexe": "h",
+     "runs": []
+    },
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 29,
+     "sexe": "h",
+     "poids": 66,
+     "taille": 177,
+     "kmv": 90,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 9480,
+       "year": 2026,
+       "month": 4
+      },
+      "semi": {
+       "s": 4440,
+       "year": 2026,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 18,
+     "others": [],
+     "target": 9120,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "oui",
+     "doubles": 2,
+     "peak": 113,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 113,
+    "bas": 104,
+    "haut": 122,
+    "histo": 90,
+    "niveau": 139,
+    "secu": 122,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 90,
+    "vdot": 63.9,
+    "tempo": 122
+   }
+  },
+  {
+   "id": "P36",
+   "titre": "Marathonien élite 2:12, 170 km/sem",
+   "profil": {
+    "id": "P36",
+    "titre": "Marathonien élite 2:12, 170 km/sem",
+    "sexe": "h",
+    "age": 27,
+    "poids": 60,
+    "taille": 172,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 170,
+    "refs": {
+     "mara": {
+      "s": 7920,
+      "year": 2026,
+      "month": 4
+     },
+     "semi": {
+      "s": 3790,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route",
+     "piste"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 16,
+     "target": 7740,
+     "sessions": 7,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "bi": "oui",
+     "doubles": 5,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 27,
+     "sexe": "h",
+     "poids": 60,
+     "taille": 172,
+     "kmv": 170,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 7920,
+       "year": 2026,
+       "month": 4
+      },
+      "semi": {
+       "s": 3790,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route",
+      "piste"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 7740,
+     "sessions": 7,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma"
+     ],
+     "bi": "oui",
+     "doubles": 5,
+     "peak": 181,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 181,
+    "bas": 167,
+    "haut": 181,
+    "histo": 170,
+    "niveau": 200,
+    "secu": 181,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 170,
+    "vdot": 77,
+    "tempo": 181
+   }
+  },
+  {
+   "id": "P37",
+   "titre": "Femme de 55 ans, marathon 4:20",
+   "profil": {
+    "id": "P37",
+    "titre": "Femme de 55 ans, marathon 4:20",
+    "sexe": "f",
+    "age": 55,
+    "poids": 62,
+    "taille": 165,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 40,
+    "refs": {
+     "mara": {
+      "s": 15600,
+      "year": 2025,
+      "month": 11
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "rando"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 20,
+     "target": 15300,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 55,
+     "sexe": "f",
+     "poids": 62,
+     "taille": 165,
+     "kmv": 40,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 15600,
+       "year": 2025,
+       "month": 11
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 20,
+     "others": [],
+     "target": 15300,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 40,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 40,
+    "bas": 37,
+    "haut": 43,
+    "histo": 40,
+    "niveau": 36,
+    "secu": 43,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 40,
+    "vdot": 34.2,
+    "tempo": 43
+   }
+  },
+  {
+   "id": "P38",
+   "titre": "Marathon dans 10 semaines à 20 km/sem, sans chrono",
+   "profil": {
+    "id": "P38",
+    "titre": "Marathon dans 10 semaines à 20 km/sem, sans chrono",
+    "sexe": "h",
+    "age": 36,
+    "poids": 85,
+    "taille": 183,
+    "cur": "occ",
+    "dur": "6-24",
+    "kmv": 20,
+    "refs": {},
+    "since": null,
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 10,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 36,
+     "sexe": "h",
+     "poids": 85,
+     "taille": 183,
+     "kmv": 20,
+     "km": "25",
+     "cur": "occ",
+     "dur": "6-24",
+     "refs": {},
+     "since": null,
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": null,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 25,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 25,
+    "bas": 23,
+    "haut": 27,
+    "histo": 20,
+    "niveau": 27,
+    "secu": 29,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 20,
+    "vdot": 33,
+    "tempo": 25
+   }
+  },
+  {
+   "id": "P39",
+   "titre": "10 km en 50:00, vise un marathon en 3:15",
+   "profil": {
+    "id": "P39",
+    "titre": "10 km en 50:00, vise un marathon en 3:15",
+    "sexe": "h",
+    "age": 50,
+    "poids": 80,
+    "taille": 179,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 30,
+    "refs": {
+     "10k": {
+      "s": 3000,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 24,
+     "target": 11700,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 50,
+     "sexe": "h",
+     "poids": 80,
+     "taille": 179,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3000,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 24,
+     "others": [],
+     "target": 11700,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 38,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 38,
+    "bas": 35,
+    "haut": 41,
+    "histo": 30,
+    "niveau": 74,
+    "secu": 49,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 40,
+    "tempo": 49
+   }
+  },
+  {
+   "id": "P40",
+   "titre": "Marathon dans 40 semaines (au-delà de 30)",
+   "profil": {
+    "id": "P40",
+    "titre": "Marathon dans 40 semaines (au-delà de 30)",
+    "sexe": "f",
+    "age": 28,
+    "poids": 56,
+    "taille": 168,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 60,
+    "refs": {
+     "mara": {
+      "s": 11400,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 40,
+     "target": 11100,
+     "sessions": 5,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 28,
+     "sexe": "f",
+     "poids": 56,
+     "taille": 168,
+     "kmv": 60,
+     "km": "60",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "mara": {
+       "s": 11400,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 40,
+     "others": [],
+     "target": 11100,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 75,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 75,
+    "bas": 69,
+    "haut": 81,
+    "histo": 60,
+    "niveau": 84,
+    "secu": 85,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 60,
+    "vdot": 50.2,
+    "tempo": 81
+   }
+  },
+  {
+   "id": "P41",
+   "titre": "Marathon 3:20 avec 3 sorties de 45 min en semaine",
+   "profil": {
+    "id": "P41",
+    "titre": "Marathon 3:20 avec 3 sorties de 45 min en semaine",
+    "sexe": "h",
+    "age": 41,
+    "poids": 74,
+    "taille": 177,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 55,
+    "refs": {
+     "mara": {
+      "s": 12000,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 16,
+     "target": 11400,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 41,
+     "sexe": "h",
+     "poids": 74,
+     "taille": 177,
+     "kmv": 55,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 12000,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 11400,
+     "sessions": 3,
+     "days": [
+      "ma",
+      "je",
+      "di"
+     ],
+     "long": "di",
+     "dur": 45,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 55,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 55,
+    "bas": 51,
+    "haut": 55,
+    "histo": 55,
+    "niveau": 79,
+    "secu": 55,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 55,
+    "vdot": 47.2,
+    "tempo": 42
+   }
+  },
+  {
+   "id": "P42",
+   "titre": "Femme de 62 ans, FC max 165 / repos 55 saisies",
+   "profil": {
+    "id": "P42",
+    "titre": "Femme de 62 ans, FC max 165 / repos 55 saisies",
+    "sexe": "f",
+    "age": 62,
+    "poids": 57,
+    "taille": 161,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 45,
+    "refs": {
+     "mara": {
+      "s": 14700,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "velo"
+    ],
+    "h": "1",
+    "terrain": [
+     "route"
+    ],
+    "test": {
+     "hrMax": 165,
+     "hrRest": 55
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 18,
+     "target": 14400,
+     "sessions": 5,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": {
+     "date": null,
+     "hrMax": 165,
+     "hrRest": 55,
+     "vt1": null,
+     "vt2": null,
+     "paceVt1": null,
+     "paceVt2": null,
+     "vma": null,
+     "zones": null
+    },
+    "declared": {
+     "fcmax": null,
+     "age": 62,
+     "sexe": "f",
+     "poids": 57,
+     "taille": 161,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 14700,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "velo"
+     ],
+     "h": "1",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 18,
+     "others": [],
+     "target": 14400,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 45,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 45,
+    "bas": 41,
+    "haut": 49,
+    "histo": 45,
+    "niveau": 37,
+    "secu": 53,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 37,
+    "tempo": 49
+   }
+  },
+  {
+   "id": "P43",
+   "titre": "Marathon 2:58 en avril, pause de 6 semaines vue par la montre",
+   "profil": {
+    "id": "P43",
+    "titre": "Marathon 2:58 en avril, pause de 6 semaines vue par la montre",
+    "sexe": "h",
+    "age": 34,
+    "poids": 70,
+    "taille": 176,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 50,
+    "refs": {
+     "mara": {
+      "s": 10680,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "watch": {
+     "km4w": 50,
+     "long30": 18,
+     "hrRest": 47,
+     "hrMaxMeasured": 188,
+     "age": 34,
+     "sexe": "h",
+     "runs": [
+      {
+       "t": 1778576400000,
+       "km": 9.6,
+       "sec": 2917,
+       "hr": 149
+      },
+      {
+       "t": 1778662800000,
+       "km": 10.2,
+       "sec": 3069,
+       "hr": 147
+      },
+      {
+       "t": 1778749200000,
+       "km": 10.8,
+       "sec": 3218,
+       "hr": 145
+      },
+      {
+       "t": 1778922000000,
+       "km": 11.4,
+       "sec": 3363,
+       "hr": 143
+      },
+      {
+       "t": 1779008400000,
+       "km": 12,
+       "sec": 3505,
+       "hr": 150
+      },
+      {
+       "t": 1779181200000,
+       "km": 12.6,
+       "sec": 3643,
+       "hr": 148
+      },
+      {
+       "t": 1779267600000,
+       "km": 13.2,
+       "sec": 3777,
+       "hr": 146
+      },
+      {
+       "t": 1779354000000,
+       "km": 13.8,
+       "sec": 4193,
+       "hr": 144
+      },
+      {
+       "t": 1779526800000,
+       "km": 14.4,
+       "sec": 4333,
+       "hr": 142
+      },
+      {
+       "t": 1779613200000,
+       "km": 9.6,
+       "sec": 2860,
+       "hr": 149
+      },
+      {
+       "t": 1779786000000,
+       "km": 10.2,
+       "sec": 3009,
+       "hr": 147
+      },
+      {
+       "t": 1779872400000,
+       "km": 10.8,
+       "sec": 3154,
+       "hr": 145
+      },
+      {
+       "t": 1779958800000,
+       "km": 11.4,
+       "sec": 3296,
+       "hr": 143
+      },
+      {
+       "t": 1780131600000,
+       "km": 12,
+       "sec": 3434,
+       "hr": 150
+      },
+      {
+       "t": 1780218000000,
+       "km": 12.6,
+       "sec": 3829,
+       "hr": 148
+      },
+      {
+       "t": 1780390800000,
+       "km": 13.2,
+       "sec": 3972,
+       "hr": 146
+      },
+      {
+       "t": 1780477200000,
+       "km": 13.8,
+       "sec": 4112,
+       "hr": 144
+      },
+      {
+       "t": 1780563600000,
+       "km": 14.4,
+       "sec": 4248,
+       "hr": 142
+      },
+      {
+       "t": 1780736400000,
+       "km": 9.6,
+       "sec": 2804,
+       "hr": 149
+      },
+      {
+       "t": 1780822800000,
+       "km": 10.2,
+       "sec": 2949,
+       "hr": 147
+      },
+      {
+       "t": 1780995600000,
+       "km": 10.8,
+       "sec": 3090,
+       "hr": 145
+      },
+      {
+       "t": 1781082000000,
+       "km": 11.4,
+       "sec": 3464,
+       "hr": 143
+      },
+      {
+       "t": 1781168400000,
+       "km": 12,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1781341200000,
+       "km": 12.6,
+       "sec": 3754,
+       "hr": 148
+      },
+      {
+       "t": 1781427600000,
+       "km": 13.2,
+       "sec": 3894,
+       "hr": 146
+      },
+      {
+       "t": 1781600400000,
+       "km": 13.8,
+       "sec": 4030,
+       "hr": 144
+      },
+      {
+       "t": 1781686800000,
+       "km": 14.4,
+       "sec": 4163,
+       "hr": 142
+      },
+      {
+       "t": 1781773200000,
+       "km": 9.6,
+       "sec": 2747,
+       "hr": 149
+      },
+      {
+       "t": 1781946000000,
+       "km": 10.2,
+       "sec": 3099,
+       "hr": 147
+      },
+      {
+       "t": 1782032400000,
+       "km": 10.8,
+       "sec": 3250,
+       "hr": 145
+      },
+      {
+       "t": 1782205200000,
+       "km": 11.4,
+       "sec": 3397,
+       "hr": 143
+      },
+      {
+       "t": 1782291600000,
+       "km": 12,
+       "sec": 3540,
+       "hr": 150
+      },
+      {
+       "t": 1782378000000,
+       "km": 12.6,
+       "sec": 3680,
+       "hr": 148
+      },
+      {
+       "t": 1782550800000,
+       "km": 13.2,
+       "sec": 3816,
+       "hr": 146
+      },
+      {
+       "t": 1782637200000,
+       "km": 13.8,
+       "sec": 3949,
+       "hr": 144
+      },
+      {
+       "t": 1782810000000,
+       "km": 14.4,
+       "sec": 4375,
+       "hr": 142
+      },
+      {
+       "t": 1782896400000,
+       "km": 9.6,
+       "sec": 2889,
+       "hr": 149
+      },
+      {
+       "t": 1782982800000,
+       "km": 10.2,
+       "sec": 3039,
+       "hr": 147
+      },
+      {
+       "t": 1783155600000,
+       "km": 10.8,
+       "sec": 3186,
+       "hr": 145
+      },
+      {
+       "t": 1783242000000,
+       "km": 11.4,
+       "sec": 3329,
+       "hr": 143
+      },
+      {
+       "t": 1783414800000,
+       "km": 12,
+       "sec": 3469,
+       "hr": 150
+      },
+      {
+       "t": 1783501200000,
+       "km": 12.6,
+       "sec": 3605,
+       "hr": 148
+      },
+      {
+       "t": 1783587600000,
+       "km": 13.2,
+       "sec": 4011,
+       "hr": 146
+      },
+      {
+       "t": 1783760400000,
+       "km": 13.8,
+       "sec": 4152,
+       "hr": 144
+      },
+      {
+       "t": 1783846800000,
+       "km": 14.4,
+       "sec": 4290,
+       "hr": 142
+      },
+      {
+       "t": 1784019600000,
+       "km": 9.6,
+       "sec": 2832,
+       "hr": 149
+      },
+      {
+       "t": 1784106000000,
+       "km": 10.2,
+       "sec": 2979,
+       "hr": 147
+      },
+      {
+       "t": 1784192400000,
+       "km": 10.8,
+       "sec": 3122,
+       "hr": 145
+      },
+      {
+       "t": 1784365200000,
+       "km": 11.4,
+       "sec": 3262,
+       "hr": 143
+      },
+      {
+       "t": 1784451600000,
+       "km": 12,
+       "sec": 3646,
+       "hr": 150
+      },
+      {
+       "t": 1784624400000,
+       "km": 12.6,
+       "sec": 3791,
+       "hr": 148
+      },
+      {
+       "t": 1784710800000,
+       "km": 13.2,
+       "sec": 3933,
+       "hr": 146
+      },
+      {
+       "t": 1784797200000,
+       "km": 13.8,
+       "sec": 4071,
+       "hr": 144
+      },
+      {
+       "t": 1784970000000,
+       "km": 14.4,
+       "sec": 4206,
+       "hr": 142
+      },
+      {
+       "t": 1785056400000,
+       "km": 9.6,
+       "sec": 2775,
+       "hr": 149
+      },
+      {
+       "t": 1785229200000,
+       "km": 10.2,
+       "sec": 2919,
+       "hr": 147
+      },
+      {
+       "t": 1785315600000,
+       "km": 10.8,
+       "sec": 3282,
+       "hr": 145
+      },
+      {
+       "t": 1785402000000,
+       "km": 11.4,
+       "sec": 3430,
+       "hr": 143
+      },
+      {
+       "t": 1785574800000,
+       "km": 12,
+       "sec": 3575,
+       "hr": 150
+      },
+      {
+       "t": 1785661200000,
+       "km": 12.6,
+       "sec": 3717,
+       "hr": 148
+      },
+      {
+       "t": 1785834000000,
+       "km": 13.2,
+       "sec": 3855,
+       "hr": 146
+      },
+      {
+       "t": 1785920400000,
+       "km": 13.8,
+       "sec": 3990,
+       "hr": 144
+      },
+      {
+       "t": 1786006800000,
+       "km": 14.4,
+       "sec": 4121,
+       "hr": 142
+      },
+      {
+       "t": 1786179600000,
+       "km": 9.6,
+       "sec": 2917,
+       "hr": 149
+      },
+      {
+       "t": 1786266000000,
+       "km": 10.2,
+       "sec": 3069,
+       "hr": 147
+      },
+      {
+       "t": 1786438800000,
+       "km": 10.8,
+       "sec": 3218,
+       "hr": 145
+      },
+      {
+       "t": 1786525200000,
+       "km": 11.4,
+       "sec": 3363,
+       "hr": 143
+      },
+      {
+       "t": 1786611600000,
+       "km": 12,
+       "sec": 3505,
+       "hr": 150
+      },
+      {
+       "t": 1786784400000,
+       "km": 12.6,
+       "sec": 3643,
+       "hr": 148
+      },
+      {
+       "t": 1786870800000,
+       "km": 13.2,
+       "sec": 3777,
+       "hr": 146
+      },
+      {
+       "t": 1787043600000,
+       "km": 13.8,
+       "sec": 4193,
+       "hr": 144
+      },
+      {
+       "t": 1787130000000,
+       "km": 14.4,
+       "sec": 4333,
+       "hr": 142
+      },
+      {
+       "t": 1787216400000,
+       "km": 9.6,
+       "sec": 2860,
+       "hr": 149
+      },
+      {
+       "t": 1787389200000,
+       "km": 10.2,
+       "sec": 3009,
+       "hr": 147
+      },
+      {
+       "t": 1787475600000,
+       "km": 10.8,
+       "sec": 3154,
+       "hr": 145
+      },
+      {
+       "t": 1787648400000,
+       "km": 11.4,
+       "sec": 3296,
+       "hr": 143
+      },
+      {
+       "t": 1787734800000,
+       "km": 12,
+       "sec": 3434,
+       "hr": 150
+      },
+      {
+       "t": 1787821200000,
+       "km": 12.6,
+       "sec": 3829,
+       "hr": 148
+      },
+      {
+       "t": 1787994000000,
+       "km": 13.2,
+       "sec": 3972,
+       "hr": 146
+      },
+      {
+       "t": 1791882000000,
+       "km": 13.8,
+       "sec": 4112,
+       "hr": 144
+      },
+      {
+       "t": 1791968400000,
+       "km": 14.4,
+       "sec": 4248,
+       "hr": 142
+      },
+      {
+       "t": 1792054800000,
+       "km": 9.6,
+       "sec": 2804,
+       "hr": 149
+      },
+      {
+       "t": 1792227600000,
+       "km": 10.2,
+       "sec": 2949,
+       "hr": 147
+      },
+      {
+       "t": 1792314000000,
+       "km": 10.8,
+       "sec": 3090,
+       "hr": 145
+      },
+      {
+       "t": 1792486800000,
+       "km": 11.4,
+       "sec": 3464,
+       "hr": 143
+      },
+      {
+       "t": 1792573200000,
+       "km": 12,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1792659600000,
+       "km": 12.6,
+       "sec": 3754,
+       "hr": 148
+      },
+      {
+       "t": 1792832400000,
+       "km": 13.2,
+       "sec": 3894,
+       "hr": 146
+      },
+      {
+       "t": 1792918800000,
+       "km": 13.8,
+       "sec": 4030,
+       "hr": 144
+      },
+      {
+       "t": 1793091600000,
+       "km": 14.4,
+       "sec": 4163,
+       "hr": 142
+      },
+      {
+       "t": 1793178000000,
+       "km": 9.6,
+       "sec": 2747,
+       "hr": 149
+      },
+      {
+       "t": 1793264400000,
+       "km": 10.2,
+       "sec": 3099,
+       "hr": 147
+      },
+      {
+       "t": 1793437200000,
+       "km": 10.8,
+       "sec": 3250,
+       "hr": 145
+      },
+      {
+       "t": 1793523600000,
+       "km": 11.4,
+       "sec": 3397,
+       "hr": 143
+      },
+      {
+       "t": 1793696400000,
+       "km": 12,
+       "sec": 3540,
+       "hr": 150
+      },
+      {
+       "t": 1793782800000,
+       "km": 12.6,
+       "sec": 3680,
+       "hr": 148
+      },
+      {
+       "t": 1793869200000,
+       "km": 13.2,
+       "sec": 3816,
+       "hr": 146
+      },
+      {
+       "t": 1794042000000,
+       "km": 13.8,
+       "sec": 3949,
+       "hr": 144
+      },
+      {
+       "t": 1794128400000,
+       "km": 14.4,
+       "sec": 4375,
+       "hr": 142
+      },
+      {
+       "t": 1794301200000,
+       "km": 9.6,
+       "sec": 2889,
+       "hr": 149
+      },
+      {
+       "t": 1794387600000,
+       "km": 10.2,
+       "sec": 3039,
+       "hr": 147
+      },
+      {
+       "t": 1794474000000,
+       "km": 10.8,
+       "sec": 3186,
+       "hr": 145
+      },
+      {
+       "t": 1794646800000,
+       "km": 11.4,
+       "sec": 3329,
+       "hr": 143
+      },
+      {
+       "t": 1794733200000,
+       "km": 12,
+       "sec": 3469,
+       "hr": 150
+      },
+      {
+       "t": 1794906000000,
+       "km": 12.6,
+       "sec": 3605,
+       "hr": 148
+      },
+      {
+       "t": 1794992400000,
+       "km": 13.2,
+       "sec": 4011,
+       "hr": 146
+      },
+      {
+       "t": 1795078800000,
+       "km": 13.8,
+       "sec": 4152,
+       "hr": 144
+      },
+      {
+       "t": 1795251600000,
+       "km": 14.4,
+       "sec": 4290,
+       "hr": 142
+      },
+      {
+       "t": 1795338000000,
+       "km": 9.6,
+       "sec": 2832,
+       "hr": 149
+      },
+      {
+       "t": 1795510800000,
+       "km": 10.2,
+       "sec": 2979,
+       "hr": 147
+      },
+      {
+       "t": 1795597200000,
+       "km": 10.8,
+       "sec": 3122,
+       "hr": 145
+      },
+      {
+       "t": 1795683600000,
+       "km": 11.4,
+       "sec": 3262,
+       "hr": 143
+      },
+      {
+       "t": 1795856400000,
+       "km": 12,
+       "sec": 3646,
+       "hr": 150
+      },
+      {
+       "t": 1795942800000,
+       "km": 12.6,
+       "sec": 3791,
+       "hr": 148
+      },
+      {
+       "t": 1796115600000,
+       "km": 13.2,
+       "sec": 3933,
+       "hr": 146
+      },
+      {
+       "t": 1796202000000,
+       "km": 13.8,
+       "sec": 4071,
+       "hr": 144
+      },
+      {
+       "t": 1796288400000,
+       "km": 14.4,
+       "sec": 4206,
+       "hr": 142
+      },
+      {
+       "t": 1796461200000,
+       "km": 9.6,
+       "sec": 2775,
+       "hr": 149
+      },
+      {
+       "t": 1796547600000,
+       "km": 10.2,
+       "sec": 2919,
+       "hr": 147
+      }
+     ]
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 16,
+     "target": 10500,
+     "sessions": 5,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {
+     "km4w": 50,
+     "long30": 18,
+     "hrRest": 47,
+     "hrMaxMeasured": 188,
+     "age": 34,
+     "sexe": "h",
+     "runs": [
+      {
+       "t": 1778576400000,
+       "km": 9.6,
+       "sec": 2917,
+       "hr": 149
+      },
+      {
+       "t": 1778662800000,
+       "km": 10.2,
+       "sec": 3069,
+       "hr": 147
+      },
+      {
+       "t": 1778749200000,
+       "km": 10.8,
+       "sec": 3218,
+       "hr": 145
+      },
+      {
+       "t": 1778922000000,
+       "km": 11.4,
+       "sec": 3363,
+       "hr": 143
+      },
+      {
+       "t": 1779008400000,
+       "km": 12,
+       "sec": 3505,
+       "hr": 150
+      },
+      {
+       "t": 1779181200000,
+       "km": 12.6,
+       "sec": 3643,
+       "hr": 148
+      },
+      {
+       "t": 1779267600000,
+       "km": 13.2,
+       "sec": 3777,
+       "hr": 146
+      },
+      {
+       "t": 1779354000000,
+       "km": 13.8,
+       "sec": 4193,
+       "hr": 144
+      },
+      {
+       "t": 1779526800000,
+       "km": 14.4,
+       "sec": 4333,
+       "hr": 142
+      },
+      {
+       "t": 1779613200000,
+       "km": 9.6,
+       "sec": 2860,
+       "hr": 149
+      },
+      {
+       "t": 1779786000000,
+       "km": 10.2,
+       "sec": 3009,
+       "hr": 147
+      },
+      {
+       "t": 1779872400000,
+       "km": 10.8,
+       "sec": 3154,
+       "hr": 145
+      },
+      {
+       "t": 1779958800000,
+       "km": 11.4,
+       "sec": 3296,
+       "hr": 143
+      },
+      {
+       "t": 1780131600000,
+       "km": 12,
+       "sec": 3434,
+       "hr": 150
+      },
+      {
+       "t": 1780218000000,
+       "km": 12.6,
+       "sec": 3829,
+       "hr": 148
+      },
+      {
+       "t": 1780390800000,
+       "km": 13.2,
+       "sec": 3972,
+       "hr": 146
+      },
+      {
+       "t": 1780477200000,
+       "km": 13.8,
+       "sec": 4112,
+       "hr": 144
+      },
+      {
+       "t": 1780563600000,
+       "km": 14.4,
+       "sec": 4248,
+       "hr": 142
+      },
+      {
+       "t": 1780736400000,
+       "km": 9.6,
+       "sec": 2804,
+       "hr": 149
+      },
+      {
+       "t": 1780822800000,
+       "km": 10.2,
+       "sec": 2949,
+       "hr": 147
+      },
+      {
+       "t": 1780995600000,
+       "km": 10.8,
+       "sec": 3090,
+       "hr": 145
+      },
+      {
+       "t": 1781082000000,
+       "km": 11.4,
+       "sec": 3464,
+       "hr": 143
+      },
+      {
+       "t": 1781168400000,
+       "km": 12,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1781341200000,
+       "km": 12.6,
+       "sec": 3754,
+       "hr": 148
+      },
+      {
+       "t": 1781427600000,
+       "km": 13.2,
+       "sec": 3894,
+       "hr": 146
+      },
+      {
+       "t": 1781600400000,
+       "km": 13.8,
+       "sec": 4030,
+       "hr": 144
+      },
+      {
+       "t": 1781686800000,
+       "km": 14.4,
+       "sec": 4163,
+       "hr": 142
+      },
+      {
+       "t": 1781773200000,
+       "km": 9.6,
+       "sec": 2747,
+       "hr": 149
+      },
+      {
+       "t": 1781946000000,
+       "km": 10.2,
+       "sec": 3099,
+       "hr": 147
+      },
+      {
+       "t": 1782032400000,
+       "km": 10.8,
+       "sec": 3250,
+       "hr": 145
+      },
+      {
+       "t": 1782205200000,
+       "km": 11.4,
+       "sec": 3397,
+       "hr": 143
+      },
+      {
+       "t": 1782291600000,
+       "km": 12,
+       "sec": 3540,
+       "hr": 150
+      },
+      {
+       "t": 1782378000000,
+       "km": 12.6,
+       "sec": 3680,
+       "hr": 148
+      },
+      {
+       "t": 1782550800000,
+       "km": 13.2,
+       "sec": 3816,
+       "hr": 146
+      },
+      {
+       "t": 1782637200000,
+       "km": 13.8,
+       "sec": 3949,
+       "hr": 144
+      },
+      {
+       "t": 1782810000000,
+       "km": 14.4,
+       "sec": 4375,
+       "hr": 142
+      },
+      {
+       "t": 1782896400000,
+       "km": 9.6,
+       "sec": 2889,
+       "hr": 149
+      },
+      {
+       "t": 1782982800000,
+       "km": 10.2,
+       "sec": 3039,
+       "hr": 147
+      },
+      {
+       "t": 1783155600000,
+       "km": 10.8,
+       "sec": 3186,
+       "hr": 145
+      },
+      {
+       "t": 1783242000000,
+       "km": 11.4,
+       "sec": 3329,
+       "hr": 143
+      },
+      {
+       "t": 1783414800000,
+       "km": 12,
+       "sec": 3469,
+       "hr": 150
+      },
+      {
+       "t": 1783501200000,
+       "km": 12.6,
+       "sec": 3605,
+       "hr": 148
+      },
+      {
+       "t": 1783587600000,
+       "km": 13.2,
+       "sec": 4011,
+       "hr": 146
+      },
+      {
+       "t": 1783760400000,
+       "km": 13.8,
+       "sec": 4152,
+       "hr": 144
+      },
+      {
+       "t": 1783846800000,
+       "km": 14.4,
+       "sec": 4290,
+       "hr": 142
+      },
+      {
+       "t": 1784019600000,
+       "km": 9.6,
+       "sec": 2832,
+       "hr": 149
+      },
+      {
+       "t": 1784106000000,
+       "km": 10.2,
+       "sec": 2979,
+       "hr": 147
+      },
+      {
+       "t": 1784192400000,
+       "km": 10.8,
+       "sec": 3122,
+       "hr": 145
+      },
+      {
+       "t": 1784365200000,
+       "km": 11.4,
+       "sec": 3262,
+       "hr": 143
+      },
+      {
+       "t": 1784451600000,
+       "km": 12,
+       "sec": 3646,
+       "hr": 150
+      },
+      {
+       "t": 1784624400000,
+       "km": 12.6,
+       "sec": 3791,
+       "hr": 148
+      },
+      {
+       "t": 1784710800000,
+       "km": 13.2,
+       "sec": 3933,
+       "hr": 146
+      },
+      {
+       "t": 1784797200000,
+       "km": 13.8,
+       "sec": 4071,
+       "hr": 144
+      },
+      {
+       "t": 1784970000000,
+       "km": 14.4,
+       "sec": 4206,
+       "hr": 142
+      },
+      {
+       "t": 1785056400000,
+       "km": 9.6,
+       "sec": 2775,
+       "hr": 149
+      },
+      {
+       "t": 1785229200000,
+       "km": 10.2,
+       "sec": 2919,
+       "hr": 147
+      },
+      {
+       "t": 1785315600000,
+       "km": 10.8,
+       "sec": 3282,
+       "hr": 145
+      },
+      {
+       "t": 1785402000000,
+       "km": 11.4,
+       "sec": 3430,
+       "hr": 143
+      },
+      {
+       "t": 1785574800000,
+       "km": 12,
+       "sec": 3575,
+       "hr": 150
+      },
+      {
+       "t": 1785661200000,
+       "km": 12.6,
+       "sec": 3717,
+       "hr": 148
+      },
+      {
+       "t": 1785834000000,
+       "km": 13.2,
+       "sec": 3855,
+       "hr": 146
+      },
+      {
+       "t": 1785920400000,
+       "km": 13.8,
+       "sec": 3990,
+       "hr": 144
+      },
+      {
+       "t": 1786006800000,
+       "km": 14.4,
+       "sec": 4121,
+       "hr": 142
+      },
+      {
+       "t": 1786179600000,
+       "km": 9.6,
+       "sec": 2917,
+       "hr": 149
+      },
+      {
+       "t": 1786266000000,
+       "km": 10.2,
+       "sec": 3069,
+       "hr": 147
+      },
+      {
+       "t": 1786438800000,
+       "km": 10.8,
+       "sec": 3218,
+       "hr": 145
+      },
+      {
+       "t": 1786525200000,
+       "km": 11.4,
+       "sec": 3363,
+       "hr": 143
+      },
+      {
+       "t": 1786611600000,
+       "km": 12,
+       "sec": 3505,
+       "hr": 150
+      },
+      {
+       "t": 1786784400000,
+       "km": 12.6,
+       "sec": 3643,
+       "hr": 148
+      },
+      {
+       "t": 1786870800000,
+       "km": 13.2,
+       "sec": 3777,
+       "hr": 146
+      },
+      {
+       "t": 1787043600000,
+       "km": 13.8,
+       "sec": 4193,
+       "hr": 144
+      },
+      {
+       "t": 1787130000000,
+       "km": 14.4,
+       "sec": 4333,
+       "hr": 142
+      },
+      {
+       "t": 1787216400000,
+       "km": 9.6,
+       "sec": 2860,
+       "hr": 149
+      },
+      {
+       "t": 1787389200000,
+       "km": 10.2,
+       "sec": 3009,
+       "hr": 147
+      },
+      {
+       "t": 1787475600000,
+       "km": 10.8,
+       "sec": 3154,
+       "hr": 145
+      },
+      {
+       "t": 1787648400000,
+       "km": 11.4,
+       "sec": 3296,
+       "hr": 143
+      },
+      {
+       "t": 1787734800000,
+       "km": 12,
+       "sec": 3434,
+       "hr": 150
+      },
+      {
+       "t": 1787821200000,
+       "km": 12.6,
+       "sec": 3829,
+       "hr": 148
+      },
+      {
+       "t": 1787994000000,
+       "km": 13.2,
+       "sec": 3972,
+       "hr": 146
+      },
+      {
+       "t": 1791882000000,
+       "km": 13.8,
+       "sec": 4112,
+       "hr": 144
+      },
+      {
+       "t": 1791968400000,
+       "km": 14.4,
+       "sec": 4248,
+       "hr": 142
+      },
+      {
+       "t": 1792054800000,
+       "km": 9.6,
+       "sec": 2804,
+       "hr": 149
+      },
+      {
+       "t": 1792227600000,
+       "km": 10.2,
+       "sec": 2949,
+       "hr": 147
+      },
+      {
+       "t": 1792314000000,
+       "km": 10.8,
+       "sec": 3090,
+       "hr": 145
+      },
+      {
+       "t": 1792486800000,
+       "km": 11.4,
+       "sec": 3464,
+       "hr": 143
+      },
+      {
+       "t": 1792573200000,
+       "km": 12,
+       "sec": 3611,
+       "hr": 150
+      },
+      {
+       "t": 1792659600000,
+       "km": 12.6,
+       "sec": 3754,
+       "hr": 148
+      },
+      {
+       "t": 1792832400000,
+       "km": 13.2,
+       "sec": 3894,
+       "hr": 146
+      },
+      {
+       "t": 1792918800000,
+       "km": 13.8,
+       "sec": 4030,
+       "hr": 144
+      },
+      {
+       "t": 1793091600000,
+       "km": 14.4,
+       "sec": 4163,
+       "hr": 142
+      },
+      {
+       "t": 1793178000000,
+       "km": 9.6,
+       "sec": 2747,
+       "hr": 149
+      },
+      {
+       "t": 1793264400000,
+       "km": 10.2,
+       "sec": 3099,
+       "hr": 147
+      },
+      {
+       "t": 1793437200000,
+       "km": 10.8,
+       "sec": 3250,
+       "hr": 145
+      },
+      {
+       "t": 1793523600000,
+       "km": 11.4,
+       "sec": 3397,
+       "hr": 143
+      },
+      {
+       "t": 1793696400000,
+       "km": 12,
+       "sec": 3540,
+       "hr": 150
+      },
+      {
+       "t": 1793782800000,
+       "km": 12.6,
+       "sec": 3680,
+       "hr": 148
+      },
+      {
+       "t": 1793869200000,
+       "km": 13.2,
+       "sec": 3816,
+       "hr": 146
+      },
+      {
+       "t": 1794042000000,
+       "km": 13.8,
+       "sec": 3949,
+       "hr": 144
+      },
+      {
+       "t": 1794128400000,
+       "km": 14.4,
+       "sec": 4375,
+       "hr": 142
+      },
+      {
+       "t": 1794301200000,
+       "km": 9.6,
+       "sec": 2889,
+       "hr": 149
+      },
+      {
+       "t": 1794387600000,
+       "km": 10.2,
+       "sec": 3039,
+       "hr": 147
+      },
+      {
+       "t": 1794474000000,
+       "km": 10.8,
+       "sec": 3186,
+       "hr": 145
+      },
+      {
+       "t": 1794646800000,
+       "km": 11.4,
+       "sec": 3329,
+       "hr": 143
+      },
+      {
+       "t": 1794733200000,
+       "km": 12,
+       "sec": 3469,
+       "hr": 150
+      },
+      {
+       "t": 1794906000000,
+       "km": 12.6,
+       "sec": 3605,
+       "hr": 148
+      },
+      {
+       "t": 1794992400000,
+       "km": 13.2,
+       "sec": 4011,
+       "hr": 146
+      },
+      {
+       "t": 1795078800000,
+       "km": 13.8,
+       "sec": 4152,
+       "hr": 144
+      },
+      {
+       "t": 1795251600000,
+       "km": 14.4,
+       "sec": 4290,
+       "hr": 142
+      },
+      {
+       "t": 1795338000000,
+       "km": 9.6,
+       "sec": 2832,
+       "hr": 149
+      },
+      {
+       "t": 1795510800000,
+       "km": 10.2,
+       "sec": 2979,
+       "hr": 147
+      },
+      {
+       "t": 1795597200000,
+       "km": 10.8,
+       "sec": 3122,
+       "hr": 145
+      },
+      {
+       "t": 1795683600000,
+       "km": 11.4,
+       "sec": 3262,
+       "hr": 143
+      },
+      {
+       "t": 1795856400000,
+       "km": 12,
+       "sec": 3646,
+       "hr": 150
+      },
+      {
+       "t": 1795942800000,
+       "km": 12.6,
+       "sec": 3791,
+       "hr": 148
+      },
+      {
+       "t": 1796115600000,
+       "km": 13.2,
+       "sec": 3933,
+       "hr": 146
+      },
+      {
+       "t": 1796202000000,
+       "km": 13.8,
+       "sec": 4071,
+       "hr": 144
+      },
+      {
+       "t": 1796288400000,
+       "km": 14.4,
+       "sec": 4206,
+       "hr": 142
+      },
+      {
+       "t": 1796461200000,
+       "km": 9.6,
+       "sec": 2775,
+       "hr": 149
+      },
+      {
+       "t": 1796547600000,
+       "km": 10.2,
+       "sec": 2919,
+       "hr": 147
+      }
+     ]
+    },
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 34,
+     "sexe": "h",
+     "poids": 70,
+     "taille": 176,
+     "kmv": 50,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 10680,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "others": [],
+     "target": 10500,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 63,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 63,
+    "bas": 58,
+    "haut": 68,
+    "histo": 50,
+    "niveau": 97,
+    "secu": 80,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 50,
+    "vdot": 49.9,
+    "tempo": 80
+   }
+  },
+  {
+   "id": "P44",
+   "titre": "Pic de volume choisi par le coureur : 100 km",
+   "profil": {
+    "id": "P44",
+    "titre": "Pic de volume choisi par le coureur : 100 km",
+    "sexe": "h",
+    "age": 38,
+    "poids": 69,
+    "taille": 178,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 60,
+    "refs": {
+     "mara": {
+      "s": 11100,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "peakMoi": 100,
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 18,
+     "target": 10740,
+     "sessions": 6,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 38,
+     "sexe": "h",
+     "poids": 69,
+     "taille": 178,
+     "kmv": 60,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 11100,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 18,
+     "others": [],
+     "target": 10740,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 100,
+     "peakSrc": "moi"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 75,
+    "bas": 69,
+    "haut": 81,
+    "histo": 60,
+    "niveau": 92,
+    "secu": 96,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 60,
+    "vdot": 51.8,
+    "tempo": 96
+   }
+  },
+  {
+   "id": "P45",
+   "titre": "Marathon un samedi, sortie longue le dimanche",
+   "profil": {
+    "id": "P45",
+    "titre": "Marathon un samedi, sortie longue le dimanche",
+    "sexe": "f",
+    "age": 40,
+    "poids": 58,
+    "taille": 166,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 50,
+    "refs": {
+     "mara": {
+      "s": 12900,
+      "year": 2025,
+      "month": 10
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 16,
+     "target": 12600,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "raceDay": 5
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 40,
+     "sexe": "f",
+     "poids": 58,
+     "taille": 166,
+     "kmv": 50,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 12900,
+       "year": 2025,
+       "month": 10
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 16,
+     "raceDay": 5,
+     "others": [],
+     "target": 12600,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 61,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 61,
+    "bas": 56,
+    "haut": 61,
+    "histo": 50,
+    "niveau": 61,
+    "secu": 61,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 50,
+    "vdot": 43,
+    "tempo": 61
+   }
+  },
+  {
+   "id": "P46",
+   "titre": "N’a jamais couru, vise un marathon dans 26 semaines",
+   "profil": {
+    "id": "P46",
+    "titre": "N’a jamais couru, vise un marathon dans 26 semaines",
+    "sexe": "h",
+    "age": 25,
+    "poids": 90,
+    "taille": 186,
+    "cur": "jamais",
+    "dur": null,
+    "kmv": 0,
+    "refs": {},
+    "since": null,
+    "sports": [
+     "collectif"
+    ],
+    "h": "3",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "weeks": 26,
+     "sessions": 4,
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 25,
+     "sexe": "h",
+     "poids": 90,
+     "taille": 186,
+     "kmv": 0,
+     "km": "0",
+     "cur": "jamais",
+     "dur": null,
+     "refs": {},
+     "since": null,
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "collectif"
+     ],
+     "h": "3",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "mara",
+     "km": null,
+     "dplus": 0,
+     "weeks": 26,
+     "others": [],
+     "target": null,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0
+    }
+   },
+   "propositionVolume": null
+  },
+  {
+   "id": "P47",
+   "titre": "Trail 30 km et 1 500 m D+",
+   "profil": {
+    "id": "P47",
+    "titre": "Trail 30 km et 1 500 m D+",
+    "sexe": "h",
+    "age": 37,
+    "poids": 72,
+    "taille": 175,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 45,
+    "refs": {
+     "10k": {
+      "s": 2640,
+      "year": 2026,
+      "month": 5
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "rando"
+    ],
+    "h": "1",
+    "terrain": [
+     "trail",
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "trail",
+     "km": 30,
+     "dplus": 1500,
+     "weeks": 14,
+     "sessions": 4,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 37,
+     "sexe": "h",
+     "poids": 72,
+     "taille": 175,
+     "kmv": 45,
+     "km": "40",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "10k": {
+       "s": 2640,
+       "year": 2026,
+       "month": 5
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando"
+     ],
+     "h": "1",
+     "terrain": [
+      "trail",
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "trail",
+     "km": 30,
+     "dplus": 1500,
+     "weeks": 14,
+     "others": [],
+     "target": null,
+     "sessions": 4,
+     "days": [
+      "ma",
+      "me",
+      "ve",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 56,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 56,
+    "bas": 52,
+    "haut": 60,
+    "histo": 45,
+    "niveau": 67,
+    "secu": 63,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 45,
+    "vdot": 46.5,
+    "tempo": 54
+   }
+  },
+  {
+   "id": "P48",
+   "titre": "Ultra-trail 80 km et 4 500 m D+",
+   "profil": {
+    "id": "P48",
+    "titre": "Ultra-trail 80 km et 4 500 m D+",
+    "sexe": "f",
+    "age": 42,
+    "poids": 58,
+    "taille": 166,
+    "cur": "reg",
+    "dur": "5p",
+    "kmv": 70,
+    "refs": {
+     "mara": {
+      "s": 12600,
+      "year": 2026,
+      "month": 4
+     }
+    },
+    "since": "autant",
+    "sports": [
+     "rando",
+     "skidefond"
+    ],
+    "h": "3",
+    "terrain": [
+     "trail"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "trail",
+     "km": 80,
+     "dplus": 4500,
+     "weeks": 24,
+     "sessions": 5,
+     "dur": 90
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 42,
+     "sexe": "f",
+     "poids": 58,
+     "taille": 166,
+     "kmv": 70,
+     "km": "60",
+     "cur": "reg",
+     "dur": "5p",
+     "refs": {
+      "mara": {
+       "s": 12600,
+       "year": 2026,
+       "month": 4
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [
+      "rando",
+      "skidefond"
+     ],
+     "h": "3",
+     "terrain": [
+      "trail"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "trail",
+     "km": 80,
+     "dplus": 4500,
+     "weeks": 24,
+     "others": [],
+     "target": null,
+     "sessions": 5,
+     "days": [
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 70,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 70,
+    "bas": 64,
+    "haut": 76,
+    "histo": 70,
+    "niveau": 61,
+    "secu": 77,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 70,
+    "vdot": 44.6,
+    "tempo": 76
+   }
+  },
+  {
+   "id": "P49",
+   "titre": "Distance libre : 15 km en 1:20:00",
+   "profil": {
+    "id": "P49",
+    "titre": "Distance libre : 15 km en 1:20:00",
+    "sexe": "f",
+    "age": 36,
+    "poids": 65,
+    "taille": 170,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 30,
+    "refs": {
+     "10k": {
+      "s": 3120,
+      "year": 2026,
+      "month": 9
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "autre",
+     "km": 15,
+     "weeks": 10,
+     "target": 4800,
+     "sessions": 4,
+     "days": [
+      "lu",
+      "me",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "any",
+     "dur": 60
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 36,
+     "sexe": "f",
+     "poids": 65,
+     "taille": 170,
+     "kmv": 30,
+     "km": "25",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "10k": {
+       "s": 3120,
+       "year": 2026,
+       "month": 9
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "autre",
+     "km": 15,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 4800,
+     "sessions": 4,
+     "days": [
+      "lu",
+      "me",
+      "ve",
+      "sa",
+      "di"
+     ],
+     "long": "any",
+     "dur": 60,
+     "piste": "non",
+     "pisteDays": [],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 36,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 36,
+    "bas": 33,
+    "haut": 36,
+    "histo": 30,
+    "niveau": 40,
+    "secu": 36,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 30,
+    "vdot": 38.2,
+    "tempo": 35
+   }
+  },
+  {
+   "id": "P50",
+   "titre": "Demi-fondeur 1 500 m (4:05 → 3:58)",
+   "profil": {
+    "id": "P50",
+    "titre": "Demi-fondeur 1 500 m (4:05 → 3:58)",
+    "sexe": "h",
+    "age": 21,
+    "poids": 64,
+    "taille": 179,
+    "cur": "reg",
+    "dur": "2-5",
+    "kmv": 60,
+    "refs": {
+     "800": {
+      "s": 118,
+      "year": 2026,
+      "month": 6
+     },
+     "1500": {
+      "s": 245,
+      "year": 2026,
+      "month": 7
+     },
+     "5k": {
+      "s": 950,
+      "year": 2026,
+      "month": 5
+     }
+    },
+    "since": "autant",
+    "sports": [],
+    "h": "0",
+    "terrain": [
+     "piste",
+     "route"
+    ],
+    "goal": {
+     "type": "course",
+     "dist": "1500",
+     "weeks": 10,
+     "target": 238,
+     "sessions": 6,
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "je"
+     ]
+    }
+   },
+   "entreeMoteur": {
+    "now": 1796720400000,
+    "watch": {},
+    "strava": {},
+    "test": null,
+    "declared": {
+     "fcmax": null,
+     "age": 21,
+     "sexe": "h",
+     "poids": 64,
+     "taille": 179,
+     "kmv": 60,
+     "km": "60",
+     "cur": "reg",
+     "dur": "2-5",
+     "refs": {
+      "800": {
+       "s": 118,
+       "year": 2026,
+       "month": 6
+      },
+      "1500": {
+       "s": 245,
+       "year": 2026,
+       "month": 7
+      },
+      "5k": {
+       "s": 950,
+       "year": 2026,
+       "month": 5
+      }
+     },
+     "since": "autant",
+     "sante": {
+      "coeur": "non",
+      "poitrine": "non",
+      "malaise": "non",
+      "chronique": "non",
+      "traitement": "non",
+      "blessure": "non",
+      "grossesse": "non",
+      "encadre": "non"
+     },
+     "sports": [],
+     "h": "0",
+     "terrain": [
+      "piste",
+      "route"
+     ],
+     "ed": {
+      "naiss": true,
+      "sexe": true,
+      "poids": true
+     }
+    },
+    "goal": {
+     "type": "course",
+     "dist": "1500",
+     "km": null,
+     "dplus": 0,
+     "weeks": 10,
+     "others": [],
+     "target": 238,
+     "sessions": 6,
+     "days": [
+      "lu",
+      "ma",
+      "me",
+      "je",
+      "sa",
+      "di"
+     ],
+     "long": "di",
+     "dur": 90,
+     "piste": "oui",
+     "pisteDays": [
+      "ma",
+      "je"
+     ],
+     "bi": "non",
+     "doubles": 0,
+     "peak": 60,
+     "peakSrc": "tempo"
+    }
+   },
+   "propositionVolume": {
+    "conseil": 60,
+    "bas": 55,
+    "haut": 65,
+    "histo": 60,
+    "niveau": 60,
+    "secu": 83,
+    "moyAn": null,
+    "hautAn": null,
+    "semAn": 0,
+    "kmNow": 60,
+    "vdot": 72.9,
+    "tempo": 83
+   }
+  }
+ ]
+}

@@ -1,16 +1,20 @@
-// Génère les 50 plans de revue coach avec le moteur de Tempo, sans aucune retouche :
-//   node scripts/revue-coach/gen.mjs [dossier-de-sortie]   (par défaut : docs/revue-coach)
+// Génère les plans de revue coach avec le moteur de Tempo, sans aucune retouche :
+//   node scripts/revue-coach/gen.mjs [dossier-de-sortie] [--profils profils-200.mjs] [--par 50]
+//   (par défaut : docs/revue-coach, les 50 profils de profils.mjs, un seul plans.html ; --par N découpe en recap.html + plans-1.html…)
 // Sorties : plans.html (récapitulatif + une fiche par profil), recap.csv, entrees.json (entrées exactes du moteur),
 // plans.json (sorties brutes du moteur). Le PDF se fait avec scripts/revue-coach/pdf.mjs.
 import { buildPlan, check, proposeVolume, mmss, hms, lbl, niveauTexte, vdotEstime } from '../../app/src/core/engine.ts';
 import { buildSession, buildMobilite, sessionKeyFor } from '../../app/src/core/strength.ts';
 import { nettoyer, pourMoteur } from '../../app/src/core/testeffort.ts';
-import { PROFILS, entree, NOW } from './profils.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
-const OUT = resolve(process.argv[2] || 'docs/revue-coach');
+const argv = process.argv.slice(2), opt = (k) => { const i = argv.indexOf(k); return i > -1 ? argv.splice(i, 2)[1] : null; };
+const FICHIER = opt('--profils') || 'profils.mjs', PAR = +opt('--par') || 0;
+const { PROFILS, entree, NOW } = await import(new URL('./' + FICHIER, import.meta.url));
+const NB = PROFILS.length;
+const OUT = resolve(argv[0] || 'docs/revue-coach');
 mkdirSync(OUT, { recursive: true });
 let commit = 'inconnu'; try { commit = execSync('git rev-parse --short HEAD').toString().trim(); } catch { /* hors git */ }
 
@@ -162,8 +166,8 @@ for (const p of PROFILS) {
 // ——— document ———
 const recap = `<table class="recap"><thead><tr><th>Profil</th><th>Sexe, âge</th><th>Objectif</th><th>Chrono visé</th><th>VDOT</th><th>VDOT visé</th><th>Temps prédit</th><th>Sem.</th><th>Séances/sem</th><th>Vol. départ → pic</th><th>Plus longue</th><th>Course faisable</th><th>Messages</th><th>Garde-fous</th></tr></thead><tbody>${rows.map((r) => `<tr><td><a href="#${r.id}">${r.id}</a> ${esc(r.titre)}</td><td>${r.sexe}, ${r.age}</td><td>${esc(r.objectif)}</td><td>${r.cible}</td><td>${f1(r.vdot)}</td><td>${f1(r.vdotBut)}</td><td>${r.pred}</td><td>${r.semaines}</td><td>${r.seances}</td><td>${r.depart} → ${r.pic}</td><td>${r.longue} km</td><td>${esc(r.faisable)}</td><td>${r.notes}</td><td>${r.gardes}</td></tr>`).join('')}</tbody></table>`;
 const intro = `<section class="intro">
-<h1>Tempo — 50 plans d’entraînement générés par le moteur, pour revue par un coach</h1>
-<p><b>Ce document est produit par un script, sans aucune retouche à la main.</b> Les 50 coureurs sont fictifs. Pour chacun, on donne au moteur de plan de l’application (<code>app/src/core/engine.ts</code>, version <code>${commit}</code>) exactement ce que l’onboarding de l’appli lui transmet, puis on affiche ce qu’il renvoie. Date de référence : 8 décembre 2026 (semaine 1 = semaine du 7 décembre). Pour reproduire : <code>node scripts/revue-coach/gen.mjs</code>.</p>
+<h1>Tempo — ${NB} plans d’entraînement générés par le moteur, pour revue par un coach</h1>
+<p><b>Ce document est produit par un script, sans aucune retouche à la main.</b> Les ${NB} coureurs sont fictifs. Pour chacun, on donne au moteur de plan de l’application (<code>app/src/core/engine.ts</code>, version <code>${commit}</code>) exactement ce que l’onboarding de l’appli lui transmet, puis on affiche ce qu’il renvoie. Date de référence : 8 décembre 2026 (semaine 1 = semaine du 7 décembre). Pour reproduire : <code>node scripts/revue-coach/gen.mjs</code>.</p>
 <p>Comme dans l’appli : le volume au pic est la proposition de Tempo (étape « Ton volume au pic »), sauf quand le coureur a choisi son chiffre ; un test d’effort n’est transmis que s’il passe le contrôle de saisie. Les fichiers <code>entrees.json</code> et <code>plans.json</code> contiennent toutes les entrées et sorties brutes.</p>
 <h3>Lire les plans</h3>
 <ul>
@@ -177,13 +181,24 @@ const intro = `<section class="intro">
 <h3>Récapitulatif</h3>${recap}</section>`;
 const css = `body{font:11px/1.35 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#111;margin:16px}h1{font-size:20px}h2{font-size:16px;border-bottom:2px solid #111;padding-bottom:4px;margin-top:0}h3{font-size:12px;margin:10px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 code{font-size:10px;background:#f2f0ea;padding:0 3px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:3px 4px;vertical-align:top;text-align:left}
-.recap{font-size:9.5px}.recap td:nth-child(n+4){white-space:nowrap}.fiche{page-break-before:always}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kv th{width:28%;background:#f6f5f1;font-weight:600}
+.recap{font-size:9.5px}.recap td:nth-child(n+4){white-space:nowrap}.fiche{page-break-before:always}.intro+.fiche{page-break-before:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kv th{width:28%;background:#f6f5f1;font-weight:600}
 .msgs li{margin:2px 0}.msgs .warn{color:#a33}.gf li{color:#a33}.ok{color:#276}
 .plan{table-layout:fixed;font-size:8.6px}.plan th.wk{width:62px;background:#f6f5f1;font-size:9px}.plan th.wk span{font-weight:400;color:#555}.plan thead th{background:#111;color:#fff;font-size:9px}
 .plan td{padding:2px 3px}.plan tr{page-break-inside:avoid}.plan td b{display:block}.plan .k{display:block;color:#444}.plan ul{margin:1px 0 1px 10px;padding:0}.plan .z,.plan .alt{display:block;color:#666;font-size:8px}.plan .alt{font-style:italic}
 .plan .r{color:#aaa}.f-q,.f-v{border-left:3px solid #D23A14;padding-left:3px}.f-l{border-left:3px solid #111;padding-left:3px}.f-race{background:#fde9e2;padding:2px}.matin{color:#555;border-top:1px dotted #bbb;margin-top:2px}
 @media print{body{margin:0}a{color:#111;text-decoration:none}}@page{size:A4 landscape;margin:9mm}`;
-writeFileSync(`${OUT}/plans.html`, `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Tempo — 50 plans pour revue coach</title><style>${css}</style></head><body>${intro}${blocs.join('\n')}</body></html>`);
+const page = (titre, corps) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>${titre}</title><style>${css}</style></head><body>${corps}</body></html>`;
+if (!PAR) writeFileSync(`${OUT}/plans.html`, page(`Tempo — ${NB} plans pour revue coach`, intro + blocs.join('\n')));
+else {
+  // récapitulatif seul, puis les fiches par paquets (un PDF de 1 000 pages ne s'ouvre pas bien) ; liens du récap vers le bon fichier
+  const part = (i) => Math.floor(i / PAR) + 1;
+  let introP = intro; rows.forEach((r, i) => { introP = introP.replace(`<a href="#${r.id}">`, `<a href="plans-${part(i)}.html#${r.id}">`); });
+  writeFileSync(`${OUT}/recap.html`, page(`Tempo — ${NB} plans · récapitulatif`, introP));
+  for (let k = 0; k * PAR < NB; k++) {
+    const a = rows[k * PAR].id, b = rows[Math.min(NB, (k + 1) * PAR) - 1].id;
+    writeFileSync(`${OUT}/plans-${k + 1}.html`, page(`Tempo — plans ${a} à ${b}`, `<section class="intro"><h1>Tempo — plans ${a} à ${b} (sur ${NB})</h1><p>Générés par le moteur (version <code>${commit}</code>), sans retouche. Le mode de lecture et le récapitulatif sont dans <code>recap.pdf</code>.</p></section>` + blocs.slice(k * PAR, (k + 1) * PAR).join('\n')));
+  }
+}
 const csvH = ['profil', 'titre', 'sexe', 'age', 'objectif', 'chrono_vise', 'vdot', 'vdot_vise', 'temps_predit', 'semaines', 'seances_sem', 'vol_depart', 'vol_pic', 'plus_longue_km', 'course_faisable', 'messages', 'garde_fous'];
 const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
 writeFileSync(`${OUT}/recap.csv`, '﻿' + [csvH.join(';'), ...rows.map((r) => [r.id, r.titre, r.sexe, r.age, r.objectif, r.cible, f1(r.vdot), f1(r.vdotBut), r.pred, r.semaines, r.seances, r.depart, r.pic, r.longue, r.faisable, r.notes, r.gardes].map(q).join(';'))].join('\n'));

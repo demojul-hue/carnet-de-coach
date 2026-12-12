@@ -34,6 +34,8 @@ test('5 km en charge un jour de repos : échauffement et retour au calme, même 
   const wk = pl.weeks[5], r = wk.days.find((s: any) => s.f === 'race');
   assert.equal(r.dist, 5); assert.ok(r.km > 5 && r.spec.seq.length === 3);
   assert.equal(wk.days.filter((s: any) => s.f !== 'r').length, 5);
-  assert.ok(wk.vol >= sans.weeks[5].vol - 2, `${wk.vol} vs ${sans.weeks[5].vol}`);
+  // −5 % au plus (avant : −2 km ; depuis la revue des 200 plans, la semaine sans course garde le volume actuel, 80 km, et les
+  // footings ne s'allongent que d'un tiers autour de la course)
+  assert.ok(wk.vol >= sans.weeks[5].vol * 0.95, `${wk.vol} vs ${sans.weeks[5].vol}`);
   assert.deepEqual(check(pl, inp), []);
 });

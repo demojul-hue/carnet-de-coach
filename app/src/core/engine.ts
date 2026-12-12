@@ -502,12 +502,18 @@ function core(input: any): any {
   // trail : la sortie longue se compte en durée (core/trail.ts, longueMax : 2 h 30 à 4 h selon le km-effort), en km-effort
   const trailL = TR ? Math.floor(longueMax(TR) * 60 / P.E[1]) : 0;
   // durée au plus de la sortie longue : 3 h comptées à la borne rapide de l'endurance (route), la durée du trail sinon
-  const timeLOf = () => TR ? Math.floor(longueMax(TR) * 60 / P.E[0]) : Math.floor(3 * 3600 / P.E[0]);
+  // revue des 200 plans (déc. 2026) : sous VDOT 55, les 3 h se comptent à l'allure moyenne des footings (celle qui donne la
+  // durée affichée) : avant, des sorties longues de 3 h 05 à 3 h 15 ; dès VDOT 55, borne rapide gardée pour les 35 km (choix de Julien)
+  const timeLOf = () => TR ? Math.floor(longueMax(TR) * 60 / P.E[0]) : Math.floor(3 * 3600 / (vd >= 55 ? P.E[0] : (P.E[0] + P.E[1]) / 2));
   const goalLong0 = TR ? Math.max(12, Math.min(trailL, goalM / 1000 * 0.6)) : goalM >= 42000 ? (vd >= 55 ? 35 : 32) : goalM >= 21000 ? Math.min(24, goalM / 1000 * 1.1) : goalM >= 10000 ? 16 : 12;
   // pour un gros volume, la sortie longue suit la semaine même sur 5 et 10 km (≈ 20 à 25 % du volume)
-  const goalLongOf = (V: any) => goalM >= 42000 || TR ? goalLong0 : Math.max(goalLong0, Math.min(V * (goalM >= 21000 ? 0.25 : 0.22), goalM >= 21000 ? 30 : 26));
+  // avec peu de sorties, la sortie longue pèse au moins 1,25 fois une sortie moyenne (4 sorties : 31 %) : sinon les footings,
+  // bornés par la sortie longue, faisaient tomber la semaine sous le volume actuel (revue des 200 plans, déc. 2026 ; règle de terrain)
+  const goalLongOf = (V: any) => goalM >= 42000 || TR ? goalLong0 : Math.max(goalLong0, Math.min(V * Math.max(goalM >= 21000 ? 0.25 : 0.22, n <= 4 ? Math.min(partLongueMax(goalM, n), 1.25 / Math.max(n, 1)) : 0), goalM >= 21000 ? 30 : 26));
   let goalLong = goalLong0;
-  const longs = [Pf.long30 || Math.round(kmNow * 0.3) || 0];
+  // sans sortie mesurée : la plus longue sortie estimée à 1,25 sortie moyenne (au moins 30 % de la semaine) ; avec 3 sorties,
+  // 30 % bridait la première semaine sous le volume actuel (revue des 200 plans, déc. 2026 ; règle de terrain)
+  const longs = [Pf.long30 || Math.round(kmNow * Math.max(0.3, Math.min(0.42, 1.25 / Math.max(n, 1)))) || 0];
   const piste = G.piste === 'oui';
   const isTrack = (slot: number) => piste && pisteDays.includes(qDays[slot]);
   const weeksOut: any[] = [];
@@ -516,12 +522,14 @@ function core(input: any): any {
   const rwWeeks: number[] = []; for (let w = 1; w <= weeks; w++) if (phaseOf(w) < 3 && !LIGHT.has(w)) rwWeeks.push(w);
   let rwMin = 30, rwLong = 30;
   const maxL = TR ? timeLOf() : Math.min(timeLOf(), 35); // route : jamais plus de 35 km (choix de Julien, 8 déc. 2026 ; avant : 40 km dès VDOT 70)
-  let partNote = false;
+  let partNote = false; const partTemps = new Set<number>(); // semaines où la sortie longue dépasse sa part faute de temps les autres jours
   let rwStep = 0, prevActual = 0, prevReal = 0, qWeek = 0; // qWeek : semaines avec séances de qualité, pour faire tourner les formes
   for (let w = 1; w <= weeks; w++) {
     const ph = phaseOf(w), light = LIGHT.has(w);
     // la hausse part de ce qui a vraiment été placé la semaine d'avant (pas seulement de la cible)
-    const V = ph < 3 && !light && prevActual ? Math.min(VOL[w - 1], Math.max(prevActual * (1 + Math.max(0.08, ramp + 0.01)), prevActual + 1.5)) : VOL[w - 1];
+    // jamais sous le volume actuel du coureur (dans la cible de la semaine) : il le court déjà, ce n'est pas une hausse ; avant,
+    // une première semaine placée trop court faisait glisser tout le plan sous ce volume (revue des 200 plans, déc. 2026)
+    const V = ph < 3 && !light && prevActual ? Math.min(VOL[w - 1], Math.max(prevActual * (1 + Math.max(0.08, ramp + 0.01)), prevActual + 1.5, injured && w <= 3 ? 0 : kmNow)) : VOL[w - 1];
     const out = DAYS.map(() => S.repos());
     // —— débutant : course-marche (règle de terrain, progression type « du canapé au 5 km ») ——
     if (beginner && (kmNow < 8 || Pf.status === 'jamais')) {
@@ -562,6 +570,11 @@ function core(input: any): any {
     // jamais en dessous de la plus longue sortie que tu fais déjà (sauf reprise après blessure et affûtage)
     // (seulement une sortie mesurée par la montre ou Strava, et dans les limites de la distance visée et de la part de la semaine)
     if (ph < 3 && !injured && !light) L = Math.max(L, Math.min(Pf.long30Mes || 0, capL1, timeL, maxL, goalLong));
+    // la sortie longue progresse d'elle-même vers celle que demande la distance (+10 % ou +1 km par semaine, Frandsen) ;
+    // avant, elle suivait seulement le volume de la semaine, qui suivait ce qui avait été placé : avec des petits volumes, tout
+    // restait figé (19 km pendant 19 semaines, sortie longue de 9 km pour un semi) et l'objectif était déclassé
+    // (revue des 200 plans, déc. 2026). La part de la semaine (plus bas) la borne toujours.
+    if (ph < 3 && !injured && !light && course && !beginner && !(reprise && w <= 2)) L = Math.max(L, Math.min(capL1, timeL, maxL, goalLong, VOL[w - 1] * shareMax));
     L = Math.max(1, Math.floor(L));
     // —— séances de qualité ——
     const qual: any[] = [];
@@ -794,16 +807,18 @@ function core(input: any): any {
     
     // un footing ne dépasse jamais 80 % de la sortie longue (sa longueur avec 3 sorties ou moins, où la sortie longue garde
     // une part limitée de la semaine) ; s'il reste du volume, la sortie longue grandit (dans ses plafonds)
-    // « Mon volume » au-delà des conseils : seul le temps (déjà allongé) limite les footings
-    const easyCap = (d: any, rec: any) => libre ? Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')) : Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid('E')), Math.floor(Math.max(L, 5) * (n <= 3 ? 1 : 0.8)), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999));
+    // « Mon volume » au-delà des conseils : le temps (déjà allongé) limite les footings, et un footing ne dépasse jamais la
+    // sortie longue ni 150 min (Daniels : footing E de 150 min au plus) ; avant, un seul footing de semaine prenait tout le
+    // surplus (42 km un mercredi pour une sortie longue de 16 km, revue des 200 plans, déc. 2026)
+    const easyCap = (d: any, rec: any) => libre ? Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(Math.max(L, 5)), Math.floor(150 * 60 / KT.paceMid(rec ? 'REC' : 'E')))) : Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid('E')), Math.floor(Math.max(L, 5) * (n <= 3 ? 1 : 0.8)), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999));
     const room = easyDays.reduce((a: any, d: any) => a + easyCap(d, false), 0);
-    if (rest > room && longS.f === 'l') { const L2 = Math.floor(Math.min(capL, timeL, goalLong * 1.15, maxL, L + (rest - room))); if (L2 > L) { rest -= L2 - L; L = L2; longS = S.longue(L, longAm); if (longTitre) longS.t = longTitre; out[dayIdx(longDay)] = longS; } }
+    if (rest > room && longS.f === 'l') { const L2 = Math.floor(Math.min(capL1, timeL, goalLong * 1.15, maxL, L + (rest - room))); if (L2 > L) { rest -= L2 - L; L = L2; longS = S.longue(L, longAm); if (longTitre) longS.t = longTitre; out[dayIdx(longDay)] = longS; } }
     // répartition : les jours les plus plafonnés (veille de sortie longue, récupération) d'abord ; ce qu'ils ne peuvent pas
     // prendre revient aux autres jours (avant : ce reste était perdu, et le volume plafonnait vers 50 km sur 5 sorties)
     // récupération plafonnée à 70 min ; quand ce plafond ferait perdre du volume (beaucoup de séances dures, donc beaucoup de
     // lendemains), il ne garde que le lendemain de la sortie longue (règle de terrain)
     let recSouple = false;
-    const capOf = (d: any) => { const pv = out[(dayIdx(d) + 6) % 7].f, prevH = ['q', 'v', 'l'].includes(pv) && (!recSouple || pv === 'l'), eve = (dayIdx(d) + 1) % 7 === dayIdx(longDay); const tk = Math.floor(durOf(d) / KT.paceMid('E')); return { tk, capD: eve ? Math.min(easyCap(d, prevH), Math.max(Math.min(3, tk), Math.round(L * 0.4))) : easyCap(d, prevH) }; };
+    const capOf = (d: any) => { const pv = out[(dayIdx(d) + 6) % 7].f, prevH = ['q', 'v', 'l'].includes(pv) && (!recSouple || pv === 'l'), eve = (dayIdx(d) + 1) % 7 === dayIdx(longDay); const tk = Math.floor(durOf(d) / KT.paceMid('E')); return { tk, capD: eve ? Math.min(easyCap(d, prevH), Math.max(Math.min(3, tk), Math.round(L * (n <= 3 ? 0.6 : 0.4)))) : easyCap(d, prevH) }; };
     recSouple = rest > easyDays.reduce((a: number, d: any) => a + capOf(d).capD, 0) + 1;
     const kOf: Record<string, number> = {};
     easyDays.slice().sort((a: any, b: any) => capOf(a).capD - capOf(b).capD).forEach((d: any, i: any, arr: any[]) => { const left = arr.length - i; const { tk, capD } = capOf(d); const k = clamp(Math.round(rest / left), Math.min(3, tk, capD), capD); kOf[d] = k; rest -= k; });
@@ -861,11 +876,27 @@ function core(input: any): any {
     // cette semaine, mais la semaine suivante part du volume prévu (sinon le plan s'effondrait de semaine en semaine)
     let coupe = 0, Lavant = 0;
     if (longS.f === 'l' && ph < 3) {
+      // d'abord, les footings de la semaine s'allongent (dans leur temps disponible, jamais au-delà de la sortie longue) pour que
+      // la sortie longue garde sa part sans couper la semaine : avant, la coupe faisait baisser le volume de semaine en semaine,
+      // sous le volume actuel du coureur (revue des 200 plans, déc. 2026 ; règle de terrain)
+      const autres0 = () => out.reduce((a: any, s: any, i: number) => a + (s.f === 'race' || i === dayIdx(longDay) ? 0 : s.km), 0) + dbl.reduce((a, [, x]) => a + x.km, 0);
+      let manqueP = Math.ceil(longS.km * (1 - shareMax) / shareMax - autres0());
+      if (manqueP > 0) for (const d of easyDays) {
+        if (manqueP <= 0) break; const i = dayIdx(d), s0 = out[i]; if (s0.f !== 'e' || !s0.spec || s0.spec.seq.length !== 1) continue;
+        const rec = /récupération/.test(s0.t), cap = Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(longS.km * (n <= 3 ? 1 : 0.8)), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999);
+        const k = Math.min(cap, s0.km + manqueP); if (k > s0.km) { manqueP -= k - s0.km; out[i] = S.footing(k, { rec, title: s0.t }); }
+      }
       const autresKm = out.reduce((a: any, s: any, i: number) => a + (s.f === 'race' || i === dayIdx(longDay) ? 0 : s.km), 0) + dbl.reduce((a, [, x]) => a + x.km, 0);
-      const Lmax = Math.max(Math.min(longS.km, 6), Math.floor(shareMax * autresKm / (1 - shareMax)));
+      // les autres sorties sont déjà au bout du temps disponible : la sortie longue peut alors monter jusqu'à la moitié de la
+      // semaine pour garder le volume actuel du coureur (plans à 3 ou 4 sorties courtes : Higdon, Hansons débutant ; avant, la
+      // part de la semaine bridait la sortie longue et le plan restait sous ce volume ; revue des 200 plans, déc. 2026)
+      const garder = Math.min(V, Math.max(kmNow, prevReal));
+      const LmaxT = manqueP > 0 && !light ? Math.min(longS.km, Math.floor(garder - autresKm), Math.floor(autresKm)) : 0;
+      const Lmax = Math.max(Math.min(longS.km, 6), Math.floor(shareMax * autresKm / (1 - shareMax)), LmaxT);
+      if (LmaxT > Math.floor(shareMax * autresKm / (1 - shareMax)) && Math.min(longS.km, LmaxT) > (autresKm + Math.min(longS.km, LmaxT)) * shareMax + 1.5) partTemps.add(w);
       // et la semaine ne monte pas de plus de 10 % (ou 2 km) au-dessus de ce qui a vraiment été placé la semaine d'avant
       // (une séance de qualité plus longue une semaine laisse plus de place à la sortie longue : sans ça, la semaine oscillait)
-      const totS = autresKm + longS.km, limS = prevReal && !light ? Math.floor(Math.max(prevReal * 1.1, prevReal + 2)) : Infinity;
+      const totS = autresKm + longS.km, limS = prevReal && !light ? Math.floor(Math.max(prevReal * 1.1, prevReal + 2, Math.min(V, kmNow))) : Infinity;
       const Lmax2 = Math.min(Lmax, Math.max(Math.min(longS.km, 6), longS.km - Math.max(0, totS - limS)));
       if (longS.km > Lmax2 && Lmax2 < Lmax) { Lavant = longS.km; coupe = longS.km - Lmax2; L = Lmax2; longS = S.longue(L, longAm && longAm.n * longAm.km + (longAm.n - 1) + 5 <= L ? longAm : null); if (longTitre && longS.spec.seq.some((g: any) => g.k === 'rep')) longS.t = longTitre; out[dayIdx(longDay)] = longS; }
       else if (longS.km > Lmax) {
@@ -881,7 +912,7 @@ function core(input: any): any {
     if (!hardDays.length && ph < 3 && !stop) { const e = out.findIndex((s: any) => s.f === 'e'); if (e > -1) out[e].renfo = true; }
     const volW = Math.round(out.reduce((a: any, s: any) => a + (s.f === 'race' ? 0 : s.km), 0) + dbl.reduce((a: number, [, s]: any) => a + s.km, 0));
     if (TR) adapterSemaineV2(out, { t: TR, ph, light, w, prog: ph === 2 ? clamp((w - baseW - devW) / Math.max(1, specW), 0, 1) : 0 });
-    weeksOut.push({ w, ph, light, vol: volW, days: out, doubles: dbl });
+    weeksOut.push({ w, ph, light, vol: volW, days: out, doubles: dbl, ...(partTemps.has(w) ? { partTemps: true } : {}) });
     if (ph < 3 && !light) { prevActual = volW + coupe; prevReal = volW; }
     longs.push(Math.max(Lavant, ...out.filter((s: any) => s.f !== 'race').map((s: any) => s.km)));
   }
@@ -919,6 +950,11 @@ function core(input: any): any {
   if (course && !input.noRace && Number.isInteger(G.raceDay) && G.raceDay >= 0 && G.raceDay <= 6 && G.raceDay !== dayIdx(longDay) && weeksOut.length) {
     const last = weeksOut[weeksOut.length - 1], li = dayIdx(longDay), main = last.days[li];
     if (main && main.f === 'race') { last.days[li] = S.repos(); placeRace((weeksOut.length - 1) * 7 + G.raceDay, main, true, true); }
+  } else if (course && !input.noRace && weeksOut.length) {
+    // course le jour de la sortie longue (le samedi, par exemple) : le plan s'arrête aussi le jour de la course, plus de footing
+    // le dimanche (revue des 200 plans, déc. 2026 ; même règle que ci-dessus, cahier du coach P0.2)
+    const last = weeksOut[weeksOut.length - 1], li = last.days.findIndex((s: any) => s.f === 'race');
+    if (li >= 0) for (let i = li + 1; i < 7; i++) { last.days[i] = S.repos(); if (last.doubles) last.doubles = last.doubles.filter(([j]: any) => j !== i); }
   }
   const autres = (Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1 && o.d >= 0 && o.d <= 6 && o.w <= weeksOut.length && !(course && !input.noRace && o.w === weeksOut.length))
     .sort((a: any, b: any) => (a.w * 7 + a.d) - (b.w * 7 + b.d));
@@ -987,7 +1023,7 @@ function core(input: any): any {
   };
   weeksOut.forEach((wk: any) => lisser(wk));
   function lisser(wk: any) {
-    if (wk.ph >= 3 || wk.days.some((x: any) => x.f === 'race')) return;
+    if (wk.ph >= 3 || wk.partTemps || wk.days.some((x: any) => x.f === 'race')) return;
     const li = wk.days.findIndex((x: any) => x.f === 'l'); if (li < 0) return;
     const sh = partLongueMax(goalM, n), s0 = wk.days[li];
     const autresKm = wk.days.reduce((a: number, x: any, i: number) => a + (i === li ? 0 : x.km), 0) + (wk.doubles || []).reduce((a: number, [, x]: any) => a + x.km, 0);
@@ -1000,7 +1036,7 @@ function core(input: any): any {
   // +10 % (ou +2 km) au-dessus de la dernière semaine pleine (règle de terrain) : revus une fois le plan posé (courses, part de
   // la sortie longue). Chaque passe ne fait que raccourcir ; trois tours suffisent à ce que l'une ne défasse pas l'autre.
   const capLongues = () => {
-    const lg: number[] = [Pf.long30 || Math.round(kmNow * 0.3) || 0];
+    const lg: number[] = [longs[0]];
     weeksOut.forEach((wk: any) => {
       const ref = Math.max(...lg.slice(-4)), cap = Math.max(ref * 1.1, Math.min(ref + 1, 10)); // même règle que dans la semaine (capL1)
       wk.days.forEach((s: any, i: number) => { if (s.f === 'l' && cap && s.km > cap + 0.5) { const t = s.t; wk.days[i] = S.longue(Math.floor(cap)); if (/allure/.test(t)) wk.days[i].t = 'Sortie longue'; else if (!TR) wk.days[i].t = t; if (TR) adapterSemaineV2(wk.days, { t: TR, ph: wk.ph, light: wk.light, prog: wk.ph === 2 ? clamp((wk.w - baseW - devW) / Math.max(1, specW), 0, 1) : 0 }); } });
@@ -1149,7 +1185,17 @@ function core(input: any): any {
     });
   };
   allegerVraiment();
-  capLongues(); capHausse(); allegerVraiment(); // les deux passes ne font que raccourcir : la semaine pleine d'avant a pu baisser
+  // un footing ne dépasse jamais la sortie longue de sa semaine (revue des 200 plans, déc. 2026 : les passes ci-dessus
+  // raccourcissent la sortie longue sans toucher aux footings ; règle de terrain) ; même règle pour le footing du matin
+  const footingSousLongue = () => weeksOut.forEach((wk: any) => {
+    if (wk.ph >= 3 || wk.days.some((x: any) => x.f === 'race')) return;
+    const li = wk.days.findIndex((x: any) => x.f === 'l'); if (li < 0) return; const Lk = wk.days[li].km; if (Lk < 6) return; // très petits volumes : 1 km d'écart n'a pas de sens
+    wk.days.forEach((x: any, i: number) => { if (x.f === 'e' && x.km > Lk && x.spec && x.spec.seq.length && x.spec.seq[0].k === 'run' && x.spec.seq.filter((g: any) => g.k === 'run').length === 1) {
+      const g = x.spec.seq[0]; g.km = Math.max(1, Math.round((g.km - (x.km - Lk)) * 10) / 10); wk.days[i] = { ...x, km: KT.specKm(x.spec), sec: KT.specSec(x.spec) }; } });
+    (wk.doubles || []).forEach((d: any) => { if (d[1].km > Lk) d[1] = S.footing(Math.max(3, Math.floor(Lk)), { rec: true, title: d[1].t }); });
+  });
+  footingSousLongue();
+  capLongues(); capHausse(); allegerVraiment(); for (let k = 0; k < 2; k++) { footingSousLongue(); capLongues(); } footingSousLongue(); // les deux passes ne font que raccourcir : la semaine pleine d'avant a pu baisser
   revol();
   // autres sports (lot 3) : les jours sans course accueillent le vélo ou la natation faciles ; conseil de placement
   if (AU.endurance && AU.heures >= 2 && !stop) weeksOut.forEach((wk: any) => wk.days.forEach((x: any) => { if (x.f === 'r') x.autre = true; }));
@@ -1211,7 +1257,16 @@ export function buildPlan(input: any): any {
     if (alt.feasible) {
       const cause = F && F.faisable && F.picMin ? `Avec ${Math.round(voulu)} km par semaine au pic, ta plus longue sortie n’atteindrait que ${first.reached} km (il en faut au moins ${Math.round(first.need)}) : un ${first.nomCourse} n’est pas préparable.`
         : `Un ${first.nomCourse} dans ${G.weeks} semaines n’est pas raisonnable avec ton volume actuel et tes disponibilités : ta plus longue sortie n’atteindrait que ${first.reached} km (il en faut au moins ${Math.round(first.need)}).`;
-      const remede = F && F.faisable && F.picMin ? `Pour garder le ${first.nomCourse}, choisis au moins ${F.picMin} km au pic.` : `Pour viser le ${first.nomCourse}, choisis une course plus lointaine.`;
+      // le vrai remède (revue des 200 plans, déc. 2026) : souvent ce sont les séances de semaine trop courtes qui bornent la
+      // sortie longue (elle garde sa part de la semaine), pas la date ; on essaie des séances plus longues, puis une sortie de plus
+      const essai = (g: any) => { const b = core({ ...input, goal: { ...G, peak: 9999, peakSrc: 'tempo', ...g } }); return b.feasible; }; // volume au pic : celui que Tempo proposera alors
+      const durs = [60, 90].filter((d) => d > (+G.dur || 0));
+      const dOk = !(F && F.faisable && F.picMin) ? durs.find((d) => essai({ dur: d })) : undefined;
+      const nS = +G.sessions || 0, sOk = !(F && F.faisable && F.picMin) && !dOk && nS && nS < 7 && (!Array.isArray(G.days) || G.days.length > nS) ? essai({ sessions: nS + 1 }) : false;
+      const remede = F && F.faisable && F.picMin ? `Pour garder le ${first.nomCourse}, choisis au moins ${F.picMin} km au pic.`
+        : dOk ? `Pour garder le ${first.nomCourse}, allonge tes séances de semaine à ${dOk} min.`
+        : sOk ? `Pour garder le ${first.nomCourse}, ajoute une sortie par semaine.`
+        : `Pour viser le ${first.nomCourse}, choisis une course plus lointaine.`;
       alt.notes.unshift({ k: 'faisable', t: `${cause} Tempo prépare un ${lbl(alt.goalM)} à la même date. ${remede}` }); alt.goalAsked = first.goalM; return alt;
     }
   }
@@ -1234,7 +1289,14 @@ export function evaluerFaisabilite(input: any): { faisable: boolean; picMin: num
   if (!max.feasible || max.beginner || G.type !== 'course' || max.stop) return res;
   let lo = Math.max(8, Math.floor(Math.min(max.kmNow, picMax) * 0.6)), hi = Math.max(lo, Math.ceil(picMax));
   if (avec(lo).feasible) return res; // l'objectif tient quel que soit le pic choisi
-  if (!avec(hi).feasible) { res.picMin = hi; return res; }
+  // le pic visé n'est pas le volume réellement placé (temps, sortie longue) : au-delà du plus gros volume placé, on cherche
+  // encore un peu plus haut avant de dire l'objectif hors de portée (avant : picMin = ce volume, même s'il ne suffisait pas,
+  // et la proposition de Tempo déclassait l'objectif ; revue des 200 plans, déc. 2026)
+  if (!avec(hi).feasible) {
+    let k = hi; while (k < Math.max(hi * 1.5, hi + 10) && !avec(k).feasible) k += Math.max(1, Math.round(k * 0.05));
+    if (avec(k).feasible) { res.picMin = k; return res; }
+    res.picMin = hi; return res;
+  }
   while (hi - lo > 1) { const m = Math.floor((lo + hi) / 2); if (avec(m).feasible) hi = m; else lo = m; }
   res.picMin = hi;
   return res;
@@ -1260,7 +1322,10 @@ export function proposeVolume(input: any): any {
   const KEY: Record<string, string> = { 5000: '5k', 10000: '10k', 21097.5: 'semi', 42195: 'mara' };
   const F0 = evaluerFaisabilite(sans);
   const F = !F0.faisable && base.goalAsked && KEY[base.goalM] ? evaluerFaisabilite({ ...sans, goal: { ...sans.goal, dist: KEY[base.goalM], target: null } }) : F0;
-  if (F.faisable && F.picMin && F.picMin <= p.secu) { p.conseil = Math.max(p.conseil, F.picMin); p.bas = Math.min(Math.max(p.bas, F.picMin), p.conseil); p.haut = Math.max(p.haut, p.conseil); }
+  // un pic au-dessus du plus gros volume placé peut garder l'objectif sans placer plus de km (le volume visé tire la sortie
+  // longue) : accepté si le plan ainsi construit garde l'objectif et reste dans le plafond sûr (+10 %)
+  const picOk = (pk: number) => { if (pk <= p.secu) return true; const b = buildPlan({ ...input, goal: { ...(input.goal || {}), peak: pk, peakSrc: 'tempo' } }); return !b.goalAsked && !b.noRace && Math.max(...b.weeks.map((w: any) => w.vol)) <= p.secu * 1.1 + 1; };
+  if (F.faisable && F.picMin && picOk(F.picMin)) { p.conseil = Math.max(p.conseil, F.picMin); p.bas = Math.min(Math.max(p.bas, F.picMin), p.conseil); p.haut = Math.max(p.haut, p.conseil); }
   // 6 h et plus d'autres sports (cahier du coach, lot 3) : proposition à pied 15 % plus basse, jamais sous le minimum qui
   // garde l'objectif ; le coureur reste libre de choisir plus
   if (base.autres && base.autres.heures >= 6) { const lo = F.faisable && F.picMin ? F.picMin : 0; p.conseil = Math.max(lo, Math.round(p.conseil * 0.85)); p.bas = Math.min(p.bas, p.conseil); p.haut = Math.max(p.conseil, Math.round(p.haut * 0.85)); }
@@ -1315,7 +1380,7 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     longs.push(L);
     // cahier du coach, lot 2 : la sortie longue garde sa part de la semaine (hors semaines de course et d'affûtage)
     const Ll = Math.max(0, ...wk.days.filter((s: any) => s.f === 'l').map((s: any) => s.km));
-    if (wk.ph < 3 && !wk.race && !wk.days.some((s: any) => s.f === 'race') && Ll > 6 && Ll > wk.vol * partLongueMax(plan.goalM, plan.n) + 1.5) add('part-longue', wk.w, `sortie longue ${Ll} km pour ${wk.vol} km dans la semaine (${Math.round(Ll / Math.max(1, wk.vol) * 100)} %)`);
+    if (wk.ph < 3 && !wk.race && !wk.partTemps && !wk.days.some((s: any) => s.f === 'race') && Ll > 6 && Ll > wk.vol * partLongueMax(plan.goalM, plan.n) + 1.5) add('part-longue', wk.w, `sortie longue ${Ll} km pour ${wk.vol} km dans la semaine (${Math.round(Ll / Math.max(1, wk.vol) * 100)} %)`);
     if (!plan.trail && L > 35.5) add('longue-35', wk.w, `sortie longue de ${L} km (35 km au plus)`);
     wk.days.forEach((s: any) => { if (s.f !== 'race' && s.sec > (plan.trail ? 4.25 : 3.25) * 3600) add('durée', wk.w, `séance de ${Math.round(s.sec / 60)} min`); });
     wk.days.forEach((s: any, i: any) => { if (i < 5 && s.f !== 'l' && s.f !== 'race' && s.f !== 'r' && G.dur && !plan.volumeLibre && s.sec > (+G.dur * 60) * 1.15 + 300) add('durée-semaine', wk.w, `${s.t} : ${Math.round(s.sec / 60)} min pour ${G.dur} min disponibles`); });
