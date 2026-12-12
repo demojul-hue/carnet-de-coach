@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss, proposeVolume } from '../src/core/engine.ts';
+import { vdotOf, timeOf, pacesOf, merge, buildPlan, check, mmss, proposeVolume, fvdotPause } from '../src/core/engine.ts';
 import { PROFILS } from './profils200.ts';
 
 test('Moteur : VDOT de Daniels (10 km en 45:10 → 45,1 ; 2:00:35 au marathon → ≈ 85,5)', () => {
@@ -44,6 +44,32 @@ test('Moteur : une performance ancienne n’est pas périmée d’office ; elle 
   assert.equal(conf.profile.vdot, 45.1); assert.match(conf.src.vdot, /confirmé/);
   // une séance aberrante (vélo, GPS : +8 points et plus) ne confirme rien
   assert.ok(merge({ ...base, watch: { runs: [...runs((d) => (d < 60 && d > 25 ? 0 : 330)), { t: now - 10 * DAY, km: 10, sec: 1500 }] } }).profile.vdot < 45.1);
+});
+
+test('Moteur : baisse après une pause = tableau de Daniels (FVDOT-1, FVDOT-2 avec sport croisé)', () => {
+  assert.equal(fvdotPause(3), 1); assert.equal(fvdotPause(5), 1);
+  assert.equal(fvdotPause(28), 0.931); assert.equal(fvdotPause(28, true), 0.965);
+  assert.ok(Math.abs(fvdotPause(17.5) - (0.973 + 0.952) / 2) < 1e-9);
+  assert.equal(fvdotPause(200), 0.8); assert.equal(fvdotPause(200, true), 0.9);
+  for (let j = 5; j < 80; j++) assert.ok(fvdotPause(j + 1) <= fvdotPause(j) && fvdotPause(j + 1, true) <= fvdotPause(j, true), 'jamais de remontée');
+});
+
+test('Moteur : pause comptée sur toutes les sorties, marche en montagne = sport croisé (Daniels FVDOT-2)', () => {
+  const DAY = 864e5, now = Date.UTC(2026, 11, 3), t0 = Date.UTC(2026, 6, 15);
+  const base = { now, declared: { refs: { '5k': { s: 968, year: 2026, month: 7 } } } }, raw = merge(base).profile.vdot;
+  // séances avec cardio des 120 derniers jours seulement, mais sorties tout l'été : pas de pause inventée
+  const runs = [] as any[]; for (let d = 110; d >= 0; d -= 2) runs.push({ t: now - d * DAY, km: 10, sec: 2700, hr: 150 });
+  const jours = [] as number[]; for (let x = t0 + DAY; x < now; x += 2 * DAY) jours.push(x);
+  assert.equal(merge({ ...base, watch: { runs, jours } }).profile.vdot, raw);
+  // 4 semaines sans courir en août : FVDOT-1 = 0,931 ; avec 3 h de marche en montagne par semaine : FVDOT-2 = 0,965
+  const trou = jours.filter((x) => x < Date.UTC(2026, 7, 1) || x > Date.UTC(2026, 7, 29));
+  const v1 = merge({ ...base, watch: { runs, jours: trou, croise: [] } }).profile.vdot;
+  const marche = [] as any[]; for (let x = Date.UTC(2026, 7, 2); x < Date.UTC(2026, 7, 28); x += 2 * DAY) marche.push({ t: x, sport: 'rando', sec: 3600 * 1.5 });
+  const v2 = merge({ ...base, watch: { runs, jours: trou, croise: marche } });
+  // pause d'environ 31 jours (sorties un jour sur deux autour du trou)
+  assert.ok(v1 >= raw * fvdotPause(33) - 0.1 && v1 <= raw * fvdotPause(28) + 0.1, `sans sport croisé ${v1}`);
+  assert.ok(v2.profile.vdot >= raw * fvdotPause(33, true) - 0.1 && v2.profile.vdot <= raw * fvdotPause(28, true) + 0.1 && v2.profile.vdot > v1 + 1, `avec marche ${v2.profile.vdot}`);
+  assert.match(v2.src.vdot, /sport croisé/);
 });
 
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {

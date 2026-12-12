@@ -55,6 +55,20 @@ export const predict = (vd: number, m: number, kmWeek?: number): number => { con
 // dans l'onboarding (champ « ed ») passe devant la montre pour le profil (âge, sexe, taille, poids), jamais pour les mesures.
 const DIST: Record<string, number> = { '800': 800, '1500': 1500, '3000': 3000, '5k': 5000, '10k': 10000, semi: 21097.5, mara: 42195 };
 const KMB: Record<string, number> = { '0': 5, '10': 17, '25': 32, '40': 50, '60': 70 };
+/** Coefficient du VDOT après une pause (tableau de Daniels, VDOT O2 2018 : FVDOT-1 sans sport croisé, FVDOT-2 avec ;
+ *  rien jusqu'à 5 jours, puis ≈ −0,3 %/jour, plancher 0,80 / 0,90 dès 72 jours ; interpolé entre les lignes du tableau).
+ *  La valeur 0,994 imprimée à 42 jours pour FVDOT-2 est une coquille (entre 0,955 et 0,934) : 0,944 retenu. */
+const PAUSE_J = [5, 6, 7, 10, 14, 21, 28, 35, 42, 49, 56, 63, 70, 72];
+const FVDOT1 = [1, 0.997, 0.994, 0.985, 0.973, 0.952, 0.931, 0.910, 0.889, 0.868, 0.847, 0.826, 0.805, 0.800];
+const FVDOT2 = [1, 0.998, 0.997, 0.992, 0.986, 0.976, 0.965, 0.955, 0.944, 0.934, 0.923, 0.913, 0.902, 0.900];
+export function fvdotPause(jours: number, croise = false): number {
+  const T = croise ? FVDOT2 : FVDOT1;
+  if (!(jours > PAUSE_J[0])) return 1;
+  if (jours >= PAUSE_J[PAUSE_J.length - 1]) return T[T.length - 1];
+  const i = PAUSE_J.findIndex((j) => j >= jours), a = PAUSE_J[i - 1], b = PAUSE_J[i];
+  return T[i - 1] + (T[i] - T[i - 1]) * (jours - a) / (b - a);
+}
+
 export function merge(o: any): { profile: any; src: Record<string, string>; warn: string[] } {
   const src: Record<string, string> = {}, out: any = {}, warn: string[] = [];
   const pick = (k: any, cands: any) => { const c = cands.find(([, v]: any) => v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && isNaN(v))); if (c) { out[k] = c[1]; src[k] = c[0]; } };
@@ -106,14 +120,25 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
     const est = runs.filter((r: any) => r.t <= end && r.t > end - 90 * DAY && r.hr && r.sec >= 1200 && r.km >= 3).map((r: any) => { const f = (r.hr - hrRestM) / (hrMaxM - hrRestM); if (f < 0.55 || f > 0.92) return null; const x = 3.5 + (vo2(r.km * 1000 / (r.sec / 60)) - 3.5) / f; return x > 20 && x < 90 ? x : null; }).filter(Boolean).sort((a: any, b: any) => b - a).slice(0, 8);
     if (est.length < 3) return null; const m = est.length >> 1; return est.length % 2 ? est[m] : (est[m - 1] + est[m]) / 2;
   };
-  const volIn = (a: any, b: any) => runs.filter((r: any) => r.t > a && r.t <= b).reduce((x: any, r: any) => x + r.km, 0) / Math.max(1, (b - a) / (7 * DAY));
-  const longestGap = (from: any) => { const ts = runs.filter((r: any) => r.t > from).map((r: any) => r.t).sort((a: any, b: any) => a - b); let g = 0, prev = from; ts.concat(now).forEach((t: any) => { g = Math.max(g, t - prev); prev = t; }); return g / DAY; };
+  // dates de toutes les sorties de course (12 derniers mois, montre puis Strava) ; sinon les séances avec cardio (120 jours).
+  // La pause ne se compte qu'à partir du début des données : avant, un chrono de juillet paraissait suivi d'une pause de
+  // plusieurs semaines parce que les séances transmises commençaient 120 jours avant aujourd'hui (bug du 12 déc. 2026).
+  const jours: number[] = (W.jours && W.jours.length ? W.jours : S.jours && S.jours.length ? S.jours : runs.map((r: any) => r.t)).filter((x: any) => x > 0);
+  const debutDonnees = jours.length ? Math.min(...jours) : now;
+  const croiseMesure: any[] | null = Array.isArray(W.croise) ? W.croise : Array.isArray(S.croise) ? S.croise : null;
+  const SPORTS_CROISES = ['velo', 'natation', 'triathlon', 'skidefond', 'rando'];
+  const longestGap = (from: any) => { const t0 = Math.max(from, debutDonnees); const ts = jours.filter((x) => x > t0).sort((a, b) => a - b); let g = 0, a = t0, b = t0, prev = t0; ts.concat(now).forEach((x: any) => { if (x - prev > g) { g = x - prev; a = prev; b = x; } prev = x; }); return { j: g / DAY, a, b }; };
+  // sport croisé pendant la pause (Daniels, FVDOT-2) : vélo, natation, ski de fond ou marche en montagne enregistrés par la
+  // montre pendant la pause, au moins 1 h par semaine de pause (règle de terrain de Tempo) ; sans ces données, les sports
+  // déclarés dans l'onboarding
+  const croiseEntre = (a: number, b: number) => croiseMesure ? croiseMesure.filter((x: any) => x && x.t > a && x.t < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.sec || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY))
+    : (D.sports || []).some((x: string) => SPORTS_CROISES.includes(x));
   const adjust = (p: any) => {
     const t = tOf(p), months = (now - t) / (30.44 * DAY);
     if (months < 1) return { f: 1, why: '' };
     // plus de correction par le cardio à l'entraînement (avant : −10 à +6 % selon l'estimation de Swain) : choix de Julien
     // (7 déc. 2026), le cardio de la montre est souvent faux ; le niveau suit les chronos, les pauses et le volume.
-    if (runs.some((r: any) => r.t > t)) {
+    if (jours.some((x) => x > t)) {
       // niveau confirmé depuis : une séance ou un meilleur effort mesuré après ce chrono vaut au moins autant (à 0,5 point
       // près, et pas plus de 8 points au-dessus : sinon une mesure aberrante) ; pas de baisse pour une pause ou un volume en
       // baisse, que les séances démentent (choix de judo, 12 déc. 2026 : 5 km à 64 baissé à 58,8 alors que ses séances valaient 67)
@@ -121,9 +146,11 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
       const confirme = runs.some((r: any) => r.t > t && r.km >= 3 && r.sec > 0 && vaut(vdotOf(r.km * 1000, r.sec)))
         || [...(W.perfs || []), ...(S.perfs || [])].some((q: any) => q && q.m && q.s && tOf(q) > t && vaut(vdotOf(q.m, q.s)));
       if (confirme) return { f: 1, why: 'niveau confirmé par tes séances depuis' };
-      const gap = longestGap(t), r = volIn(now - 28 * DAY, now) / Math.max(1, volIn(t - 56 * DAY, t));
-      let loss = gap >= 28 ? 0.08 : gap >= 14 ? 0.04 : 0; if (r < 0.8) loss += Math.min(0.06, (0.8 - r) * 0.2);
-      return { f: 1 - Math.min(0.12, loss), why: loss ? `−${fr(Math.min(0.12, loss) * 100)} % : ${gap >= 14 ? `pause de ${Math.round(gap / 7)} semaines` : 'volume en baisse'} depuis` : 'entraînement régulier depuis, valeur gardée' };
+      // pause la plus longue depuis le chrono : tableau de Daniels (choix de judo, 12 déc. 2026 ; avant : paliers de Tempo
+      // −4 % dès 2 semaines, −8 % dès 4 semaines, et jusqu'à −6 % pour un volume en baisse, sans source)
+      const P = longestGap(t), gap = P.j, croise = gap > 5 && croiseEntre(P.a, P.b);
+      const f = fvdotPause(gap, croise);
+      return { f, why: f < 1 ? `−${fr((1 - f) * 100)} % : pause de ${gap >= 14 ? Math.round(gap / 7) + ' semaines' : Math.round(gap) + ' jours'} depuis (tableau de Daniels${croise ? ', avec sport croisé' : ''})` : 'entraînement régulier depuis, valeur gardée' };
     }
     if (months > 36) return { f: 0, why: '' };
     let f = months > 12 ? 1 - Math.min(0.08, (months - 12) * 0.004) : 1; if (D.since === 'moins') f -= 0.03;
