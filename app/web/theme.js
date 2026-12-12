@@ -9,8 +9,15 @@
     $$('.bg-sw').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bg === k));
     const n = $('#bg-name-moi'); if (n) n.textContent = BG.find((x) => x[0] === k)[1].toLowerCase();
   }
+  // autour de l'appli (sous la barre d'accueil de l'iPhone, derrière la barre d'état) : la même couleur que le fond choisi.
+  // Sinon une bande claire restait visible en bas de l'écran avec le fond Nuit (retour de judo, 12 déc.)
+  function fondPage(k) {
+    const c = (BG.find((x) => x[0] === k) || BG[0])[2];
+    if (matchMedia('(max-width: 520px)').matches) { document.documentElement.style.background = c; document.body.style.background = c; } // au-delà : le cadre sombre de prod.css
+    const m = $('meta[name="theme-color"]'); if (m) m.setAttribute('content', c);
+  }
   function apply(k, from) {
-    const set = () => { vp.dataset.bg = k; mark(k); try { localStorage.setItem('tempo-bg', k); } catch (e) { /* */ } };
+    const set = () => { vp.dataset.bg = k; mark(k); fondPage(k); try { localStorage.setItem('tempo-bg', k); } catch (e) { /* */ } };
     const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!from || rm || !vp.animate) { set(); return; }
     if (!document.startViewTransition) { set(); return; }
