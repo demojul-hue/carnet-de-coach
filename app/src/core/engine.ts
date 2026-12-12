@@ -169,8 +169,15 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   const vCardio = cardio(now), plafondC = vCardio ? vCardio * 1.15 : Infinity;
   // et le niveau du plan en cours (D.niveauConnu) : un temps mesuré plus de 8 points au-dessus est écarté (bug du 8 déc. 2026 :
   // 10 km prévu en 55 min, puis en 26:14 après l'envoi d'une seule activité ; règle de terrain de Tempo)
-  const plafondN = Number(D.niveauConnu) > 15 ? Number(D.niveauConnu) + 8 : Infinity;
-  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond || p.raw > plafondC || p.raw > plafondN));
+  // et le chrono visé (bug du 12 déc. 2026 : 10 km visé en 49:00, estimé à 25 min) : un temps mesuré plus de 12 points
+  // au-dessus du niveau de ce chrono est une erreur probable (vélo enregistré en course, GPS) ; personne ne vise deux fois
+  // son temps. Le niveau du plan en cours n'est plus une référence s'il est lui-même au-dessus (règle de terrain de Tempo).
+  const Gm = o.goal || {}, gM = Gm.dist === 'autre' ? (+Gm.km || 0) * 1000 : (GOALM as any)[Gm.dist] || 0;
+  const vdCible = Gm.target > 0 && gM >= 800 ? vdotOf(gM, +Gm.target) : 0;
+  const plafondT = vdCible > 15 && vdCible < 85 ? vdCible + 12 : Infinity;
+  const niveauConnu = Number(D.niveauConnu) > 15 && Number(D.niveauConnu) <= plafondT ? Number(D.niveauConnu) : 0;
+  const plafondN = niveauConnu ? niveauConnu + 8 : Infinity;
+  const ecartees = scored.filter((p: any) => p.from !== 'déclaré' && (isolee(p) || p.raw > plafond || p.raw > plafondC || p.raw > plafondN || p.raw > plafondT));
   ecartees.forEach((p: any) => warn.push(`Ton ${lbl(p.m)} en ${hms(p.s)} (${p.from}) est bien plus rapide que tous tes autres temps : probablement une erreur de mesure, Tempo ne s’en sert pas.`));
   const measured = scored.filter((p: any) => p.from !== 'déclaré' && !ecartees.includes(p)), declared = scored.filter((p: any) => p.from === 'déclaré');
   const best = (arr: any) => arr.slice().sort((a: any, b: any) => b.vd - a.vd)[0];
