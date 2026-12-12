@@ -1,44 +1,52 @@
-# Incohérences repérées dans les 200 plans (moteur main 73365c5, 11 décembre 2026)
+# Incohérences des 200 plans : relevé du 11 décembre, corrections du 12 décembre 2026
 
-Rien n'est corrigé. Profils entre parenthèses, fiches complètes dans `plans-N.pdf`. Contrôles faits par script sur les 200
-plans, puis cas relus à la main.
+Les plans de ce dossier sont régénérés avec le moteur corrigé (PLAN_V 18). Le relevé d'origine (moteur `main` 73365c5) est
+dans l'historique git de ce fichier. Chiffres : contrôles par script sur les 200 plans, avant → après.
 
-## Probables bugs
+| Point | Avant | Après |
+|---|---|---|
+| Séance le lendemain de la course principale (garde-fou « après-course ») | 8 | 0 |
+| Garde-fous « longue », « longue-35 », « durée » | 6 / 10 / 9 | 3 / 0 / 0 |
+| Pic jamais à 80 % du volume actuel alors que le temps le permet | 12 | 4 |
+| Footing plus long que la sortie longue (semaine pleine) | 14 | 11, tous à moins de 6 km de sortie longue |
+| Sortie longue de plus de 3 h sur route | 13 | 4, tous à VDOT 55 et plus (35 km gardés, choix de Julien) |
+| Objectif déclassé (toutes causes) | 55 | 45 |
 
-1. **Le plan reste sous le volume actuel alors que le temps le permet (19 profils).** La proposition de Tempo garde le pic
-   au volume actuel, mais le plan ne l'atteint même pas : P109 court 21 km/sem, a 3 × 90 min, plafond de temps 52 km →
-   plan entre 11 et 17 km pendant 19 semaines. Aussi P054, P074, P078, P081, P087, P116, P117, P123, P131, P141, P151,
-   P156, P160, P161, P166, P169, P177, P192. Au total 29 plans démarrent sous 80 % du volume actuel (19 autres avec la note
-   « ton temps disponible »).
-2. **Objectif déclassé alors qu'un pic plus haut le rend faisable (36 profils).** Avec le pic proposé par Tempo, le
-   semi ou le marathon devient « pas raisonnable » ; le même moteur, avec un pic laissé libre, le juge faisable. Ex. P027
-   (semi en 16 sem. à 35 km/sem, 1re revue : faisable), P109, P126 (marathon en 23 sem. à 34 km/sem), P151 (semi en 20 sem.).
-   Liste : P027 P030 P038 P041 P052 P054 P055 P056 P070 P072 P074 P077 P085 P087 P092 P094 P095 P108 P109 P113 P121 P126
-   P138 P151 P153 P155 P159 P162 P166 P173 P179 P181 P182 P183 P184 P189.
-3. **Pic choisi par le coureur au-dessus du conseil : footing de semaine démesuré (P140, P143, P106).** Les séances de
-   semaine s'allongent jusqu'à 210 min : P140 (spécialiste 5 km, 4 séances) a un footing de 42 km chaque mercredi pour une
-   sortie longue de 16 km ; P143 un footing de 30 km pour une sortie longue de 6 km. Garde-fous « longue », « longue-35 » et
-   « durée » déclenchés.
-4. **Course le samedi (sortie longue le samedi) : encore une séance le dimanche (7 profils).** Garde-fou « après-course » :
-   P067, P073 (footing le lendemain d'un marathon), P088, P142, P146, P161, P162. Tous ont la sortie longue le samedi ;
-   le cas « course le samedi, sortie longue le dimanche » de la 1re revue (P045) est bien corrigé.
-5. **Footing plus long que la sortie longue hors semaine allégée (14 profils)**, souvent chez des coureurs à petit volume
-   (P030, P052, P056, P092, P167, P190, P191) et dans les cas du point 3.
-6. **Sortie longue de 189 à 190 min (11 profils)** alors que la règle est 3 h au plus : P040, P044, P047, P048, P091, P093,
-   P103, P140, P144, P164, P194 (arrondi du nombre de km à l'allure lente ?).
+## Corrigé
 
-## À faire juger par le coach
+1. **Rien après la course quand elle tombe le jour de la sortie longue** (P067, P073, P088, P142, P146, P161, P162) :
+   le plan s'arrête le jour de la course, comme pour une course posée un autre jour.
+2. **« Mon volume » au-dessus du conseil** (P106, P140, P143) : un footing ne dépasse plus la sortie longue ni 150 min
+   (Daniels). Avant, un seul footing prenait tout le surplus (42 km un mercredi pour 16 km de sortie longue).
+3. **Plan sous le volume actuel** (P109, P126, P054, P069, P081…) : quatre causes qui s'enchaînaient.
+   - La hausse partait du volume placé la semaine d'avant, même sous le volume actuel. Elle part maintenant d'au moins le
+     volume actuel.
+   - La sortie longue ne grandissait qu'avec le volume de la semaine, donc rien ne bougeait. Elle progresse maintenant
+     d'elle-même vers la distance visée : +10 % ou +1 km par semaine, dans la part de la semaine.
+   - Le plafond +10 % arrondi vers le bas bloquait les sorties de moins de 10 km (9 × 1,1 = 9,9, arrondi à 9).
+   - La part de la semaine coupait la sortie longue même quand les autres jours étaient au bout du temps disponible.
+     Elle peut alors monter jusqu'à la moitié de la semaine (Higdon, Hansons débutant).
+4. **Sortie longue > 3 h** : sous VDOT 55, les 3 h se comptent à l'allure moyenne des footings, celle de la durée
+   affichée. Dès VDOT 55, les 35 km du marathon restent (choix de Julien), jusqu'à 3 h 08.
+5. **Footing plus long que la sortie longue** : une dernière passe les ramène à la longueur de la sortie longue (dès 6 km).
+6. **Objectif déclassé** :
+   - la recherche du pic minimal ne s'arrête plus au plus gros volume placé ;
+   - le message donne le vrai remède : « allonge tes séances de semaine à 60/90 min » ou « ajoute une sortie », avant
+     « choisis une course plus lointaine ».
+   - P109 garde son semi.
 
-7. **Séances de 2 km** chez des non-débutants (P008, P017, P056, P070, P191).
-8. **Allure marathon à 8 s/km du seuil** pour le marathonien élite (P036 : M 3:08, T 3:00).
-9. **Sortie longue à plus de 55 % de la semaine** avec 2 séances (P019).
+## Reste
 
-## Ce qui a changé depuis la 1re revue (mêmes coureurs P001–P050)
+- **45 objectifs déclassés.** La plupart ont 3 sorties de 45 à 60 min. La sortie longue garde sa part de la semaine (lot 2
+  du coach : 50 % au plus), donc elle ne peut pas atteindre la distance demandée. Le plan le dit et donne le remède. Exemples :
+  - P074 : semi, 3 × 45 min ;
+  - P027 : semi, 3 × 45 min ;
+  - P041 : marathon, 3 × 45 min.
 
-Corrigé : premier 5 km du débutant complet (P001 : course gardée), biquotidien compté dans le total (P007, P035, P036),
-trail traité comme un trail (P047, P048), marathon de P039 et P042 gardé, rien après le marathon du samedi de P045,
-santé « stop » sans course (P018). Toujours là : ancien coureur à petit volume ramené au 10 km (P030), débutant au marathon
-ramené au 5 km (P046), sortie longue lourde avec 2 séances (P019).
-
-Note sur les entrées : depuis la PR 16, « séances » est le total, footings du matin compris. Pour P007, P035 et P036,
-le total a été mis à « jours + doublés » (10, 8 et 12) pour garder la même semaine qu'à la 1re revue.
+  Les débutants au marathon (P046, P111) et les objectifs à 3 semaines (P131, P174) restent déclassés.
+- **Plans sous 80 % du volume actuel en 1re semaine (23).** Quand la montre a mesuré une sortie longue courte (pause, P104),
+  la sortie longue repart de là (+10 %/sem, Frandsen). Les autres manquent de temps : P027, 3 × 45 min pour 35 km.
+- **Très petits volumes (6 km/sem ; P124, P179, P190)** : un fartlek de 6 km dépasse la plus longue sortie des semaines
+  d'avant (garde-fou « longue »).
+- À faire juger par le coach (inchangé) : séances de 2 km (P008, P017, P056, P070, P191), allure marathon à 8 s/km du
+  seuil (P036), sortie longue à plus de 55 % de la semaine avec 2 séances (P019).
