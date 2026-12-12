@@ -85,6 +85,12 @@ test('Moteur : un temps mesuré à deux fois le chrono visé est écarté (bug d
   assert.equal(merge({ now, goal: { ...goal, target: 2400 }, watch: { perfs: [{ m: 10000, s: 2010, year: 2026, month: 11 }] } }).profile.vdot, 63.9);
 });
 
+test('Moteur : objectif déclassé, le chrono visé de la course choisie reste connu (estimation affichée pour elle)', () => {
+  const pl = PROFILS.map((p) => ({ p, pl: buildPlan({ ...p.input, goal: { ...p.input.goal, target: 3000 } }) })).find((x) => x.pl.goalAsked && x.pl.goalAsked !== x.pl.goalM);
+  assert.ok(pl, 'au moins un profil déclassé');
+  assert.equal(pl!.pl.targetAsked, 3000);
+});
+
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {
   let seed = 3; const r = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; const pick = <T,>(a: T[]): T => a[Math.floor(r() * a.length)];
   const D = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
