@@ -74,6 +74,16 @@
     return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1];
   }
   const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = Math.round(s % 60); return h ? h + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0') : m + ':' + String(x).padStart(2, '0'); };
+  // « 11/2025 », « 3-2025 », « 112025 » ou « 2025 » : le clavier chiffré de l'iPhone n'a pas de « / », il s'ajoute tout seul
+  // (une année commence par 19 ou 20 : jamais un mois ; sinon les 2 premiers chiffres, de 01 à 12, font le mois)
+  function moisAn(v) {
+    const t = String(v || '');
+    if (/\d\D+\d/.test(t)) { const [a, b] = t.split(/\D+/).filter(Boolean); const month = digits(a, 2), year = digits(b, 4); return { month, year, txt: month + '/' + year }; }
+    if (/^\D*\d{1,2}\D+$/.test(t)) { const month = digits(t, 2); return { month, year: '', txt: month + '/' }; } // « 3/ » : la suite vient
+    const d = digits(t, 6);
+    if (d.length > 2 && !/^(19|20)/.test(d) && +d.slice(0, 2) >= 1 && +d.slice(0, 2) <= 12) { const month = d.slice(0, 2), year = d.slice(2, 6); return { month, year, txt: month + '/' + year }; }
+    const year = d.slice(0, 4); return { month: '', year, txt: year };
+  }
   function refsEval() {
     const yearNow = new Date().getFullYear();
     const rows = REFS.map((d) => {
@@ -686,8 +696,7 @@
     else if (k === 'poids') { O.poids = String(i.value).replace(/[^0-9.,]/g, '').replace(/([.,].*)[.,]/g, '$1').slice(0, 5); i.value = O.poids; O.ed.poids = true; }
     else if (k === 'time') { if (O.sv) delete O.sv['ref:' + i.dataset.k]; O.refs[i.dataset.k].time = fmtTime(i.value); i.value = O.refs[i.dataset.k].time; }
     else if (k === 'year') { // « 11/2025 » ou « 2025 » : le mois est facultatif (sans lui, le chrono compte au 15 juillet)
-      const r = O.refs[i.dataset.k], txt = String(i.value || '').replace(/[^\d/]/g, '').slice(0, 7), [a, b] = txt.includes('/') ? txt.split('/') : [null, txt];
-      r.year = digits(b, 4); r.month = a != null ? digits(a, 2) : ''; i.value = txt; }
+      const r = O.refs[i.dataset.k], m = moisAn(i.value); r.year = m.year; r.month = m.month; i.value = m.txt; }
     else if (k === 'dist') { O.refs.autre.dist = String(i.value).replace(/[^0-9.,]/g, '').slice(0, 5); i.value = O.refs.autre.dist; }
     else if (k === 'dplus') { O.refs.autre.dplus = digits(i.value, 5); i.value = O.refs.autre.dplus; }
     sync();
@@ -1005,13 +1014,13 @@
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
   function accordMedical() { O.santeAccord = Date.now(); return majPlan(); }
-  function majPlan() {
+  function majPlan(garderAvant = true) {
     if (!O.g || !O.g.type) return false;
     rafraichirMesures();
     if (O.g.type === 'course' && (!O.g.date || gWeeksOf(O.g.date) < 1)) return false;
     let EP = null; try { EP = window.TempoEngine.buildPlan(engineInput()); } catch (e) { console.error(e); return false; }
     // l'ancien plan est gardé : « Revenir à mon plan d'avant » dans le Plan
-    try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.EP) localStorage.setItem('tempo-plan-avant', JSON.stringify({ at: Date.now(), EP: j.EP })); } catch (e) {}
+    if (garderAvant) try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.EP) localStorage.setItem('tempo-plan-avant', JSON.stringify({ at: Date.now(), EP: j.EP })); } catch (e) {}
     marquerPlan(EP); persist(EP, 'plan'); location.reload(); return true;
   }
   function buildPlan() {
@@ -1230,13 +1239,22 @@
     try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
     persist(a.EP, 'plan'); location.reload(); return true;
   }
+  // Plan fait ou relevé par la version annulée du 11 déc. 2026 (PLAN_V 16 : niveau relevé par une performance, footings de Daniels) :
+  // refait une fois, d'office, au calcul d'avant (choix de judo : « revenir comme au tout début »). Le plan d'avant la mise à jour reste gardé.
+  function retourAvant() {
+    let j = null; try { j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); } catch (e) {}
+    const EP = j && j.EP;
+    if (!EP || EP.nolio || !(EP.v === 16 || (Array.isArray(EP.releves) && EP.releves.some((x) => x && x.perf)))) return false;
+    try { if (sessionStorage.getItem('tempo-retour-17')) return false; sessionStorage.setItem('tempo-retour-17', '1'); } catch (e) { return false; }
+    return majPlan(false);
+  }
   window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, planAvant, revenirPlan, PLAN_V, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place
     if (!window.TempoPlan) await new Promise((r) => document.addEventListener('tempo-pret', r, { once: true }));
     const fini = window.TempoProfil && window.TempoProfil.fait();
-    if (fini && restore()) { root.hidden = true; return; }
+    if (fini && restore()) { root.hidden = true; retourAvant(); return; }
     const sv = loadState();
     if (sv) {
       start(sv.at, true); Object.assign(O, sv.O, { connecting: false });

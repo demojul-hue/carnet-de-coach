@@ -75,6 +75,12 @@ const finirOnboarding = async (p) => {
       await p.fill('.ob input[data-in="time"][data-k="10k"]', '37:00'); await p.fill('.ob input[data-in="year"][data-k="10k"]', '2025'); await p.waitForTimeout(400);
       const r8 = await p.evaluate(() => ({ i800: document.querySelector('[data-info="800"]').textContent, e5: document.querySelector('[data-err="5k"]').textContent }));
       ok(!(await disabled(p)) && /ne colle pas/.test(r8.i800) && !r8.e5, 'références : un vieux 800 m incohérent est signalé sans bloquer l’étape');
+      // clavier chiffré de l'iPhone (sans « / ») : « 112025 » tapé chiffre par chiffre donne « 11/2025 »
+      await p.fill('.ob input[data-in="year"][data-k="5k"]', ''); await p.type('.ob input[data-in="year"][data-k="5k"]', '112025');
+      const ma = await p.inputValue('.ob input[data-in="year"][data-k="5k"]');
+      await p.fill('.ob input[data-in="year"][data-k="5k"]', ''); await p.type('.ob input[data-in="year"][data-k="5k"]', '2024');
+      const an = await p.inputValue('.ob input[data-in="year"][data-k="5k"]');
+      ok(ma === '11/2025' && an === '2024', `références : mois sans « / » (${ma}, ${an})`);
       for (const k2 of ['800', '5k', '10k']) { await p.fill(`.ob input[data-in="time"][data-k="${k2}"]`, ''); await p.fill(`.ob input[data-in="year"][data-k="${k2}"]`, ''); }
       await p.waitForTimeout(300);
     }
@@ -236,6 +242,11 @@ ok(pm.v >= pv.v * 0.9 && pm.b, `mise à jour du plan : volume de départ ${pv.v}
 await marquer(p); await p.evaluate(() => document.querySelector('#s-plan [data-plan-avant]').click()); await pret(p);
 const pr = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
 ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d’avant : plan restauré à l’identique');
+// plan fait ou relevé par la version annulée du 11 déc. (PLAN_V 16, niveau relevé par une performance) : refait d'office au calcul d'avant
+const va = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const v0 = j.EP.vdot; j.EP.v = 16; j.EP.vdot = Math.round((v0 + 3) * 10) / 10; j.EP.releves = [{ at: Date.now(), de: v0, a: j.EP.vdot, n: 1, ecart: 3, perf: '10 km en 35:00' }]; localStorage.setItem('tempo-profil', JSON.stringify(j)); return v0; });
+await p.reload(); await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('tempo-profil')).EP.v > 16; } catch (e) { return false; } }, null, { timeout: 60000 }).catch(() => {}); await pret(p);
+const vb = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.v, vd: EP.vdot, perf: (EP.releves || []).some((x) => x.perf), avant: !!localStorage.getItem('tempo-plan-avant') }; });
+ok(vb.v > 16 && Math.abs(vb.vd - va) < 0.15 && !vb.perf && !vb.avant, `plan de la version annulée refait au calcul d’avant (VDOT ${va} → ${va + 3} → ${vb.vd})`);
 // Objectif › volume actuel réglé à la main : il devient le volume de départ du plan
 const g0 = await p.evaluate(() => JSON.parse(localStorage.getItem('tempo-profil')).O.g.date);
 await onglet(p, 'plan');
