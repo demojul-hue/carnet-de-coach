@@ -21,6 +21,13 @@ const newPhone = async (init) => {
   // animations réduites (préférence respectée par l'appli) : la CI, sans carte graphique, reste fluide
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'fr-FR', deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
   if (init) await ctx.addInitScript(init);
+  // ENCOCHE=1 : simule l'iPhone (barre d'état 47 px avec l'île, barre d'accueil 34 px) ; Chromium n'a pas d'encoche
+  if (process.env.ENCOCHE) await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => {
+    const st = document.createElement('style');
+    st.textContent = ':root{--sat:47px!important;--sab:34px!important}#faux-iphone-h,#faux-iphone-b{position:fixed;left:0;right:0;z-index:9999;pointer-events:none}#faux-iphone-h{top:0;height:47px}#faux-iphone-h i{position:absolute;top:11px;left:50%;width:120px;height:34px;margin-left:-60px;border-radius:20px;background:#000}#faux-iphone-h b{position:absolute;top:15px;left:28px;font:600 15px system-ui;color:#000}#faux-iphone-b{bottom:8px;height:5px;width:134px;left:50%;margin-left:-67px;border-radius:3px;background:#000}';
+    document.head.append(st);
+    document.body.insertAdjacentHTML('beforeend', '<div id="faux-iphone-h"><b>9:41</b><i></i></div><div id="faux-iphone-b"></div>');
+  }));
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(e.message + ' (' + String(e.stack || '').split('\n')[1]?.trim() + ')'));
   // polices Google : hors du test (pas de réseau extérieur)
@@ -557,6 +564,8 @@ await s.setInputFiles('.ob input[data-in="zip"]', { name: 'export.zip', mimeType
 await s.waitForFunction(() => window.TempoOnboarding.state().stravaState === 'done', null, { timeout: 30000 }).catch(() => {});
 const sv = await s.evaluate(() => ({ st: window.TempoOnboarding.state().stravaState, n: window.TempoDonnees.etat().sorties, ref: window.TempoOnboarding.state().refs['10k'].time }));
 ok(sv.st === 'done' && sv.n === 40, `archive Strava importée (${sv.n} sorties)`);
+// le nombre affiché vient de l'archive, pas des séances marquées « strava » (0 quand elles étaient déjà venues de la montre)
+ok(await s.evaluate(() => /40 sorties de course/.test(document.querySelector('.ob-res')?.textContent || '')), 'Strava : « 40 sorties de course » affiché après l’import');
 ok(sv.ref === '41:25', `meilleur temps sur 10 km lu dans l’archive (${sv.ref})`);
 await shot(s, '07-strava');
 await act(s, 'next'); await finirSansObjectif(s);

@@ -385,3 +385,15 @@ test('Moteur : allures variées (choix de Julien, déc. 2026) : pyramide et éch
   assert.ok(longs.some((t) => /^10k .*de fin au seuil/.test(t)) && longs.some((t) => /^10k .*de fin à l’allure marathon/.test(t)), longs.join(' / '));
   assert.ok(longs.some((t) => /^semi /.test(t)));
 });
+
+// jour de piste (e2e, 11 déc. 2026) : une course le vendredi (en charge, puis la course principale) ne fait plus passer
+// le mercredi de piste en footing libre : le footing d'avant course reste sur la piste
+test('jour de piste gardé avant une course posée en semaine', () => {
+  const input = {"now": 1797011247372, "watch": {"km4w": 30, "long30": 22, "volAn": {"moy": 53, "haut": 61, "sem": 52}}, "strava": {}, "test": null, "declared": {"fcmax": null, "age": 30, "sexe": "h", "poids": 64, "taille": 178, "kmv": 70, "km": "60", "cur": "reg", "dur": "6-24", "refs": {"3000": {"s": 808, "year": 2026}, "10k": {"s": 2220, "year": 2025}, "semi": {"s": 6644, "year": 2026}}, "sante": {"coeur": "non", "poitrine": "non", "malaise": "non", "chronique": "non", "traitement": "non", "blessure": "non", "grossesse": "non", "encadre": "non"}, "santeAccord": null, "niveauConnu": 38.6, "sports": ["velo", "natation", "rando"], "h": "6", "ed": {"naiss": false, "sexe": false, "poids": false}}, "goal": {"type": "course", "dist": "semi", "km": null, "dplus": 0, "weeks": 13, "raceDay": 4, "others": [{"m": 10000, "w": 7, "d": 4, "prio": "C", "target": null, "name": "10 km du parc"}], "target": null, "sessions": 5, "days": ["lu", "me", "je", "ve", "di"], "long": "di", "dur": 60, "piste": "oui", "pisteDays": ["me"], "bi": "non", "doubles": 0}};
+  const EP = buildPlan(input);
+  const flat = EP.weeks.flatMap((w: any) => w.days);
+  const hors = EP.weeks.map((w: any, k: number) => ({ s: w.days[2], g: k * 7 + 2 }))
+    .filter(({ s, g }: any) => s.f !== 'race' && !flat.slice(Math.max(0, g - 4), g).some((x: any) => x.f === 'race'))
+    .filter(({ s }: any) => !(s.spec && s.spec.piste)).map(({ s }: any) => s.t);
+  assert.deepEqual(hors, []);
+});

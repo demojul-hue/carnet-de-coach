@@ -28,7 +28,7 @@
   };
   const T = (fr, key) => { const d = TR[O.lang]; if (!d) return fr; return d[key || fr] || fr; };
   const lab = (list, id) => (list.find((x) => x[0] === id) || [])[1] || '';
-  REFS.forEach((r) => { O.refs[r[0]] = { time: '', year: '', dist: '', dplus: '', touched: false }; });
+  REFS.forEach((r) => { O.refs[r[0]] = { time: '', year: '', month: '', dist: '', dplus: '', touched: false }; });
 
   /* ---------- validations ---------- */
   const digits = (v, n) => String(v || '').replace(/\D/g, '').slice(0, n);
@@ -88,6 +88,8 @@
         else if (s < d[3] || s > d[4]) err = 'Temps peu plausible sur ' + d[1] + ' (entre ' + hms(d[3]) + ' et ' + hms(d[4]) + ').';
       }
       if (!err && v.year && (v.year.length < 4 || +v.year < 1970 || +v.year > yearNow)) err = 'Année entre 1970 et ' + yearNow + '.';
+      if (!err && v.month && (+v.month < 1 || +v.month > 12)) err = 'Mois entre 1 et 12 (ex. 11/2025).';
+      if (!err && v.month && +v.year === yearNow && +v.month > new Date().getMonth() + 1) err = 'Ce mois n’est pas encore passé.';
       // une année (ou une distance) sans chrono n'est pas une erreur : la ligne est simplement ignorée
       return { key: d[0], label: d[1], km, s, err, v, trail: d[0] === 'autre' && +v.dplus > 0 };
     });
@@ -200,7 +202,7 @@
     goal: () => `<path d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#C9C6BC" stroke-width="2" stroke-dasharray="4 6"/><path class="ob-route" pathLength="1000" d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#D23A14" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="310" r="5" fill="#111"/><path d="M 340 140 V 96" stroke="#111" stroke-width="1.5"/><path class="ob-flag" d="M 340 96 L 372 106 L 340 116 Z" fill="#D23A14"/>`,
     goaldet: () => { let c = ''; for (let r = 0; r < 3; r++) for (let d = 0; d < 7; d++) { const hit = r === 1 && d === 6; c += `<rect x="${60 + d * 40}" y="${104 + r * 26}" width="30" height="18" rx="3" fill="${hit ? '#111' : '#E5E2D9'}"/>`; } return c + '<circle class="ob-ringp" cx="315" cy="139" r="60" fill="none" stroke="#D23A14" stroke-width="1.5"/><circle cx="315" cy="139" r="15" fill="none" stroke="#D23A14" stroke-width="2"/>'; },
     volplan: () => BG.volume(),
-    dispo: () => ['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => `<rect class="ob-barv" x="${52 + i * 44}" y="${110 + [40, 10, 52, 22, 70, 0, 30][i]}" width="24" height="${90 - [40, 10, 52, 22, 70, 0, 30][i]}" fill="${i === 5 ? '#D23A14' : '#C9C6BC'}" style="animation-delay:-${(i * 0.4).toFixed(1)}s"/><text x="${64 + i * 44}" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5E5E5A">${d}</text>`).join('') + '<path d="M 40 200 H 350" stroke="#111"/>',
+    dispo: () => DAYS_().map(([, d]) => d).map((d, i) => `<rect class="ob-barv" x="${52 + i * 44}" y="${110 + [40, 10, 52, 22, 70, 0, 30][i]}" width="24" height="${90 - [40, 10, 52, 22, 70, 0, 30][i]}" fill="${i === 5 ? '#D23A14' : '#C9C6BC'}" style="animation-delay:-${(i * 0.4).toFixed(1)}s"/><text x="${64 + i * 44}" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5E5E5A">${d}</text>`).join('') + '<path d="M 40 200 H 350" stroke="#111"/>',
     cross: () => { const wheel = (cx) => `<g transform="translate(${cx} 186)"><circle r="52" fill="none" stroke="#111" stroke-width="2"/><circle r="46" fill="none" stroke="#C9C6BC"/><g class="ob-wheel">${[0, 30, 60, 90, 120, 150].map((a) => `<path d="M ${(-46 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(-46 * Math.sin(a * Math.PI / 180)).toFixed(1)} L ${(46 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(46 * Math.sin(a * Math.PI / 180)).toFixed(1)}" stroke="#A9A69C"/>`).join('')}<circle r="46" fill="none" stroke="transparent"/></g><circle r="4" fill="#111"/></g>`; return '<g transform="translate(0 22)">' + wheel(98) + wheel(292) + '<path d="M 98 186 L 160 118 L 250 118 L 292 186 M 160 118 L 195 186 L 250 118 M 195 186 L 98 186 M 160 118 L 150 96 M 140 96 H 166 M 250 118 L 256 100 L 276 100" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(195 186)"><g class="ob-wheel"><path d="M 0 0 L 0 -16 M 0 0 L 0 16" stroke="#D23A14" stroke-width="3"/><circle r="16" fill="none" stroke="transparent"/></g><circle r="6" fill="#D23A14"/></g><path d="M 20 246 H 370" stroke="#111"/></g>'; },
     langue: () => { let m = ''; for (let i = 0; i < 6; i++) m += `<ellipse cx="300" cy="170" rx="0" ry="120" fill="none" stroke="#C9C6BC"><animate attributeName="rx" values="120;0;120" dur="${(9 * (window.TempoSpeed || 1)).toFixed(1)}s" begin="-${(i * 1.5).toFixed(1)}s" repeatCount="indefinite"/></ellipse>`; return `<circle cx="300" cy="170" r="120" fill="none" stroke="#111" stroke-width="1.5"/>${m}${[-60, 0, 60].map((y) => `<ellipse cx="300" cy="${170 + y}" rx="${Math.round(Math.sqrt(120 * 120 - y * y))}" ry="${Math.round(Math.sqrt(120 * 120 - y * y) * 0.18)}" fill="none" stroke="#C9C6BC"/>`).join('')}<g class="ob-orbit2"><circle cx="300" cy="30" r="5" fill="#D23A14"/></g>`; },
     volume: () => { let b = ''; for (let i = 0; i < 22; i++) { const h = 20 + ((i * 37) % 60); b += `<rect class="ob-barv" x="${14 + i * 17}" y="${210 - h}" width="11" height="${h}" fill="${i === 21 ? '#D23A14' : '#DAD7CD'}" style="animation-delay:-${((i * 0.29) % 3).toFixed(2)}s"/>`; } return b + '<path d="M 0 210 H 390" stroke="#111"/>'; },
@@ -267,7 +269,7 @@
     strava: () => {
       const st = O.stravaState;
       if (st === 'importing') return `<div class="ob-imp"><span class="ob-mono ink">Analyse de ton archive…</span><div class="ob-bar"><i id="ob-ip" style="width:${O.stravaPct}%"></i></div><span class="ob-mono" id="ob-it">${O.stravaPct} %</span></div><div class="ob-sp"></div>${nextBtn()}`;
-      if (st === 'done') return `<div class="ob-res"><span class="ob-mono">Archive importée</span><b>${RS && RS.n ? RS.n + ' sortie' + (RS.n > 1 ? 's' : '') + ' de course' : 'Archive lue'}</b><ul><li>Tes allures réelles, séance par séance</li><li>Ton volume et ta régularité</li><li>Tes courses et tes meilleurs efforts</li></ul>${O.sv && Object.keys(O.sv).length ? `<p class="ob-mono ink" style="margin:10px 0 0">Strava a remplacé ${Object.keys(O.sv).length} donnée${Object.keys(O.sv).length > 1 ? 's' : ''} venue${Object.keys(O.sv).length > 1 ? 's' : ''} de ta montre ou de tes réponses. Aux étapes suivantes, tu pourras garder Strava ou revenir à chacune.</p>` : ''}</div><div class="ob-sp"></div>${nextBtn()}`;
+      if (st === 'done') return `<div class="ob-res"><span class="ob-mono">Archive importée</span><b>${nStrava() ? nStrava() + ' sortie' + (nStrava() > 1 ? 's' : '') + ' de course' : 'Archive lue'}</b><ul><li>Tes allures réelles, séance par séance</li><li>Ton volume et ta régularité</li><li>Tes courses et tes meilleurs efforts</li></ul>${O.sv && Object.keys(O.sv).length ? `<p class="ob-mono ink" style="margin:10px 0 0">Strava a remplacé ${Object.keys(O.sv).length} donnée${Object.keys(O.sv).length > 1 ? 's' : ''} venue${Object.keys(O.sv).length > 1 ? 's' : ''} de ta montre ou de tes réponses. Aux étapes suivantes, tu pourras garder Strava ou revenir à chacune.</p>` : ''}</div><div class="ob-sp"></div>${nextBtn()}`;
       return `${NOTE_STRAVA()}
       <label class="ob-btn ghost" style="margin-top:16px;cursor:pointer"><span>Importer mon archive (.zip)</span><span aria-hidden="true">↑</span><input type="file" accept=".zip,application/zip" data-in="zip" class="sr"></label>
       ${O.stravaErr ? `<p class="ob-msg bad" role="alert">${esc(O.stravaErr)}</p>` : ''}
@@ -324,8 +326,8 @@
         ${more ? `<div class="ob-f"><span class="ob-lab" id="l-dur">${O.cur === 'rep' ? 'Combien de temps as-tu couru avant ta pause ?' : 'Depuis combien de temps ?'}</span><div class="ob-grid" role="group" aria-labelledby="l-dur" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs(DUR, O.dur, 'dur')}</div></div>` : ''}
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
-    refs: () => `${svCard('refs')}<div class="ob-f" style="margin-top:14px"><span class="ob-lab" id="l-since">Depuis ces temps, tu t’entraînes…</span><div class="ob-grid" role="group" aria-labelledby="l-since" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['moins', 'Moins'], ['autant', 'Autant'], ['plus', 'Plus']], O.since, 'since')}</div><span class="ob-mono" style="margin-top:4px">${O.fromWatch || SDONE() ? 'Tes séances le diront aussi : Tempo compare ton cardio d’alors et d’aujourd’hui.' : 'Sans montre, Tempo garde tes temps tels quels et réajuste après 2 à 3 semaines.'}</span></div><p class="ob-mono ink" style="margin:8px 0 0">Tempo part de ton meilleur temps, puis regarde comment ton entraînement a évolué depuis.</p>${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-ref-h" style="margin-top:16px"><span class="ob-mono">Distance</span><span class="ob-mono">Meilleur temps</span><span class="ob-mono">Année</span></div>
-      <div>${REFS.map((d) => { const v = O.refs[d[0]]; return `<div class="ob-ref"><div class="ob-ref-r">${d[0] === 'autre' ? `<span style="display:flex;align-items:baseline;gap:6px"><span class="ob-ref-n">Autre</span><input class="ob-inp s" style="width:52px;font-size:17px" inputmode="decimal" placeholder="21,1" aria-label="Autre distance en km" value="${esc(v.dist)}" data-in="dist" data-k="autre"><span class="ob-unit" style="font-size:13px">km</span></span>` : `<span class="ob-ref-n">${d[1]}</span>`}<input class="ob-inp s" style="width:112px" inputmode="numeric" placeholder="${d[5]}" aria-label="Meilleur temps ${d[1]}" value="${esc(v.time)}" data-in="time" data-k="${d[0]}"><input class="ob-inp s" style="width:64px" inputmode="numeric" placeholder="2025" aria-label="Année ${d[1]}" value="${esc(v.year)}" data-in="year" data-k="${d[0]}"></div>${d[0] === 'autre' ? `<div style="display:flex;align-items:baseline;gap:6px;padding-bottom:4px"><label class="ob-lab" for="ob-dplus">Dénivelé positif · trail</label><input class="ob-inp s" id="ob-dplus" style="width:64px;font-size:17px" inputmode="numeric" placeholder="0" value="${esc(v.dplus)}" data-in="dplus" data-k="autre"><span class="ob-unit" style="font-size:13px">m D+</span></div>` : ''}<span class="ob-msg bad" role="alert" data-err="${d[0]}" style="display:block;padding-bottom:4px"></span><span class="ob-msg" data-info="${d[0]}" style="display:block;padding-bottom:4px"></span></div>`; }).join('')}</div>
+    refs: () => `${svCard('refs')}<div class="ob-f" style="margin-top:14px"><span class="ob-lab" id="l-since">Depuis ces temps, tu t’entraînes…</span><div class="ob-grid" role="group" aria-labelledby="l-since" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['moins', 'Moins'], ['autant', 'Autant'], ['plus', 'Plus']], O.since, 'since')}</div><span class="ob-mono" style="margin-top:4px">${O.fromWatch || SDONE() ? 'Tes séances le diront aussi : Tempo compare ton cardio d’alors et d’aujourd’hui.' : 'Sans montre, Tempo garde tes temps tels quels et réajuste après 2 à 3 semaines.'}</span></div><p class="ob-mono ink" style="margin:8px 0 0">Tempo part de ton meilleur temps, puis regarde comment ton entraînement a évolué depuis.</p>${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-ref-h" style="margin-top:16px"><span class="ob-mono">Distance</span><span class="ob-mono">Meilleur temps</span><span class="ob-mono">Mois/année</span></div>
+      <div>${REFS.map((d) => { const v = O.refs[d[0]]; return `<div class="ob-ref"><div class="ob-ref-r">${d[0] === 'autre' ? `<span style="display:flex;align-items:baseline;gap:6px"><span class="ob-ref-n">Autre</span><input class="ob-inp s" style="width:52px;font-size:17px" inputmode="decimal" placeholder="21,1" aria-label="Autre distance en km" value="${esc(v.dist)}" data-in="dist" data-k="autre"><span class="ob-unit" style="font-size:13px">km</span></span>` : `<span class="ob-ref-n">${d[1]}</span>`}<input class="ob-inp s" style="width:112px" inputmode="numeric" placeholder="${d[5]}" aria-label="Meilleur temps ${d[1]}" value="${esc(v.time)}" data-in="time" data-k="${d[0]}"><input class="ob-inp s" style="width:84px" inputmode="numeric" placeholder="11/2025" aria-label="Mois et année ${d[1]}" value="${esc(v.month && v.year ? String(v.month).padStart(2, '0') + '/' + v.year : v.year)}" data-in="year" data-k="${d[0]}"></div>${d[0] === 'autre' ? `<div style="display:flex;align-items:baseline;gap:6px;padding-bottom:4px"><label class="ob-lab" for="ob-dplus">Dénivelé positif · trail</label><input class="ob-inp s" id="ob-dplus" style="width:64px;font-size:17px" inputmode="numeric" placeholder="0" value="${esc(v.dplus)}" data-in="dplus" data-k="autre"><span class="ob-unit" style="font-size:13px">m D+</span></div>` : ''}<span class="ob-msg bad" role="alert" data-err="${d[0]}" style="display:block;padding-bottom:4px"></span><span class="ob-msg" data-info="${d[0]}" style="display:block;padding-bottom:4px"></span></div>`; }).join('')}</div>
       <div class="ob-sp"></div>${nextBtn()}`,
     sante: () => `<span class="ob-mono" style="margin-top:10px;border-bottom:1px solid #111;padding-bottom:4px">8 questions · oui ou non</span>
       <div>${SANTE.map((q) => `<div class="ob-q" role="group" aria-labelledby="q-${q[0]}"><span id="q-${q[0]}">${q[1]}</span><span class="yn"><button type="button" class="ob-seg" aria-pressed="${O.sante[q[0]] === 'oui'}" data-act="sante" data-k="${q[0]}" data-v="oui">Oui</button><button type="button" class="ob-seg" aria-pressed="${O.sante[q[0]] === 'non'}" data-act="sante" data-k="${q[0]}" data-v="non">Non</button></span></div>`).join('')}</div>
@@ -347,8 +349,8 @@
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
         <div class="ob-f"><span class="ob-lab" id="l-ses">Séances de course par semaine · au total</span><div class="ob-grid" role="group" aria-labelledby="l-ses" style="grid-template-columns:repeat(6,minmax(0,1fr))">${segs([['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7'], ...(g.bi === 'oui' ? [['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['12', '12'], ['14', '14']] : [])], g.sessions, 'gsess')}</div></div>
         <div class="ob-f"><span class="ob-lab" id="l-bi">Biquotidien · deux séances le même jour</span><div class="ob-grid" role="group" aria-labelledby="l-bi" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.bi, 'gbi')}</div>${g.bi === 'oui' ? `<span class="ob-lab" id="l-dbl">Jours doublés par semaine</span><div class="ob-grid" role="group" aria-labelledby="l-dbl" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6'], ['7', '7']], g.doubles, 'gdbl')}</div>` : ''}</div>
-        <div class="ob-f"><span class="ob-lab" id="l-days">Jours possibles · plusieurs choix</span><div class="ob-grid" role="group" aria-labelledby="l-days" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS, g.days, 'gday')}</div>${g.autoDays ? '<span class="ob-msg">7 séances sans biquotidien : les 7 jours sont cochés.</span>' : ''}</div>
-        <div class="ob-f"><span class="ob-lab" id="l-piste">Accès à une piste d’athlétisme</span><div class="ob-grid" role="group" aria-labelledby="l-piste" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.piste, 'gpiste')}</div>${g.piste === 'oui' ? `<span class="ob-lab" id="l-pday">Jour(s) de piste</span><div class="ob-grid" role="group" aria-labelledby="l-pday" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS, g.pisteDays, 'gpday')}</div>` : ''}</div>
+        <div class="ob-f"><span class="ob-lab" id="l-days">Jours possibles · plusieurs choix</span><div class="ob-grid" role="group" aria-labelledby="l-days" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS_(), g.days, 'gday')}</div>${g.autoDays ? '<span class="ob-msg">7 séances sans biquotidien : les 7 jours sont cochés.</span>' : ''}</div>
+        <div class="ob-f"><span class="ob-lab" id="l-piste">Accès à une piste d’athlétisme</span><div class="ob-grid" role="group" aria-labelledby="l-piste" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['non', 'Non'], ['oui', 'Oui']], g.piste, 'gpiste')}</div>${g.piste === 'oui' ? `<span class="ob-lab" id="l-pday">Jour(s) de piste</span><div class="ob-grid" role="group" aria-labelledby="l-pday" style="grid-template-columns:repeat(7,minmax(0,1fr))">${segs(DAYS_(), g.pisteDays, 'gpday')}</div>` : ''}</div>
         <div class="ob-f"><span class="ob-lab" id="l-long">Sortie longue</span><div class="ob-grid" role="group" aria-labelledby="l-long" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['sa', 'Samedi'], ['di', 'Dimanche'], ['any', 'Peu importe']], g.long, 'glong')}</div></div>
         <div class="ob-f"><span class="ob-lab" id="l-dur">Durée max en semaine</span><div class="ob-grid" role="group" aria-labelledby="l-dur" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['30', '30 min'], ['45', '45 min'], ['60', '1 h'], ['90', '1 h 30']], g.dur, 'gdur')}</div></div>
         <span class="ob-msg" id="ob-m-dispo" aria-live="polite"></span>
@@ -473,6 +475,9 @@
   /* ---------- rendu ---------- */
   const TITLES = { langue: 'Langue', volume: 'Ton volume actuel', prenom: 'Apprenons à nous connaître', montre: 'Ta montre', strava: 'Ton Strava', profil: 'Parle-moi de toi', moteur: 'Ton moteur', coeur: 'Ton cœur', exp: 'Ton expérience', refs: 'Tes références', sante: 'Ta santé', recap: 'Récapitulatif', goal: 'Ton objectif', goaldet: 'Les détails', dispo: 'Ton temps', volplan: 'Ton volume au pic', cross: 'Ton à-côté', build: 'Construction du plan' };
   const SDONE = () => O.stravaState === 'done';
+  // sorties de course lues dans l'archive Strava. Celles déjà reçues de la montre restent sous la montre (pas de doublon) :
+  // compter les séances marquées « strava » donnait « 0 sortie » à qui avait déjà relié sa montre (retour d'un utilisateur, 8 déc.)
+  const nStrava = () => { if (O.stravaN > 0) return O.stravaN; try { const i = JSON.parse(localStorage.getItem('coach-strava-import') || 'null'); if (i && i.n > 0) return i.n; } catch (e) { /* */ } return RS && RS.n || 0; };
   const NOTEW = {
     get moteur() { return SDONE() ? 'D’après ton archive Strava : autres sports et volume réel. Vérifie.' : 'D’après ta montre : sports détectés et volume récent. Vérifie.'; },
     get exp() { return SDONE() ? 'D’après ton archive Strava : depuis quand tu cours. Vérifie.' : 'D’après ta montre : ta régularité récente. Vérifie.'; },
@@ -545,7 +550,7 @@
     if (!O.sports.length && RW.sports.length) O.sports = RW.sports.slice(); set('h', RW.h);
     set('cur', RW.cur); set('dur', RW.dur);
     if (O.kmv === null && !O.kmUnknown && RW.kmv != null) { O.kmv = RW.kmv; O.km = KMB(RW.kmv); }
-    Object.entries(RW.refs).forEach(([k, r]) => { if (O.refs[k] && !O.refs[k].time) { O.refs[k].time = r.time; O.refs[k].year = r.year; } });
+    Object.entries(RW.refs).forEach(([k, r]) => { if (O.refs[k] && !O.refs[k].time) { O.refs[k].time = r.time; O.refs[k].year = r.year; O.refs[k].month = r.month || ''; } });
     O.t = { date: !!pr.naissance, taille: !!pr.taille, poids: !!pr.poids }; O.ed = {};
   }
   function watchMsg(t, part) { O.watchMsg = t; if (part != null) O.watchPct = Math.round(part * 100); const e = $('#ob-wt'), b = $('#ob-wp'); if (e) e.textContent = t; if (b) b.style.width = O.watchPct + '%'; }
@@ -581,10 +586,10 @@
     const put = (k, v) => { if (empty(v)) return; const old = O[k]; if (!empty(old) && !same(old, v)) O.sv[k] = { old, src: oldSrc(k) }; O[k] = v; O.fromStrava[k] = true; };
     put('cur', RS.cur); put('dur', RS.dur);
     if (RS.kmv != null) { const kmOld = O.kmv; if (kmOld !== null && kmOld !== RS.kmv) O.sv.kmv = { old: kmOld, src: oldSrc('kmv'), km: O.km }; O.kmv = RS.kmv; O.km = KMB(RS.kmv); O.kmUnknown = false; O.fromStrava.kmv = true; }
-    Object.entries(RS.refs).forEach(([k, r]) => { const cur = O.refs[k], key = 'ref:' + k; if (!cur) return; if (cur.time && cur.time !== r.time) O.sv[key] = { old: { time: cur.time, year: cur.year }, src: O.fromWatch ? 'montre' : 'ta réponse' }; cur.time = r.time; cur.year = r.year; O.fromStrava[key] = true; });
+    Object.entries(RS.refs).forEach(([k, r]) => { const cur = O.refs[k], key = 'ref:' + k; if (!cur) return; if (cur.time && cur.time !== r.time) O.sv[key] = { old: { time: cur.time, year: cur.year, month: cur.month }, src: O.fromWatch ? 'montre' : 'ta réponse' }; cur.time = r.time; cur.year = r.year; cur.month = r.month || ''; O.fromStrava[key] = true; });
   }
-  const svFmt = (k, v) => k === 'sports' ? (v.map((x) => lab(SPORTS, x)).join(', ') || 'aucun') : k === 'h' ? lab(HOURS, v) : k === 'cur' ? lab(CUR, v) : k === 'dur' ? lab(DUR, v) : k === 'kmv' ? v + ' km/sem' : k.startsWith('ref:') ? v.time + (v.year ? ' (' + v.year + ')' : '') : String(v);
-  const svNow = (k) => k.startsWith('ref:') ? { time: O.refs[k.slice(4)].time, year: O.refs[k.slice(4)].year } : O[k];
+  const svFmt = (k, v) => k === 'sports' ? (v.map((x) => lab(SPORTS, x)).join(', ') || 'aucun') : k === 'h' ? lab(HOURS, v) : k === 'cur' ? lab(CUR, v) : k === 'dur' ? lab(DUR, v) : k === 'kmv' ? v + ' km/sem' : k.startsWith('ref:') ? v.time + (v.year ? ' (' + (v.month ? String(v.month).padStart(2, '0') + '/' : '') + v.year + ')' : '') : String(v);
+  const svNow = (k) => k.startsWith('ref:') ? { time: O.refs[k.slice(4)].time, year: O.refs[k.slice(4)].year, month: O.refs[k.slice(4)].month } : O[k];
   // carte « Strava a remplacé » en tête d'étape : une ligne par donnée changée, avec Garder Strava / Revenir
   function svCard(st) {
     if (!SDONE() || !O.sv) return '';
@@ -605,7 +610,7 @@
   const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined, volAn: R.volAn || undefined } : {}; } catch (e) { return {}; } };
   function engineInput(sansPic) {
     const g = O.g || {}, pe = profilEval(), refs = {};
-    refsEval().rows.forEach((r) => { if (!r.err && r.s && r.key !== 'autre') refs[r.key] = { s: r.s, year: +r.v.year || null }; });
+    refsEval().rows.forEach((r) => { if (!r.err && r.s && r.key !== 'autre') refs[r.key] = { s: r.s, year: +r.v.year || null, month: +r.v.year && +r.v.month >= 1 && +r.v.month <= 12 ? +r.v.month : null }; });
     return { now: Date.now(),
       // volume gardé de Strava → ses mesures passent devant celles de la montre ; « Revenir » → la montre reprend la main
       // volume des 4 dernières semaines et plus longue sortie : toujours sur toutes les séances réunies (montre + Strava, sans
@@ -680,7 +685,9 @@
     else if (k === 'taille') { O.taille = digits(i.value, 3); i.value = O.taille; O.ed.taille = true; }
     else if (k === 'poids') { O.poids = String(i.value).replace(/[^0-9.,]/g, '').replace(/([.,].*)[.,]/g, '$1').slice(0, 5); i.value = O.poids; O.ed.poids = true; }
     else if (k === 'time') { if (O.sv) delete O.sv['ref:' + i.dataset.k]; O.refs[i.dataset.k].time = fmtTime(i.value); i.value = O.refs[i.dataset.k].time; }
-    else if (k === 'year') { O.refs[i.dataset.k].year = digits(i.value, 4); i.value = O.refs[i.dataset.k].year; }
+    else if (k === 'year') { // « 11/2025 » ou « 2025 » : le mois est facultatif (sans lui, le chrono compte au 15 juillet)
+      const r = O.refs[i.dataset.k], txt = String(i.value || '').replace(/[^\d/]/g, '').slice(0, 7), [a, b] = txt.includes('/') ? txt.split('/') : [null, txt];
+      r.year = digits(b, 4); r.month = a != null ? digits(a, 2) : ''; i.value = txt; }
     else if (k === 'dist') { O.refs.autre.dist = String(i.value).replace(/[^0-9.,]/g, '').slice(0, 5); i.value = O.refs.autre.dist; }
     else if (k === 'dplus') { O.refs.autre.dplus = digits(i.value, 5); i.value = O.refs.autre.dplus; }
     sync();
@@ -701,7 +708,7 @@
   /* ================= Objectif (après l'onboarding) ================= */
   const GTYPES = [['course', 'Une course à date fixe'], ['progres', 'Progresser sur une distance'], ['regulier', 'Courir régulièrement, sans date'], ['reprise', 'Reprendre en douceur'], ['analyse', 'Pas de plan : juste analyser mes séances']];
   const GDIST = [['1500', '1 500 m', 1.5], ['3000', '3 000 m', 3], ['5k', '5 km', 5], ['10k', '10 km', 10], ['semi', 'Semi', 21.0975], ['mara', 'Marathon', 42.195], ['trail', 'Trail', null], ['autre', 'Autre', null]];
-  const DAYS = [['lu', 'L'], ['ma', 'M'], ['me', 'M'], ['je', 'J'], ['ve', 'V'], ['sa', 'S'], ['di', 'D']];
+  const DAYS_ = () => ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'].map((k, i) => [k, (({ en: 'MTWTFSS', pt: 'STQQSSD' })[(window.TempoLangue || {}).lang] || 'LMMJVSD')[i]]);
   const MINW = { '1500': 4, '3000': 4, '5k': 4, '10k': 6, semi: 8, mara: 12, trail: 10, autre: 6 };
   const BOUNDS = { '1500': [200, 900], '3000': [420, 1800], '5k': [750, 3600], '10k': [1560, 7200], semi: [3420, 14400], mara: [7200, 25200] };
   const GOAL_STEPS = ['goal', 'goaldet', 'volume', 'dispo', 'volplan', 'cross'];
@@ -897,7 +904,7 @@
     else if (a === 'gcxs') g.cxSports = g.cxSports.includes(v) ? g.cxSports.filter((x) => x !== v) : g.cxSports.concat(v);
     else if (a === 'gcxn') g.cxN = v;
     else return false;
-    if ((a === 'gsess' || a === 'gbi') && g.sessions === '7' && g.bi !== 'oui') { g.days = DAYS.map((d) => d[0]); g.autoDays = true; } else if (a !== 'gday' && a !== 'gpday' && a !== 'gpiste' && a !== 'glong' && a !== 'gdur') g.autoDays = false;
+    if ((a === 'gsess' || a === 'gbi') && g.sessions === '7' && g.bi !== 'oui') { g.days = DAYS_().map((d) => d[0]); g.autoDays = true; } else if (a !== 'gday' && a !== 'gpday' && a !== 'gpiste' && a !== 'glong' && a !== 'gdur') g.autoDays = false;
     if (a === 'gday') g.autoDays = false;
     rerender();
   }
@@ -955,7 +962,7 @@
   function planSteps() {
     const g = O.g, course = g.type === 'course', weeks = course ? Math.max(1, gWeeks()) : 12;
     const DN = { lu: 'lundi', ma: 'mardi', me: 'mercredi', je: 'jeudi', ve: 'vendredi', sa: 'samedi', di: 'dimanche' };
-    const order = DAYS.map((d) => d[0]).filter((d) => g.days.includes(d));
+    const order = DAYS_().map((d) => d[0]).filter((d) => g.days.includes(d));
     const longD = g.long !== 'any' && order.includes(g.long) ? g.long : order[order.length - 1];
     const qualD = g.piste === 'oui' && g.pisteDays.length ? g.pisteDays[0] : (order.find((d) => ['ma', 'me', 'je'].includes(d) && d !== longD) || order.find((d) => d !== longD));
     const n = +g.sessions, dbl = g.bi === 'oui' ? +g.doubles || 0 : 0, cxN = g.cx === 'oui' ? +g.cxN || 0 : 0;
@@ -988,7 +995,7 @@
     return { list: out, weeks };
   }
   // ce que le Plan affiche en plus du moteur : les autres courses (dates) et la version du moteur qui a fait le plan
-  const PLAN_V = 15; // 15 : fini les limites prudentes propres à Tempo sans facteur de risque (+10 %/sem, temps intense selon Daniels, 3 séances clés dès 6 mois de course, 9 déc. 2026) ; 14 : plus de qualité (3 séances clés du coureur confirmé, base qui travaille, jamais deux footings de suite, tempo à l'allure marathon) ; 13 : une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus le niveau, courses « en charge » (8 déc. 2026) ; 12 : lot 4 (renfo par expérience, mobilité, forme courte de la qualité, cycles « Progresser » avec test) ; 11 : lot 3 (charge estimée, progression ≤ 7 %, allégées adaptatives, multisport) ; 10 : revue d'un coach, lot 2 (8 déc. 2026) : trail (côtes, descentes, D+), débutant ou reprise selon l'historique, course-marche étirée sur le plan, sortie longue ≤ 35 km et part de la semaine plafonnée, allures d'endurance tirées des chronos de 3 km et plus ; 9 : revue d'un coach, lot 1 (8 déc. 2026) : total de séances respecté (biquotidien), rien après la course, santé par paliers, volume proposé qui garde l'objectif ; 8 : footings à 65–75 % de la vitesse au seuil (7 déc. 2026, soir) ; 7 : toutes les allures tirées des chronos saisis (footings compris), le cardio de la montre n'est plus qu'un repère (7 déc. 2026) ; 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
+  const PLAN_V = 17; // 17 : retour aux allures et au niveau d'avant le 9 déc. (choix de judo, 11 déc. 2026 ; la version 16 a été annulée) ; 15 : fini les limites prudentes propres à Tempo sans facteur de risque (+10 %/sem, temps intense selon Daniels, 3 séances clés dès 6 mois de course, 9 déc. 2026) ; 14 : plus de qualité (3 séances clés du coureur confirmé, base qui travaille, jamais deux footings de suite, tempo à l'allure marathon) ; 13 : une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus le niveau, courses « en charge » (8 déc. 2026) ; 12 : lot 4 (renfo par expérience, mobilité, forme courte de la qualité, cycles « Progresser » avec test) ; 11 : lot 3 (charge estimée, progression ≤ 7 %, allégées adaptatives, multisport) ; 10 : revue d'un coach, lot 2 (8 déc. 2026) : trail (côtes, descentes, D+), débutant ou reprise selon l'historique, course-marche étirée sur le plan, sortie longue ≤ 35 km et part de la semaine plafonnée, allures d'endurance tirées des chronos de 3 km et plus ; 9 : revue d'un coach, lot 1 (8 déc. 2026) : total de séances respecté (biquotidien), rien après la course, santé par paliers, volume proposé qui garde l'objectif ; 8 : footings à 65–75 % de la vitesse au seuil (7 déc. 2026, soir) ; 7 : toutes les allures tirées des chronos saisis (footings compris), le cardio de la montre n'est plus qu'un repère (7 déc. 2026) ; 6 : allures variées (pyramide, seuil, sortie longue), zones de Karvonen, endurance à 72–82 % du seuil, affûtage 10 km sur 2 semaines, chronos saisis prioritaires (7 déc. 2026) ; 5 : jour de piste respecté, « Changer de séance » ; 4 : allure facile calée sur le cardio, temps écartés par le cardio (décembre 2026) ; 2 : séances variées, course à sa vraie date, autres courses ; 3 : temps aberrants écartés du niveau (décembre 2026)
   function marquerPlan(EP) {
     const g = O.g || {};
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
@@ -1115,7 +1122,7 @@
     const name = O.prenom.trim();
     const basic = CORE.some(([k]) => !DONE[k]());
     const tasks = [
-      SDONE() ? 'Analyse de ' + (RS && RS.n || 0) + ' sorties Strava' : O.fromWatch ? 'Lecture des données de ta montre' : 'Lecture de ton profil',
+      SDONE() ? (nStrava() ? 'Analyse de ' + nStrava() + ' sortie' + (nStrava() > 1 ? 's' : '') + ' Strava' : 'Lecture de ton archive Strava') : O.fromWatch ? 'Lecture des données de ta montre' : 'Lecture de ton profil',
       basic ? 'Estimation prudente de tes allures' : 'Calcul de tes allures et de tes zones',
       'Préparation de ton espace'
     ];

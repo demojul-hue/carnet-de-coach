@@ -34,7 +34,7 @@ export interface Resume {
   kmv: number | null;
   /** détail du volume actuel : habituel, pause, semaines vides mises de côté */
   vol: VolActuel | null;
-  perfs: Perf[]; refs: Record<string, { time: string; year: string }>;
+  perfs: Perf[]; refs: Record<string, { time: string; year: string; month?: string }>;
   hrMaxMeasured: number | null;
   /** séances des 120 derniers jours avec cardio (date, km, durée, FC moyenne) : niveau et allures faciles d'après le cardio */
   runs: { t: number; km: number; sec: number; hr: number }[];
@@ -105,7 +105,7 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
   const r4 = since(28), r8 = since(56), r30 = since(30), r90 = since(90);
   const perfs = meilleursTemps(rs);
   const refs: Resume['refs'] = {};
-  for (const [k, m] of Object.entries(REF_M)) { const p = perfs.find((x) => x.m === m); if (p) refs[k] = { time: hms(p.s), year: String(p.year) }; }
+  for (const [k, m] of Object.entries(REF_M)) { const p = perfs.find((x) => x.m === m); if (p) refs[k] = { time: hms(p.s), year: String(p.year), month: String(p.month || '') }; }
   // fréquence cardiaque max vue : 2e valeur la plus haute des 24 derniers mois (core/fcmax.ts ; le contrôle de vraisemblance
   // est fait par le moteur, qui connaît l'âge)
   const hrMaxMeasured = fcMaxVue(rs, now);
