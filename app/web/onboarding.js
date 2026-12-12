@@ -614,7 +614,7 @@
   }
   // mesures de démonstration renvoyées par la montre et par Strava (dans l'appli : 4 dernières semaines d'activités)
   const mesures = (R, profil) => { if (!R) return {}; const pr = profil ? R.profil || {} : {}; const age = pr.naissance ? Math.floor((Date.now() - Date.parse(pr.naissance)) / (365.25 * 864e5)) : undefined;
-    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], volAn: R.volAn || undefined, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
+    return { km4w: R.km4w ?? undefined, long30: R.long30 ?? undefined, perfs: R.perfs, runs: R.runs || [], jours: R.jours || undefined, croise: R.croise || undefined, volAn: R.volAn || undefined, hrMaxMeasured: R.hrMaxMeasured || undefined, hrMaxMontre: pr.hrMaxMontre || undefined, hrRest: pr.hrRest || undefined, age, sexe: pr.sexe || undefined, poids: pr.poids || undefined }; };
   const WATCH_DEMO = null, STRAVA_DEMO = null; // retirés : remplacés par mesures(RW / RS)
   // ce que le moteur reçoit : les réponses, puis les mesures (engine.js décide de l'ordre de priorité)
   const volTout = () => { try { const R = D().resume(); return R && R.km4w != null ? { km4w: R.km4w, long30: R.long30 ?? undefined, volAn: R.volAn || undefined } : {}; } catch (e) { return {}; } };

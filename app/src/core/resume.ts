@@ -41,6 +41,10 @@ export interface Resume {
   /** volume des 12 derniers mois (52 semaines, ou depuis la première sortie si l'historique est plus court) :
    *  moyenne par semaine, meilleure moyenne sur 8 semaines de suite, nombre de semaines comptées */
   volAn: VolAn | null;
+  /** dates de toutes les sorties de course des 400 derniers jours : pauses depuis un chrono (engine.ts merge) */
+  jours?: number[];
+  /** autres sports des 400 derniers jours (vélo, natation, marche) : sport croisé pendant une pause (tableau de Daniels) */
+  croise?: { t: number; sport: string; sec: number }[];
   cur: 'reg' | 'occ' | 'rep' | null; dur: 'lt6' | '6-24' | '2-5' | '5p' | null;
   h: '0' | '1' | '3' | '6' | '10' | null; sports: string[]; terrain: string[];
 }
@@ -132,6 +136,8 @@ export function resumer(runs: Run[], autres: Autre[] = [], now = Date.now()): Re
     kmv: vol ? vol.depart : null, vol,
     perfs, refs, hrMaxMeasured, cur, dur, h, sports, terrain,
     volAn: volumeAnnee(rs, now),
+    jours: rs.filter((r) => r.date > now - 400 * DAY).map((r) => r.date),
+    croise: autres.filter((a) => a.date > now - 400 * DAY && a.date <= now && SPORT_V2[a.sport] && a.mov > 0).map((a) => ({ t: a.date, sport: SPORT_V2[a.sport], sec: a.mov })),
     runs: rs.filter((r) => r.date > now - 120 * DAY && +(r as any).hrAvg > 0 && r.mov > 0).map((r) => ({ t: r.date, km: r.km, sec: r.mov, hr: +(r as any).hrAvg })),
   };
 }

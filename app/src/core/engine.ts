@@ -120,13 +120,25 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
     const est = runs.filter((r: any) => r.t <= end && r.t > end - 90 * DAY && r.hr && r.sec >= 1200 && r.km >= 3).map((r: any) => { const f = (r.hr - hrRestM) / (hrMaxM - hrRestM); if (f < 0.55 || f > 0.92) return null; const x = 3.5 + (vo2(r.km * 1000 / (r.sec / 60)) - 3.5) / f; return x > 20 && x < 90 ? x : null; }).filter(Boolean).sort((a: any, b: any) => b - a).slice(0, 8);
     if (est.length < 3) return null; const m = est.length >> 1; return est.length % 2 ? est[m] : (est[m - 1] + est[m]) / 2;
   };
-  const longestGap = (from: any) => { const ts = runs.filter((r: any) => r.t > from).map((r: any) => r.t).sort((a: any, b: any) => a - b); let g = 0, prev = from; ts.concat(now).forEach((t: any) => { g = Math.max(g, t - prev); prev = t; }); return g / DAY; };
+  // dates de toutes les sorties de course (12 derniers mois, montre puis Strava) ; sinon les séances avec cardio (120 jours).
+  // La pause ne se compte qu'à partir du début des données : avant, un chrono de juillet paraissait suivi d'une pause de
+  // plusieurs semaines parce que les séances transmises commençaient 120 jours avant aujourd'hui (bug du 12 déc. 2026).
+  const jours: number[] = (W.jours && W.jours.length ? W.jours : S.jours && S.jours.length ? S.jours : runs.map((r: any) => r.t)).filter((x: any) => x > 0);
+  const debutDonnees = jours.length ? Math.min(...jours) : now;
+  const croiseMesure: any[] | null = Array.isArray(W.croise) ? W.croise : Array.isArray(S.croise) ? S.croise : null;
+  const SPORTS_CROISES = ['velo', 'natation', 'triathlon', 'skidefond', 'rando'];
+  const longestGap = (from: any) => { const t0 = Math.max(from, debutDonnees); const ts = jours.filter((x) => x > t0).sort((a, b) => a - b); let g = 0, a = t0, b = t0, prev = t0; ts.concat(now).forEach((x: any) => { if (x - prev > g) { g = x - prev; a = prev; b = x; } prev = x; }); return { j: g / DAY, a, b }; };
+  // sport croisé pendant la pause (Daniels, FVDOT-2) : vélo, natation, ski de fond ou marche en montagne enregistrés par la
+  // montre pendant la pause, au moins 1 h par semaine de pause (règle de terrain de Tempo) ; sans ces données, les sports
+  // déclarés dans l'onboarding
+  const croiseEntre = (a: number, b: number) => croiseMesure ? croiseMesure.filter((x: any) => x && x.t > a && x.t < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.sec || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY))
+    : (D.sports || []).some((x: string) => SPORTS_CROISES.includes(x));
   const adjust = (p: any) => {
     const t = tOf(p), months = (now - t) / (30.44 * DAY);
     if (months < 1) return { f: 1, why: '' };
     // plus de correction par le cardio à l'entraînement (avant : −10 à +6 % selon l'estimation de Swain) : choix de Julien
     // (7 déc. 2026), le cardio de la montre est souvent faux ; le niveau suit les chronos, les pauses et le volume.
-    if (runs.some((r: any) => r.t > t)) {
+    if (jours.some((x) => x > t)) {
       // niveau confirmé depuis : une séance ou un meilleur effort mesuré après ce chrono vaut au moins autant (à 0,5 point
       // près, et pas plus de 8 points au-dessus : sinon une mesure aberrante) ; pas de baisse pour une pause ou un volume en
       // baisse, que les séances démentent (choix de judo, 12 déc. 2026 : 5 km à 64 baissé à 58,8 alors que ses séances valaient 67)
@@ -136,7 +148,7 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
       if (confirme) return { f: 1, why: 'niveau confirmé par tes séances depuis' };
       // pause la plus longue depuis le chrono : tableau de Daniels (choix de judo, 12 déc. 2026 ; avant : paliers de Tempo
       // −4 % dès 2 semaines, −8 % dès 4 semaines, et jusqu'à −6 % pour un volume en baisse, sans source)
-      const gap = longestGap(t), croise = (D.sports || []).some((x: string) => ['velo', 'natation', 'triathlon', 'skidefond'].includes(x));
+      const P = longestGap(t), gap = P.j, croise = gap > 5 && croiseEntre(P.a, P.b);
       const f = fvdotPause(gap, croise);
       return { f, why: f < 1 ? `−${fr((1 - f) * 100)} % : pause de ${gap >= 14 ? Math.round(gap / 7) + ' semaines' : Math.round(gap) + ' jours'} depuis (tableau de Daniels${croise ? ', avec sport croisé' : ''})` : 'entraînement régulier depuis, valeur gardée' };
     }
