@@ -112,7 +112,11 @@
   // Renfo du jour : séance A le 1er jour marqué de la semaine, B le 2e (core/strength.ts, sessionKeyFor)
   const RF_MIN = { 'base-A': 35, 'base-B': 35, 'spec-A': 40, 'spec-B': 40, taper: 20 };
   const RF_T = { 'base-A': 'Force générale A', 'base-B': 'Force générale B', 'spec-A': 'Force lourde et pliométrie A', 'spec-B': 'Force lourde et pliométrie B', taper: 'Entretien de la force' };
+  // Plan › « Renfo dans le plan » : gardé sur le téléphone (clé coach-renfo, '0' = sans renfo). Avant, l'interrupteur
+  // n'était ni enregistré ni branché : le renfo restait dans le plan.
+  const renfoOn = () => { try { return localStorage.getItem('coach-renfo') !== '0'; } catch (e) { return true; } };
   const renfoKey = (w, i) => {
+    if (!renfoOn()) return null;
     const D = W[w] && W[w].days; if (!D || !D[i] || !D[i].renfo) return null;
     const nth = D.slice(0, i).filter((x) => x.renfo).length % 2, nm = (PH[phaseOf(w)] || {}).n;
     return nm === 'Spécifique' ? (nth ? 'spec-B' : 'spec-A') : nm === 'Affûtage' ? (nth ? null : 'taper') : (nth ? 'base-B' : 'base-A');
@@ -253,7 +257,7 @@
   const tlHTML = () => `<div class="sec-h"><span class="mono">Ton plan en ${TOTAL} semaine${TOTAL > 1 ? 's' : ''}</span><span class="mono">touche une semaine</span></div>
     <div class="tl-ch">${PH.map((p) => `<div class="pg" style="flex:${p.b - p.a + 1}">${Array.from({ length: p.b - p.a + 1 }, (_, k) => { const w = p.a + k, v = VOL[w - 1];
       const cl = [w < NOW ? 'done' : w === NOW ? 'now' : 'next', LIGHT.has(w) ? 'light' : '', (w === TOTAL && RACE_TXT) || RACEW.has(w) ? 'race' : ''].join(' ');
-      return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${segs(w)}${w === NOW ? '<b class="mono">auj.</b>' : ''}${v === MAX && !VOL.slice(0, w - 1).includes(MAX) ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''}</button>`; }).join('')}</div>`).join('')}
+      return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${segs(w)}${(() => { const pk = v === MAX && !VOL.slice(0, w - 1).includes(MAX); /* semaine en cours = semaine du pic : une seule étiquette (elles se chevauchaient) */ return w === NOW ? `<b class="mono">auj.${pk ? ' · ' + Math.round(MAX) + ' km' : ''}</b>` : pk ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''; })()}</button>`; }).join('')}</div>`).join('')}
     </div>
     <div class="tl-ph">${PH.map((p, i) => `<button type="button" class="tl-p" style="flex:${p.b - p.a + 1}" aria-pressed="false" data-p="${i}"><i></i><span>${p.c}</span></button>`).join('')}</div>
     <div class="ph-info wk-back" aria-live="polite" hidden></div>`;
@@ -841,6 +845,16 @@
       if (v == null) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); v = j && j.O && j.O.g && j.O.g.piste === 'non' ? '0' : '1'; } catch (e) { v = '1'; } }
       pisteOn = v !== '0'; pisteSw.setAttribute('aria-checked', String(pisteOn));
     }
+    const renfoSw = $$('.sw-t', tog).find((b) => /renfo/i.test(b.getAttribute('aria-label') || ''));
+    if (renfoSw) {
+      renfoSw.setAttribute('aria-checked', String(renfoOn()));
+      renfoSw.addEventListener('click', () => setTimeout(() => {
+        const on = renfoSw.getAttribute('aria-checked') === 'true';
+        try { localStorage.setItem('coach-renfo', on ? '1' : '0'); } catch (e) {}
+        render(0); document.dispatchEvent(new Event('tempo-renfo'));
+        toast(on ? 'Renfo remis dans ton plan.' : 'Renfo retiré de ton plan. Tu peux le remettre ici à tout moment.');
+      }, 0));
+    }
     if (pisteSw) pisteSw.addEventListener('click', () => setTimeout(() => { pisteOn = pisteSw.getAttribute('aria-checked') === 'true'; try { localStorage.setItem('coach-piste', pisteOn ? '1' : '0'); } catch (e) {} render(0); toast(pisteOn ? 'Piste : les répétitions se font au tour de piste.' : 'Sans piste : les répétitions se font au temps, sur route plate.'); }, 0));
   }
 
@@ -952,5 +966,5 @@
     setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; const t = $('#tabbar .tab[data-tab="plan"]'); if (t) t.click(); setTimeout(ressenti, 450); });
-  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };
+  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOn, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };
 })();
