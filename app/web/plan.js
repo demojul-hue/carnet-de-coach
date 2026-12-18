@@ -43,7 +43,15 @@
     rattrape: 'Règle de terrain de Tempo : une séance manquée n’est pas rattrapée',
     cou: 'Eichner 1993, Phys Sportsmed 21:125-135 (« règle du cou », règle de terrain)',
     reprise: 'Règle de terrain de Tempo : après un arrêt, autant de jours faciles que de jours sans courir',
-    recup: 'Daniels : récupération d’environ 1 min pour 5 min au seuil, égale ou un peu plus courte que l’effort en VO2 max'
+    recup: 'Daniels : récupération d’environ 1 min pour 5 min au seuil, égale ou un peu plus courte que l’effort en VO2 max',
+    // moteur adaptatif (core/coach-moteur.ts)
+    plews: 'Plews et al. 2013, Sports Med 43:773-781 (VFC : moyenne sur 7 jours)',
+    buchheit: 'Buchheit 2014, Front Physiol 5:73 (suivi par la fréquence cardiaque)',
+    fullagar: 'Fullagar et al. 2015, Sports Med 45:161-186 (sommeil et performance)',
+    halson: 'Halson 2014, Sports Med 44 Suppl 1:S13-S23 (sommeil de l’athlète)',
+    kiviniemi: 'Kiviniemi et al. 2007, Eur J Appl Physiol 101:743-751 (entraînement guidé par la VFC)',
+    pfitzinger: 'Pfitzinger et Douglas, Advanced Marathoning, 3e éd. 2019',
+    mujika: 'Mujika et Padilla 2003, Med Sci Sports Exerc 35:1182-1187 (affûtage)'
   };
   const src = (ks) => `<p class="src mono">Source${ks.length > 1 ? 's' : ''} : ${[...new Set(ks)].map((k) => SRC[k]).join(' · ')}</p>`;
 
@@ -678,9 +686,11 @@
   plan.addEventListener('click', (e) => {
     const u = e.target.closest('.a-undo'); if (!u) return;
     const L = LOG[cur], k = L.findIndex((l) => l.id === +u.dataset.log), l = L[k];
-    l.changes.slice().reverse().forEach((c) => { Object.keys(c.s).forEach((key) => delete c.s[key]); Object.assign(c.s, c.before); });
+    // c.w / c.k : adaptation du moteur adaptatif, enregistrée avec le plan (après relance de l'appli, c.s n'est plus l'objet du jour)
+    const cible = (c) => (c.w && W[c.w] ? W[c.w].days[c.k] : c.s);
+    l.changes.slice().reverse().forEach((c) => { const s = cible(c); if (!s) return; Object.keys(s).forEach((key) => delete s[key]); Object.assign(s, JSON.parse(JSON.stringify(c.before))); });
     W[cur].days.forEach((d) => { if (d.skipLog === l.id) { delete d.skipped; delete d.skipLog; } });
-    L.splice(k, 1); render(0, l.changes.map((c) => W[cur].days.indexOf(c.s)));
+    L.splice(k, 1); render(0, l.changes.map((c) => W[cur].days.indexOf(cible(c)))); setTimeout(savePlan, 0);
     toast('Adaptation annulée : la semaine est revenue comme avant.');
   });
 
@@ -829,18 +839,18 @@
       <p class="mode-x"></p>`;
     tog.prepend(li);
     const X = {
-      dynamique: '<b>Dynamique</b> — Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité allégée, footings réduits si plusieurs séances sautent). Chaque lundi, les allures et le volume des semaines suivantes sont recalculés. Les garde-fous ne changent jamais.',
+      dynamique: '<b>Dynamique</b> — Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité allégée, footings réduits si plusieurs séances sautent). Chaque lundi, Tempo fait le bilan de la semaine passée et adapte la semaine qui commence, sans refaire le plan. Il allège les jours suivants seulement si plusieurs signaux de récupération vont dans le même sens. Jamais de séance ajoutée ni de hausse : les garde-fous ne changent jamais.',
       statique: '<b>Statique</b> — Le plan reste celui du départ, semaine après semaine. Seuls tes échanges de jours le modifient. Une séance pas faite est notée, mais rien n’est recalculé pour les semaines suivantes.'
     };
     const set = (m, a) => {
-      mode = m;
+      mode = m; if (a) { try { localStorage.setItem('coach-mode', m); } catch (e) {} } // lu par le moteur adaptatif (v2/vrai.ts)
       $$('.seg button', li).forEach((b) => b.setAttribute('aria-checked', b.dataset.m === m));
       $('.mode-x', li).innerHTML = X[m];
       const r = $('.top .r', plan); if (r) r.innerHTML = m === 'dynamique' ? 'Plan dynamique · revu chaque lundi<br>d’après tes séances' : 'Plan statique<br>fixé au départ';
       if (a) anim($('.mode-x', li), [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
     };
     li.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) set(b.dataset.m, true); });
-    set('dynamique', false);
+    set((() => { try { return localStorage.getItem('coach-mode') === 'statique' ? 'statique' : 'dynamique'; } catch (e) { return 'dynamique'; } })(), false);
     const pisteSw = $$('.sw-t', tog).find((b) => /piste/i.test(b.getAttribute('aria-label') || ''));
     // « Accès à une piste » est gardé sur le téléphone (clé coach-piste, comprise dans la sauvegarde) ; sans choix enregistré,
     // on reprend la réponse de l'onboarding. Avant, l'interrupteur repartait toujours sur « oui » à la relance de l'appli.
