@@ -56,7 +56,7 @@
         <header><span class="mono">${x.day}${x.after ? ` · après « ${x.after.replace(/ · .*$/, '')} »` : ''}${x.done ? ' · fait' : ''}</span><b>${x.s.title}</b><small class="mono">${x.s.minutes} min · ${x.s.items.length} exercices</small></header>
         <p class="rf-goal">${x.s.goal}</p>
         <ol>${x.s.items.map((it) => `<li><button type="button" data-ex="${it.ex.id}"><span class="rf-mini">${fig(it.ex, 52, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></button></li>`).join('')}</ol>
-        <p class="rf-load">${x.s.load}</p></article>`).join('')}</div>` : '<p class="rf-n">Pas de renfo cette semaine : semaine de course ou de récupération, garde ta fraîcheur.</p>'}
+        <p class="rf-load">${x.s.load}</p></article>`).join('')}</div>` : (T.renfoOn && !T.renfoOn() ? '<p class="rf-n"><span>Renfo retiré de ton plan.</span> <span>Tu peux le remettre dans Plan › Réglages du plan.</span></p>' : '<p class="rf-n">Pas de renfo cette semaine : semaine de course ou de récupération, garde ta fraîcheur.</p>')}
 
       <div class="sec-h"><span class="mono">Les exercices</span><span class="mono">touche pour le détail</span></div>
       <div class="rf-cats" role="tablist">${CATS.map(([k, l]) => `<button type="button" role="tab" data-cat="${k}" aria-selected="${cat === k}">${l}</button>`).join('')}</div>
@@ -126,4 +126,5 @@
     if (ex) setTimeout(() => sheet(ex), 250);
   };
   window.TempoRenfo = { render, sheet, focus };
+  document.addEventListener('tempo-renfo', () => render()); // interrupteur « Renfo dans le plan » (Plan)
 })();
