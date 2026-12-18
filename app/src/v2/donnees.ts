@@ -241,6 +241,14 @@ export function progres(profil: { age: number; sex: string; hrMax?: number | nul
   };
 }
 
+/** Refaire l'onboarding (choix de judo, 18 déc. 2026 : « Tout effacer, séances comprises ») : séances, autres sports, santé
+ *  et mesures de la montre effacées ; la connexion à la montre reste, la synchro suivante (étape « montre » de l'onboarding)
+ *  recharge tout l'historique, puisqu'il n'y a plus de séances. */
+export async function effacerSeances(): Promise<void> {
+  DATA = vide(); await IDB.set('data', DATA);
+  try { localStorage.removeItem('coach-strava-import'); } catch { /* rien */ }
+}
+
 /** Niveau combiné (toutes les sources, core/niveaucombine.ts), avec ce qui a été reçu ou non. refsO : chronos de
  *  l'onboarding en cours (sinon ceux du profil enregistré). */
 export function niveau(refsO?: any): any {
@@ -306,4 +314,4 @@ export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length ||
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, effacerSeances, etat, connecte };

@@ -41,7 +41,7 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   par semaine (jamais plus que les jours disponibles du bilan), et deux footings doublés au-delà de 100 km en 7 sorties.
 - **Jamais en dessous de la capacité du coureur** : un coureur qui court déjà plus que ce repère garde son volume et peut
   monter de 10 à 28 % au-dessus de sa meilleure moyenne de 8 semaines.
-- **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine allégée sur quatre (75 %) (Nielsen 2014 ;
+- **Progression** : +7 %/semaine au plus (+8 % en philosophie « volume »), une semaine légère sur quatre (75 %) (Nielsen 2014 ;
   Gabbett 2016). Plus de plafond « 1,7 × le volume actuel + 10 km » depuis décembre 2026 : le volume au pic suit l'objectif,
   seuls le temps disponible et la montée de 7 %/semaine le limitent (choix de Julien ; l'appli signale un objectif hors de portée).
 
@@ -61,7 +61,7 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 ## 5. La sortie longue
 
 - **Fin plus soutenue pour toutes les distances** (*règle de terrain*, à la manière de Pfitzinger et Daniels) : hors base,
-  semaine allégée et affûtage, une semaine sur deux. 5 et 10 km : en alternance 3 à 5 km de fin à l'allure marathon et
+  semaine légère et affûtage, une semaine sur deux. 5 et 10 km : en alternance 3 à 5 km de fin à l'allure marathon et
   2–3 km de fin au seuil ; semi en développement : fin à l'allure marathon. Jamais à côté d'une séance de qualité.
 - 27 à 42 % du volume selon le nombre de sorties (Daniels : 25–30 % à 5 sorties et plus), au plus 150 min (180 en bloc
   marathon, 150–240 en trail), et pas plus de 10 % au-dessus de la plus longue des 30 derniers jours.
@@ -74,7 +74,7 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 
 ## 7. Adapter au jour le jour
 
-- Plan dynamique : séance allégée ou déplacée selon la fatigue (charge aiguë/chronique, Banister ; VFC, Plews 2013),
+- Plan dynamique : séance raccourcie ou déplacée selon la fatigue (charge aiguë/chronique, Banister ; VFC, Plews 2013),
   la douleur, une pause de 14 jours et plus, l'altitude.
 - Bilan de l'athlète : antécédents, disponibilité, énergie (RED-S, Mountjoy 2023) limitent la progression.
 
@@ -92,9 +92,9 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   changer d'objectif.
 - **Durées déclarées = contrainte stricte**, « Mon volume » compris. Le week-end (et le jour de la sortie longue) a sa
   propre durée, demandée dans l'objectif ; sans réponse, 2 h supposées (3 h pour la sortie longue), et le plan le dit.
-- **Footing minimum** : 20 min sous 20 km/sem, 30 min dès 20 km, 35 min dès 40 km (règle de terrain) ; en semaine allégée,
+- **Footing minimum** : 20 min sous 20 km/sem, 30 min dès 20 km, 35 min dès 40 km (règle de terrain) ; en semaine légère,
   une sortie de moins plutôt que des footings émiettés.
-- **Semaine allégée** : au moins 12 % de volume sous la dernière semaine pleine, pris sur les footings puis la sortie longue.
+- **Semaine légère** : au moins 12 % de volume sous la dernière semaine pleine, pris sur les footings puis la sortie longue.
 - **Pas de séance de qualité la veille ou le lendemain de la sortie longue**, sauf le jour de piste choisi ou s'il n'y a
   pas d'autre jour pour l'unique séance de qualité.
 - **Plan court** (5 semaines de construction ou moins) : pas de phase de base.

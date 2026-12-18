@@ -51,9 +51,11 @@ export interface Contexte { now: number; jours?: number[]; croise?: (a: number, 
 
 /** Pause la plus longue entre la date de la mesure et aujourd'hui, comptée sur les jours de course connus. */
 export function pauseDepuis(t: number, ctx: Contexte): { jours: number; a: number; b: number } {
-  const js = (ctx.jours || []).filter((x) => x > t && x <= ctx.now).sort((a, b) => a - b);
   if (!ctx.jours || !ctx.jours.length) return { jours: 0, a: t, b: t };
-  let g = 0, a = t, b = t, prev = t; for (const x of js.concat(ctx.now)) { if (x - prev > g) { g = x - prev; a = prev; b = x; } prev = x; }
+  // la pause ne se compte qu'à partir du début des données : avant, on ne sait pas (même règle que engine.ts merge)
+  const t0 = Math.max(t, Math.min(...ctx.jours));
+  const js = ctx.jours.filter((x) => x > t0 && x <= ctx.now).sort((a, b) => a - b);
+  let g = 0, a = t0, b = t0, prev = t0; for (const x of js.concat(ctx.now)) { if (x - prev > g) { g = x - prev; a = prev; b = x; } prev = x; }
   return { jours: g / DAY, a, b };
 }
 

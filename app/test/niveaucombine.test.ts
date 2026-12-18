@@ -125,3 +125,19 @@ test('allure irrégulière : pas de bloc', () => {
   const b = blocsReguliers(flux({ v: (i) => (Math.floor(i / 60) % 2 ? 4.5 : 2.5) }));
   assert.equal(b.length, 0);
 });
+
+test('« Jamais couru » dans l’onboarding : ni chrono saisi, ni chrono de la montre, ni niveau combiné ne fixent le plan', async () => {
+  const { merge } = await import('../src/core/engine.ts');
+  const base = { now, watch: { perfs: [{ m: 10000, s: 2400, t: now - 30 * DAY }] }, niveau: { vdot: 60, bas: 59, haut: 61, n: 2 } };
+  const avant = merge({ ...base, declared: { cur: 'reg', refs: { '5k': { s: 1100, year: 2026, month: 10 } } } });
+  assert.ok(avant.profile.vdot > 50);
+  const apres = merge({ ...base, declared: { cur: 'jamais', refs: { '5k': { s: 1100, year: 2026, month: 10 } } } });
+  assert.equal(apres.profile.vdot, undefined);
+  assert.equal(apres.profile.status, 'jamais');
+});
+
+test('pause comptée seulement à partir du début des données (chrono ancien, séances récentes régulières)', () => {
+  const t = now - 300 * DAY;
+  const N = combiner([{ type: 'saisi', label: '', detail: '', date: t, brut: 50 }], { now, jours: tous(now - 60 * DAY, now - DAY) });
+  assert.equal(N.sources[0].pause.f, 1);
+});

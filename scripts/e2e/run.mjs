@@ -551,6 +551,25 @@ ok(await p.evaluate(() => /Relógios e serviços|Hoje/.test(document.body.innerT
 await onglet(p, 'moi'); await p.click('[data-langue="fr"]'); await p.waitForTimeout(800);
 ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 'retour au français');
 
+// Progrès › Niveau : sources du niveau combiné et ce que Tempo a reçu
+await onglet(p, 'progres');
+{
+  const ns = await p.evaluate(() => { const el = document.querySelector('#pg-sources'); el?.scrollIntoView({ block: 'start' }); return el ? el.textContent : ''; });
+  await p.waitForTimeout(400); await shot(p, 'progres-niveau-sources');
+  ok(/Les sources de ton niveau/.test(ns) && /Ce que Tempo a reçu/.test(ns) && /Sorties de la montre/.test(ns) && !(await deborde(p)), 'Progrès › Niveau : sources du niveau et données reçues affichées');
+}
+// Moi › Refaire l'onboarding : deux touches, tout repart de zéro, séances comprises
+await onglet(p, 'moi');
+{
+  const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
+  await p.click('#s-moi [data-ob-reset]'); await p.waitForTimeout(300);
+  ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil') && /Touche encore/.test(document.querySelector('#s-moi [data-ob-reset]').textContent)), 'Moi › Refaire l’onboarding : une première touche demande de confirmer');
+  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => null), p.click('#s-moi [data-ob-reset]')]);
+  await p.waitForTimeout(4000);
+  ok(await waitStep(p, 'langue', 20000) && await p.evaluate(() => !localStorage.getItem('tempo-profil')), 'Moi › Refaire l’onboarding : réponses et plan effacés, l’onboarding repart du début');
+  ok(n0 > 0 && (await p.evaluate(() => window.TempoDonnees.etat().sorties)) === 0, `Refaire l’onboarding : séances effacées aussi (${n0} → 0, choix de judo)`);
+}
+
 // téléphone précédent fermé : sur la CI, plusieurs appareils ouverts saturent la machine
 await p.context().close();
 // 3. Garmin, par la clé personnelle

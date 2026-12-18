@@ -2,7 +2,7 @@
 // Module pur, testé dans app/test/multisport.test.ts.
 //
 // Principes (repris des plans de course à pied) : 80 % du temps en endurance facile et 20 % d'intensité (Seiler 2010),
-// progression de la charge par blocs de 3 semaines suivis d'une semaine allégée, phase spécifique proche de l'effort de
+// progression de la charge par blocs de 3 semaines suivis d'une semaine légère, phase spécifique proche de l'effort de
 // course, affûtage (Mujika 2003). Triathlon : environ 20 % du temps en natation, 50 % à vélo et 30 % en course à pied ;
 // enchaînements vélo-course (« briques ») en préparation spécifique, car courir après le vélo s'apprend (Millet 2009).
 // Vélo : zones en % de la puissance seuil (FTP) de Coggan (endurance 56–75 %, tempo 76–90 %, sweet spot 88–94 %,

@@ -95,7 +95,7 @@ test('cas 11 : course le jour de la sortie longue → aucune séance après la c
   assert.ok(f.slice(i + 1).every((s: any) => s.f === 'r'));
 });
 
-test('cas 12 : semaine allégée → baisse réelle (≥ 10 % de volume sous la semaine pleine d’avant)', () => {
+test('cas 12 : semaine légère → baisse réelle (≥ 10 % de volume sous la semaine pleine d’avant)', () => {
   const p = buildPlan(entree({ declared: { kmv: 50 }, goal: { dist: 'semi', weeks: 16, sessions: 5, days: ['lu', 'ma', 'je', 'sa', 'di'] } }));
   p.weeks.forEach((w: any, i: number) => {
     if (!w.light || w.ph >= 3 || w.days.some((s: any) => s.f === 'race')) return;

@@ -10,7 +10,7 @@ export interface PisteCtx {
   /** allures en s/km : seuil, VO2max, vitesse */ pc: { T: number; I: number; R: number };
   /** kilomètres de la semaine */ Wk: number;
   /** avancée dans le bloc spécifique, de 0 à 1 */ prog: number;
-  /** 1, ou 0,6 en semaine allégée */ red: number;
+  /** 1, ou 0,6 en semaine légère */ red: number;
   /** allure de la course visée, s/km */ goalPace: number;
   /** numéro de la semaine, pour varier les séances */ k: number;
 }
