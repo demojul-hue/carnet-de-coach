@@ -38,7 +38,9 @@ test('Revue 200 · « Mon volume » au-dessus du conseil : aucun footing plus lo
 });
 
 test('Revue 200 · le plan atteint le volume actuel quand le temps le permet (sortie longue qui progresse)', () => {
-  for (const id of ['P054', 'P069', 'P081', 'P104', 'P109', 'P126', 'P140', 'P192']) {
+  // P081 et P192 (blessure déclarée) sortent de la liste : depuis le retour du coach (19 déc. 2026), une reprise après blessure repart
+  // vers 50 % du volume et ne remonte pas d'office au volume d'avant
+  for (const id of ['P054', 'P069', 'P104', 'P109', 'P126', 'P140']) {
     const { pl } = plan(id);
     const pic = Math.max(...pleines(pl).map((w: any) => w.vol));
     assert.ok(pic >= pl.kmNow * 0.85, `${id} : pic ${pic} km pour ${pl.kmNow} km actuels`);

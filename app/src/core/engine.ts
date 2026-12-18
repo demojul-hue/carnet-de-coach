@@ -314,10 +314,10 @@ const PEAK: Record<string, number> = { '1500': 50, '3000': 50, '5k': 48, '10k': 
 // semi avec 3 sorties : 55 % (audit du 18 déc. 2026 ; plans débutants de Higdon : 16 km de sortie longue pour ~30 km par
 // semaine) ; avant, 50 % faisait passer 9 semis au 10 km avec 3 sorties de 45 à 60 min
 /* part de la semaine que la sortie longue ne dépasse pas. Retour du coach (19 déc. 2026) : à 3 sorties, le semi passe de 55 à
-   50 % ; dès 50 ans, 5 points de moins (tendons et articulations récupèrent plus lentement ; règle de terrain, pas de seuil publié) */
+   50 % ; dès 50 ans avec 4 sorties ou moins, 5 points de moins (tendons et articulations récupèrent plus lentement ; règle de terrain, pas de seuil publié) */
 export const partLongueMax = (goalM: number, n: number, age?: number): number => {
   const p = Math.max(goalM >= 42000 ? (n <= 4 ? 0.5 : 0.45) : goalM >= 21000 && n <= 4 ? 0.4 : 0.35, n <= 2 ? 0.62 : n === 3 ? 0.5 : 0);
-  return (age || 0) >= 50 ? Math.max(0.35, p - 0.05) : p;
+  return (age || 0) >= 50 && n <= 4 ? Math.max(0.35, p - 0.05) : p; // à 5 sorties et plus, la part est déjà basse (45 % marathon)
 };
 function core(input: any): any {
   const { profile: Pf, src, warn } = merge(input), G = input.goal || {};
@@ -1534,7 +1534,9 @@ export function proposeVolume(input: any): any {
   if (base.autres && base.autres.heures >= 6) { const lo = F.faisable && F.picMin ? F.picMin : 0; p.conseil = Math.max(lo, Math.round(p.conseil * 0.85)); p.bas = Math.min(p.bas, p.conseil); p.haut = Math.max(p.conseil, Math.round(p.haut * 0.85)); }
   // la proposition = ce que le plan atteint vraiment avec elle (retour du coach, 19 déc. 2026 : 37 km proposés, 35 au pic)
   const atteintAvec = (pk: number) => { const b = buildPlan({ ...input, goal: { ...(input.goal || {}), peak: pk, peakSrc: 'tempo' } }); return b && b.weeks && b.weeks.length ? Math.max(...b.weeks.map((w: any) => w.vol)) : pk; };
-  const reelC = atteintAvec(p.conseil); if (reelC < p.conseil) { p.conseil = reelC; p.bas = Math.min(p.bas, reelC); }
+  // jamais sous le minimum qui garde l'objectif faisable (P0.5) : là, l'écart restant est dit dans le plan
+  const reelC = atteintAvec(p.conseil), plancher = F.faisable && F.picMin ? F.picMin : 0;
+  if (reelC < p.conseil) { p.conseil = Math.max(plancher, reelC); p.bas = Math.max(Math.min(p.bas, p.conseil), Math.min(plancher, p.conseil)); }
   if (p.haut > p.conseil) { const reelH = atteintAvec(p.haut); p.haut = Math.max(p.conseil, Math.min(p.haut, reelH)); }
   return { ...p, vdotEstime: vdotEstime(base.src && base.src.vdot), picMin: F.picMin, faisable: F.faisable, objectif: F.objectif, moyAn: v6 ? v6.moy : null, hautAn: v6 ? v6.haut : null, semAn: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, vdotBut: Math.round((base.vdotBut || base.vdot) * 10) / 10, cible: !!(input.goal && input.goal.target), tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
 }
