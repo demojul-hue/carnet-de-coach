@@ -8,6 +8,16 @@ import { buildSession, buildMobilite, sessionKeyFor } from '../../app/src/core/s
 import { nettoyer, pourMoteur } from '../../app/src/core/testeffort.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { execSync } from 'node:child_process';
+
+// charge de la semaine lue dans son contexte (retour du coach, 19 déc. 2026 : « 1 dure » collé à toutes les semaines se lisait
+// « semaine dure ») : écart à la plus chargée des semaines pleines d'avant, nature de la semaine, nombre de séances dures
+const chargeTxt = (wk, plan) => {
+  const i = plan.weeks.indexOf(wk), ref = Math.max(0, ...plan.weeks.slice(0, i).filter((w) => !w.light && w.ph < 3 && w.charge).map((w) => w.charge.interne));
+  const ctx = wk.ph === 3 ? 'affûtage' : wk.light ? 'allégée' : ((plan.notes || []).some((n) => /Blessure déclarée|reprise/i.test(n.t)) && wk.w <= 3) ? 'reprise' : '';
+  const rel = ref ? ` (${wk.charge.interne >= ref ? '+' : '−'}${Math.abs(Math.round((wk.charge.interne / ref - 1) * 100))} %)` : '';
+  const d = wk.charge.dures;
+  return `charge ${wk.charge.interne}${rel}${ctx ? ' · ' + ctx : ''} · ${d ? d + ' séance' + (d > 1 ? 's' : '') + ' dure' + (d > 1 ? 's' : '') : 'aucune séance dure'}`;
+};
 import { resolve } from 'node:path';
 
 const argv = process.argv.slice(2), opt = (k) => { const i = argv.indexOf(k); return i > -1 ? argv.splice(i, 2)[1] : null; };
@@ -91,9 +101,9 @@ for (const p of PROFILS) {
   const nbSeances = W.map((w) => w.days.filter((s) => s.f !== 'r').length + (w.doubles || []).length);
   const G = p.goal, P0 = W[0] ? W[0].paces : plan.paces, PN = W.length ? W[W.length - 1].paces : plan.paces;
   const objectif = G.type === 'course' ? `${G.dist === 'trail' ? `Trail ${G.km} km, ${G.dplus} m D+` : G.dist === 'autre' ? `${G.km} km` : L.dist[G.dist]} dans ${G.weeks} sem.` : `${L.type[G.type]}${G.dist ? ' · ' + L.dist[G.dist] : ''}`;
-  const fait = plan.noRace ? 'non : plan sans course' : plan.notes.some((n) => n.k === 'faisable') ? `adapté : ${lbl(plan.goalM)}` : G.type === 'course' ? 'oui' : '—';
+  const fait = plan.noRace ? 'non : plan sans course' : G.type === 'course' ? ({ realisable: 'oui', conditions: 'sous conditions', non: 'non réalisable', attente: 'attente médicale' })[plan.statut] || 'oui' : '—';
   rows.push({ id: p.id, titre: p.titre, sexe: L.sexe[p.sexe], age: p.age, objectif, cible: G.target ? hms(G.target) : '—', vdot: plan.vdot, vdotBut: plan.vdotBut, pred: plan.goalM ? hms(plan.pred) : '—',
-    semaines: W.length, seances: `${Math.min(...nbSeances)}–${Math.max(...nbSeances)}`, depart: vols[0], pic, longue: longest, faisable: fait, notes: plan.notes.length + plan.warn.length, gardes: gardes.length });
+    semaines: W.length, seances: `${Math.min(...nbSeances)}–${Math.max(...nbSeances)}`, depart: vols[0], pic, longue: longest, faisable: fait, notes: plan.notes.length + plan.warn.length, gardes: gardes.length, alertes: (plan.alertes || []).map((a) => `${a.niveau === 'rouge' ? '●' : '○'} ${a.t}`).join(' | ') });
 
   // ——— fiche ———
   const refs = Object.entries(p.refs || {}).map(([k, r]) => `${L.refs[k]} en ${hms(r.s)} (${r.month ? String(r.month).padStart(2, '0') + '/' : ''}${r.year})`).join(' ; ') || 'aucune';
@@ -138,7 +148,7 @@ for (const p of PROFILS) {
   const gf = gardes.length ? `<ul class="gf">${gardes.map((x) => `<li>Semaine ${x.w} · ${esc(x.rule)} : ${esc(x.msg)}</li>`).join('')}</ul>` : '<p class="ok">Aucun garde-fou du moteur déclenché (fonction check).</p>';
   const semaines = W.map((wk) => {
     const P = wk.paces || plan.paces, dbl = new Map((wk.doubles || []).map(([i, s]) => [i, s]));
-    return `<tr><th class="wk">S${wk.w}<br><span>${L.ph[wk.ph]}${wk.light ? `<br>allégée${wk.allegee ? ' (' + ({ volume: 'volume', intensite: 'intensité', course: 'course' })[wk.allegee] + ')' : ''}` : ''}${wk.race ? '<br>course' : ''}</span><br><b>${wk.vol} km</b>${wk.charge ? `<br><span>charge ${wk.charge.interne} · ${wk.charge.dures} dure${wk.charge.dures > 1 ? 's' : ''}</span>` : ''}<br><span>VDOT allures ${f1(wk.vdot ?? plan.vdot)}</span></th>${wk.days.map((s, i) => `<td>${seance(s, P, dbl.get(i))}</td>`).join('')}</tr>`;
+    return `<tr><th class="wk">S${wk.w}<br><span>${L.ph[wk.ph]}${wk.light ? `<br>allégée${wk.allegee ? ' (' + ({ volume: 'volume', intensite: 'intensité', course: 'course' })[wk.allegee] + ')' : ''}` : ''}${wk.race ? '<br>course' : ''}</span><br><b>${wk.vol} km</b>${wk.charge ? `<br><span>${chargeTxt(wk, plan)}</span>` : ''}<br><span>VDOT allures ${f1(wk.vdot ?? plan.vdot)}</span></th>${wk.days.map((s, i) => `<td>${seance(s, P, dbl.get(i))}</td>`).join('')}</tr>`;
   }).join('');
   // renfo (cahier du coach, lot 4) : contenu réel, au niveau et avec les options que l'appli utilise
   const R = plan.renfo, picW = W.reduce((a, wk) => wk.vol > a.vol && wk.ph < 3 ? wk : a, W[0]);
@@ -199,9 +209,9 @@ else {
     writeFileSync(`${OUT}/plans-${k + 1}.html`, page(`Tempo — plans ${a} à ${b}`, `<section class="intro"><h1>Tempo — plans ${a} à ${b} (sur ${NB})</h1><p>Générés par le moteur (version <code>${commit}</code>), sans retouche. Le mode de lecture et le récapitulatif sont dans <code>recap.pdf</code>.</p></section>` + blocs.slice(k * PAR, (k + 1) * PAR).join('\n')));
   }
 }
-const csvH = ['profil', 'titre', 'sexe', 'age', 'objectif', 'chrono_vise', 'vdot', 'vdot_vise', 'temps_predit', 'semaines', 'seances_sem', 'vol_depart', 'vol_pic', 'plus_longue_km', 'course_faisable', 'messages', 'garde_fous'];
+const csvH = ['profil', 'titre', 'sexe', 'age', 'objectif', 'chrono_vise', 'vdot', 'vdot_vise', 'temps_predit', 'semaines', 'seances_sem', 'vol_depart', 'vol_pic', 'plus_longue_km', 'course_faisable', 'messages', 'garde_fous', 'alertes'];
 const q = (x) => `"${String(x).replace(/"/g, '""')}"`;
-writeFileSync(`${OUT}/recap.csv`, '﻿' + [csvH.join(';'), ...rows.map((r) => [r.id, r.titre, r.sexe, r.age, r.objectif, r.cible, f1(r.vdot), f1(r.vdotBut), r.pred, r.semaines, r.seances, r.depart, r.pic, r.longue, r.faisable, r.notes, r.gardes].map(q).join(';'))].join('\n'));
+writeFileSync(`${OUT}/recap.csv`, '﻿' + [csvH.join(';'), ...rows.map((r) => [r.id, r.titre, r.sexe, r.age, r.objectif, r.cible, f1(r.vdot), f1(r.vdotBut), r.pred, r.semaines, r.seances, r.depart, r.pic, r.longue, r.faisable, r.notes, r.gardes, r.alertes].map(q).join(';'))].join('\n'));
 writeFileSync(`${OUT}/entrees.json`, JSON.stringify({ moteur: commit, date: new Date(NOW).toISOString(), profils: entrees }, null, 1));
 writeFileSync(`${OUT}/plans.json`, JSON.stringify({ moteur: commit, date: new Date(NOW).toISOString(), plans: sorties }));
 console.log(`${PROFILS.length} plans → ${OUT} (moteur ${commit})`);

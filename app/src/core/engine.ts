@@ -150,7 +150,8 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
       // −4 % dès 2 semaines, −8 % dès 4 semaines, et jusqu'à −6 % pour un volume en baisse, sans source)
       const P = longestGap(t), gap = P.j, croise = gap > 5 && croiseEntre(P.a, P.b);
       const f = fvdotPause(gap, croise);
-      return { f, why: f < 1 ? `−${fr((1 - f) * 100)} % : pause de ${gap >= 14 ? Math.round(gap / 7) + ' semaines' : Math.round(gap) + ' jours'} depuis (tableau de Daniels${croise ? ', avec sport croisé' : ''})` : 'entraînement régulier depuis, valeur gardée' };
+      const dj = (x: number) => new Date(x).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short', timeZone: 'UTC' }); // dates de la pause : un seul chiffre possible (retour du coach, 19 déc. 2026 : « 9 ou 10 semaines »)
+      return { f, why: f < 1 ? `−${fr((1 - f) * 100)} % : pause de ${gap >= 14 ? Math.round(gap / 7) + ' semaines' : Math.round(gap) + ' jours'} sans sortie (du ${dj(P.a)} au ${dj(P.b)}) depuis (tableau de Daniels${croise ? ', avec sport croisé' : ''})` : 'entraînement régulier depuis, valeur gardée' };
     }
     if (months > 36) return { f: 0, why: '' };
     let f = months > 12 ? 1 - Math.min(0.08, (months - 12) * 0.004) : 1; if (D.since === 'moins') f -= 0.03;
@@ -312,7 +313,12 @@ const PEAK: Record<string, number> = { '1500': 50, '3000': 50, '5k': 48, '10k': 
 // longue pour remplir la semaine.
 // semi avec 3 sorties : 55 % (audit du 18 déc. 2026 ; plans débutants de Higdon : 16 km de sortie longue pour ~30 km par
 // semaine) ; avant, 50 % faisait passer 9 semis au 10 km avec 3 sorties de 45 à 60 min
-export const partLongueMax = (goalM: number, n: number): number => Math.max(goalM >= 42000 ? (n <= 4 ? 0.5 : 0.45) : goalM >= 21000 && n <= 4 ? 0.4 : 0.35, n <= 2 ? 0.62 : n === 3 ? (goalM >= 21000 && goalM < 42000 ? 0.55 : 0.5) : 0);
+/* part de la semaine que la sortie longue ne dépasse pas. Retour du coach (19 déc. 2026) : à 3 sorties, le semi passe de 55 à
+   50 % ; dès 50 ans avec 4 sorties ou moins, 5 points de moins (tendons et articulations récupèrent plus lentement ; règle de terrain, pas de seuil publié) */
+export const partLongueMax = (goalM: number, n: number, age?: number): number => {
+  const p = Math.max(goalM >= 42000 ? (n <= 4 ? 0.5 : 0.45) : goalM >= 21000 && n <= 4 ? 0.4 : 0.35, n <= 2 ? 0.62 : n === 3 ? 0.5 : 0);
+  return (age || 0) >= 50 && n <= 4 ? Math.max(0.35, p - 0.05) : p; // à 5 sorties et plus, la part est déjà basse (45 % marathon)
+};
 function core(input: any): any {
   const { profile: Pf, src, warn } = merge(input), G = input.goal || {};
   const notes = [], H = Pf.health || {};
@@ -431,7 +437,7 @@ function core(input: any): any {
       const obs = Math.round(z2.length % 2 ? z2[z2.length >> 1] : (z2[(z2.length >> 1) - 1] + z2[z2.length >> 1]) / 2);
       // choix de Julien (7 déc. 2026) : les footings suivent le chrono (65–75 % de la vitesse au seuil), plus l'allure
       // courue en Z2 (avant : la plage se centrait sur elle, jusqu'à 5:42/km pour un semi en 1:14). Elle reste un repère.
-      if (Math.abs(obs - (P.E[0] + P.E[1]) / 2) > 10) notes.push({ k: 'allures', t: `Repère : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), ta montre te voit en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue du plan : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km, tirés de ton chrono.` });
+      if (Math.abs(obs - (P.E[0] + P.E[1]) / 2) > 10) notes.push({ k: 'allures', t: `Repère : en Z2 (FC de ${Math.round(lo)} à ${hr.vt1 - 1}), ta montre te voit en moyenne à ${mmss(obs)}/km (${z2.length} séances, 120 derniers jours). Footings et sortie longue du plan : ${mmss(P.E[0])} à ${mmss(P.E[1])}/km, tirés de ton chrono.${obs < P.E[0] * 0.92 ? ' Gros écart : si ton cardio est fiable, cours tes footings au ressenti (tu peux parler sans effort) plutôt qu’à l’allure affichée. Tes allures montent dès qu’une course ou tes séances le confirment.' : ''}` });
     }
   }
   // allures du test : au-dessous du 1er seuil pour le facile, le 2e seuil pour le seuil, la VMA pour la VO2max
@@ -498,7 +504,7 @@ function core(input: any): any {
   else if (SA.accord) notes.push({ k: 'sante', t: 'Accord de ton médecin indiqué : plan complet. Signale toute douleur à la poitrine, essoufflement inhabituel ou malaise, et arrête la séance.' });
   else if (SA.niveau === 2) notes.push({ k: 'sante', t: 'Maladie chronique ou traitement : parles-en à ton médecin, surtout avant les séances intenses.' });
   if (pregnant) { peak = Math.min(peak, kmNow * 0.8 || 10); notes.push({ k: 'sante', t: 'Grossesse ou post-partum : pas d’intensité, volume réduit, avis médical conseillé (ACOG 2020).' }); }
-  if (injured) notes.push({ k: 'sante', t: 'Blessure déclarée : 3 semaines de reprise en endurance facile, sans intensité, avant le plan.' });
+  if (injured) notes.push({ k: 'sante', t: `Blessure déclarée : le plan repart vers la moitié de ton volume actuel (${Math.round(kmNow * 0.5)} km) et remonte par petits paliers. Les 3 premières semaines restent en endurance facile, sans intensité, puis l’intensité revient en douceur. Une douleur qui revient : arrête la séance et parles-en à un soignant.` });
   // phases
   const taper = !course || input.noRace ? 0 : goalM >= 42000 ? 3 : goalM >= 10000 ? 2 : 1; // 10 km : 2 semaines (70 puis 50 %), choix de Julien (déc. 2026), dans la fourchette de Bosquet 2007 (8 à 14 j)
   // plan court (5 semaines de construction ou moins) : pas de fausse phase de base, du développement puis du spécifique
@@ -520,7 +526,12 @@ function core(input: any): any {
   // 9 déc. 2026 (demande de judo, « fini la prudence ») : +10 % par semaine pour les coureurs sans facteur de risque. La règle
   // des 10 % n'a pas d'effet protecteur démontré face à une hausse plus rapide (Buist 2008) ; le risque monte nettement
   // au-delà de +30 % en deux semaines (Nielsen 2014) ; +10 %/sem le reste. Facteurs de risque (audit coach, lot 3) : +5 % gardé.
-  const fragile = Pf.years === 'lt6' || injured || age50 || multi6 || impact3;
+  // moins de 18 ans (retour du coach, 19 déc. 2026) : croissance, cartilages de croissance ; hausse prudente comme les autres facteurs
+  const jeune = (Pf.age || 99) < 18;
+  const fragile = Pf.years === 'lt6' || injured || age50 || multi6 || impact3 || jeune;
+  if (jeune && course) notes.push({ k: 'sante', t: goalM >= 42000
+    ? 'Moins de 18 ans : le marathon est déconseillé, la plupart des fédérations le réservent aux 18 ans et plus. Le plan garde ta course, avec une sortie longue de 25 km au plus et une hausse lente. Parles-en à ton médecin ou à ton club.'
+    : 'Moins de 18 ans : hausse lente du volume et sortie longue limitée. Parles-en à ton club ou à ton médecin.' });
   const ramp0 = fragile ? 0.05 : 0.10;
   // « Mon volume » au-delà de ce que la hausse conseillée atteint à temps : la hausse suit (averti dans les notes)
   const pleinesW = Math.max(1, Math.floor(build * (age50 || injured || multi6 ? 2 / 3 : 3 / 4)) - 1);
@@ -536,7 +547,7 @@ function core(input: any): any {
   const chargeW = new Set<number>((Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1 && o.prio === 'C').map((o: any) => +o.w));
   const VOL = [], LIGHT = new Set(), LTYPE = new Map<number, string>(), fulls: number[] = [];
   let since = 0;
-  let v = beginner ? Math.max(6, kmNow) : Math.max(kmNow * (injured ? 0.7 : 1), 8), lastFull = v;
+  let v = beginner ? Math.max(6, kmNow) : Math.max(kmNow * (injured ? 0.5 : 1), 8), lastFull = v;
   if (aVoulu && peak < v) { v = Math.max(8, peak); lastFull = v; } // pic choisi sous le volume actuel : on part de ce pic
   for (let w = 1; w <= weeks; w++) {
     const ph = phaseOf(w);
@@ -551,10 +562,13 @@ function core(input: any): any {
     }
     since++;
     if (w > 1) v = Math.min(peak, Math.max(v, lastFull) + clamp(lastFull * ramp, 1.5, lastFull * Math.max(0.12, ramp)));
-    if (injured && w <= 3) v = Math.min(v, kmNow * 0.7 + w);
+    /* blessure déclarée (retour du coach, 19 déc. 2026) : 3 semaines de reprise à 50, 60 puis 70 % du volume actuel, puis
+       hausse normale (+5 %/sem, profil fragile) sans remonter d'office au volume d'avant. Règle de terrain : pas de consensus
+       publié sur le pourcentage de reprise ; l'idée (repartir bas, monter par paliers) suit Nielsen 2014 et Gabbett 2016. */
+    if (injured && w <= 3) v = Math.min(v, Math.max(8, kmNow * (0.4 + 0.1 * w)));
     // reprise après blessure : les 3 premières semaines restent sous le volume d'avant (avant : remontées aussitôt au volume
     // actuel, ce qui annulait la reprise ; ça ne se voyait pas car le jour de qualité restait vide)
-    if (!(injured && w <= 3)) v = Math.max(v, Math.min(peak, kmNow));
+    if (!injured) v = Math.max(v, Math.min(peak, kmNow));
     lastFull = v; VOL.push(Math.round(v)); fulls.push(v);
   }
   // sortie longue : plafond = plus longue des 30 derniers jours (puis des 4 dernières semaines) + 10 % (Frandsen 2025), ≤ 3 h, et une part du volume
@@ -571,7 +585,7 @@ function core(input: any): any {
   // pour un gros volume, la sortie longue suit la semaine même sur 5 et 10 km (≈ 20 à 25 % du volume)
   // avec peu de sorties, la sortie longue pèse au moins 1,25 fois une sortie moyenne (4 sorties : 31 %) : sinon les footings,
   // bornés par la sortie longue, faisaient tomber la semaine sous le volume actuel (revue des 200 plans, déc. 2026 ; règle de terrain)
-  const goalLongOf = (V: any) => goalM >= 42000 || TR ? goalLong0 : Math.max(goalLong0, Math.min(V * Math.max(goalM >= 21000 ? 0.25 : 0.22, n <= 4 ? Math.min(partLongueMax(goalM, n), 1.25 / Math.max(n, 1)) : 0), goalM >= 21000 ? 30 : 26));
+  const goalLongOf = (V: any) => goalM >= 42000 || TR ? goalLong0 : Math.max(goalLong0, Math.min(V * Math.max(goalM >= 21000 ? 0.25 : 0.22, n <= 4 ? Math.min(partLongueMax(goalM, n, Pf.age), 1.25 / Math.max(n, 1)) : 0), goalM >= 21000 ? 30 : 26));
   let goalLong = goalLong0;
   // sans sortie mesurée : la plus longue sortie estimée à 1,25 sortie moyenne (au moins 30 % de la semaine) ; avec 3 sorties,
   // 30 % bridait la première semaine sous le volume actuel (revue des 200 plans, déc. 2026 ; règle de terrain)
@@ -624,7 +638,7 @@ function core(input: any): any {
     // 3 h au plus, comptées à la borne rapide de l'endurance : depuis les footings à 65–75 % du seuil (7 déc. 2026), le milieu
     // de la plage coupait la sortie longue marathon sous les 35 km choisis par Julien (règle de terrain)
     const timeL = timeLOf();
-    const shareMax = partLongueMax(goalM, n);
+    const shareMax = partLongueMax(goalM, n, Pf.age);
     const shareL0 = goalM >= 42000 ? (n <= 3 ? 0.55 : n === 4 ? 0.48 : 0.4) : goalM >= 21000 ? (n <= 3 ? 0.45 : 0.38) : (n <= 3 ? 0.42 : n === 4 ? 0.35 : 0.3);
     const shareL = Math.min(shareL0, shareMax); // Pfitzinger, Higdon : la sortie longue marathon pèse 35 à 50 % de la semaine
     const capL1 = Math.max(capL, Math.min(Math.max(...longs.slice(-4)) + 1, 10)); // +10 % (Frandsen) ou +1 km pour les sorties de moins de 10 km
@@ -637,6 +651,10 @@ function core(input: any): any {
     // restait figé (19 km pendant 19 semaines, sortie longue de 9 km pour un semi) et l'objectif était déclassé
     // (revue des 200 plans, déc. 2026). La part de la semaine (plus bas) la borne toujours.
     if (ph < 3 && !injured && !light && course && !beginner && !(reprise && w <= 2)) L = Math.max(L, Math.min(capL1, timeL, maxL, goalLong, VOL[w - 1] * shareMax));
+    // préparation courte (4 semaines ou moins) pour un 5 ou un 10 km : la fraîcheur prime, pas la sortie longue (retour du coach,
+    // 19 déc. 2026 : 14 km de sortie longue à 3 semaines d'un 5 km). Règle de terrain : 10 km pour le 5 km, 14 km pour le 10 km.
+    if (course && weeks <= 4 && goalM <= 10000) L = Math.min(L, goalM <= 5000 ? 10 : 14);
+    if (jeune) L = Math.min(L, 25); // moins de 18 ans : 25 km au plus (règle de terrain)
     L = Math.max(1, Math.floor(L));
     // —— séances de qualité ——
     const qual: any[] = [];
@@ -782,6 +800,7 @@ function core(input: any): any {
     };
     const plan0 = (() => {
       if (stop || pregnant || (injured && w <= 3) || (reprise && w <= 2)) return [];
+      if (injured && w <= 6) return ['fart']; // après une blessure : 3 semaines de fartlek doux avant le fractionné
       if (cyc) {
         const c = cycPos(w), k = Math.floor((w - 1) / 6), spe = goalM <= 5000 ? 'I' : 'T', aut = spe === 'I' ? 'T' : 'I';
         if (c === 5) return []; // semaine du test : le test remplace la sortie longue
@@ -933,6 +952,10 @@ function core(input: any): any {
           for (let r = 0; r < 4 && sh > Math.max(0.2, base) + 0.005; r++) { const g = a.spec.seq.find((x: any) => x.k === 'rep'); if (!g || g.n <= 2) break; g.n--; a.t = a.t.replace(/\d+ ×/, g.n + ' ×'); a.km = KT.specKm(a.spec); a.sec = KT.specSec(a.spec); sh = hardShare(); }
           out[i] = cur;
           if (sh > Math.max(0.2, base) + 0.005 || seen.has(a.t)) continue;
+          /* sous contrainte (blessure, 6 h et plus d'autres sports, semaine allégée), jamais plus dur que la séance prévue (retour du
+             coach, 19 déc. 2026 : les variantes ne doivent pas contourner les contraintes) : charge et minutes intenses au plus +5 % */
+          if (injured || multi6 || light) { const c0 = chargeSeance(cur, P), c1 = chargeSeance(a, P);
+            if (c1.interne > c0.interne * 1.05 + 1 || c1.intenseMin > c0.intenseMin * 1.05 + 0.5) continue; }
           seen.add(a.t); alt.push(a);
         }
         if (alt.length) cur.alt = alt;
@@ -1091,7 +1114,7 @@ function core(input: any): any {
   function lisser(wk: any) {
     if (wk.ph >= 3 || wk.partTemps || wk.days.some((x: any) => x.f === 'race')) return;
     const li = wk.days.findIndex((x: any) => x.f === 'l'); if (li < 0) return;
-    const sh = partLongueMax(goalM, n), s0 = wk.days[li];
+    const sh = partLongueMax(goalM, n, Pf.age), s0 = wk.days[li];
     const autresKm = wk.days.reduce((a: number, x: any, i: number) => a + (i === li ? 0 : x.km), 0) + (wk.doubles || []).reduce((a: number, [, x]: any) => a + x.km, 0);
     const Lmax = Math.max(Math.min(s0.km, 6), Math.floor(sh * autresKm / (1 - sh)));
     if (s0.km <= Lmax) return;
@@ -1117,7 +1140,7 @@ function core(input: any): any {
       let over = wk.vol - lim;
       if (over > 0) {
         const li = wk.days.findIndex((x: any) => x.f === 'l');
-        if (li >= 0) { const s0 = wk.days[li], dL = Math.min(s0.km - 3, Math.ceil(over * partLongueMax(goalM, n))); if (dL > 0) { raccourcir(wk, li, s0.km - dL); over -= dL; } }
+        if (li >= 0) { const s0 = wk.days[li], dL = Math.min(s0.km - 3, Math.ceil(over * partLongueMax(goalM, n, Pf.age))); if (dL > 0) { raccourcir(wk, li, s0.km - dL); over -= dL; } }
         const es = wk.days.map((x: any, i: number) => ({ x, i })).filter(({ x }: any) => x.f === 'e').sort((a: any, b: any) => b.x.km - a.x.km);
         // footing raccourci sur place (lignes droites, piste et titre gardés)
         for (const { x } of es) { if (over <= 0) break; const g = x.spec && x.spec.seq.find((y: any) => y.k === 'run' || y.k === 'wu'); if (!g) continue; const k = Math.max(Math.min(kmMinE(), x.km), Math.round(x.km - over)); const d = Math.min(x.km - k, g.km - 1); if (d > 0) { g.km -= d; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec); over -= d; } }
@@ -1161,7 +1184,7 @@ function core(input: any): any {
     const maxE = Math.max(0, ...cands.map((c: any) => c.x.km));
     // semaine allégée : footings d'abord, mais la sortie longue garde sa part de la semaine (lot 2)
     const lo = wk.days.find((x: any) => x.f === 'l'), tot = wk.days.reduce((a: number, x: any) => a + (x.f === 'race' ? 0 : x.km), 0) + (wk.doubles || []).reduce((a: number, [, x]: any) => a + x.km, 0);
-    const partOk = !lo || lo.km / Math.max(1, tot - 1) <= partLongueMax(goalM, n);
+    const partOk = !lo || lo.km / Math.max(1, tot - 1) <= partLongueMax(goalM, n, Pf.age);
     if (!(footingsDabord && cands.length && partOk)) wk.days.forEach((x: any) => { const g = x.spec && x.spec.seq[0]; if (x.f === 'l' && g && g.k === 'run' && g.km >= 5 && x.km - 1 >= maxE + 1) cands.push({ x, g }); });
     if (!cands.length) return false;
     const { x, g } = cands.sort((a: any, b: any) => b.x.km - a.x.km)[0]; g.km = Math.round((g.km - Math.min(1, g.km - 3)) * 10) / 10; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec); return true;
@@ -1286,11 +1309,15 @@ function core(input: any): any {
       const cible = Math.min(kmMinE(DAYS[i]), Lk || 99); if (avantCourse || x.km >= cible) return;
       // semaine allégée : une sortie de moins plutôt que des footings émiettés (la baisse de charge reste réelle)
       const volS = wk.days.reduce((a: number, y: any) => a + (y.f === 'race' ? 0 : y.km || 0), 0);
-      if (wk.light && wk.days.filter((y: any) => y.f !== 'r').length > 2 && Lk <= (volS - x.km) * partLongueMax(goalM, n)) { wk.days[i] = S.repos(); wk.moinsUne = true; return; }
+      if (wk.light && !(wk.doubles || []).some(([j]: any) => j === i) && wk.days.filter((y: any) => y.f !== 'r').length > 2 && Lk <= (volS - x.km) * partLongueMax(goalM, n, Pf.age)) { wk.days[i] = S.repos(); wk.moinsUne = true; return; }
       if (wk.light) return; // semaine allégée sans sortie à retirer : ses footings courts sont la baisse de charge voulue
       const seg = x.spec.seq.find((y: any) => y.k === 'run' || y.k === 'wu'); if (!seg) return;
       // le volume au pic choisi par le coureur reste une contrainte : le footing ne monte que dans la marge qui reste
-      const marge = aVoulu && voulu < 9000 ? Math.max(0, voulu + 1 - volS) : Infinity, plus = Math.min(cible - x.km, marge);
+      // ni la hausse par semaine (+10 % sur la semaine pleine d'avant, garde-fou « hausse »)
+      const pf = weeksOut.slice(0, wi).reverse().find((y: any) => y.ph < 3 && !y.light && !y.days.some((z: any) => z.f === 'race'));
+      const volT = volS + (wk.doubles || []).reduce((a: number, [, y]: any) => a + y.km, 0);
+      const margeH = pf && wk.ph < 3 && !wk.light ? Math.max(0, Math.floor(pf.vol * (1 + Math.max(0.1, ramp))) - volT) : Infinity;
+      const marge = Math.min(margeH, aVoulu && voulu < 9000 ? Math.max(0, voulu + 1 - volS) : Infinity), plus = Math.min(cible - x.km, marge);
       if (plus <= 0) return;
       seg.km += plus; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec);
     });
@@ -1320,7 +1347,7 @@ function core(input: any): any {
       const L0 = wk.days.find((x: any) => x.f === 'l');
       const Lw = L0 ? L0.km : 0;
       // footings d'abord, sans que la sortie longue dépasse sa part ; puis la sortie longue elle-même (-10 % au plus par tour)
-      let trop = Math.min(volW(wk) - cible, volW(wk) - Math.ceil(Lw / partLongueMax(goalM, n)));
+      let trop = Math.min(volW(wk) - cible, volW(wk) - Math.ceil(Lw / partLongueMax(goalM, n, Pf.age)));
       for (const x of wk.days.filter((y: any) => y.f === 'e' && y.spec).sort((p: any, q: any) => q.km - p.km)) { if (trop <= 0) break; trop -= reduire(x, Math.min(trop, x.km - 3)); }
       if (volW(wk) > cible && L0) {
         // sans casser la progression des semaines suivantes (garde-fou « longue » : +10 % sur la plus longue des 4 semaines d'avant)
@@ -1333,6 +1360,23 @@ function core(input: any): any {
     if (part() > Math.max(0.24, partAvant)) wk.days = JSON.parse(avant);
   });
   revol();
+  /* volume au pic choisi atteint au km près (retour du coach, 19 déc. 2026 : « 37 km acceptés, 35 au pic ») : s'il manque 1 ou
+     2 km à la semaine la plus chargée, ils vont au footing qui a de la marge de temps, sans casser la hausse par semaine */
+  if (aVoulu && voulu < 9000 && !stop && !pregnant) {
+    const pleines = weeksOut.filter((w: any) => w.ph < 3 && !w.light && !w.days.some((x: any) => x.f === 'race'));
+    const top = pleines.reduce((a: any, w: any) => (!a || w.vol > a.vol ? w : a), null);
+    const manque = top ? Math.round(voulu) - top.vol : 0;
+    if (top && manque >= 1 && manque <= 2) {
+      const i = weeksOut.indexOf(top), prev = weeksOut.slice(0, i).reverse().find((w: any) => w.ph < 3 && !w.light && !w.days.some((x: any) => x.f === 'race'));
+      if (!prev || top.vol + manque <= prev.vol * (1 + Math.max(0.1, ramp)) + 1) {
+        let reste = manque;
+        top.days.forEach((x: any, d: number) => { if (reste <= 0 || x.f !== 'e' || !x.spec) return; const g = x.spec.seq.find((y: any) => y.k === 'run'); if (!g) return;
+          const lim = d < 5 ? durMax : durOf(DAYS[d]), place = Math.floor((lim - x.sec) / KT.paceMid('E')); const plus = Math.min(reste, place); if (plus <= 0) return;
+          g.km += plus; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec); reste -= plus; });
+        revol();
+      }
+    }
+  }
   // autres sports (lot 3) : les jours sans course accueillent le vélo ou la natation faciles ; conseil de placement
   if (AU.endurance && AU.heures >= 2 && !stop) weeksOut.forEach((wk: any) => wk.days.forEach((x: any) => { if (x.f === 'r') x.autre = true; }));
   if (AU.heures >= 3 && !stop) notes.push({ k: 'multisport', t: `Autres sports : place leurs séances dures le jour de ta séance de qualité à pied ou la veille d’un repos, jamais la veille de ta qualité ou de ta sortie longue.${multi6 ? ' Avec 6 h et plus par semaine, une seule séance dure à pied, et une semaine plus légère toutes les 3 semaines : allège aussi les autres sports cette semaine-là.' : impact3 ? ' Tes sports collectifs ou de combat apportent déjà du travail rapide : une seule séance dure à pied par semaine.' : ''}` });
@@ -1354,15 +1398,18 @@ function core(input: any): any {
   // dérouler la course-marche jusqu'à 30 min sans marcher (avant : P01 jugée infaisable sur les km)
   const longueOk = reached >= need * 0.95, volumeOk = beginner || picAtteint >= picMinObjectif * 0.95;
   const feasible = !course || (beginner ? rwWeeks.length >= 6 && (goalM <= 5000 || (longueOk && picAtteint >= picMinObjectif * 0.95)) : longueOk && volumeOk);
-  if (partNote && !stop) notes.push({ k: 'longue', t: `Avec ${n} sortie${n > 1 ? 's' : ''} par semaine, ta sortie longue reste sous ${Math.round(partLongueMax(goalM, n) * 100)} % de la semaine : ajoute une sortie pour courir plus et allonger la sortie longue.` });
+  if (partNote && !stop) notes.push({ k: 'longue', t: `Avec ${n} sortie${n > 1 ? 's' : ''} par semaine, ta sortie longue reste sous ${Math.round(partLongueMax(goalM, n, Pf.age) * 100)} % de la semaine : ajoute une sortie pour courir plus et allonger la sortie longue.` });
   if (!beginner && !injured && !pregnant && !stop && weeksOut[0] && weeksOut[0].vol < kmNow * 0.8 && !notes.some((x: any) => x.k === 'temps')) notes.push({ k: 'temps', t: `Avec tes disponibilités (${n} séances, ${Math.round(durMax / 60)} min au plus en semaine), Tempo ne peut placer que ${weeksOut[0].vol} km la première semaine, moins que tes ${Math.round(kmNow)} km actuels. Allonge une séance ou ajoute un jour pour garder ton volume.` });
   if (aVoulu && !stop && !pregnant && voulu < 9000) {
     const atteint = Math.max(...weeksOut.map((w: any) => w.vol)), montee = Math.max(...VOL);
     const pourquoi = voulu > limVoulu + 0.5 ? 'c’est ce que permet le temps que tu as donné'
       : montee < voulu - 1.5 ? 'pas assez de semaines pour monter plus haut à +7 % par semaine au plus'
-      : atteint < voulu - 3 ? `avec ${n} sorties par semaine, les footings restent courts (récupération après une séance dure, veille de la sortie longue) : ajoute une sortie pour monter plus haut` : '';
+      : atteint < voulu - 3 ? `avec ${n} sorties par semaine, les footings restent courts (récupération après une séance dure, veille de la sortie longue) : ajoute une sortie pour monter plus haut`
+      // un seul chiffre partout (retour du coach, 19 déc. 2026 : « 37 km acceptés, 35 au pic ») : tout écart d'un km ou plus est dit
+      : atteint < voulu - 0.5 ? 'la hausse par semaine, les semaines légères et ta sortie longue ne laissent pas monter plus haut d’ici la course' : '';
     // « Mon volume » au-delà des conseils : on le fait, et on le dit
     if (libre && (durMax > durChoisie || ramp > ramp0)) notes.push({ k: 'volume', t: `Tu as choisi ${Math.round(voulu)} km par semaine au pic, au-delà de ce que Tempo conseille${durMax > durChoisie ? ` : séances de semaine jusqu’à ${Math.round(durMax / 60)} min au lieu de ${Math.round(durChoisie / 60)}` : ''}${ramp > ramp0 + 0.005 ? `${durMax > durChoisie ? ',' : ' :'} hausse jusqu’à ${Math.round(ramp * 100)} % par semaine au lieu de ${Math.round(ramp0 * 100)} %` : ''}.${atteint < voulu - 3 ? ` Le plan monte jusqu’à ${Math.round(atteint)} km (sortie longue bornée par ta distance, semaines allégées).` : ''} Le risque de blessure augmente : écoute la fatigue et baisse le volume si une douleur apparaît.${durMax > durChoisie + 1800 ? ' Des footings du matin (biquotidien) raccourciraient tes séances.' : ''}` });
+    else if (atteint > voulu + 0.5) notes.push({ k: 'volume', t: `Tu as choisi ${Math.round(voulu)} km par semaine au pic ; le plan monte à ${Math.round(atteint)} km : il garde ton volume actuel et des footings d’au moins 20 à 35 min.` });
     else notes.push({ k: 'volume', t: pourquoi ? `Tu vises ${Math.round(voulu)} km par semaine au pic ; le plan monte jusqu’à ${Math.round(atteint)} km : ${pourquoi}.` : `Volume au pic : ${Math.round(atteint)} km par semaine, ${G.peakSrc === 'tempo' ? 'la proposition de Tempo que tu as choisie' : 'le volume que tu as choisi'}.` });
   }
   // volume que demanderait l'objectif, comparé à ce que le plan atteint vraiment (hausse de 7 % par semaine au plus, longueurs
@@ -1381,7 +1428,7 @@ function core(input: any): any {
   weeksOut.forEach((wk: any) => { const vw = vdotSemaine(wk.w); const Q = pacesOf(vw); wk.vdot = Math.round(vw * 10) / 10; wk.paces = avecDerivees({ ...P, M: Q.M * (P.M / Pd.M), T: Q.T * (P.T / Pd.T), I: Q.I * (P.I / Pd.I), R: Q.R * (P.R / Pd.R) }, vw); });
   // santé niveau 4 (symptôme) : aucune séance tant que l'accord du médecin n'est pas indiqué
   if (sansSeance) weeksOut.forEach((wk: any) => { wk.days = wk.days.map(() => S.repos()); wk.doubles = []; wk.vol = 0; });
-  return { feasible, course, need, reached, picMinObjectif, picAtteint, longueOk, volumeOk, volumeLibre: libre && (durMax > durChoisie || ramp > ramp0) ? { dur: Math.round(durMax / 60), hausse: Math.round(ramp * 100) } : undefined, sante: SA, autres: AU.heures ? AU : undefined, cycle: cyc || undefined,
+  return { age: Pf.age || null, feasible, course, need, reached, picMinObjectif, picAtteint, longueOk, volumeOk, volumeLibre: libre && (durMax > durChoisie || ramp > ramp0) ? { dur: Math.round(durMax / 60), hausse: Math.round(ramp * 100) } : undefined, sante: SA, autres: AU.heures ? AU : undefined, cycle: cyc || undefined,
     // hausse : +10 %/sem et pas de plafond Tempo sur le temps intense sans facteur de risque ; +5 % et plafond sinon
     hausse: Math.round(ramp0 * 100), intenseLibre: !fragile || undefined,
     // renfo individualisé (cahier du coach, lot 4) : sauts à partir de quelle semaine (null = jamais dans ce plan), spécialité,
@@ -1396,6 +1443,7 @@ function core(input: any): any {
 export function buildPlan(input: any): any {
   const plan = buildPlan0(input);
   try { plan.gardeFous = check(plan, input); } catch { plan.gardeFous = []; }
+  try { plan.alertes = alertes(plan, input); } catch { plan.alertes = []; }
   return plan;
 }
 
@@ -1484,6 +1532,12 @@ export function proposeVolume(input: any): any {
   // 6 h et plus d'autres sports (cahier du coach, lot 3) : proposition à pied 15 % plus basse, jamais sous le minimum qui
   // garde l'objectif ; le coureur reste libre de choisir plus
   if (base.autres && base.autres.heures >= 6) { const lo = F.faisable && F.picMin ? F.picMin : 0; p.conseil = Math.max(lo, Math.round(p.conseil * 0.85)); p.bas = Math.min(p.bas, p.conseil); p.haut = Math.max(p.conseil, Math.round(p.haut * 0.85)); }
+  // la proposition = ce que le plan atteint vraiment avec elle (retour du coach, 19 déc. 2026 : 37 km proposés, 35 au pic)
+  const atteintAvec = (pk: number) => { const b = buildPlan({ ...input, goal: { ...(input.goal || {}), peak: pk, peakSrc: 'tempo' } }); return b && b.weeks && b.weeks.length ? Math.max(...b.weeks.map((w: any) => w.vol)) : pk; };
+  // jamais sous le minimum qui garde l'objectif faisable (P0.5) : là, l'écart restant est dit dans le plan
+  const reelC = atteintAvec(p.conseil), plancher = F.faisable && F.picMin ? F.picMin : 0;
+  if (reelC < p.conseil) { p.conseil = Math.max(plancher, reelC); p.bas = Math.max(Math.min(p.bas, p.conseil), Math.min(plancher, p.conseil)); }
+  if (p.haut > p.conseil) { const reelH = atteintAvec(p.haut); p.haut = Math.max(p.conseil, Math.min(p.haut, reelH)); }
   return { ...p, vdotEstime: vdotEstime(base.src && base.src.vdot), picMin: F.picMin, faisable: F.faisable, objectif: F.objectif, moyAn: v6 ? v6.moy : null, hautAn: v6 ? v6.haut : null, semAn: v6 ? v6.sem : 0, kmNow: Math.round(base.kmNow), vdot: Math.round(base.vdot * 10) / 10, vdotBut: Math.round((base.vdotBut || base.vdot) * 10) / 10, cible: !!(input.goal && input.goal.target), tempo: Math.max(...base.weeks.map((w: any) => w.vol)) };
 }
 
@@ -1535,7 +1589,7 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     longs.push(L);
     // cahier du coach, lot 2 : la sortie longue garde sa part de la semaine (hors semaines de course et d'affûtage)
     const Ll = Math.max(0, ...wk.days.filter((s: any) => s.f === 'l').map((s: any) => s.km));
-    if (wk.ph < 3 && !wk.race && !wk.partTemps && !wk.days.some((s: any) => s.f === 'race') && Ll > 6 && Ll > wk.vol * partLongueMax(plan.goalM, plan.n) + 1.5) add('part-longue', wk.w, `sortie longue ${Ll} km pour ${wk.vol} km dans la semaine (${Math.round(Ll / Math.max(1, wk.vol) * 100)} %)`);
+    if (wk.ph < 3 && !wk.race && !wk.partTemps && !wk.days.some((s: any) => s.f === 'race') && Ll > 6 && Ll > wk.vol * partLongueMax(plan.goalM, plan.n, plan.age) + 1.5) add('part-longue', wk.w, `sortie longue ${Ll} km pour ${wk.vol} km dans la semaine (${Math.round(Ll / Math.max(1, wk.vol) * 100)} %)`);
     if (!plan.trail && L > 35.5) add('longue-35', wk.w, `sortie longue de ${L} km (35 km au plus)`);
     wk.days.forEach((s: any) => { if (s.f !== 'race' && s.sec > (plan.trail ? 4.25 : 3.25) * 3600) add('durée', wk.w, `séance de ${Math.round(s.sec / 60)} min`); });
     wk.days.forEach((s: any, i: any) => { if (i < 5 && s.f !== 'l' && s.f !== 'race' && s.f !== 'r' && G.dur && !plan.volumeLibre && s.sec > (+G.dur * 60) * 1.15 + 300) add('durée-semaine', wk.w, `${s.t} : ${Math.round(s.sec / 60)} min pour ${G.dur} min disponibles`); });
@@ -1604,5 +1658,31 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
       if (plan.autres && plan.autres.heures >= 6 && wk.ph < 3 && c.dures > 1) add('multisport', wk.w, `${c.dures} séances dures à pied avec ${plan.autres.heures} h d'autres sports`);
     });
   }
+  /* garde-fous de santé (retour du coach, 19 déc. 2026 : « garde-fous quasi silencieux sur les cas rouges ») : ce que les notes
+     annoncent doit se vérifier dans les séances */
+  const H = (input.declared && input.declared.sante) || {}, intense = (s: any) => ['q', 'v'].includes(s.f) || (s.spec && s.spec.seq.some((g: any) => g.k === 'rep' && g.p !== 'M' && g.p !== 'fart'));
+  if (H.blessure === 'oui') W.slice(0, 3).forEach((wk: any) => wk.days.forEach((s: any) => { if (intense(s)) add('blessure', wk.w, `${s.t} pendant la reprise après blessure`); }));
+  if (H.grossesse === 'oui') W.forEach((wk: any) => wk.days.forEach((s: any) => { if (intense(s)) add('grossesse', wk.w, `${s.t} malgré la grossesse`); }));
+  if (plan.age && plan.age < 18) W.forEach((wk: any) => wk.days.forEach((s: any) => { if (s.f === 'l' && s.km > 25.5) add('jeune', wk.w, `sortie longue de ${s.km} km avant 18 ans`); }));
+  return out;
+}
+
+/**
+ * Alertes du plan (retour du coach, 19 déc. 2026) : les situations à risque, même quand le plan respecte toutes ses règles.
+ * check() dit si une règle est enfreinte ; alertes() dit ce qu'il faut surveiller. rouge = avis médical ou objectif hors de
+ * portée ; orange = à surveiller.
+ */
+export function alertes(plan: any, input: any): { niveau: 'rouge' | 'orange'; k: string; t: string }[] {
+  const out: any[] = [], H = (input.declared && input.declared.sante) || {}, G = input.goal || {};
+  const add = (niveau: 'rouge' | 'orange', k: string, t: string) => out.push({ niveau, k, t });
+  if (plan.statut === 'attente') add('rouge', 'sante', 'Avis médical attendu avant l’intensité et la course.');
+  if (H.grossesse === 'oui') add('rouge', 'grossesse', 'Grossesse : pas d’intensité, volume réduit, avis médical.');
+  if (H.blessure === 'oui') add('orange', 'blessure', 'Blessure déclarée : reprise progressive, arrêt si la douleur revient.');
+  if (H.chronique === 'oui' || H.traitement === 'oui') add('orange', 'chronique', 'Maladie chronique ou traitement : avis médical avant l’intensité.');
+  if (plan.age && plan.age < 18) add(plan.goalM >= 42000 ? 'rouge' : 'orange', 'jeune', plan.goalM >= 42000 ? 'Moins de 18 ans et marathon : déconseillé.' : 'Moins de 18 ans : hausse lente, sortie longue limitée.');
+  if (plan.statut === 'non') add('rouge', 'faisable', 'Objectif non réalisable dans les contraintes actuelles.');
+  else if (plan.statut === 'conditions') add('orange', 'faisable', 'Objectif réalisable sous conditions.');
+  if (plan.course && G.weeks && G.weeks < 4) add('orange', 'court', `Préparation de ${G.weeks} semaine${G.weeks > 1 ? 's' : ''} : entretien et fraîcheur, pas de progrès attendu.`);
+  if (plan.vdotBut && plan.vdot && plan.vdotBut > plan.vdot * 1.15) add('orange', 'cible', `Chrono visé très au-delà du niveau actuel (+${Math.round((plan.vdotBut / plan.vdot - 1) * 100)} % de VDOT).`);
   return out;
 }

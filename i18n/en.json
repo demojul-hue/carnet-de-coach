@@ -8085,5 +8085,19 @@
 "Il allège les jours suivants seulement si plusieurs signaux de récupération vont dans le même sens": "It lightens the following days only if several recovery signals point the same way",
 "Jamais de séance ajoutée ni de hausse": "Never an added session nor an increase",
 "les garde-fous ne changent jamais.": "the safeguards never change.",
-"{0} · récupération · {1}": "{0} · recovery · {1}"
+"{0} · récupération · {1}": "{0} · recovery · {1}",
+"Tu vises {0} km par semaine au pic ; le plan monte jusqu’à {1} km : la hausse par semaine, les semaines légères et ta sortie longue ne laissent pas monter plus haut d’ici la course.": "You aim for {0} km per week at peak; the plan goes up to {1} km: the weekly increase, the lighter weeks and your long run don't allow going higher before the race.",
+"la hausse par semaine, les semaines légères et ta sortie longue ne laissent pas monter plus haut d’ici la course": "the weekly increase, the lighter weeks and your long run don't allow going higher before the race",
+"Tu as choisi {0} km par semaine au pic ; le plan monte à {1} km : il garde ton volume actuel et des footings d’au moins {2} à {3} min.": "You chose {0} km per week at peak; the plan goes up to {1} km: it keeps your current volume and easy runs of at least {2} to {3} min.",
+"Blessure déclarée : le plan repart vers la moitié de ton volume actuel ({0} km) et remonte par petits paliers.": "Injury reported: the plan restarts at about half your current volume ({0} km) and builds back in small steps.",
+"Les {0} premières semaines restent en endurance facile, sans intensité, puis l’intensité revient en douceur.": "The first {0} weeks stay easy, with no intensity, then intensity comes back gently.",
+"Une douleur qui revient : arrête la séance et parles-en à un soignant.": "If the pain comes back: stop the session and see a health professional.",
+"Moins de {0} ans : le marathon est déconseillé, la plupart des fédérations le réservent aux {1} ans et plus.": "Under {0}: the marathon is not recommended, most federations reserve it for runners aged {1} and over.",
+"Le plan garde ta course, avec une sortie longue de {0} km au plus et une hausse lente.": "The plan keeps your race, with a long run of {0} km at most and a slow increase.",
+"Parles-en à ton médecin ou à ton club.": "Talk to your doctor or your club about it.",
+"Moins de {0} ans : hausse lente du volume et sortie longue limitée.": "Under {0}: slow volume increase and a limited long run.",
+"Parles-en à ton club ou à ton médecin.": "Talk to your club or your doctor about it.",
+"Gros écart : si ton cardio est fiable, cours tes footings au ressenti (tu peux parler sans effort) plutôt qu’à l’allure affichée.": "Big gap: if your heart rate is reliable, run your easy runs by feel (you can talk without effort) rather than at the pace shown.",
+"Tes allures montent dès qu’une course ou tes séances le confirment.": "Your paces go up as soon as a race or your sessions confirm it.",
+"sans sortie": "without a run"
 }
