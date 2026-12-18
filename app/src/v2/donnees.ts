@@ -16,7 +16,8 @@ import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
 
-type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any };
+type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any;
+  /** dernière synchro réussie des séances (moteur adaptatif : un jour vide avant elle est une séance manquée, après elle une séance pas encore arrivée) */ syncAt?: number; montre?: boolean };
 type Msg = (texte: string, part?: number) => void;
 
 const IDB = {
@@ -116,6 +117,7 @@ export const planNolioEP = () => { const j = store.get(NK); return j ? nolioVers
 export async function deconnecter(): Promise<void> {
   try { await fetch(base() + '/logout', { method: 'POST', headers: H() }); } catch { /* hors connexion */ }
   const c = cfg(); delete c.token; store.set('coach-sync', c); await IDB.set('sync', null).catch(() => {});
+  if (DATA) { DATA.montre = false; await sauver().catch(() => {}); } // sans montre, une journée vide n'est plus « à synchroniser »
 }
 
 /** Synchro de la montre : résumés des séances, profil de la montre, puis fichiers détaillés (quota COROS : 50 par jour). */
@@ -144,6 +146,7 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
     if (a.fit === false) r.noFit = true; else r.fitPending = true;
     fresh.push(r);
   }
+  D.syncAt = Date.now(); D.montre = true;
   D.other = mergeAutres(D.other || [], all.map(toAutre).filter(Boolean) as any[]);
   D.runs = mergeRuns(D.runs, fresh);
   D.lastDate = Math.max(D.runs.length ? D.runs[D.runs.length - 1].date : 0, ...(D.other || []).map((o: any) => o.date), 0);

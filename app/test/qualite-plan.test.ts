@@ -12,19 +12,19 @@ const julien = { ...base, kmv: 90, refs: { '1500': ref('4:05', 2026, 7), semi: r
 const travail = (s: any) => s && s.spec && (['q', 'v'].includes(s.f) || s.spec.seq.some((g: any) => g.k === 'rep'));
 const plain = (s: any) => s && s.f === 'e' && s.spec && !s.spec.seq.some((g: any) => g.k === 'rep' || g.k === 'strides');
 
-test('coureur confirmé, 7 sorties : piste le mardi, tempo à l’allure marathon le jeudi, séance le samedi, longue le dimanche', () => {
+// audit du 18 déc. 2026 (mission de judo, cas 7) : plus de séance la veille de la sortie longue ; le samedi reste facile
+test('coureur confirmé, 7 sorties : piste le mardi, tempo à l’allure marathon le jeudi, samedi facile, longue le dimanche', () => {
   const inp = entree(julien), pl: any = buildPlan(inp);
-  assert.deepEqual(pl.qDays, ['ma', 'je', 'sa']);
+  assert.deepEqual(pl.qDays, ['ma', 'je']);
+  assert.ok(pl.notes.some((n: any) => n.k === 'jours' && /sans deux jours durs/.test(n.t)));
   const pleines = pl.weeks.filter((w: any) => !w.light && w.ph >= 1 && w.ph < 3);
   assert.ok(pleines.length >= 6);
   for (const w of pleines) {
     assert.ok(travail(w.days[1]) && w.days[1].spec.piste, `S${w.w} mardi : ${w.days[1].t}`);
     assert.match(w.days[3].t, /allure marathon/, `S${w.w} jeudi : ${w.days[3].t}`);
-    assert.ok(travail(w.days[5]), `S${w.w} samedi : ${w.days[5].t}`);
+    assert.ok(!['q', 'v'].includes(w.days[5].f), `S${w.w} samedi : ${w.days[5].t}`);
   }
-  // une semaine sur deux au moins, la longue a de l'allure marathon ; l'autre, le samedi est une vraie séance (côtes)
   assert.ok(pleines.filter((w: any) => w.days[6].spec.seq.some((g: any) => g.p === 'M')).length >= 3);
-  assert.ok(pleines.some((w: any) => /Côtes/.test(w.days[5].t)));
   assert.deepEqual(check(pl, inp), []);
 });
 
@@ -55,7 +55,8 @@ test('Sans facteur de risque : +10 % par semaine, pas de plafond Tempo sur le te
   assert.ok(hausse(libre) > 1.07 && hausse(libre) <= 1.13, String(hausse(libre)));
   assert.ok(hausse(prudent) <= 1.1, String(hausse(prudent)));
   assert.deepEqual(check(libre, inp()), []); assert.deepEqual(check(prudent, inp({ age: 55 })), []);
-  // 3 séances clés dès 6 mois de course, sans seuil de VDOT (Hansons 2016)
+  // dès 6 mois de course, sans seuil de VDOT (Hansons 2016) : autant de séances clés que les jours le permettent sans deux jours
+  // durs d'affilée (ici lu-ma-me-je-sa-di, longue le dimanche : mardi et jeudi)
   const q = (pl: any) => pl.weeks.filter((w: any) => w.ph >= 1 && w.ph < 3 && !w.light).map((w: any) => w.days.filter((s: any) => ['q', 'v'].includes(s.f)).length);
-  assert.ok(q(buildPlan(inp({ refs: { '10k': { s: 52 * 60, year: 2026 } }, dur: '6-24' }))).some((n: number) => n >= 3));
+  assert.ok(q(buildPlan(inp({ refs: { '10k': { s: 52 * 60, year: 2026 } }, dur: '6-24' }))).some((n: number) => n >= 2));
 });

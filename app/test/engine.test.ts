@@ -16,12 +16,13 @@ test('Moteur : 200 profils simulés, du débutant au niveau mondial, passent tou
   assert.deepEqual(bad, []);
 });
 
-test('Moteur : un débutant qui vise un marathon reçoit une distance atteignable, et le message le dit', () => {
+test('Moteur : un débutant qui vise un marathon garde sa course, avec un statut honnête, et le message le dit', () => {
+  // audit du 18 déc. 2026 (choix de judo) : plus de déclassement, la vraie course reste le jour J avec son statut
   const p = PROFILS.find((x) => x.ci === 0 && x.input.goal.dist === 'mara');
   const pl = buildPlan(p.input);
-  // distance plus courte, ou (45 min de sortie longue au plus, footings à 65–75 % du seuil) plan de mise en route sans course
-  assert.ok((pl.goalAsked === 42195 && pl.goalM < 42195) || pl.notes.some((n: any) => n.k === 'faisable' && /mise en route/.test(n.t)));
-  assert.ok(pl.notes.some((n: any) => n.k === 'faisable'));
+  assert.equal(pl.goalM, 42195);
+  assert.ok(['non', 'conditions'].includes(pl.statut), pl.statut);
+  assert.ok(pl.notes.some((n: any) => n.k === 'faisable' && /marathon/i.test(n.t)));
   assert.ok(pl.weeks.slice(0, 4).every((w: any) => w.days.every((s: any) => !['q', 'v'].includes(s.f))));
 });
 
@@ -85,10 +86,10 @@ test('Moteur : un temps mesuré à deux fois le chrono visé est écarté (bug d
   assert.equal(merge({ now, goal: { ...goal, target: 2400 }, watch: { perfs: [{ m: 10000, s: 2010, year: 2026, month: 11 }] } }).profile.vdot, 63.9);
 });
 
-test('Moteur : objectif déclassé, le chrono visé de la course choisie reste connu (estimation affichée pour elle)', () => {
-  const pl = PROFILS.map((p) => ({ p, pl: buildPlan({ ...p.input, goal: { ...p.input.goal, target: 3000 } }) })).find((x) => x.pl.goalAsked && x.pl.goalAsked !== x.pl.goalM);
-  assert.ok(pl, 'au moins un profil déclassé');
-  assert.equal(pl!.pl.targetAsked, 3000);
+test('Moteur : objectif hors de portée, la course choisie reste le jour J (jamais de déclassement)', () => {
+  const pls = PROFILS.map((p) => buildPlan({ ...p.input, goal: { ...p.input.goal, target: 3000 } })).filter((pl: any) => pl.course);
+  assert.ok(pls.some((pl: any) => pl.statut === 'non' || pl.statut === 'conditions'), 'au moins un objectif hors de portée');
+  for (const pl of pls) { assert.ok(!pl.goalAsked || pl.goalAsked === pl.goalM, `${pl.goalAsked} → ${pl.goalM}`); }
 });
 
 test('Moteur : 1 000 profils tirés au hasard ne font rien planter', () => {
@@ -226,23 +227,18 @@ test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course
   assert.ok(r.warn.filter((w: string) => /erreur de mesure/.test(w)).length >= 3, r.warn.join(' | '));
 });
 
-test('Objectif plus rapide que le niveau : volume au pic et allures de qualité construits pour l’objectif', () => {
+test('Objectif plus rapide que le niveau : volume au pic pour l’objectif, allures du niveau actuel toutes les semaines', () => {
+  // audit du 18 déc. 2026 (choix de judo) : les allures ne glissent plus vers le chrono visé ; elles montent quand une course,
+  // un test ou les séances le prouvent (Daniels). Le volume au pic reste dosé pour l'objectif.
   const now = Date.UTC(2026, 11, 5);
   const base = { now, declared: { kmv: 50, refs: { '10k': { s: 38 * 60 + 30, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 14, sessions: 5, days: ['ma', 'me', 'je', 'sa', 'di'], long: 'di', dur: 90 } };
   const sans = buildPlan(base);
   const avec = buildPlan({ ...base, goal: { ...base.goal, target: 36 * 60 } });
   assert.ok(avec.vdotBut > avec.vdot + 3, `${avec.vdot} → ${avec.vdotBut}`);
-  assert.ok(avec.peak > sans.peak, `pic ${sans.peak} → ${avec.peak}`);
-  assert.ok(avec.notes.some((n: any) => n.k === 'cible' && /construit pour ton objectif/.test(n.t)));
-  // allures : niveau actuel en semaine 1, niveau de l'objectif au début du bloc spécifique, gardé jusqu'à la course
-  const W = avec.weeks, spec = avec.phases.find((p: any) => p.n === 'Spécifique');
-  assert.equal(Math.round(W[0].paces.T), Math.round(avec.paces.T));
-  assert.equal(Math.round(W[spec.a - 1].paces.T), Math.round(pacesOf(avec.vdotBut).T));
-  assert.equal(Math.round(W[W.length - 1].paces.T), Math.round(pacesOf(avec.vdotBut).T));
-  for (let i = 1; i < W.length; i++) assert.ok(W[i].paces.T <= W[i - 1].paces.T + 0.01, 'les allures ne font que progresser');
-  assert.deepEqual(W[5].paces.E, avec.paces.E); // l'allure facile ne suit pas l'objectif
+  assert.ok(avec.peak >= sans.peak, `pic ${sans.peak} → ${avec.peak}`);
+  assert.ok(avec.notes.some((n: any) => n.k === 'cible' && /niveau actuel/.test(n.t)));
+  for (const w of avec.weeks) assert.equal(Math.round(w.paces.T), Math.round(avec.paces.T), `S${w.w}`);
   assert.deepEqual(check(avec, { ...base, goal: { ...base.goal, target: 36 * 60 } }), []);
-  // objectif au niveau ou plus lent : rien ne change
   const lent = buildPlan({ ...base, goal: { ...base.goal, target: 40 * 60 } });
   assert.equal(lent.vdotBut, lent.vdot); assert.equal(lent.peak, sans.peak);
 });

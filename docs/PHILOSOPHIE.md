@@ -78,6 +78,32 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   la douleur, une pause de 14 jours et plus, l'altitude.
 - Bilan de l'athlète : antécédents, disponibilité, énergie (RED-S, Mountjoy 2023) limitent la progression.
 
+## 8. Faisabilité, contraintes et contrôles — audit du 18 décembre 2026
+
+- **Allures = niveau actuel**, toutes les semaines. Le chrono visé mesure l'écart et dose le volume au pic ; il ne fixe
+  jamais une allure (Daniels : on relève les allures après une course ou un test). Avant, les allures glissaient vers le
+  chrono visé.
+- **Faisabilité en 3 statuts** : réalisable, réalisable sous conditions (le remède — séances plus longues, une sortie de
+  plus, un pic plus haut — est vérifié en relançant le moteur), non réalisable dans les contraintes actuelles. Deux
+  critères : la plus longue sortie (4, 7, 14, 26 km du 5 km au marathon, bornée à 3 h d'allure facile) et le volume au pic
+  (12, 20, 28, 40 km/sem). Ces seuils sont des **règles de terrain** (les programmes publiés les plus légers), dites comme
+  telles dans le plan.
+- **La course choisie reste le jour J**, même hors de portée : Tempo ne remplace plus la distance ; c'est au coureur de
+  changer d'objectif.
+- **Durées déclarées = contrainte stricte**, « Mon volume » compris. Le week-end (et le jour de la sortie longue) a sa
+  propre durée, demandée dans l'objectif ; sans réponse, 2 h supposées (3 h pour la sortie longue), et le plan le dit.
+- **Footing minimum** : 20 min sous 20 km/sem, 30 min dès 20 km, 35 min dès 40 km (règle de terrain) ; en semaine allégée,
+  une sortie de moins plutôt que des footings émiettés.
+- **Semaine allégée** : au moins 12 % de volume sous la dernière semaine pleine, pris sur les footings puis la sortie longue.
+- **Pas de séance de qualité la veille ou le lendemain de la sortie longue**, sauf le jour de piste choisi ou s'il n'y a
+  pas d'autre jour pour l'unique séance de qualité.
+- **Plan court** (5 semaines de construction ou moins) : pas de phase de base.
+- **Répétition générale du marathon** : un semi complet à l'allure marathon dès que la sortie longue atteint 25 km
+  (choix de Julien), au-delà de la limite de 20 % de la semaine de Daniels.
+- **Semi avec 3 sorties** : sortie longue jusqu'à 55 % de la semaine (Higdon débutant).
+- **Garde-fous gardés dans le plan** (`plan.gardeFous` : règle, semaine, valeur et limite) et affichés dans Plan.
+- Contrôle des 200 plans : `node scripts/audit-moteur/audit.mjs <dossier de scripts/revue-coach/gen.mjs>`.
+
 ## Ce que Tempo ne prétend pas
 
 - Aucune étude ne désigne un plan « meilleur que tous les entraîneurs » : Tempo combine le consensus des études et des

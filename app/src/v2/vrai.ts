@@ -12,6 +12,7 @@ import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
 import { vdotSeances, releverPlan } from '../core/vdotseances';
+import { coachQuotidien } from '../core/coach-moteur.ts';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -94,8 +95,25 @@ export function construire(DATA: any, montre: any): any {
       V.formeSeances = F;
     } catch (e) { console.error('vdotSeances', e); }
   }
-  V.plan = P ? dansLePlan(EPu) : null;
   const runs = DATA?.runs || [];
+  // niveau, allures et analyse : calculés avant le moteur adaptatif, qui s'en sert pour reconnaître le type d'une séance
+  if (P && runs.length) {
+    try { V.A = analyse(DATA, profilAnalyse(P.O, montre, P.EP)); /* même niveau que Progrès et le plan */ V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
+  }
+  // moteur adaptatif (core/coach-moteur.ts) : bilan de la semaine passée le lundi, récupération chaque jour ; adapte la
+  // semaine en cours sans refaire le plan, enregistre tout de suite (EP.log, EP.coach.journal)
+  let statique = false; try { statique = localStorage.getItem('coach-mode') === 'statique'; } catch { /* */ }
+  if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut && !statique) {
+    try {
+      const A0 = V.A;
+      const typeDeduit = A0 ? (s: any) => { const t = qualite(s.brut, { paces: A0.paces, vdot: A0.vdot, hrMax: A0.hrMax, zoneBpm: A0.zoneBpm, efNow: A0.efNow } as any).type;
+        return t === 'fractionne' || t === 'seuil' ? 'qualite' : t === 'longue' ? 'longue' : t === 'course' ? 'course' : 'facile'; } : undefined;
+      const res = coachQuotidien(P.EP, { runs, wellness: DATA?.wellness || [], syncAt: DATA?.syncAt ?? null, montre: !!DATA?.montre }, Date.now(), { typeDeduit: typeDeduit as any });
+      if (res.modifie) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : refait à la prochaine ouverture */ } }
+      V.coach = res.decision ? { niveau: res.decision.niveau, explication: res.decision.explication, confiance: res.decision.confiance } : null;
+    } catch (e) { console.error('coach', e); }
+  }
+  V.plan = P ? dansLePlan(EPu) : null;
   V.faite = sortieDuJour(runs, today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
   // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
   if (V.plan && V.plan.wk) {
@@ -107,9 +125,6 @@ export function construire(DATA: any, montre: any): any {
       const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
       return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
     });
-  }
-  if (P && runs.length) {
-    try { V.A = analyse(DATA, profilAnalyse(P.O, montre, P.EP)); /* même niveau que Progrès et le plan */ V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
   }
   const A = V.A;
   if (A) {

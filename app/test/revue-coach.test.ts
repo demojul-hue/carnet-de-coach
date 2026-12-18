@@ -90,7 +90,7 @@ test('TEST-009/010 (P39, P42) : le volume proposé par Tempo garde l’objectif 
   // choisir sous le minimum : le message dit le volume qui garderait le marathon
   const { input } = plan('P39'); input.goal.peak = 38; input.goal.peakSrc = 'moi';
   const pl = buildPlan(input), F = evaluerFaisabilite({ ...input, goal: { ...input.goal, peak: undefined } });
-  assert.equal(pl.goalM, 21097.5);
+  assert.equal(pl.goalM, 42195); assert.equal(pl.statut, 'conditions'); // la vraie course reste (audit du 18 déc. 2026)
   assert.ok(pl.notes.some((n: any) => n.k === 'faisable' && new RegExp(`au moins ${F.picMin} km au pic`).test(n.t)), JSON.stringify(pl.notes[0]));
 });
 
@@ -98,7 +98,7 @@ test('Faisabilité : sans pic sûr suffisant, l’objectif n’est pas forcé', 
   const { input } = plan('P38'); // marathon dans 10 semaines à 20 km/sem
   const F = evaluerFaisabilite(input);
   assert.equal(F.faisable, false);
-  assert.notEqual(buildPlan(input).goalM, 42195);
+  const pl = buildPlan(input); assert.equal(pl.goalM, 42195); assert.ok(['non', 'conditions'].includes(pl.statut), pl.statut); // signalé, pas déclassé
 });
 
 /* ═════════ Lot 2 : trail, débutants et reprises, sorties longues, allures par spécialité ═════════ */
@@ -213,15 +213,13 @@ test('Lot 4 · renfo sans sauts pour une reprise (P30) ; aucun écart muet entre
   for (const p of PROFILS as any[]) { const { pl, input } = plan(p.id); assert.deepEqual(ecartsPlan(pl, input).filter((x) => !x.explique), [], p.id); }
 });
 
-test('« Mon volume » au-delà des créneaux et de la hausse conseillée : le plan y monte, avec un avertissement (choix de judo)', () => {
+test('« Mon volume » : le temps déclaré n’est jamais dépassé, la note dit où le plan s’arrête (audit du 18 déc. 2026, choix de judo)', () => {
   const p = { ...(PROFILS as any[]).find((x) => x.id === 'P11'), kmv: 90, goal: { type: 'course', dist: '10k', weeks: 12, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'di'], long: 'di', dur: 60, piste: 'non' } };
   const input: any = entree(p); Object.assign(input.goal, { peak: 120, peakSrc: 'moi' });
   const pl = buildPlan(input), pic = Math.max(...pl.weeks.map((w: any) => w.vol));
-  assert.ok(pic >= 120 * 0.93, `pic ${pic}`);
-  assert.ok(pl.volumeLibre && pl.volumeLibre.dur > 60);
-  assert.ok(pl.notes.some((n: any) => n.k === 'volume' && /risque de blessure/.test(n.t)));
+  assert.ok(pic < 120, `pic ${pic}`);
+  assert.ok(!pl.volumeLibre || pl.volumeLibre.dur <= 60);
+  for (const w of pl.weeks) w.days.forEach((s: any, i: number) => { if (i < 5 && s.f !== 'r' && s.f !== 'race') assert.ok(s.sec <= 60 * 60 + 30, `S${w.w} ${s.t} ${Math.round(s.sec / 60)} min`); });
+  assert.ok(pl.notes.some((n: any) => n.k === 'volume' && /Tu vises 120/.test(n.t)), JSON.stringify(pl.notes.filter((n: any) => n.k === 'volume')));
   assert.deepEqual(check(pl, input).map((x: any) => x.rule), []);
-  // proposition de Tempo : toujours plafonnée par le temps disponible
-  const t: any = entree(p); Object.assign(t.goal, { peak: 120, peakSrc: 'tempo' });
-  assert.ok(Math.max(...buildPlan(t).weeks.map((w: any) => w.vol)) < pic);
 });

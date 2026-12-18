@@ -245,10 +245,11 @@ export default {
       // Santé quotidienne fusionnée par date : VFC, FC de repos, sommeil.
       if (P === '/wellness') {
         const [oldest, newest] = range(); const parts = []; const errors = [];
-        if (garmin) parts.push(garminWellness(E, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'garmin', message: e.message }] })));
-        if (corosOn) parts.push(corosWellness(E, oldest, newest).catch((e) => ({ days: [], errors: [{ source: 'coros', message: e.message }] })));
+        // chaque journée garde sa provenance (src) : le moteur adaptatif sait d'où vient chaque mesure
+        if (garmin) parts.push(garminWellness(E, oldest, newest).then((r) => ({ ...r, src: 'garmin' })).catch((e) => ({ days: [], src: 'garmin', errors: [{ source: 'garmin', message: e.message }] })));
+        if (corosOn) parts.push(corosWellness(E, oldest, newest).then((r) => ({ ...r, src: 'coros' })).catch((e) => ({ days: [], src: 'coros', errors: [{ source: 'coros', message: e.message }] })));
         const map = {};
-        for (const r of await Promise.all(parts)) { errors.push(...r.errors); for (const d of r.days) map[d.date] = { ...map[d.date], ...d }; }
+        for (const r of await Promise.all(parts)) { errors.push(...r.errors); for (const d of r.days) { const o = map[d.date] || {}; map[d.date] = { ...o, ...d, src: [...new Set([...(o.src || []), r.src])] }; } }
         return json({ days: Object.values(map).sort((a, b) => a.date.localeCompare(b.date)), errors });
       }
 
