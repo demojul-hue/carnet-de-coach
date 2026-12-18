@@ -1,5 +1,5 @@
 {
- "moteur": "c5f786c",
+ "moteur": "3e2a776",
  "date": "2026-12-08T09:00:00.000Z",
  "profils": [
   {
@@ -213,7 +213,7 @@
     "niveau": 35,
     "secu": 16,
     "vdotEstime": true,
-    "picMin": null,
+    "picMin": 10,
     "faisable": true,
     "objectif": "5 km",
     "moyAn": null,
@@ -773,17 +773,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 33,
+     "peak": 31,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 33,
-    "bas": 30,
-    "haut": 33,
+    "conseil": 31,
+    "bas": 29,
+    "haut": 31,
     "histo": 25,
     "niveau": 38,
-    "secu": 33,
+    "secu": 31,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -1198,17 +1198,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 33,
+     "peak": 32,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 33,
-    "bas": 30,
-    "haut": 33,
+    "conseil": 32,
+    "bas": 29,
+    "haut": 32,
     "histo": 25,
     "niveau": 45,
-    "secu": 33,
+    "secu": 32,
     "vdotEstime": false,
     "picMin": 21,
     "faisable": true,
@@ -1497,17 +1497,17 @@
      ],
      "bi": "non",
      "doubles": 0,
-     "peak": 106,
+     "peak": 104,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 106,
-    "bas": 98,
-    "haut": 106,
+    "conseil": 104,
+    "bas": 96,
+    "haut": 104,
     "histo": 60,
     "niveau": 120,
-    "secu": 106,
+    "secu": 104,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -1519,7 +1519,7 @@
     "vdot": 63.8,
     "vdotBut": 66.3,
     "cible": true,
-    "tempo": 106
+    "tempo": 104
    }
   },
   {
@@ -1633,19 +1633,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 26,
+     "peak": 25,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 26,
-    "bas": 24,
-    "haut": 26,
+    "conseil": 25,
+    "bas": 23,
+    "haut": 25,
     "histo": 20,
     "niveau": 26,
-    "secu": 26,
+    "secu": 25,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -1758,17 +1758,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 42,
+     "peak": 40,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 42,
-    "bas": 39,
-    "haut": 42,
+    "conseil": 40,
+    "bas": 37,
+    "haut": 40,
     "histo": 40,
     "niveau": 71,
-    "secu": 42,
+    "secu": 40,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -1780,7 +1780,7 @@
     "vdot": 46.4,
     "vdotBut": 51.9,
     "cible": true,
-    "tempo": 43
+    "tempo": 42
    }
   },
   {
@@ -1887,19 +1887,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 41,
+     "peak": 39,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 41,
-    "bas": 38,
-    "haut": 41,
+    "conseil": 39,
+    "bas": 36,
+    "haut": 39,
     "histo": 30,
     "niveau": 81,
-    "secu": 41,
+    "secu": 39,
     "vdotEstime": false,
-    "picMin": 21,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -1909,7 +1909,7 @@
     "vdot": 45.3,
     "vdotBut": 55.2,
     "cible": true,
-    "tempo": 41
+    "tempo": 39
    }
   },
   {
@@ -2013,17 +2013,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 52,
+     "peak": 51,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 52,
-    "bas": 48,
-    "haut": 52,
+    "conseil": 51,
+    "bas": 47,
+    "haut": 51,
     "histo": 50,
     "niveau": 83,
-    "secu": 52,
+    "secu": 51,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -2035,7 +2035,7 @@
     "vdot": 54.3,
     "vdotBut": 56,
     "cible": true,
-    "tempo": 52
+    "tempo": 51
    }
   },
   {
@@ -2164,7 +2164,7 @@
     "niveau": 59,
     "secu": 33,
     "vdotEstime": false,
-    "picMin": 21,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -2533,19 +2533,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 23,
+     "peak": 22,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 23,
-    "bas": 21,
-    "haut": 23,
+    "conseil": 22,
+    "bas": 20,
+    "haut": 22,
     "histo": 22,
     "niveau": 50,
-    "secu": 23,
+    "secu": 22,
     "vdotEstime": false,
-    "picMin": null,
+    "picMin": 18,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -2555,7 +2555,7 @@
     "vdot": 42,
     "vdotBut": 44.1,
     "cible": true,
-    "tempo": 23
+    "tempo": 22
    }
   },
   {
@@ -3461,17 +3461,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 43,
+     "peak": 42,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 43,
-    "bas": 40,
-    "haut": 43,
+    "conseil": 42,
+    "bas": 39,
+    "haut": 42,
     "histo": 42,
     "niveau": 61,
-    "secu": 43,
+    "secu": 42,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -3483,7 +3483,7 @@
     "vdot": 46.8,
     "vdotBut": 48.4,
     "cible": true,
-    "tempo": 42
+    "tempo": 40
    }
   },
   {
@@ -3738,7 +3738,7 @@
     "niveau": 79,
     "secu": 75,
     "vdotEstime": false,
-    "picMin": 41,
+    "picMin": 40,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -3861,17 +3861,17 @@
      ],
      "bi": "non",
      "doubles": 0,
-     "peak": 113,
+     "peak": 109,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 113,
-    "bas": 104,
-    "haut": 113,
+    "conseil": 109,
+    "bas": 100,
+    "haut": 109,
     "histo": 80,
     "niveau": 143,
-    "secu": 113,
+    "secu": 109,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -3883,7 +3883,7 @@
     "vdot": 65.9,
     "vdotBut": 68.7,
     "cible": true,
-    "tempo": 113
+    "tempo": 109
    }
   },
   {
@@ -4206,17 +4206,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 53,
+     "peak": 52,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 53,
-    "bas": 49,
-    "haut": 53,
+    "conseil": 52,
+    "bas": 48,
+    "haut": 52,
     "histo": 45,
     "niveau": 64,
-    "secu": 53,
+    "secu": 52,
     "vdotEstime": false,
     "picMin": 41,
     "faisable": true,
@@ -4228,7 +4228,7 @@
     "vdot": 46.2,
     "vdotBut": 47.3,
     "cible": true,
-    "tempo": 53
+    "tempo": 52
    }
   },
   {
@@ -4345,20 +4345,20 @@
     "bas": 32,
     "haut": 35,
     "histo": 35,
-    "niveau": 41,
+    "niveau": 47,
     "secu": 35,
     "vdotEstime": false,
     "picMin": null,
-    "faisable": true,
-    "objectif": "10 km",
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 35,
     "vdot": 40.4,
-    "vdotBut": 40.4,
+    "vdotBut": 41.3,
     "cible": true,
-    "tempo": 25
+    "tempo": 26
    }
   },
   {
@@ -4482,17 +4482,17 @@
      ],
      "bi": "oui",
      "doubles": 2,
-     "peak": 113,
+     "peak": 112,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 113,
-    "bas": 104,
-    "haut": 113,
+    "conseil": 112,
+    "bas": 103,
+    "haut": 112,
     "histo": 110,
     "niveau": 138,
-    "secu": 113,
+    "secu": 112,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -4504,7 +4504,7 @@
     "vdot": 65.9,
     "vdotBut": 67.6,
     "cible": true,
-    "tempo": 113
+    "tempo": 112
    }
   },
   {
@@ -4627,17 +4627,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 46,
+     "peak": 45,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 46,
-    "bas": 42,
-    "haut": 46,
+    "conseil": 45,
+    "bas": 41,
+    "haut": 45,
     "histo": 45,
     "niveau": 71,
-    "secu": 46,
+    "secu": 45,
     "vdotEstime": false,
     "picMin": 35,
     "faisable": true,
@@ -4764,12 +4764,12 @@
     "bas": 23,
     "haut": 25,
     "histo": 6,
-    "niveau": 49,
+    "niveau": 54,
     "secu": 25,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -4912,7 +4912,7 @@
     "haut": 56,
     "histo": 45,
     "niveau": 52,
-    "secu": 64,
+    "secu": 63,
     "vdotEstime": false,
     "picMin": 41,
     "faisable": true,
@@ -5040,19 +5040,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 31,
+     "peak": 29,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 31,
-    "bas": 31,
-    "haut": 31,
+    "conseil": 29,
+    "bas": 29,
+    "haut": 29,
     "histo": 25,
     "niveau": 65,
-    "secu": 36,
+    "secu": 34,
     "vdotEstime": false,
-    "picMin": 28,
+    "picMin": 26,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -5166,17 +5166,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 60,
+     "peak": 59,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 60,
-    "bas": 55,
-    "haut": 60,
+    "conseil": 59,
+    "bas": 54,
+    "haut": 59,
     "histo": 50,
     "niveau": 61,
-    "secu": 60,
+    "secu": 59,
     "vdotEstime": false,
     "picMin": 45,
     "faisable": true,
@@ -5188,7 +5188,7 @@
     "vdot": 40.7,
     "vdotBut": 44.6,
     "cible": true,
-    "tempo": 60
+    "tempo": 59
    }
   },
   {
@@ -5295,17 +5295,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 44,
+     "peak": 43,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 44,
+    "conseil": 43,
     "bas": 40,
-    "haut": 44,
+    "haut": 43,
     "histo": 35,
     "niveau": 44,
-    "secu": 44,
+    "secu": 43,
     "vdotEstime": false,
     "picMin": 38,
     "faisable": true,
@@ -5461,17 +5461,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 2,
-     "peak": 129,
+     "peak": 131,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 129,
-    "bas": 119,
-    "haut": 129,
+    "conseil": 131,
+    "bas": 121,
+    "haut": 131,
     "histo": 90,
     "niveau": 139,
-    "secu": 129,
+    "secu": 131,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -5483,7 +5483,7 @@
     "vdot": 63.9,
     "vdotBut": 65.3,
     "cible": true,
-    "tempo": 129
+    "tempo": 131
    }
   },
   {
@@ -5619,17 +5619,17 @@
      ],
      "bi": "oui",
      "doubles": 5,
-     "peak": 171,
+     "peak": 187,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 171,
-    "bas": 157,
-    "haut": 171,
+    "conseil": 187,
+    "bas": 172,
+    "haut": 187,
     "histo": 170,
     "niveau": 200,
-    "secu": 171,
+    "secu": 187,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -5641,7 +5641,7 @@
     "vdot": 77,
     "vdotBut": 79.1,
     "cible": true,
-    "tempo": 171
+    "tempo": 187
    }
   },
   {
@@ -5754,13 +5754,13 @@
    },
    "propositionVolume": {
     "conseil": 40,
-    "bas": 37,
+    "bas": 38,
     "haut": 43,
     "histo": 40,
     "niveau": 36,
     "secu": 43,
     "vdotEstime": false,
-    "picMin": 36,
+    "picMin": 38,
     "faisable": true,
     "objectif": "marathon",
     "moyAn": null,
@@ -5860,21 +5860,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 27,
+     "peak": 29,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 27,
-    "bas": 25,
+    "conseil": 29,
+    "bas": 27,
     "haut": 29,
     "histo": 20,
-    "niveau": 27,
-    "secu": 31,
+    "niveau": 32,
+    "secu": 29,
     "vdotEstime": true,
-    "picMin": 21,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -5882,7 +5882,7 @@
     "vdot": 33,
     "vdotBut": 33,
     "cible": false,
-    "tempo": 25
+    "tempo": 29
    }
   },
   {
@@ -5985,17 +5985,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 49,
+     "peak": 47,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 49,
-    "bas": 45,
-    "haut": 49,
+    "conseil": 47,
+    "bas": 43,
+    "haut": 47,
     "histo": 30,
     "niveau": 74,
-    "secu": 49,
+    "secu": 47,
     "vdotEstime": false,
     "picMin": 40,
     "faisable": true,
@@ -6007,7 +6007,7 @@
     "vdot": 40,
     "vdotBut": 48.7,
     "cible": true,
-    "tempo": 49
+    "tempo": 47
    }
   },
   {
@@ -6250,20 +6250,20 @@
     "bas": 51,
     "haut": 55,
     "histo": 55,
-    "niveau": 63,
+    "niveau": 79,
     "secu": 55,
     "vdotEstime": false,
-    "picMin": 28,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 55,
     "vdot": 47.2,
-    "vdotBut": 47.2,
+    "vdotBut": 50.2,
     "cible": true,
-    "tempo": 29
+    "tempo": 28
    }
   },
   {
@@ -6395,7 +6395,7 @@
     "haut": 49,
     "histo": 45,
     "niveau": 43,
-    "secu": 54,
+    "secu": 53,
     "vdotEstime": false,
     "picMin": 43,
     "faisable": true,
@@ -7958,17 +7958,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 87,
+     "peak": 83,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 87,
-    "bas": 80,
-    "haut": 87,
+    "conseil": 83,
+    "bas": 76,
+    "haut": 83,
     "histo": 50,
     "niveau": 97,
-    "secu": 87,
+    "secu": 83,
     "vdotEstime": false,
     "picMin": 54,
     "faisable": true,
@@ -7977,10 +7977,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 50,
-    "vdot": 49.9,
+    "vdot": 47.7,
     "vdotBut": 55.3,
     "cible": true,
-    "tempo": 87
+    "tempo": 83
    }
   },
   {
@@ -8096,7 +8096,7 @@
     "haut": 99,
     "histo": 60,
     "niveau": 92,
-    "secu": 99,
+    "secu": 102,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -8108,7 +8108,7 @@
     "vdot": 51.8,
     "vdotBut": 53.9,
     "cible": true,
-    "tempo": 99
+    "tempo": 102
    }
   },
   {
@@ -8222,17 +8222,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 60,
+     "peak": 59,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 60,
-    "bas": 55,
-    "haut": 60,
+    "conseil": 59,
+    "bas": 54,
+    "haut": 59,
     "histo": 50,
     "niveau": 61,
-    "secu": 60,
+    "secu": 59,
     "vdotEstime": false,
     "picMin": 49,
     "faisable": true,
@@ -8244,7 +8244,7 @@
     "vdot": 43,
     "vdotBut": 44.6,
     "cible": true,
-    "tempo": 60
+    "tempo": 59
    }
   },
   {
@@ -8729,7 +8729,7 @@
     "niveau": 40,
     "secu": 32,
     "vdotEstime": false,
-    "picMin": 25,
+    "picMin": 27,
     "faisable": true,
     "objectif": "15 km",
     "moyAn": null,
@@ -8884,7 +8884,7 @@
     "haut": 65,
     "histo": 60,
     "niveau": 60,
-    "secu": 97,
+    "secu": 89,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -8896,7 +8896,7 @@
     "vdot": 72.9,
     "vdotBut": 72.9,
     "cible": true,
-    "tempo": 97
+    "tempo": 89
    }
   },
   {
@@ -9634,20 +9634,20 @@
     "bas": 40,
     "haut": 43,
     "histo": 43,
-    "niveau": 40,
+    "niveau": 52,
     "secu": 43,
     "vdotEstime": false,
-    "picMin": 28,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "71 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 43,
-    "vdot": 38.1,
-    "vdotBut": 38.1,
+    "vdot": 41.4,
+    "vdotBut": 41.4,
     "cible": false,
-    "tempo": 30
+    "tempo": 32
    }
   },
   {
@@ -9789,21 +9789,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 24,
+     "peak": 21,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 24,
-    "bas": 22,
-    "haut": 24,
+    "conseil": 21,
+    "bas": 19,
+    "haut": 21,
     "histo": 13,
-    "niveau": 77,
-    "secu": 24,
+    "niveau": 93,
+    "secu": 21,
     "vdotEstime": false,
-    "picMin": 17,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -9811,7 +9811,7 @@
     "vdot": 54.1,
     "vdotBut": 54.1,
     "cible": false,
-    "tempo": 24
+    "tempo": 21
    }
   },
   {
@@ -10943,12 +10943,12 @@
     }
    },
    "propositionVolume": {
-    "conseil": 58,
-    "bas": 53,
-    "haut": 58,
+    "conseil": 53,
+    "bas": 49,
+    "haut": 53,
     "histo": 52,
     "niveau": 73,
-    "secu": 58,
+    "secu": 53,
     "vdotEstime": false,
     "picMin": 41,
     "faisable": true,
@@ -10960,7 +10960,7 @@
     "vdot": 47,
     "vdotBut": 50.6,
     "cible": true,
-    "tempo": 58
+    "tempo": 53
    }
   },
   {
@@ -11105,21 +11105,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 27,
+     "peak": 36,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 27,
-    "bas": 25,
-    "haut": 27,
+    "conseil": 36,
+    "bas": 33,
+    "haut": 36,
     "histo": 27,
-    "niveau": 32,
-    "secu": 27,
+    "niveau": 38,
+    "secu": 36,
     "vdotEstime": false,
-    "picMin": 22,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -11127,7 +11127,7 @@
     "vdot": 36,
     "vdotBut": 36,
     "cible": true,
-    "tempo": 27
+    "tempo": 36
    }
   },
   {
@@ -12072,29 +12072,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 43,
+     "peak": 50,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 43,
-    "bas": 40,
-    "haut": 46,
+    "conseil": 50,
+    "bas": 46,
+    "haut": 50,
     "histo": 35,
-    "niveau": 43,
-    "secu": 48,
+    "niveau": 62,
+    "secu": 50,
     "vdotEstime": false,
-    "picMin": 35,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 35,
-    "vdot": 39.4,
-    "vdotBut": 39.4,
+    "vdot": 42.8,
+    "vdotBut": 45,
     "cible": true,
-    "tempo": 40
+    "tempo": 50
    }
   },
   {
@@ -12270,16 +12270,16 @@
     }
    },
    "propositionVolume": {
-    "conseil": 14,
-    "bas": 14,
-    "haut": 14,
+    "conseil": 13,
+    "bas": 13,
+    "haut": 13,
     "histo": 10,
-    "niveau": 22,
-    "secu": 14,
+    "niveau": 24,
+    "secu": 15,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -12287,7 +12287,7 @@
     "vdot": 26.9,
     "vdotBut": 26.9,
     "cible": false,
-    "tempo": 14
+    "tempo": 15
    }
   },
   {
@@ -12467,10 +12467,10 @@
    "propositionVolume": {
     "conseil": 139,
     "bas": 128,
-    "haut": 146,
+    "haut": 145,
     "histo": 112,
     "niveau": 139,
-    "secu": 146,
+    "secu": 145,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -12482,7 +12482,7 @@
     "vdot": 66.2,
     "vdotBut": 67.9,
     "cible": true,
-    "tempo": 146
+    "tempo": 145
    }
   },
   {
@@ -13747,17 +13747,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 42,
+     "peak": 45,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 42,
-    "bas": 39,
-    "haut": 42,
+    "conseil": 45,
+    "bas": 41,
+    "haut": 45,
     "histo": 42,
     "niveau": 76,
-    "secu": 42,
+    "secu": 45,
     "vdotEstime": false,
     "picMin": 35,
     "faisable": true,
@@ -13766,10 +13766,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 42,
-    "vdot": 41.3,
+    "vdot": 44.9,
     "vdotBut": 51.3,
     "cible": true,
-    "tempo": 40
+    "tempo": 45
    }
   },
   {
@@ -14293,7 +14293,7 @@
     "vdot": 48.6,
     "vdotBut": 48.6,
     "cible": false,
-    "tempo": 37
+    "tempo": 36
    }
   },
   {
@@ -15028,19 +15028,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 18,
+     "peak": 17,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 18,
-    "bas": 17,
-    "haut": 18,
+    "conseil": 17,
+    "bas": 16,
+    "haut": 17,
     "histo": 12,
     "niveau": 27,
-    "secu": 18,
+    "secu": 17,
     "vdotEstime": false,
-    "picMin": null,
+    "picMin": 10,
     "faisable": true,
     "objectif": "5 km",
     "moyAn": null,
@@ -15783,17 +15783,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 37,
+     "peak": 36,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 37,
-    "bas": 34,
-    "haut": 37,
+    "conseil": 36,
+    "bas": 33,
+    "haut": 36,
     "histo": 25,
     "niveau": 43,
-    "secu": 37,
+    "secu": 36,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -15802,7 +15802,7 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 25,
-    "vdot": 36.9,
+    "vdot": 38.3,
     "vdotBut": 41.1,
     "cible": true,
     "tempo": 33
@@ -15964,17 +15964,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 97,
+     "peak": 95,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 97,
-    "bas": 89,
-    "haut": 97,
+    "conseil": 95,
+    "bas": 87,
+    "haut": 95,
     "histo": 95,
     "niveau": 137,
-    "secu": 97,
+    "secu": 95,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -15986,7 +15986,7 @@
     "vdot": 67.1,
     "vdotBut": 70.6,
     "cible": true,
-    "tempo": 97
+    "tempo": 90
    }
   },
   {
@@ -17733,7 +17733,7 @@
     "bas": 45,
     "haut": 49,
     "histo": 49,
-    "niveau": 60,
+    "niveau": 72,
     "secu": 49,
     "vdotEstime": false,
     "picMin": null,
@@ -17743,10 +17743,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 49,
-    "vdot": 49.2,
-    "vdotBut": 49.2,
+    "vdot": 53.5,
+    "vdotBut": 53.5,
     "cible": false,
-    "tempo": 43
+    "tempo": 44
    }
   },
   {
@@ -17879,8 +17879,8 @@
     "niveau": 26,
     "secu": 16,
     "vdotEstime": true,
-    "picMin": 14,
-    "faisable": true,
+    "picMin": null,
+    "faisable": false,
     "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
@@ -18820,29 +18820,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 18,
+     "peak": 20,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 18,
-    "bas": 17,
-    "haut": 18,
+    "conseil": 20,
+    "bas": 19,
+    "haut": 20,
     "histo": 11,
-    "niveau": 23,
-    "secu": 18,
+    "niveau": 26,
+    "secu": 20,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 11,
-    "vdot": 29.7,
-    "vdotBut": 30.8,
+    "vdot": 32.3,
+    "vdotBut": 32.3,
     "cible": true,
-    "tempo": 17
+    "tempo": 18
    }
   },
   {
@@ -20190,7 +20190,7 @@
     "haut": 65,
     "histo": 60,
     "niveau": 81,
-    "secu": 76,
+    "secu": 77,
     "vdotEstime": false,
     "picMin": 54,
     "faisable": true,
@@ -20202,7 +20202,7 @@
     "vdot": 50.8,
     "vdotBut": 50.8,
     "cible": false,
-    "tempo": 76
+    "tempo": 77
    }
   },
   {
@@ -20373,20 +20373,20 @@
     "bas": 20,
     "haut": 22,
     "histo": 22,
-    "niveau": 26,
+    "niveau": 46,
     "secu": 22,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 22,
     "vdot": 32.7,
-    "vdotBut": 32.7,
+    "vdotBut": 40.9,
     "cible": true,
-    "tempo": 20
+    "tempo": 22
    }
   },
   {
@@ -20523,17 +20523,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 56,
+     "peak": 49,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 56,
-    "bas": 52,
-    "haut": 56,
+    "conseil": 49,
+    "bas": 45,
+    "haut": 49,
     "histo": 49,
     "niveau": 84,
-    "secu": 56,
+    "secu": 49,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -20545,7 +20545,7 @@
     "vdot": 51.7,
     "vdotBut": 57.7,
     "cible": true,
-    "tempo": 56
+    "tempo": 49
    }
   },
   {
@@ -20692,8 +20692,8 @@
     "niveau": 64,
     "secu": 43,
     "vdotEstime": false,
-    "picMin": 34,
-    "faisable": true,
+    "picMin": null,
+    "faisable": false,
     "objectif": "29 km",
     "moyAn": null,
     "hautAn": null,
@@ -20702,7 +20702,7 @@
     "vdot": 47.4,
     "vdotBut": 47.4,
     "cible": false,
-    "tempo": 36
+    "tempo": 37
    }
   },
   {
@@ -21051,7 +21051,7 @@
     "vdot": 57.7,
     "vdotBut": 61,
     "cible": true,
-    "tempo": 71
+    "tempo": 70
    }
   },
   {
@@ -21222,7 +21222,7 @@
     "vdot": 59.8,
     "vdotBut": 63.7,
     "cible": true,
-    "tempo": 58
+    "tempo": 57
    }
   },
   {
@@ -21368,17 +21368,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 57,
+     "peak": 53,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 57,
-    "bas": 52,
-    "haut": 57,
+    "conseil": 53,
+    "bas": 49,
+    "haut": 53,
     "histo": 37,
     "niveau": 62,
-    "secu": 57,
+    "secu": 53,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -21390,7 +21390,7 @@
     "vdot": 46.2,
     "vdotBut": 49,
     "cible": true,
-    "tempo": 53
+    "tempo": 51
    }
   },
   {
@@ -22326,7 +22326,7 @@
     "haut": 110,
     "histo": 102,
     "niveau": 102,
-    "secu": 170,
+    "secu": 151,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -22338,7 +22338,7 @@
     "vdot": 72.4,
     "vdotBut": 72.9,
     "cible": true,
-    "tempo": 170
+    "tempo": 151
    }
   },
   {
@@ -22662,17 +22662,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 1,
-     "peak": 140,
+     "peak": 137,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 140,
-    "bas": 129,
-    "haut": 140,
+    "conseil": 137,
+    "bas": 126,
+    "haut": 137,
     "histo": 112,
     "niveau": 176,
-    "secu": 140,
+    "secu": 137,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -22684,7 +22684,7 @@
     "vdot": 64.7,
     "vdotBut": 77.2,
     "cible": true,
-    "tempo": 140
+    "tempo": 137
    }
   },
   {
@@ -24249,12 +24249,12 @@
     "bas": 19,
     "haut": 21,
     "histo": 21,
-    "niveau": 26,
+    "niveau": 28,
     "secu": 21,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "22 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -24262,7 +24262,7 @@
     "vdot": 32.3,
     "vdotBut": 32.3,
     "cible": false,
-    "tempo": 20
+    "tempo": 21
    }
   },
   {
@@ -25006,7 +25006,7 @@
     "haut": 99,
     "histo": 92,
     "niveau": 92,
-    "secu": 111,
+    "secu": 103,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -25015,10 +25015,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 92,
-    "vdot": 57.7,
+    "vdot": 52.9,
     "vdotBut": 61.1,
     "cible": true,
-    "tempo": 109
+    "tempo": 101
    }
   },
   {
@@ -25163,7 +25163,7 @@
     "niveau": 27,
     "secu": 15,
     "vdotEstime": false,
-    "picMin": null,
+    "picMin": 10,
     "faisable": true,
     "objectif": "5 km",
     "moyAn": null,
@@ -25932,17 +25932,17 @@
     "niveau": 42,
     "secu": 28,
     "vdotEstime": false,
-    "picMin": null,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 25,
-    "vdot": 36.5,
+    "vdot": 39.7,
     "vdotBut": 41,
     "cible": true,
-    "tempo": 28
+    "tempo": 27
    }
   },
   {
@@ -27065,17 +27065,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 102,
+     "peak": 101,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 102,
-    "bas": 94,
-    "haut": 102,
+    "conseil": 101,
+    "bas": 93,
+    "haut": 101,
     "histo": 84,
     "niveau": 143,
-    "secu": 102,
+    "secu": 101,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -27087,7 +27087,7 @@
     "vdot": 59.2,
     "vdotBut": 66,
     "cible": true,
-    "tempo": 102
+    "tempo": 101
    }
   },
   {
@@ -27271,20 +27271,20 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 14,
+     "peak": 12,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 14,
-    "bas": 14,
-    "haut": 14,
+    "conseil": 12,
+    "bas": 12,
+    "haut": 12,
     "histo": 5,
     "niveau": 72,
     "secu": 14,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
+    "picMin": null,
+    "faisable": false,
     "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
@@ -28628,17 +28628,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 2,
-     "peak": 143,
+     "peak": 150,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 143,
-    "bas": 132,
-    "haut": 143,
+    "conseil": 150,
+    "bas": 138,
+    "haut": 150,
     "histo": 103,
     "niveau": 177,
-    "secu": 143,
+    "secu": 150,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -28647,10 +28647,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 103,
-    "vdot": 58.4,
+    "vdot": 63.4,
     "vdotBut": 73.6,
     "cible": true,
-    "tempo": 143
+    "tempo": 150
    }
   },
   {
@@ -29586,29 +29586,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 24,
+     "peak": 29,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 24,
-    "bas": 22,
-    "haut": 26,
+    "conseil": 29,
+    "bas": 27,
+    "haut": 29,
     "histo": 22,
-    "niveau": 24,
+    "niveau": 34,
     "secu": 29,
     "vdotEstime": false,
-    "picMin": 21,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "88 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 22,
-    "vdot": 31.2,
-    "vdotBut": 31.2,
+    "vdot": 33.9,
+    "vdotBut": 33.9,
     "cible": false,
-    "tempo": 25
+    "tempo": 26
    }
   },
   {
@@ -29731,29 +29731,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 18,
+     "peak": 19,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 18,
+    "conseil": 19,
     "bas": 17,
-    "haut": 18,
+    "haut": 19,
     "histo": 11,
-    "niveau": 23,
-    "secu": 18,
+    "niveau": 27,
+    "secu": 19,
     "vdotEstime": true,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 11,
     "vdot": 30.8,
-    "vdotBut": 30.8,
+    "vdotBut": 31.7,
     "cible": true,
-    "tempo": 17
+    "tempo": 19
    }
   },
   {
@@ -31255,17 +31255,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 2,
-     "peak": 109,
+     "peak": 131,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 109,
-    "bas": 100,
-    "haut": 118,
+    "conseil": 131,
+    "bas": 121,
+    "haut": 136,
     "histo": 104,
-    "niveau": 109,
-    "secu": 131,
+    "niveau": 131,
+    "secu": 136,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -31274,10 +31274,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 104,
-    "vdot": 63.5,
-    "vdotBut": 63.5,
+    "vdot": 69.1,
+    "vdotBut": 69.1,
     "cible": false,
-    "tempo": 131
+    "tempo": 136
    }
   },
   {
@@ -31554,17 +31554,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 73,
+     "peak": 70,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 73,
-    "bas": 67,
-    "haut": 73,
+    "conseil": 70,
+    "bas": 64,
+    "haut": 70,
     "histo": 49,
     "niveau": 144,
-    "secu": 73,
+    "secu": 70,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -31576,7 +31576,7 @@
     "vdot": 54.2,
     "vdotBut": 66.3,
     "cible": true,
-    "tempo": 73
+    "tempo": 70
    }
   },
   {
@@ -31725,17 +31725,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 108,
+     "peak": 101,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 108,
-    "bas": 99,
-    "haut": 108,
+    "conseil": 101,
+    "bas": 93,
+    "haut": 101,
     "histo": 65,
     "niveau": 170,
-    "secu": 108,
+    "secu": 101,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -31747,7 +31747,7 @@
     "vdot": 64.6,
     "vdotBut": 82.6,
     "cible": true,
-    "tempo": 108
+    "tempo": 101
    }
   },
   {
@@ -32459,8 +32459,8 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 17,
-    "vdot": 31,
-    "vdotBut": 31,
+    "vdot": 30.2,
+    "vdotBut": 30.2,
     "cible": false,
     "tempo": 19
    }
@@ -32614,17 +32614,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 25,
+     "peak": 24,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 25,
-    "bas": 23,
-    "haut": 25,
+    "conseil": 24,
+    "bas": 22,
+    "haut": 24,
     "histo": 16,
     "niveau": 28,
-    "secu": 25,
+    "secu": 24,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -32779,17 +32779,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 64,
+     "peak": 63,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 64,
-    "bas": 59,
-    "haut": 64,
+    "conseil": 63,
+    "bas": 58,
+    "haut": 63,
     "histo": 49,
     "niveau": 80,
-    "secu": 64,
+    "secu": 63,
     "vdotEstime": false,
     "picMin": 44,
     "faisable": true,
@@ -33320,26 +33320,26 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 48,
+     "peak": 45,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 48,
-    "bas": 44,
-    "haut": 48,
+    "conseil": 45,
+    "bas": 41,
+    "haut": 45,
     "histo": 32,
     "niveau": 53,
-    "secu": 48,
+    "secu": 45,
     "vdotEstime": false,
-    "picMin": 28,
+    "picMin": 27,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 32,
-    "vdot": 39.9,
+    "vdot": 37.9,
     "vdotBut": 43.4,
     "cible": true,
     "tempo": 37
@@ -33860,17 +33860,17 @@
      ],
      "bi": "oui",
      "doubles": 1,
-     "peak": 134,
+     "peak": 130,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 134,
-    "bas": 123,
-    "haut": 134,
+    "conseil": 130,
+    "bas": 120,
+    "haut": 130,
     "histo": 128,
     "niveau": 180,
-    "secu": 134,
+    "secu": 130,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -33882,7 +33882,7 @@
     "vdot": 68.1,
     "vdotBut": 78.1,
     "cible": true,
-    "tempo": 134
+    "tempo": 130
    }
   },
   {
@@ -34624,29 +34624,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 29,
+     "peak": 32,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 29,
-    "bas": 27,
-    "haut": 31,
+    "conseil": 32,
+    "bas": 29,
+    "haut": 32,
     "histo": 19,
-    "niveau": 29,
+    "niveau": 60,
     "secu": 32,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 19,
     "vdot": 34.2,
-    "vdotBut": 34.2,
+    "vdotBut": 44,
     "cible": true,
-    "tempo": 22
+    "tempo": 32
    }
   },
   {
@@ -34804,19 +34804,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 38,
+     "peak": 41,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 38,
-    "bas": 35,
-    "haut": 41,
+    "conseil": 41,
+    "bas": 38,
+    "haut": 44,
     "histo": 21,
-    "niveau": 38,
-    "secu": 49,
+    "niveau": 41,
+    "secu": 48,
     "vdotEstime": false,
-    "picMin": 28,
+    "picMin": 27,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -34826,7 +34826,7 @@
     "vdot": 38.8,
     "vdotBut": 38.8,
     "cible": false,
-    "tempo": 24
+    "tempo": 26
    }
   },
   {
@@ -35812,10 +35812,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 74,
-    "vdot": 53,
+    "vdot": 57.6,
     "vdotBut": 67,
     "cible": true,
-    "tempo": 70
+    "tempo": 73
    }
   },
   {
@@ -36899,14 +36899,14 @@
     "niveau": 38,
     "secu": 28,
     "vdotEstime": false,
-    "picMin": 22,
+    "picMin": 21,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 28,
-    "vdot": 34.3,
+    "vdot": 37.3,
     "vdotBut": 38.8,
     "cible": true,
     "tempo": 27
@@ -37054,29 +37054,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 25,
+     "peak": 26,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 25,
-    "bas": 23,
+    "conseil": 26,
+    "bas": 24,
     "haut": 26,
     "histo": 18,
-    "niveau": 25,
+    "niveau": 36,
     "secu": 26,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 18,
     "vdot": 32,
-    "vdotBut": 32,
+    "vdotBut": 34.8,
     "cible": true,
-    "tempo": 21
+    "tempo": 26
    }
   },
   {
@@ -38215,29 +38215,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 76,
+     "peak": 89,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 76,
-    "bas": 70,
-    "haut": 82,
+    "conseil": 89,
+    "bas": 82,
+    "haut": 89,
     "histo": 64,
-    "niveau": 76,
-    "secu": 84,
+    "niveau": 90,
+    "secu": 89,
     "vdotEstime": false,
-    "picMin": 54,
+    "picMin": 56,
     "faisable": true,
     "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 64,
-    "vdot": 49.2,
-    "vdotBut": 49.2,
+    "vdot": 53.4,
+    "vdotBut": 53.4,
     "cible": false,
-    "tempo": 74
+    "tempo": 87
    }
   },
   {
@@ -39715,10 +39715,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 176,
-    "vdot": 69.5,
+    "vdot": 75.6,
     "vdotBut": 80.4,
     "cible": true,
-    "tempo": 156
+    "tempo": 167
    }
   },
   {
@@ -39871,29 +39871,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 34,
+     "peak": 33,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 34,
-    "bas": 31,
-    "haut": 34,
+    "conseil": 33,
+    "bas": 30,
+    "haut": 33,
     "histo": 27,
-    "niveau": 36,
-    "secu": 34,
+    "niveau": 60,
+    "secu": 33,
     "vdotEstime": false,
     "picMin": null,
-    "faisable": true,
-    "objectif": "10 km",
+    "faisable": false,
+    "objectif": "30 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 27,
     "vdot": 37.9,
-    "vdotBut": 37.9,
+    "vdotBut": 44.2,
     "cible": true,
-    "tempo": 27
+    "tempo": 28
    }
   },
   {
@@ -40749,17 +40749,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 51,
+     "peak": 50,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 51,
-    "bas": 47,
-    "haut": 51,
+    "conseil": 50,
+    "bas": 46,
+    "haut": 50,
     "histo": 34,
     "niveau": 54,
-    "secu": 51,
+    "secu": 50,
     "vdotEstime": false,
     "picMin": 42,
     "faisable": true,
@@ -41339,10 +41339,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 65,
-    "vdot": 57.8,
+    "vdot": 50.6,
     "vdotBut": 65.7,
     "cible": true,
-    "tempo": 61
+    "tempo": 55
    }
   },
   {
@@ -42116,7 +42116,7 @@
     "niveau": 55,
     "secu": 22,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -42275,17 +42275,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 3,
-     "peak": 144,
+     "peak": 134,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 144,
-    "bas": 132,
-    "haut": 144,
+    "conseil": 134,
+    "bas": 123,
+    "haut": 134,
     "histo": 115,
     "niveau": 163,
-    "secu": 144,
+    "secu": 134,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -42297,7 +42297,7 @@
     "vdot": 72,
     "vdotBut": 73.7,
     "cible": true,
-    "tempo": 144
+    "tempo": 134
    }
   },
   {
@@ -42448,29 +42448,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 34,
+     "peak": 36,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 34,
+    "conseil": 36,
     "bas": 33,
-    "haut": 34,
+    "haut": 36,
     "histo": 34,
-    "niveau": 46,
-    "secu": 34,
+    "niveau": 92,
+    "secu": 36,
     "vdotEstime": false,
-    "picMin": 33,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 34,
     "vdot": 40.9,
-    "vdotBut": 40.9,
+    "vdotBut": 53.9,
     "cible": true,
-    "tempo": 34
+    "tempo": 36
    }
   },
   {
@@ -43228,21 +43228,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 36,
+     "peak": 34,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 36,
-    "bas": 33,
-    "haut": 36,
+    "conseil": 34,
+    "bas": 31,
+    "haut": 34,
     "histo": 12,
-    "niveau": 38,
-    "secu": 36,
+    "niveau": 46,
+    "secu": 34,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -43250,7 +43250,7 @@
     "vdot": 39.1,
     "vdotBut": 39.1,
     "cible": false,
-    "tempo": 23
+    "tempo": 34
    }
   },
   {
@@ -44185,17 +44185,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 53,
+     "peak": 55,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 53,
-    "bas": 49,
-    "haut": 53,
+    "conseil": 55,
+    "bas": 51,
+    "haut": 55,
     "histo": 44,
-    "niveau": 67,
-    "secu": 53,
+    "niveau": 74,
+    "secu": 55,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -44204,8 +44204,8 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 44,
-    "vdot": 50,
-    "vdotBut": 51.8,
+    "vdot": 54.3,
+    "vdotBut": 54.3,
     "cible": true,
     "tempo": 50
    }
@@ -44969,18 +44969,18 @@
     "bas": 27,
     "haut": 29,
     "histo": 29,
-    "niveau": 30,
+    "niveau": 50,
     "secu": 29,
     "vdotEstime": false,
     "picMin": null,
-    "faisable": true,
-    "objectif": "10 km",
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 29,
     "vdot": 34.7,
-    "vdotBut": 34.7,
+    "vdotBut": 40.8,
     "cible": true,
     "tempo": 21
    }
@@ -45320,20 +45320,20 @@
     "bas": 40,
     "haut": 44,
     "histo": 44,
-    "niveau": 64,
+    "niveau": 75,
     "secu": 44,
     "vdotEstime": false,
-    "picMin": 28,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 44,
     "vdot": 47.5,
-    "vdotBut": 47.5,
+    "vdotBut": 48.9,
     "cible": true,
-    "tempo": 36
+    "tempo": 32
    }
   },
   {
@@ -45501,17 +45501,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 36,
+     "peak": 35,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 36,
-    "bas": 33,
-    "haut": 36,
+    "conseil": 35,
+    "bas": 32,
+    "haut": 35,
     "histo": 28,
     "niveau": 54,
-    "secu": 36,
+    "secu": 35,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -45523,7 +45523,7 @@
     "vdot": 45.7,
     "vdotBut": 45.7,
     "cible": false,
-    "tempo": 32
+    "tempo": 31
    }
   },
   {
@@ -45828,7 +45828,7 @@
     "vdot": 56.4,
     "vdotBut": 60.9,
     "cible": true,
-    "tempo": 42
+    "tempo": 41
    }
   },
   {
@@ -46161,12 +46161,12 @@
     }
    },
    "propositionVolume": {
-    "conseil": 48,
-    "bas": 44,
-    "haut": 48,
+    "conseil": 46,
+    "bas": 42,
+    "haut": 46,
     "histo": 45,
     "niveau": 49,
-    "secu": 48,
+    "secu": 46,
     "vdotEstime": false,
     "picMin": 42,
     "faisable": true,
@@ -46178,7 +46178,7 @@
     "vdot": 40,
     "vdotBut": 40.2,
     "cible": true,
-    "tempo": 48
+    "tempo": 46
    }
   },
   {
@@ -46340,10 +46340,10 @@
    "propositionVolume": {
     "conseil": 52,
     "bas": 48,
-    "haut": 56,
+    "haut": 54,
     "histo": 52,
     "niveau": 52,
-    "secu": 57,
+    "secu": 54,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -46355,7 +46355,7 @@
     "vdot": 53.3,
     "vdotBut": 53.3,
     "cible": false,
-    "tempo": 55
+    "tempo": 53
    }
   },
   {
@@ -47873,17 +47873,17 @@
      ],
      "bi": "non",
      "doubles": 0,
-     "peak": 96,
+     "peak": 94,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 96,
-    "bas": 88,
-    "haut": 96,
+    "conseil": 94,
+    "bas": 86,
+    "haut": 94,
     "histo": 76,
     "niveau": 118,
-    "secu": 96,
+    "secu": 94,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -47895,7 +47895,7 @@
     "vdot": 59.5,
     "vdotBut": 60.9,
     "cible": true,
-    "tempo": 96
+    "tempo": 94
    }
   },
   {
@@ -48757,17 +48757,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 68,
+     "peak": 67,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 68,
-    "bas": 63,
-    "haut": 68,
+    "conseil": 67,
+    "bas": 62,
+    "haut": 67,
     "histo": 48,
     "niveau": 75,
-    "secu": 68,
+    "secu": 67,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -48779,7 +48779,7 @@
     "vdot": 49,
     "vdotBut": 49,
     "cible": false,
-    "tempo": 67
+    "tempo": 55
    }
   },
   {
@@ -49121,7 +49121,7 @@
     "niveau": 91,
     "secu": 61,
     "vdotEstime": false,
-    "picMin": 41,
+    "picMin": 40,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -50442,17 +50442,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 59,
+     "peak": 58,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 59,
-    "bas": 54,
-    "haut": 59,
+    "conseil": 58,
+    "bas": 53,
+    "haut": 58,
     "histo": 54,
     "niveau": 81,
-    "secu": 59,
+    "secu": 58,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -50461,10 +50461,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 54,
-    "vdot": 51.5,
+    "vdot": 53.6,
     "vdotBut": 55.3,
     "cible": true,
-    "tempo": 59
+    "tempo": 58
    }
   },
   {
@@ -50619,7 +50619,7 @@
     "vdot": 40.4,
     "vdotBut": 42.4,
     "cible": true,
-    "tempo": 31
+    "tempo": 30
    }
   },
   {
@@ -50748,19 +50748,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 28,
+     "peak": 38,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 28,
-    "bas": 28,
-    "haut": 29,
+    "conseil": 38,
+    "bas": 35,
+    "haut": 41,
     "histo": 20,
-    "niveau": 27,
+    "niveau": 38,
     "secu": 42,
     "vdotEstime": false,
-    "picMin": 28,
+    "picMin": 27,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -50768,9 +50768,9 @@
     "semAn": 0,
     "kmNow": 20,
     "vdot": 33.2,
-    "vdotBut": 33.2,
+    "vdotBut": 37.4,
     "cible": true,
-    "tempo": 23
+    "tempo": 25
    }
   },
   {
@@ -50901,29 +50901,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 22,
+     "peak": 23,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 22,
-    "bas": 20,
-    "haut": 22,
+    "conseil": 23,
+    "bas": 21,
+    "haut": 23,
     "histo": 22,
-    "niveau": 28,
-    "secu": 22,
+    "niveau": 36,
+    "secu": 23,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 22,
     "vdot": 33.9,
-    "vdotBut": 33.9,
+    "vdotBut": 36.5,
     "cible": true,
-    "tempo": 20
+    "tempo": 22
    }
   },
   {
@@ -51066,17 +51066,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 49,
+     "peak": 48,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 49,
-    "bas": 45,
-    "haut": 49,
+    "conseil": 48,
+    "bas": 44,
+    "haut": 48,
     "histo": 26,
     "niveau": 54,
-    "secu": 49,
+    "secu": 48,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -51250,20 +51250,20 @@
     "bas": 24,
     "haut": 26,
     "histo": 16,
-    "niveau": 28,
+    "niveau": 35,
     "secu": 26,
     "vdotEstime": false,
-    "picMin": 22,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "20 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 16,
     "vdot": 33.6,
-    "vdotBut": 33.6,
+    "vdotBut": 35.7,
     "cible": true,
-    "tempo": 23
+    "tempo": 25
    }
   },
   {
@@ -51603,29 +51603,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 21,
+     "peak": 20,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 21,
-    "bas": 19,
-    "haut": 21,
+    "conseil": 20,
+    "bas": 18,
+    "haut": 20,
     "histo": 12,
-    "niveau": 25,
-    "secu": 21,
+    "niveau": 35,
+    "secu": 20,
     "vdotEstime": false,
     "picMin": null,
-    "faisable": true,
-    "objectif": "5 km",
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 12,
     "vdot": 32.5,
-    "vdotBut": 32.5,
+    "vdotBut": 36,
     "cible": true,
-    "tempo": 21
+    "tempo": 20
    }
   },
   {
@@ -51802,7 +51802,7 @@
     "vdot": 49.5,
     "vdotBut": 52.9,
     "cible": true,
-    "tempo": 45
+    "tempo": 46
    }
   },
   {
@@ -52727,10 +52727,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 37,
-    "vdot": 45.4,
+    "vdot": 49.4,
     "vdotBut": 52.5,
     "cible": true,
-    "tempo": 26
+    "tempo": 27
    }
   },
   {
@@ -52863,29 +52863,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 18,
+     "peak": 17,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 18,
-    "bas": 17,
-    "haut": 18,
+    "conseil": 17,
+    "bas": 16,
+    "haut": 17,
     "histo": 10,
-    "niveau": 22,
-    "secu": 18,
+    "niveau": 28,
+    "secu": 17,
     "vdotEstime": false,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 10,
     "vdot": 29.3,
-    "vdotBut": 29.3,
+    "vdotBut": 31.9,
     "cible": true,
-    "tempo": 16
+    "tempo": 17
    }
   },
   {
@@ -53042,7 +53042,7 @@
     "vdot": 47,
     "vdotBut": 61.9,
     "cible": true,
-    "tempo": 51
+    "tempo": 50
    }
   },
   {
@@ -53538,29 +53538,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 17,
+     "peak": 18,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 17,
-    "bas": 17,
-    "haut": 17,
+    "conseil": 18,
+    "bas": 18,
+    "haut": 18,
     "histo": 8,
-    "niveau": 65,
-    "secu": 20,
+    "niveau": 147,
+    "secu": 21,
     "vdotEstime": false,
-    "picMin": 12,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 8,
     "vdot": 50.1,
-    "vdotBut": 50.1,
+    "vdotBut": 66.8,
     "cible": true,
-    "tempo": 19
+    "tempo": 21
    }
   },
   {
@@ -53707,17 +53707,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 74,
+     "peak": 73,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 74,
-    "bas": 68,
-    "haut": 74,
+    "conseil": 73,
+    "bas": 67,
+    "haut": 73,
     "histo": 49,
     "niveau": 78,
-    "secu": 74,
+    "secu": 73,
     "vdotEstime": false,
     "picMin": 50,
     "faisable": true,
@@ -54616,20 +54616,20 @@
     "bas": 16,
     "haut": 17,
     "histo": 17,
-    "niveau": 26,
+    "niveau": 42,
     "secu": 17,
     "vdotEstime": false,
-    "picMin": 16,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "30 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 17,
-    "vdot": 32.7,
-    "vdotBut": 32.7,
+    "vdot": 35.5,
+    "vdotBut": 37.5,
     "cible": true,
-    "tempo": 17
+    "tempo": 16
    }
   },
   {
@@ -55331,20 +55331,20 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 34,
+     "peak": 31,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 34,
-    "bas": 34,
-    "haut": 34,
+    "conseil": 31,
+    "bas": 29,
+    "haut": 33,
     "histo": 21,
     "niveau": 31,
-    "secu": 36,
+    "secu": 35,
     "vdotEstime": false,
-    "picMin": 34,
-    "faisable": true,
+    "picMin": null,
+    "faisable": false,
     "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
@@ -55353,7 +55353,7 @@
     "vdot": 31.3,
     "vdotBut": 32.3,
     "cible": true,
-    "tempo": 36
+    "tempo": 35
    }
   },
   {
@@ -55512,7 +55512,7 @@
     "vdot": 47,
     "vdotBut": 61.1,
     "cible": true,
-    "tempo": 50
+    "tempo": 49
    }
   },
   {
@@ -56448,17 +56448,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 38,
+     "peak": 40,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 38,
-    "bas": 35,
-    "haut": 38,
+    "conseil": 40,
+    "bas": 37,
+    "haut": 40,
     "histo": 34,
     "niveau": 49,
-    "secu": 38,
+    "secu": 40,
     "vdotEstime": false,
     "picMin": 35,
     "faisable": true,
@@ -56467,10 +56467,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 34,
-    "vdot": 36.4,
+    "vdot": 39.6,
     "vdotBut": 41.9,
     "cible": true,
-    "tempo": 35
+    "tempo": 38
    }
   },
   {
@@ -56791,17 +56791,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 77,
+     "peak": 75,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 77,
-    "bas": 71,
-    "haut": 77,
+    "conseil": 75,
+    "bas": 69,
+    "haut": 75,
     "histo": 63,
     "niveau": 122,
-    "secu": 77,
+    "secu": 75,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -56813,7 +56813,7 @@
     "vdot": 57.8,
     "vdotBut": 61.7,
     "cible": true,
-    "tempo": 77
+    "tempo": 75
    }
   },
   {
@@ -57722,29 +57722,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 18,
+     "peak": 19,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 18,
+    "conseil": 19,
     "bas": 17,
-    "haut": 18,
+    "haut": 19,
     "histo": 17,
-    "niveau": 21,
-    "secu": 18,
+    "niveau": 34,
+    "secu": 19,
     "vdotEstime": true,
     "picMin": null,
-    "faisable": true,
-    "objectif": "5 km",
+    "faisable": false,
+    "objectif": "15 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 17,
     "vdot": 24.4,
-    "vdotBut": 24.4,
+    "vdotBut": 35.5,
     "cible": true,
-    "tempo": 18
+    "tempo": 19
    }
   },
   {
@@ -57893,23 +57893,23 @@
    },
    "propositionVolume": {
     "conseil": 43,
-    "bas": 41,
+    "bas": 40,
     "haut": 43,
     "histo": 43,
-    "niveau": 52,
+    "niveau": 95,
     "secu": 43,
     "vdotEstime": false,
-    "picMin": 41,
-    "faisable": true,
-    "objectif": "semi",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 43,
     "vdot": 42.9,
-    "vdotBut": 42.9,
+    "vdotBut": 54.7,
     "cible": true,
-    "tempo": 43
+    "tempo": 35
    }
   },
   {
@@ -58525,17 +58525,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 3,
-     "peak": 145,
+     "peak": 137,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 145,
-    "bas": 133,
-    "haut": 145,
+    "conseil": 137,
+    "bas": 126,
+    "haut": 137,
     "histo": 110,
     "niveau": 164,
-    "secu": 145,
+    "secu": 137,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -58547,7 +58547,7 @@
     "vdot": 61.6,
     "vdotBut": 70.4,
     "cible": true,
-    "tempo": 145
+    "tempo": 137
    }
   },
   {
@@ -58713,29 +58713,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 12,
+     "peak": 11,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 12,
-    "bas": 12,
-    "haut": 12,
+    "conseil": 11,
+    "bas": 11,
+    "haut": 11,
     "histo": 6,
-    "niveau": 56,
-    "secu": 14,
+    "niveau": 63,
+    "secu": 13,
     "vdotEstime": false,
     "picMin": null,
-    "faisable": true,
-    "objectif": "5 km",
+    "faisable": false,
+    "objectif": "10 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 6,
     "vdot": 47.7,
-    "vdotBut": 47.7,
+    "vdotBut": 49.1,
     "cible": true,
-    "tempo": 14
+    "tempo": 13
    }
   },
   {
@@ -59025,29 +59025,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 27,
+     "peak": 31,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 27,
-    "bas": 25,
-    "haut": 27,
+    "conseil": 31,
+    "bas": 29,
+    "haut": 31,
     "histo": 17,
-    "niveau": 28,
-    "secu": 27,
+    "niveau": 39,
+    "secu": 31,
     "vdotEstime": false,
-    "picMin": 23,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 17,
     "vdot": 34,
-    "vdotBut": 34,
+    "vdotBut": 37.9,
     "cible": true,
-    "tempo": 26
+    "tempo": 31
    }
   },
   {
@@ -59764,29 +59764,29 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 17,
+     "peak": 19,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 17,
-    "bas": 17,
-    "haut": 17,
+    "conseil": 19,
+    "bas": 19,
+    "haut": 19,
     "histo": 10,
-    "niveau": 22,
-    "secu": 20,
+    "niveau": 28,
+    "secu": 22,
     "vdotEstime": true,
-    "picMin": 14,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 10,
     "vdot": 22.2,
-    "vdotBut": 22.2,
+    "vdotBut": 32.4,
     "cible": true,
-    "tempo": 17
+    "tempo": 20
    }
   },
   {
@@ -59919,19 +59919,19 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 34,
+     "peak": 36,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 34,
-    "bas": 31,
-    "haut": 34,
+    "conseil": 36,
+    "bas": 33,
+    "haut": 36,
     "histo": 23,
-    "niveau": 36,
-    "secu": 34,
+    "niveau": 40,
+    "secu": 36,
     "vdotEstime": false,
-    "picMin": 28,
+    "picMin": 27,
     "faisable": true,
     "objectif": "semi",
     "moyAn": null,
@@ -60084,21 +60084,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 53,
+     "peak": 47,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 53,
-    "bas": 50,
-    "haut": 53,
+    "conseil": 47,
+    "bas": 43,
+    "haut": 47,
     "histo": 14,
     "niveau": 168,
-    "secu": 53,
+    "secu": 47,
     "vdotEstime": false,
-    "picMin": 50,
-    "faisable": true,
-    "objectif": "marathon",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "170 km",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -60106,7 +60106,7 @@
     "vdot": 71.5,
     "vdotBut": 71.5,
     "cible": false,
-    "tempo": 53
+    "tempo": 47
    }
   },
   {
@@ -61064,17 +61064,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 42,
+     "peak": 39,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 42,
-    "bas": 39,
-    "haut": 42,
+    "conseil": 39,
+    "bas": 36,
+    "haut": 39,
     "histo": 39,
     "niveau": 56,
-    "secu": 42,
+    "secu": 39,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -61083,10 +61083,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 39,
-    "vdot": 45.8,
-    "vdotBut": 46.6,
+    "vdot": 46.7,
+    "vdotBut": 46.7,
     "cible": true,
-    "tempo": 42
+    "tempo": 39
    }
   },
   {
@@ -61243,7 +61243,7 @@
     "niveau": 41,
     "secu": 26,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -62215,18 +62215,18 @@
     "bas": 48,
     "haut": 52,
     "histo": 52,
-    "niveau": 46,
+    "niveau": 56,
     "secu": 52,
     "vdotEstime": false,
-    "picMin": 40,
+    "picMin": 42,
     "faisable": true,
     "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 52,
-    "vdot": 39.3,
-    "vdotBut": 39.3,
+    "vdot": 42.7,
+    "vdotBut": 42.7,
     "cible": false,
     "tempo": 48
    }
@@ -62390,10 +62390,10 @@
    "propositionVolume": {
     "conseil": 35,
     "bas": 35,
-    "haut": 36,
+    "haut": 35,
     "histo": 28,
-    "niveau": 33,
-    "secu": 36,
+    "niveau": 37,
+    "secu": 35,
     "vdotEstime": false,
     "picMin": 35,
     "faisable": true,
@@ -62564,21 +62564,21 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 25,
+     "peak": 30,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 25,
-    "bas": 23,
-    "haut": 26,
+    "conseil": 30,
+    "bas": 30,
+    "haut": 30,
     "histo": 18,
-    "niveau": 25,
-    "secu": 26,
+    "niveau": 28,
+    "secu": 28,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 30,
     "faisable": true,
-    "objectif": "10 km",
+    "objectif": "semi",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
@@ -63152,20 +63152,20 @@
     "bas": 14,
     "haut": 15,
     "histo": 11,
-    "niveau": 22,
+    "niveau": 28,
     "secu": 15,
     "vdotEstime": false,
-    "picMin": 13,
-    "faisable": true,
-    "objectif": "10 km",
+    "picMin": null,
+    "faisable": false,
+    "objectif": "marathon",
     "moyAn": null,
     "hautAn": null,
     "semAn": 0,
     "kmNow": 11,
-    "vdot": 28.3,
-    "vdotBut": 28.3,
+    "vdot": 30.7,
+    "vdotBut": 30.7,
     "cible": true,
-    "tempo": 14
+    "tempo": 15
    }
   },
   {
@@ -63298,7 +63298,7 @@
     "niveau": 25,
     "secu": 12,
     "vdotEstime": true,
-    "picMin": null,
+    "picMin": 10,
     "faisable": true,
     "objectif": "5 km",
     "moyAn": null,
@@ -63816,7 +63816,7 @@
     "bas": 38,
     "haut": 41,
     "histo": 41,
-    "niveau": 43,
+    "niveau": 44,
     "secu": 41,
     "vdotEstime": false,
     "picMin": null,
@@ -63826,8 +63826,8 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 41,
-    "vdot": 41.1,
-    "vdotBut": 41.1,
+    "vdot": 41.8,
+    "vdotBut": 41.8,
     "cible": false,
     "tempo": 35
    }
@@ -63988,7 +63988,7 @@
     "haut": 69,
     "histo": 54,
     "niveau": 64,
-    "secu": 70,
+    "secu": 69,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -64000,7 +64000,7 @@
     "vdot": 45.5,
     "vdotBut": 45.5,
     "cible": false,
-    "tempo": 62
+    "tempo": 60
    }
   },
   {
@@ -64671,17 +64671,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 97,
+     "peak": 102,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 97,
-    "bas": 89,
-    "haut": 97,
+    "conseil": 102,
+    "bas": 94,
+    "haut": 102,
     "histo": 71,
     "niveau": 136,
-    "secu": 97,
+    "secu": 102,
     "vdotEstime": false,
     "picMin": 56,
     "faisable": true,
@@ -64690,10 +64690,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 71,
-    "vdot": 56.4,
+    "vdot": 61.3,
     "vdotBut": 64.5,
     "cible": true,
-    "tempo": 97
+    "tempo": 102
    }
   },
   {
@@ -64844,17 +64844,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 3,
-     "peak": 158,
+     "peak": 163,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 158,
-    "bas": 145,
-    "haut": 158,
+    "conseil": 163,
+    "bas": 150,
+    "haut": 163,
     "histo": 107,
     "niveau": 186,
-    "secu": 158,
+    "secu": 163,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -64866,7 +64866,7 @@
     "vdot": 65.1,
     "vdotBut": 75.7,
     "cible": true,
-    "tempo": 158
+    "tempo": 163
    }
   },
   {
@@ -65027,17 +65027,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 2,
-     "peak": 140,
+     "peak": 138,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 140,
-    "bas": 129,
-    "haut": 140,
+    "conseil": 138,
+    "bas": 127,
+    "haut": 138,
     "histo": 101,
     "niveau": 170,
-    "secu": 140,
+    "secu": 138,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -65049,7 +65049,7 @@
     "vdot": 65.5,
     "vdotBut": 82.6,
     "cible": true,
-    "tempo": 140
+    "tempo": 138
    }
   },
   {
@@ -65210,17 +65210,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 31,
+     "peak": 29,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 31,
-    "bas": 29,
-    "haut": 31,
+    "conseil": 29,
+    "bas": 27,
+    "haut": 29,
     "histo": 21,
     "niveau": 38,
-    "secu": 31,
+    "secu": 29,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -65387,7 +65387,7 @@
     "niveau": 54,
     "secu": 21,
     "vdotEstime": false,
-    "picMin": 14,
+    "picMin": 19,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -66732,17 +66732,17 @@
      "pisteDays": [],
      "bi": "oui",
      "doubles": 2,
-     "peak": 157,
+     "peak": 153,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 157,
-    "bas": 144,
-    "haut": 157,
+    "conseil": 153,
+    "bas": 141,
+    "haut": 153,
     "histo": 122,
     "niveau": 184,
-    "secu": 157,
+    "secu": 153,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -66751,10 +66751,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 122,
-    "vdot": 75,
+    "vdot": 75.3,
     "vdotBut": 79.3,
     "cible": true,
-    "tempo": 157
+    "tempo": 153
    }
   },
   {
@@ -67899,17 +67899,17 @@
      "pisteDays": [],
      "bi": "non",
      "doubles": 0,
-     "peak": 99,
+     "peak": 97,
      "peakSrc": "tempo"
     }
    },
    "propositionVolume": {
-    "conseil": 99,
-    "bas": 91,
-    "haut": 99,
+    "conseil": 97,
+    "bas": 89,
+    "haut": 97,
     "histo": 97,
     "niveau": 187,
-    "secu": 99,
+    "secu": 97,
     "vdotEstime": false,
     "picMin": null,
     "faisable": true,
@@ -67918,10 +67918,10 @@
     "hautAn": null,
     "semAn": 0,
     "kmNow": 97,
-    "vdot": 61.4,
+    "vdot": 63.9,
     "vdotBut": 83.2,
     "cible": true,
-    "tempo": 99
+    "tempo": 89
    }
   }
  ]
