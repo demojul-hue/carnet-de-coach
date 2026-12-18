@@ -109,3 +109,21 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - Aucune étude ne désigne un plan « meilleur que tous les entraîneurs » : Tempo combine le consensus des études et des
   plans publiés, et dit quand un chiffre est une règle de terrain.
 - Les temps estimés supposent un parcours plat, sans vent ni chaleur, après affûtage.
+
+## 9. Retour du coach sur la 3e revue (19 décembre 2026)
+
+- **Blessure déclarée** : reprise vers 50 % du volume actuel, 3 semaines sans intensité, puis remontée de 5 % par semaine
+  sans revenir d'office au volume d'avant. Règle de terrain (repartir bas, monter par paliers : Nielsen 2014, Gabbett 2016).
+- **Volume au pic** : la proposition de Tempo est ce que le plan atteint avec elle ; s'il manque 1 ou 2 km, ils vont à un
+  footing qui a de la marge ; tout écart restant est dit avec les deux chiffres.
+- **Sortie longue** : 50 % de la semaine au plus à 3 sorties (55 % avant pour le semi), 5 points de moins dès 50 ans ;
+  10 km au plus à 4 semaines ou moins d'un 5 km, 14 km pour un 10 km ; 25 km au plus avant 18 ans. Règles de terrain.
+- **Moins de 18 ans** : hausse prudente (+5 %/sem) ; marathon déconseillé (la plupart des fédérations le réservent aux 18 ans et plus).
+- **Alertes** (`alertes()` dans engine.ts) : ce qu'il faut surveiller même quand le plan respecte ses règles (avis médical,
+  grossesse, blessure, maladie chronique, moins de 18 ans, objectif non réalisable ou sous conditions, préparation de moins
+  de 4 semaines, chrono visé à plus de 15 % de VDOT au-dessus du niveau). `check()` vérifie aussi : pas d'intensité les
+  3 premières semaines après blessure, aucune pendant une grossesse, pas de sortie longue de plus de 25 km avant 18 ans.
+- **« Changer de séance »** : une autre forme n'est proposée que si sa charge et ses minutes intenses ne dépassent pas
+  celles de la séance prévue de plus de 10 % (pas du tout avec un facteur de risque ou en semaine légère).
+- **Cardio et allure** : quand la montre voit la Z2 nettement plus vite que les footings du plan (plus de 8 %), le plan
+  conseille de courir au ressenti ; les allures restent celles des chronos (choix de judo du 7 déc.).
