@@ -124,6 +124,6 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   de 4 semaines, chrono visé à plus de 15 % de VDOT au-dessus du niveau). `check()` vérifie aussi : pas d'intensité les
   3 premières semaines après blessure, aucune pendant une grossesse, pas de sortie longue de plus de 25 km avant 18 ans.
 - **« Changer de séance »** : une autre forme n'est proposée que si sa charge et ses minutes intenses ne dépassent pas
-  celles de la séance prévue de plus de 10 % (pas du tout avec un facteur de risque ou en semaine légère).
+  celles de la séance prévue de plus de 5 % quand une contrainte joue (blessure, 6 h et plus d’autres sports, semaine légère) ; sinon, les limites habituelles (Daniels, 80/20).
 - **Cardio et allure** : quand la montre voit la Z2 nettement plus vite que les footings du plan (plus de 8 %), le plan
   conseille de courir au ressenti ; les allures restent celles des chronos (choix de judo du 7 déc.).

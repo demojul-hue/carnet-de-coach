@@ -952,10 +952,10 @@ function core(input: any): any {
           for (let r = 0; r < 4 && sh > Math.max(0.2, base) + 0.005; r++) { const g = a.spec.seq.find((x: any) => x.k === 'rep'); if (!g || g.n <= 2) break; g.n--; a.t = a.t.replace(/\d+ ×/, g.n + ' ×'); a.km = KT.specKm(a.spec); a.sec = KT.specSec(a.spec); sh = hardShare(); }
           out[i] = cur;
           if (sh > Math.max(0.2, base) + 0.005 || seen.has(a.t)) continue;
-          /* jamais plus dur que la séance prévue (retour du coach, 19 déc. 2026) : charge et minutes intenses au plus +10 %, et pas
-             plus du tout avec un facteur de risque (blessure, 50 ans, multisport, semaine allégée) */
-          const c0 = chargeSeance(cur, P), c1 = chargeSeance(a, P), marge = fragile || light ? 1 : 1.1;
-          if (c1.interne > c0.interne * marge + 1 || c1.intenseMin > c0.intenseMin * marge + 0.5) continue;
+          /* sous contrainte (blessure, 6 h et plus d'autres sports, semaine allégée), jamais plus dur que la séance prévue (retour du
+             coach, 19 déc. 2026 : les variantes ne doivent pas contourner les contraintes) : charge et minutes intenses au plus +5 % */
+          if (injured || multi6 || light) { const c0 = chargeSeance(cur, P), c1 = chargeSeance(a, P);
+            if (c1.interne > c0.interne * 1.05 + 1 || c1.intenseMin > c0.intenseMin * 1.05 + 0.5) continue; }
           seen.add(a.t); alt.push(a);
         }
         if (alt.length) cur.alt = alt;
