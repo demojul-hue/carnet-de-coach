@@ -1312,7 +1312,10 @@ function core(input: any): any {
     const avant = JSON.stringify(wk.days), partAvant = part();
     // la sortie longue d'une allégée ne dépasse pas celle de la semaine pleine d'avant (avant : 17 plans sur 200 la faisaient monter)
     { const Lp = Math.max(0, ...prev.days.filter((y: any) => y.f === 'l').map((y: any) => y.km)), L1 = wk.days.find((y: any) => y.f === 'l');
-      if (L1 && Lp && L1.km > Lp) reduire(L1, L1.km - Lp); }
+      // sans casser la progression des 4 semaines suivantes (garde-fou « longue » : +10 % sur la plus longue des 4 semaines d'avant)
+      const lo = (x: any) => Math.max(0, ...x.days.filter((y: any) => y.f !== 'race' && !(y.spec && y.spec.test)).map((y: any) => y.km));
+      const ok = (nv: number) => [1, 2, 3, 4].every((k) => { const nx = weeksOut[wi + k]; if (!nx || nx.ph >= 3) return true; const ref = Math.max(...weeksOut.slice(Math.max(0, wi + k - 4), wi + k).map((x: any) => x === wk ? Math.max(nv, ...wk.days.filter((y: any) => y !== L1 && y.f !== 'race').map((y: any) => y.km)) : lo(x))); return lo(nx) <= ref * 1.1 + 1; });
+      if (L1 && Lp && L1.km > Lp) { let m = L1.km - Lp; while (m > 0 && !ok(L1.km - m)) m--; reduire(L1, m); } }
     for (let k = 0; k < 4 && volW(wk) > cible; k++) {
       const L0 = wk.days.find((x: any) => x.f === 'l');
       const Lw = L0 ? L0.km : 0;
