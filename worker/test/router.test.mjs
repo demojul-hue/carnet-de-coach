@@ -57,7 +57,7 @@ test('Routeur : santé quotidienne fusionnée', async () => {
   const env = { ...baseEnv(), GARMIN_API_KEY: 'k' }; const f = mockFetch(garminRoutes());
   try {
     const j = await (await worker.fetch(req('/wellness?oldest=2026-10-15&newest=2026-10-21'), env)).json();
-    assert.deepEqual(j.days, [{ date: '2026-10-20', hrv: 60, restingHr: 45 }]);
+    assert.deepEqual(j.days, [{ date: '2026-10-20', hrv: 60, restingHr: 45, src: ['garmin'] }]); // provenance gardée (moteur adaptatif)
   } finally { f.restore(); }
 });
 
