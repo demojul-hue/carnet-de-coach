@@ -61,5 +61,5 @@ test('Revue 200 · sortie longue sur route : 3 h au plus sous VDOT 55, 35 km au 
 test('Revue 200 · objectif déclassé : le remède dit ce qui manque (séances de semaine trop courtes)', () => {
   const { pl } = plan('P074');
   const n = pl.notes.find((x: any) => x.k === 'faisable');
-  assert.ok(pl.goalAsked && n && /allonge tes séances de semaine à \d+ min/.test(n.t), n && n.t);
+  assert.ok(pl.statut === 'conditions' && n && /allonge tes séances de semaine à \d+ min/.test(n.t), n && n.t);
 });

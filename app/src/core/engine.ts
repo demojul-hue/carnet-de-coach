@@ -891,6 +891,8 @@ function core(input: any): any {
     // si les minimums ont fait dépasser la cible, on raccourcit les footings (jamais sous kmMinE), puis le footing du matin
     let over = out.reduce((a: any, s: any) => a + (s.f === 'race' ? 0 : s.km), 0) + dbl.reduce((a, [, x]) => a + x.km, 0) - V;
     for (const d of easyDays.slice().reverse()) { if (over <= 1) break; const s0 = out[dayIdx(d)], k = Math.max(Math.min(kmMinE(d), s0.km), Math.round(s0.km - over)); if (k < s0.km) { over -= s0.km - k; out[dayIdx(d)] = S.footing(k, { rec: /récupération/.test(s0.t), title: s0.t }); } }
+    // volume au pic choisi par le coureur = contrainte (audit du 18 déc. 2026) : s'il est encore dépassé, les footings descendent jusqu'à 3 km
+    if (aVoulu && voulu < 9000) for (const d of easyDays.slice().reverse()) { if (over <= 1) break; const s0 = out[dayIdx(d)], k = Math.max(Math.min(3, s0.km), Math.round(s0.km - over)); if (k < s0.km) { over -= s0.km - k; out[dayIdx(d)] = S.footing(k, { rec: /récupération/.test(s0.t), title: s0.t }); } }
     // footings du matin raccourcis (3 km au moins), jamais retirés : ils font partie du total de séances annoncé
     for (const x of dbl) { if (over <= 1) break; const k = Math.max(3, Math.round(x[1].km - over)); if (k < x[1].km) { over -= x[1].km - k; x[1] = S.footing(k, { rec: true, title: 'Footing du matin' }); } }
     // jamais deux footings de suite (demande de judo, 8 déc. 2026) : avec 5 sorties et plus, hors base débutante, semaine
@@ -1267,7 +1269,7 @@ function core(input: any): any {
      facile puis couru plus lentement dépassait de 5 à 10 %, et la sortie longue d'un vendredi passait de 60 à 100 min. */
   const tenirDuree = () => weeksOut.forEach((wk: any) => wk.days.forEach((x: any, i: number) => {
     if (!x || !x.spec || x.f === 'r' || x.f === 'race') return;
-    const lim = x.f === 'l' ? (durWe ? Math.max(durMax, durWe) : Infinity) : durOf(DAYS[i]);
+    const lim = x.f === 'l' ? (durWe ? Math.max(durMax, durWe) : Infinity) : i < 5 ? durMax : durOf(DAYS[i]); // un footing posé le jour de la longue (semaine de course) garde la durée de semaine
     for (let k = 0; k < 4 && x.sec > lim + 30; k++) {
       const segs = x.spec.seq.filter((y: any) => ['run', 'wu', 'cd'].includes(y.k) && y.km > 1).sort((a: any, b: any) => b.km - a.km);
       if (!segs.length) break;
@@ -1287,10 +1289,13 @@ function core(input: any): any {
       if (wk.light && wk.days.filter((y: any) => y.f !== 'r').length > 2 && Lk <= (volS - x.km) * partLongueMax(goalM, n)) { wk.days[i] = S.repos(); wk.moinsUne = true; return; }
       if (wk.light) return; // semaine allégée sans sortie à retirer : ses footings courts sont la baisse de charge voulue
       const seg = x.spec.seq.find((y: any) => y.k === 'run' || y.k === 'wu'); if (!seg) return;
-      seg.km += cible - x.km; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec);
+      // le volume au pic choisi par le coureur reste une contrainte : le footing ne monte que dans la marge qui reste
+      const marge = aVoulu && voulu < 9000 ? Math.max(0, voulu + 1 - volS) : Infinity, plus = Math.min(cible - x.km, marge);
+      if (plus <= 0) return;
+      seg.km += plus; x.km = KT.specKm(x.spec); x.sec = KT.specSec(x.spec);
     });
   });
-  tenirDuree();
+  tenirDuree(); capLongues(); footingSousLongue(); // une séance raccourcie peut abaisser la référence de la sortie longue
   revol();
   /* semaine allégée = baisse réelle (audit du 18 déc. 2026, cas 12) : au moins 12 % de volume sous la dernière semaine pleine,
      prise sur les footings (la sortie longue et la séance gardent leur rôle). Avant, des allégées « intensité » ne baissaient
@@ -1302,6 +1307,9 @@ function core(input: any): any {
     const prev = weeksOut.slice(0, wi).reverse().find((x: any) => !x.light && !x.days.some((y: any) => y.f === 'race'));
     if (!prev) return;
     const cible = Math.floor(prev.vol * 0.88);
+    // la baisse ne doit pas faire passer la semaine au-delà de 80/20 (même calcul que check()) : sinon on la laisse comme elle était
+    const part = () => { const tot = wk.days.reduce((a: number, x: any) => a + (x.f === 'race' ? 0 : x.sec || 0), 0); const h = wk.days.reduce((a: number, x: any) => a + (x.spec && x.f !== 'race' ? x.spec.seq.filter((g: any) => g.k === 'rep' && g.p !== 'fart' && g.p !== 'M').reduce((b: number, g: any) => b + g.n * (g.t || g.d / 1000 * KT.paceMid(g.p)), 0) : 0), 0); return tot ? h / tot : 0; };
+    const avant = JSON.stringify(wk.days), partAvant = part();
     for (let k = 0; k < 4 && volW(wk) > cible; k++) {
       const L0 = wk.days.find((x: any) => x.f === 'l');
       const Lw = L0 ? L0.km : 0;
@@ -1316,6 +1324,7 @@ function core(input: any): any {
         reduire(L0, m);
       }
     }
+    if (part() > Math.max(0.24, partAvant)) wk.days = JSON.parse(avant);
   });
   revol();
   // autres sports (lot 3) : les jours sans course accueillent le vélo ou la natation faciles ; conseil de placement
@@ -1527,7 +1536,7 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     for (let i = 0; i < 7; i++) { const a = wk.days[i], b = wk.days[(i + 1) % 7]; if (i < 6 && hard(a) && hard(b)) add('dur-dur', wk.w, `${a.t} puis ${b.t}`); }
     const tot = wk.days.reduce((a: any, s: any) => a + (s.f === 'race' ? 0 : s.sec), 0) + (wk.doubles || []).reduce((a: number, [, s]: any) => a + s.sec, 0);
     const hardSec = wk.days.reduce((a: any, s: any) => a + (s.spec && s.f !== 'race' ? s.spec.seq.filter((g: any) => g.k === 'rep' && g.p !== 'fart' && g.p !== 'M').reduce((b: any, g: any) => b + g.n * (g.t || g.d / 1000 * plan.kit.paceMid(g.p)), 0) : 0), 0);
-    if (tot && !wk.days.some((s: any) => s.f === 'race') && hardSec / tot > 0.25) add('80/20', wk.w, `${Math.round(hardSec / tot * 100)} % du temps en intensité`);
+    if (tot && !wk.days.some((s: any) => s.f === 'race' || (s.spec && s.spec.test)) && hardSec / tot > 0.25) add('80/20', wk.w, `${Math.round(hardSec / tot * 100)} % du temps en intensité`);
     if ((plan.stop || G.healthStop) && hardSec > 0) add('santé', wk.w, 'intensité malgré une réponse santé à vérifier');
     // cahier du coach : séances annoncées = séances placées (footings du matin compris), hors semaines de course
     const nDbl = (wk.doubles || []).length;

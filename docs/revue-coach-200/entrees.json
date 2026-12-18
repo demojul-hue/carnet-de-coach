@@ -1,5 +1,5 @@
 {
- "moteur": "3e2a776",
+ "moteur": "a534e78",
  "date": "2026-12-08T09:00:00.000Z",
  "profils": [
   {
@@ -1899,7 +1899,7 @@
     "niveau": 81,
     "secu": 39,
     "vdotEstime": false,
-    "picMin": 19,
+    "picMin": 20,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
@@ -2164,7 +2164,7 @@
     "niveau": 59,
     "secu": 33,
     "vdotEstime": false,
-    "picMin": 19,
+    "picMin": 20,
     "faisable": true,
     "objectif": "10 km",
     "moyAn": null,
