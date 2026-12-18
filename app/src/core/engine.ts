@@ -1310,6 +1310,9 @@ function core(input: any): any {
     // la baisse ne doit pas faire passer la semaine au-delà de 80/20 (même calcul que check()) : sinon on la laisse comme elle était
     const part = () => { const tot = wk.days.reduce((a: number, x: any) => a + (x.f === 'race' ? 0 : x.sec || 0), 0); const h = wk.days.reduce((a: number, x: any) => a + (x.spec && x.f !== 'race' ? x.spec.seq.filter((g: any) => g.k === 'rep' && g.p !== 'fart' && g.p !== 'M').reduce((b: number, g: any) => b + g.n * (g.t || g.d / 1000 * KT.paceMid(g.p)), 0) : 0), 0); return tot ? h / tot : 0; };
     const avant = JSON.stringify(wk.days), partAvant = part();
+    // la sortie longue d'une allégée ne dépasse pas celle de la semaine pleine d'avant (avant : 17 plans sur 200 la faisaient monter)
+    { const Lp = Math.max(0, ...prev.days.filter((y: any) => y.f === 'l').map((y: any) => y.km)), L1 = wk.days.find((y: any) => y.f === 'l');
+      if (L1 && Lp && L1.km > Lp) reduire(L1, L1.km - Lp); }
     for (let k = 0; k < 4 && volW(wk) > cible; k++) {
       const L0 = wk.days.find((x: any) => x.f === 'l');
       const Lw = L0 ? L0.km : 0;
