@@ -163,3 +163,8 @@ p.pr-leg.pr-in{margin:6px 20px 0}
 .te-plan{display:block;margin:14px 20px 0;min-height:48px}
 .te-plan:disabled{opacity:.5}
 .te-plan-n{margin-top:6px}
+
+/* sources du niveau combiné */
+.pr-src-t td small{display:block;font-size:10.5px;line-height:1.4;color:var(--grey);margin-top:2px;overflow-wrap:anywhere}
+.pr-src-t tr.off td{color:var(--grey)}
+.pr-src-t td:first-child{text-align:left!important;max-width:58vw}

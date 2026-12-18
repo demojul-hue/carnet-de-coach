@@ -66,6 +66,7 @@ export async function garminActivities(env, oldest, newest, { other = false } = 
         start_latlng: a.startLatitude != null && a.startLongitude != null ? [a.startLatitude, a.startLongitude] : null,
         hr_zones_s: [1, 2, 3, 4, 5].map((i) => a['hrTimeInZone_' + i] ?? null),
         rpe: a.directWorkoutRpe != null ? a.directWorkoutRpe / 10 : null,
+        race: /race/i.test(String((a.eventType && (a.eventType.typeKey || a.eventType.typeId)) || (a.eventTypeDTO && a.eventTypeDTO.typeKey) || '')),
       });
     }
     if (list.length < limit) break;
@@ -139,4 +140,23 @@ export async function garminProfile(env) {
     const rs = pick(run, /^resting.*heart.*rate/i); if (rs) out.hrRest = Math.round(+rs);
   } catch (e) { out.zonesError = e.message; }
   return out;
+}
+
+/** VO2max de course calculée par Garmin (API personnelle officielle : /metrics-service/metrics/maxmet/daily, client
+ *  garmin/connect-personal-api-python get_daily_vo2_max) : dernière valeur des 90 derniers jours, avec sa date. */
+export function lireVo2Garmin(j) {
+  const list = Array.isArray(j) ? j : findArray(j) || [];
+  let best = null;
+  for (const it of list) {
+    const g = (it && (it.generic || it.running)) || it || {};
+    const v = +(g.vo2MaxPreciseValue ?? g.vo2MaxValue ?? it.vo2MaxPreciseValue ?? it.vo2MaxValue);
+    const d = String(g.calendarDate || it.calendarDate || it.date || '').slice(0, 10);
+    if (v >= 20 && v <= 95 && /^\d{4}-\d{2}-\d{2}$/.test(d) && (!best || d > best.date)) best = { vo2max: v, date: d };
+  }
+  return best;
+}
+export async function garminNiveau(env) {
+  const b = new Date().toISOString().slice(0, 10), a = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10);
+  const r = lireVo2Garmin(await getJson(env, `/metrics-service/metrics/maxmet/daily/${a}/${b}`));
+  return { source: 'garmin', at: Date.now(), vo2max: r ? r.vo2max : null, vo2maxDate: r ? r.date : null };
 }

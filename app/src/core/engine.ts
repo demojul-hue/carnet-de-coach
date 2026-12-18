@@ -196,8 +196,15 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
     if (e && lvl.vd - e.vd >= 1) { out.vdotE = Math.round(e.vd * 10) / 10; src.vdotE = `${e.from} · ${lbl(e.m)} en ${hms(e.s)}`; }
   }
   if (lvl) { out.vdot = Math.round(lvl.vd * 10) / 10; src.vdot = `${lvl.from} · ${lbl(lvl.m)} en ${hms(lvl.s)}${lvl.age >= 1 ? `, il y a environ ${Math.round(lvl.age)} mois` : ''}${lvl.why ? ` (${lvl.why})` : ''}`; }
+  // niveau combiné (core/niveaucombine.ts, choix de judo du 18 déc. 2026) : toutes les sources pondérées par leur précision,
+  // calculé par l'appli avec ce qu'elle a reçu ; il remplace le meilleur chrono quand il existe (un seul niveau, plus de vdotE)
+  const NC: any = o.niveau;
+  if (NC && Number(NC.vdot) > 15 && Number(NC.vdot) < 90) {
+    out.vdot = Math.round(+NC.vdot * 10) / 10; delete out.vdotE; delete src.vdotE;
+    src.vdot = `niveau combiné · ${NC.n || 0} source${(NC.n || 0) > 1 ? 's' : ''} (fourchette ${fr(NC.bas)}–${fr(NC.haut)})${NC.principale ? `, surtout ${NC.principale}` : ''}`;
+  }
   // pas de performance du tout, mais du cardio : niveau estimé par le cardio seul (prudent)
-  if (!lvl) { const c = cardio(now); if (c) { out.vdot = Math.round(c * 10) / 10; src.vdot = 'estimé par ton cardio à l’entraînement (90 derniers jours)'; } }
+  else if (!lvl) { const c = cardio(now); if (c) { out.vdot = Math.round(c * 10) / 10; src.vdot = 'estimé par ton cardio à l’entraînement (90 derniers jours)'; } }
   out.status = D.cur || (out.kmWeek > 0 ? 'reg' : 'jamais');
   out.years = D.dur || null;
   out.sports = D.sports || []; out.hoursOther = D.h; out.terrain = D.terrain || [];

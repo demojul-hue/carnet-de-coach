@@ -15,8 +15,9 @@ import { construire, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
 import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
+import { niveauDepuis } from './niveau.ts';
 
-type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any;
+type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
   /** dernière synchro réussie des séances (moteur adaptatif : un jour vide avant elle est une séance manquée, après elle une séance pas encore arrivée) */ syncAt?: number; montre?: boolean };
 type Msg = (texte: string, part?: number) => void;
 
@@ -141,7 +142,7 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
     if (!date || dist < 500 || !mov) continue;
     const r: any = { id: 'w-' + a.id, srcId: a.id, source: a.source || 'montre', date, name: String(a.name || 'Course à pied').slice(0, 80), km: dist / 1000, mov: Math.min(mov, (dist / 1000) * 600),
       elapsed: +a.elapsed_time || null, hrAvg: +(a.average_heartrate ?? a.icu_average_hr) || null, hrMax: +(a.max_heartrate ?? a.icu_hr_max) || null,
-      elev: +(a.total_elevation_gain ?? a.icu_elevation_gain) || 0, file: '', src: 'montre' };
+      elev: +(a.total_elevation_gain ?? a.icu_elevation_gain) || 0, file: '', src: 'montre', ...(a.race || a.workout_type === 1 ? { race: true } : {}) };
     if (D.runs.some((x) => sameRun(x, r)) || fresh.some((x) => sameRun(x, r))) continue;
     if (a.fit === false) r.noFit = true; else r.fitPending = true;
     fresh.push(r);
@@ -151,6 +152,10 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
   D.runs = mergeRuns(D.runs, fresh);
   D.lastDate = Math.max(D.runs.length ? D.runs[D.runs.length - 1].date : 0, ...(D.other || []).map((o: any) => o.date), 0);
   try { const r = await fetch(`${base()}/profile`, { headers: H(), cache: 'no-store' }); if (r.ok) { const p = await r.json(); D.watchProfile = Object.assign({}, p.coros || {}, p.garmin || {}); } } catch { /* profil facultatif */ }
+  // niveau calculé par la montre (VO2max, seuil) : gardé avec la date de lecture ; une erreur est gardée pour être affichée
+  try { const r = await fetch(`${base()}/niveau-montre`, { headers: H(), cache: 'no-store' }); if (r.ok) D.montreNiveau = { ...(await r.json()), lu: Date.now() }; } catch { /* facultatif */ }
+  // fichiers des 60 derniers jours lus avant le contrôle du cardio (fitV 2) : relus une fois (quota COROS : la boucle s'arrête au 429)
+  D.runs.forEach((x) => { if (x.srcId && !x.noFit && x.fitV !== 2 && !x.relu2 && x.date > Date.now() - 60 * DAY) { x.fitPending = true; x.relu2 = 1; } });
   try {
     const r = await fetch(`${base()}/wellness?oldest=${iso(Date.now() - 60 * DAY)}&newest=${iso(Date.now())}`, { headers: H(), cache: 'no-store' });
     if (r.ok) { const j = await r.json(); const m = new Map((D.wellness || []).map((d: any) => [d.date, d])); (j.days || []).forEach((d: any) => m.set(d.date, { ...m.get(d.date), ...d })); D.wellness = [...m.values()].sort((a: any, b: any) => a.date.localeCompare(b.date)).slice(-400); }
@@ -236,6 +241,14 @@ export function progres(profil: { age: number; sex: string; hrMax?: number | nul
   };
 }
 
+/** Niveau combiné (toutes les sources, core/niveaucombine.ts), avec ce qui a été reçu ou non. refsO : chronos de
+ *  l'onboarding en cours (sinon ceux du profil enregistré). */
+export function niveau(refsO?: any): any {
+  const A: any = (window as any).TEMPO_A || null, P = lireProfil();
+  const hrRest = A && A.hrRest ? A.hrRest : resume('montre').profil?.hrRest || null;
+  try { return niveauDepuis(DATA, { hrMax: A && A.hrMax ? A.hrMax : hrG(), hrRest, refsO: refsO || (P && P.O && P.O.refs) || {} }); } catch (e) { console.error('niveau', e); return null; }
+}
+
 /** Avant les écrans : séances chargées, puis tout ce qu'ils affichent (window.TempoVrai, window.TEMPO_A). */
 export async function pret(): Promise<any> {
   await charger();
@@ -293,4 +306,4 @@ export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length ||
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, etat, connecte };

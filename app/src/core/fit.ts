@@ -3,12 +3,16 @@
    FIT (décodeur minimal : messages « record »)
    ===================================================================== */
 import { repsDeTours, repsDuFlux } from './reps.ts';
+import { qualiteCardio } from './cardiofiable.ts';
+/** Capteur cardio de la sortie : « ceinture » (capteur externe ANT+/Bluetooth, ou intervalles RR), « poignet » (capteur de la
+ * montre), sinon null (fichier muet). Le type 120 est le cardio dans le profil FIT. */
+export function capteurCardio(st){if(!st)return null;const hr=(st.DI||[]).filter(d=>d.type===120);if(hr.some(d=>d.src!=null&&d.src<=3)||(st.rr||0)>=60)return 'ceinture';if(hr.some(d=>d.src===5))return 'poignet';return null}
 export function decodeFit(buf){
   const dv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
   if(buf.length<14)return null;
   const hs=buf[0];if(String.fromCharCode(buf[8],buf[9],buf[10],buf[11])!=='.FIT')return null;
   const end=Math.min(buf.length,hs+dv.getUint32(4,true));
-  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[],AL=[];let pos=null;
+  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[],AL=[],DI=[];let pos=null,rr=0;
   function readData(def,p0,cts){
     if(p0+def.size>end)return end;
     let q=p0;
@@ -22,6 +26,10 @@ export function decodeFit(buf){
         else if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}
         q+=s}
       if(lap.t!=null&&lap.d!=null)L.push(lap);return p0+def.size}
+    // capteurs branchés (device_info) : type de capteur (120 = cardio) et liaison (0-3 = ANT/ANT+/Bluetooth, 5 = intégré à la
+    // montre) ; intervalles RR (hrv) : enregistrés presque seulement avec une ceinture cardio
+    if(def.gm===23){const di={type:null,src:null};for(const f of def.fields){const n=f[0],s=f[1];if(n===1&&s===1&&buf[q]!==0xFF)di.type=buf[q];else if(n===25&&s===1&&buf[q]!==0xFF)di.src=buf[q];else if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}q+=f[1]}if(di.type!=null)DI.push(di);return p0+def.size}
+    if(def.gm===78){for(const f of def.fields){if(f[0]===0)rr+=Math.floor(f[1]/2);q+=f[1]}return p0+def.size}
     if(def.gm!==20){for(const f of def.fields){if(f[0]===253&&f[1]===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}q+=f[1]}return p0+def.size}
     let ts=cts,dist=null,hr=null,spd=null,esp=null,cad=null,alt=null;
     for(const f of def.fields){const n=f[0],s=f[1];
@@ -59,7 +67,7 @@ export function decodeFit(buf){
     // fichiers FIT enchaînés (réglages puis activité) : on essaie le fichier suivant
     const nx=end+2;if(nx+14<buf.length&&String.fromCharCode(buf[nx+8],buf[nx+9],buf[nx+10],buf[nx+11])==='.FIT')return decodeFit(buf.subarray(nx));
     return null}
-  return {T,D,H,S,C,L,AL,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null};
+  return {T,D,H,S,C,L,AL,DI,rr,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null};
 }
 export const BEST_D=[1000,1500,3000,5000,10000,21097.5,42195];
 export const MMS_T=[60,180,300,600,1200,1800,3600,5400,7200];
@@ -110,5 +118,9 @@ export function streamStats(st,hrG){
   let rp=null;try{rp=repsDeTours(st.L||[])||(vallonne?null:repsDuFlux(t,d,st.H))}catch(e){rp=null}
   // tours enregistrés par la montre (temps, distance, cardio moyen), gardés pour le détail de la séance
   const laps=(st.L||[]).filter(l=>l.t>0).slice(0,300).map(l=>({t:Math.round(l.t*10)/10,d:Math.round(l.d),...(l.hr?{hr:l.hr}:{})}));
-  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,laps,lapsV:1,asc:Math.round(asc),...(st.pos?{pos:st.pos}:{})};
+  // fiabilité du cardio et blocs réguliers pour le niveau (core/cardiofiable.ts) ; fitV 2 = fichier lu avec ces contrôles
+  let q=null;try{q=qualiteCardio({t,d,H:st.H,C:st.C,AL:st.AL},hrG||null)}catch(e){q=null}
+  const capteur=capteurCardio(st);
+  return {hist,best,mms,splits,dec,steady,cadT,cadW,cadFade:cF,hrr,reps:rp,repsV:1,laps,lapsV:1,asc:Math.round(asc),...(st.pos?{pos:st.pos}:{}),
+    hrQ:q?{ok:q.ok,r:q.raisons}:null,blocs:q&&q.ok?q.blocs:[],capteur,fitV:2};
 }
