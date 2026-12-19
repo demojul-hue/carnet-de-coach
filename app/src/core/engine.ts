@@ -381,6 +381,10 @@ function core(input: any): any {
   const qDays: string[] = []; const pref = ['ma', 'je', 'me', 've', 'sa', 'lu', 'di'];
   for (const d of pisteDays) { if (qDays.length >= nQual) break; if (qDays.some((q: any) => q === d || adj(q, d))) continue; qDays.push(d); }
   for (const d of pref) { if (qDays.length >= nQual) break; if (!days.includes(d) || d === longDay || adj(d, longDay) || qDays.some((q: any) => q === d || adj(q, d))) continue; qDays.push(d); }
+  // coureur confirmé : la 3e séance, modérée (côtes ou fartlek), peut se placer la veille de la sortie longue, comme chez
+  // Hansons et Pfitzinger (choix de judo, 19 déc. 2026, « comme demandé le 9 déc. ») ; jamais le lendemain, jamais collée à
+  // une autre séance de qualité. Les autres coureurs gardent un jour facile avant la longue (cas 7 de l'audit).
+  if (confirme && qDays.length < nQual) { const v = DAYS[(dayIdx(longDay) + 6) % 7]; if (days.includes(v) && v !== longDay && !qDays.some((q: any) => q === v || adj(q, v))) qDays.push(v); }
   if (!qDays.length && nQual) for (const d of pref) { if (!days.includes(d) || d === longDay) continue; qDays.push(d); break; } // au moins une séance de qualité
   // plus de repli sur la veille ou le lendemain de la sortie longue (audit du 18 déc. 2026 : 83 séances de vitesse ou de côtes
   // la veille de la longue) : un jour facile entre deux sollicitations, moins de séances de qualité s'il le faut (dit dans le plan)
@@ -964,6 +968,9 @@ function core(input: any): any {
           if (sh > Math.max(0.2, base) + 0.005 || seen.has(a.t)) continue;
           /* sous contrainte (blessure, 6 h et plus d'autres sports, semaine allégée), jamais plus dur que la séance prévue (retour du
              coach, 19 déc. 2026 : les variantes ne doivent pas contourner les contraintes) : charge et minutes intenses au plus +5 % */
+          // la veille de la sortie longue (3e séance du coureur confirmé) : seulement des séances modérées (côtes, fartlek),
+          // jamais de seuil ni de VMA à la place (choix de judo, 19 déc. 2026)
+          if (adj(d, longDay) && !['hill', 'fart'].includes(k)) continue;
           if (injured || multi6 || light) { const c0 = chargeSeance(cur, P), c1 = chargeSeance(a, P);
             if (c1.interne > c0.interne * 1.05 + 1 || c1.intenseMin > c0.intenseMin * 1.05 + 0.5) continue; }
           seen.add(a.t); alt.push(a);
@@ -1244,7 +1251,9 @@ function core(input: any): any {
           // une autre famille de séance reste proposée, au besoin dans sa forme courte (sur route une semaine avec piste :
           // seuil ou fartlek, la VMA reste pour la piste)
           const pisteX = !!(x.spec && x.spec.piste), routeP = !pisteX && wk.days.some((y: any) => y.spec && y.spec.piste);
-          const autresK = [...new Set([...(x.alt || []).map((a: any) => a.k), ...(pisteX ? ['T', 'I', 'R'] : routeP ? ['T', 'fart'] : ['T', 'I', 'fart'])])].filter((k: any) => k && k !== x.k);
+          const autresK = [...new Set([...(x.alt || []).map((a: any) => a.k), ...(pisteX ? ['T', 'I', 'R'] : routeP ? ['T', 'fart'] : ['T', 'I', 'fart'])])].filter((k: any) => k && k !== x.k)
+            // séance modérée la veille de la sortie longue : l'autre famille reste modérée (côtes ou fartlek)
+            .filter((k: any) => !(['hill', 'fart'].includes(x.k) && i < 6 && wk.days[i + 1] && wk.days[i + 1].f === 'l') || ['hill', 'fart'].includes(k));
           for (const k of autresK) { if (keep.some((y: any) => y.k && y.k !== x.k)) break; const c = S.court(k, durOf(DAYS[i]), { km: x.km, piste: pisteX }); c.k = k; essai(c); }
           if (keep.length) x.alt = keep; else delete x.alt;
         });
