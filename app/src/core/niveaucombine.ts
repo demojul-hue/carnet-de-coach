@@ -93,7 +93,7 @@ export interface Source {
   s?: number;
 }
 export interface SourceJugee extends Source {
-  vdot: number; pause: { f: number; jours: number; croise: boolean }; sigma: number; sigmaMesure: number; sigmaEvol: number;
+  vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number }; sigma: number; sigmaMesure: number; sigmaEvol: number;
   poids: number; part: number; partVitesse: number; partEndurance: number; roles: Role[];
   statut: 'retenue' | 'réduite' | 'écartée'; raison: string; t10: number;
 }
@@ -229,8 +229,11 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
   const items: (Item & { j: SourceJugee; roles: Role[] })[] = [];
   for (const s of sources) {
     const P = pauseDepuis(s.date, ctx), croise = P.jours > 5 && !!ctx.croise && ctx.croise(P.a, P.b);
-    const f = fvdotPause(P.jours, croise), vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
-    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
+    // la baisse s'efface avec la reprise : le tableau de Daniels vaut au retour ; après autant de jours de reprise que de jours
+    // d'arrêt, plus de baisse (règle de terrain de Tempo, 19 déc. 2026, retour de judo : 4 semaines de reprise et toujours −3,5 %)
+    const reprise = P.b < ctx.now - DAY ? (ctx.now - P.b) / DAY : 0, efface = P.jours > 0 ? Math.min(1, reprise / P.jours) : 0;
+    const f = 1 - (1 - fvdotPause(P.jours, croise)) * (1 - efface), vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
+    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise, reprise: Math.round(reprise) }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
       sigmaEvol: Math.round(Math.sqrt(q) * vd * 100) / 100, poids: 0, part: 0, partVitesse: 0, partEndurance: 0, roles,
       statut: 'retenue', raison: '', t10: Math.round(tempsPour(vd > 15 ? vd : 30, 10000)) };
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
@@ -246,16 +249,17 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
   const dist = items.filter((it) => it.mReel && it.m && it.m > 0);
   let pente = 0, varPente = 0;
   if (dist.length) {
-    // pente robuste (Huber, même seuil que pour le niveau) : un chrono aberrant (800 m saisi en 5:39 au lieu de 1:59 ?)
-    // ne doit pas tirer la pente et faire monter l'endurance au-dessus de toutes les sources (backtest sur données réelles)
-    const v0 = dist.map((it) => (it.mes * it.x) ** 2 + it.Q * it.x * it.x), g = dist.map(() => 1);
-    const d = dist.map((it) => Math.log2(it.m!));
-    for (let iter = 0; iter < 4; iter++) {
+    // pente robuste : un chrono aberrant (800 m saisi en 5:39 au lieu de 1:59 ?) ne doit pas tirer la pente. Un point au bout de
+    // l'échelle des distances a un grand bras de levier : Huber ne suffit pas (pente de 4 points par doublement sur les données
+    // de judo). Poids de Cauchy (variance × 1 + (z/K)²), en partant de la médiane sans pente (backtest sur données réelles).
+    const v0 = dist.map((it) => (it.mes * it.x) ** 2 + it.Q * it.x * it.x), d = dist.map((it) => Math.log2(it.m!));
+    const x0 = med(dist.map((it) => it.x)), g = dist.map((it, i) => 1 + ((it.x - x0) / Math.sqrt(v0[i]) / R.HUBER_K) ** 2);
+    for (let iter = 0; iter < 6; iter++) {
       const w = v0.map((v, i) => 1 / (v * g[i])), W = w.reduce((a, b) => a + b, 0);
       const db = d.reduce((a, v, i) => a + w[i] * v, 0) / W, xb = dist.reduce((a, it, i) => a + w[i] * it.x, 0) / W;
       const tau = R.TAU_DIST * xb, sxx = d.reduce((a, v, i) => a + w[i] * (v - db) ** 2, 0) + 1 / (tau * tau);
       pente = dist.reduce((a, it, i) => a + w[i] * (d[i] - db) * (it.x - xb), 0) / sxx; varPente = 1 / sxx;
-      dist.forEach((it, i) => { const z = Math.abs(it.x - xb - pente * (d[i] - db)) / Math.sqrt(v0[i]); g[i] = z > R.HUBER_K ? z / R.HUBER_K : 1; });
+      dist.forEach((it, i) => { const z = (it.x - xb - pente * (d[i] - db)) / Math.sqrt(v0[i]); g[i] = 1 + (z / R.HUBER_K) ** 2; });
     }
   }
   const estimer = (role: Role): (Estimation & { res: Res; its: typeof items }) | null => {
