@@ -1236,13 +1236,26 @@
     // Moi › Exporter mes données (demande de judo, 19 déc. 2026) : un fichier JSON, partagé si le téléphone le permet
     const ex = e.target.closest('[data-export]');
     if (ex) {
-      let txt = ''; try { txt = D().exporterDonnees(); } catch (err) { console.error('export', err); }
-      if (!txt) return;
-      const nom = 'tempo-donnees-' + new Date().toISOString().slice(0, 10) + '.json';
-      const f = typeof File === 'function' ? new File([txt], nom, { type: 'application/json' }) : null;
-      if (f && navigator.canShare && navigator.canShare({ files: [f] }) && navigator.share) { navigator.share({ files: [f], title: nom }).catch(() => {}); return; }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = nom;
-      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      // Android : Chrome ne partage pas un fichier .json (types autorisés : .txt, .csv, images, pdf…). On partage donc
+      // le même contenu en .txt, sinon on le télécharge ; et on dit toujours ce qui s'est passé (avant : rien ne bougeait).
+      const msg = document.querySelector('[data-export-msg]');
+      const dire = (t) => { if (msg) { msg.hidden = false; msg.querySelector('span').textContent = t; } };
+      let txt = '';
+      try { txt = D().exporterDonnees(); } catch (err) { console.error('export', err); dire('Export impossible : ferme et rouvre l’appli pour la mettre à jour, puis réessaie.'); return; }
+      if (!txt) { dire('Export impossible : aucune donnée trouvée.'); return; }
+      const base = 'tempo-donnees-' + new Date().toISOString().slice(0, 10);
+      const telecharger = () => {
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'application/json' })); a.download = base + '.json';
+        document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+        dire('Fichier enregistré dans tes téléchargements.');
+      };
+      const fichier = (nom, type) => { try { return typeof File === 'function' ? new File([txt], nom, { type }) : null; } catch (err) { return null; } };
+      const fj = fichier(base + '.json', 'application/json'), ft = fichier(base + '.txt', 'text/plain');
+      const peut = (f) => { try { return !!(f && navigator.share && navigator.canShare && navigator.canShare({ files: [f] })); } catch (err) { return false; } };
+      const f = peut(fj) ? fj : peut(ft) ? ft : null;
+      if (!f) { telecharger(); return; }
+      dire('Choisis où envoyer le fichier.');
+      navigator.share({ files: [f], title: base }).then(() => dire('Fichier envoyé.')).catch((err) => { if (err && err.name === 'AbortError') dire('Envoi annulé.'); else telecharger(); });
       return;
     }
     const rz = e.target.closest('[data-ob-reset]');
