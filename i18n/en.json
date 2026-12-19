@@ -8207,5 +8207,11 @@
 "au-delà de deux fois son erreur, son poids baisse (Huber) ; elle reste affichée avec la raison.": "beyond twice its error, its weight drops (Huber); it stays shown with the reason.",
 "Une séance de fractionné sous ton niveau compte moins : elle n’était peut-être pas à fond.": "An interval session below your level counts less: it may not have been all-out.",
 "Vitesse et endurance": "Speed and endurance",
-"le niveau est calculé deux fois, jusqu’au 5 km et dès 3 000 m ; un écart entre les deux est ton profil, pas une erreur.": "the level is computed twice, up to 5 km and from 3,000 m; a gap between the two is your profile, not an error."
+"le niveau est calculé deux fois, jusqu’au 5 km et dès 3 000 m ; un écart entre les deux est ton profil, pas une erreur.": "the level is computed twice, up to 5 km and from 3,000 m; a gap between the two is your profile, not an error.",
+"Export impossible : ferme et rouvre l’appli pour la mettre à jour, puis réessaie.": "Export failed: close and reopen the app to update it, then try again.",
+"Export impossible : aucune donnée trouvée.": "Export failed: no data found.",
+"Fichier enregistré dans tes téléchargements.": "File saved to your downloads.",
+"Choisis où envoyer le fichier.": "Choose where to send the file.",
+"Fichier envoyé.": "File sent.",
+"Envoi annulé.": "Sending cancelled."
 }
