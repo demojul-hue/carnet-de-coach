@@ -203,9 +203,13 @@ export function merge(o: any): { profile: any; src: Record<string, string>; warn
   // niveau combiné (core/niveaucombine.ts, choix de judo du 18 déc. 2026) : toutes les sources pondérées par leur précision,
   // calculé par l'appli avec ce qu'elle a reçu ; il remplace le meilleur chrono quand il existe (un seul niveau, plus de vdotE)
   const NC: any = jamais ? null : o.niveau;
+  // Version 2 (19 déc. 2026) : `plan` donne le niveau du plan, prudent quand l'estimation est incertaine (v − 0,43 σ), et un
+  // niveau d'endurance (vdotE) quand il est plus bas d'un point que celui de vitesse, comme avant le niveau combiné.
   if (NC && Number(NC.vdot) > 15 && Number(NC.vdot) < 90) {
-    out.vdot = Math.round(+NC.vdot * 10) / 10; delete out.vdotE; delete src.vdotE;
+    const pv = NC.plan && Number(NC.plan.vdot) > 15 && Number(NC.plan.vdot) < 90 ? +NC.plan.vdot : +NC.vdot;
+    out.vdot = Math.round(pv * 10) / 10; delete out.vdotE; delete src.vdotE;
     src.vdot = `niveau combiné · ${NC.n || 0} source${(NC.n || 0) > 1 ? 's' : ''} (fourchette ${fr(NC.bas)}–${fr(NC.haut)})${NC.principale ? `, surtout ${NC.principale}` : ''}`;
+    if (NC.plan && Number(NC.plan.vdotE) > 15 && +NC.plan.vdotE < pv - 1) { out.vdotE = Math.round(+NC.plan.vdotE * 10) / 10; src.vdotE = `niveau combiné · endurance (3 000 m et plus, seuil)`; }
   }
   // pas de performance du tout, mais du cardio : niveau estimé par le cardio seul (prudent)
   else if (!lvl && !jamais) { const c = cardio(now); if (c) { out.vdot = Math.round(c * 10) / 10; src.vdot = 'estimé par ton cardio à l’entraînement (90 derniers jours)'; } }

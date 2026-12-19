@@ -63,10 +63,20 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const absent = (type: TypeSource, raison: string) => absentes.push({ type, label: LIB[type], raison });
 
   // 1. courses : les 3 plus récentes de l'année, 3 km au moins, plates
-  const courses = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && (r.elev || 0) / r.km <= 20 && estCourse(r, E.hrMax))
+  // une course devinée (nom ou cardio, pas marquée course) doit aussi être rapide pour toi : parmi tes 10 % de sorties les plus
+  // rapides des 4 mois autour, et 3 points au-dessus de ta sortie médiane (au moins 5 sorties de 3 km et plus). Sinon c'est sans doute un footing nommé « Course » ou un
+  // tempo, pas un effort maximal (audit du 19 déc. 2026, C8 ; règle de terrain).
+  const vd = (r: RunN) => vdotOf(r.km * 1000, r.mov);
+  const rapide = (r: RunN) => { const v = runs.filter((x) => x !== r && !x.outlier && x.km >= 3 && Math.abs(x.date - r.date) <= 60 * DAY).map(vd).sort((a, b) => a - b);
+    return v.length < 5 || vd(r) >= Math.max(v[Math.floor(v.length * 0.9)], v[v.length >> 1] + 3); };
+  const courses = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && (r.elev || 0) / r.km <= 20 && estCourse(r, E.hrMax) && (r.race || rapide(r)))
     .sort((a, b) => b.date - a.date).slice(0, 3);
-  courses.forEach((r) => sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdotOf(r.km * 1000, r.mov),
-    detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : ''}` }));
+  // erreur de mesure selon la façon dont la course est reconnue : marquée course sur la montre ou Strava (2 %), nom de course
+  // (2,5 %), seulement un cardio à fond (3,5 % : un tempo ou une sortie rapide peut passer pour une course ; règle de terrain)
+  courses.forEach((r) => { const parNom = COURSE_RE.test(r.name || '');
+    sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdotOf(r.km * 1000, r.mov), m: r.km * 1000, groupe: 'sortie:' + r.date,
+      s: r.race ? 0.02 : parNom ? 0.025 : 0.035,
+      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}` }); });
   if (!courses.length) absent('course', 'aucune course de 3 km ou plus dans les 12 derniers mois (nom de course, type « course », ou cardio à fond)');
 
   // 2. chronos saisis (onboarding), sauf s'ils doublent une sortie mesurée
@@ -74,35 +84,39 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const mesure = (p: { m: number; s: number; t: number }) => runs.some((r) => Math.abs(r.date - p.t) < 60 * DAY
     && ((r.best && +(r.best as any)[p.m] > 0 && Math.abs(+(r.best as any)[p.m] - p.s) <= p.s * 0.01) || (Math.abs(r.km * 1000 - p.m) < p.m * 0.03 && Math.abs(r.mov - p.s) <= p.s * 0.01)));
   const refs = (E.refs || []).filter((p) => p.m > 0 && p.s > 0 && now - p.t < 3 * 365 * DAY && !mesure(p));
-  refs.forEach((p) => sources.push({ type: 'saisi', label: LIB.saisi, date: p.t, brut: vdotOf(p.m, p.s), detail: `${km(p.m)} en ${hms(p.s)} (${jour(p.t).slice(3)})` }));
+  refs.forEach((p) => sources.push({ type: 'saisi', label: LIB.saisi, date: p.t, brut: vdotOf(p.m, p.s), m: p.m, detail: `${km(p.m)} en ${hms(p.s)} (${jour(p.t).slice(3)})` }));
   if (!refs.length) absent('saisi', 'aucun chrono saisi au premier lancement');
 
   // 3. test d'effort saisi (Progrès › Allures)
   const T = E.test;
   if (T && T.date && (T.vma || T.paceVt2)) {
-    if (T.vma && T.vma > 8 && T.vma < 28) sources.push({ type: 'test', label: LIB.test, date: T.date, brut: vdotAllure(3600 / T.vma, 'I'), detail: `VMA ${String(T.vma).replace('.', ',')} km/h` });
-    if (T.paceVt2 && T.paceVt2 > 120) sources.push({ type: 'test', label: LIB.test, date: T.date, brut: vdotAllure(T.paceVt2, 'T'), detail: `allure au 2e seuil ${mmss(T.paceVt2)}/km` });
+    if (T.vma && T.vma > 8 && T.vma < 28) sources.push({ type: 'test', label: LIB.test, date: T.date, brut: vdotAllure(3600 / T.vma, 'I'), k: 'I', groupe: 'test:' + T.date, detail: `VMA ${String(T.vma).replace('.', ',')} km/h` });
+    if (T.paceVt2 && T.paceVt2 > 120) sources.push({ type: 'test', label: LIB.test, date: T.date, brut: vdotAllure(T.paceVt2, 'T'), k: 'T', groupe: 'test:' + T.date, detail: `allure au 2e seuil ${mmss(T.paceVt2)}/km` });
   } else absent('test', 'aucun test d’effort saisi (Progrès › Allures)');
 
   // 4. vitesse critique (meilleurs efforts de 3 à 20 min des 6 dernières semaines)
   const CS = vitesseCritique(runs, now);
-  if (CS) sources.push({ type: 'cs', label: LIB.cs, date: CS.date, brut: vdotOf(5000, (5000 - CS.dp) / CS.cs),
+  if (CS) sources.push({ type: 'cs', label: LIB.cs, date: CS.date, brut: vdotOf(5000, (5000 - CS.dp) / CS.cs), groupe: 'sortie:' + CS.date,
     detail: `vitesse critique ${mmss(1000 / CS.cs)}/km, réserve ${Math.round(CS.dp)} m (${CS.n} durées, ${FENETRE / 7} dernières semaines)` });
   else absent('cs', recentes.some((r) => r.mms) ? `pas assez d’efforts soutenus de 3 à 20 min en ${FENETRE / 7} semaines, ou efforts incohérents` : `aucun fichier détaillé de sortie sur les ${FENETRE / 7} dernières semaines`);
 
-  // 5. séances de fractionné : la meilleure des 6 dernières semaines (valeur plancher : Tempo ne sait pas si c'était à fond)
-  let fr: Source | null = null;
-  for (const r of recentes) {
+  // 5. séances de fractionné : les 3 plus récentes des 6 dernières semaines, chacune une source (plus de plancher ni de
+  // « meilleure séance », qui choisissait toujours la plus flatteuse). Erreur de 5 % pour 15 min rapides ou plus et des
+  // répétitions régulières (écart de vitesse ≤ 3 %), sinon 6,5 % (règle de terrain, réglée par le backtest).
+  const frs: Source[] = [];
+  for (const r of [...recentes].sort((a, b) => b.date - a.date)) {
+    if (frs.length >= 3) break;
     if (!r.reps || !r.reps.reps || r.reps.reps.length < 3 || (r.elev || 0) / r.km > 12) continue;
     const R = r.reps.reps, dur = med(R.map((x) => x.t)), rec = r.reps.recs && r.reps.recs.length ? med(r.reps.recs) : Infinity;
     const k: 'I' | 'T' | null = dur >= 120 && dur <= 360 && R.length >= 4 && rec <= dur ? 'I' : dur > 360 && dur <= 1200 && R.length >= 2 && rec <= dur * 0.5 ? 'T' : null;
     if (!k) continue;
     const v = med(R.map((x) => x.v)); if (!(v > 2)) continue;
-    const b = vdotAllure(1000 / v, k);
-    if (!fr || b > fr.brut) fr = { type: 'fractionne', label: LIB.fractionne, date: r.date, brut: b,
-      detail: `${R.length} × ${km(med(R.map((x) => x.d)))} le ${jour(r.date)} à ${mmss(1000 / v)}/km, récup. ${isFinite(rec) ? mmss(rec) : '—'} (allure ${k === 'I' ? 'VMA' : 'seuil'} de Daniels ; au moins ce niveau)` };
+    const vs = R.map((x) => x.v), mv = vs.reduce((a, b) => a + b, 0) / vs.length, cv = Math.sqrt(vs.reduce((a, b) => a + (b - mv) ** 2, 0) / vs.length) / mv;
+    const rapide = R.reduce((a, x) => a + x.t, 0), bon = rapide >= 900 && cv <= 0.03;
+    frs.push({ type: 'fractionne', label: LIB.fractionne, date: r.date, brut: vdotAllure(1000 / v, k), k, groupe: 'sortie:' + r.date, s: bon ? 0.05 : 0.065,
+      detail: `${R.length} × ${km(med(R.map((x) => x.d)))} le ${jour(r.date)} à ${mmss(1000 / v)}/km, récup. ${isFinite(rec) ? mmss(rec) : '—'} (allure ${k === 'I' ? 'VMA' : 'seuil'} de Daniels${bon ? '' : ' ; séance courte ou irrégulière, elle compte moins'})` });
   }
-  if (fr) sources.push(fr); else absent('fractionne', `aucune séance de répétitions de 2 à 20 min avec récupérations courtes en ${FENETRE / 7} semaines`);
+  if (frs.length) sources.push(...frs); else absent('fractionne', `aucune séance de répétitions de 2 à 20 min avec récupérations courtes en ${FENETRE / 7} semaines`);
 
   // 6 et 7. mesures calculées par la montre
   const M = E.montre || {};

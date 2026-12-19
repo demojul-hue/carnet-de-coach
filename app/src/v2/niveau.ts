@@ -13,7 +13,7 @@ const SPORTS_CROISES = ['bike', 'swim', 'hike', 'ski'];
 export interface Recu { label: string; valeur: string; ok: boolean }
 export interface NiveauComplet extends Niveau { absentes: Absente[]; cardio: DiagCardio; recu: Recu[] }
 
-export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number | null; refsO?: any; now?: number } = {}): NiveauComplet {
+export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number | null; refsO?: any; now?: number; debutant?: boolean } = {}): NiveauComplet {
   const now = o.now || Date.now(), runs = (D && D.runs) || [];
   const refs = Object.entries(o.refsO || {}).map(([k, r]: any) => {
     const s = r && parseHMS(r.time), y = r && +r.year, m = r && +r.month;
@@ -26,7 +26,7 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
   const seuil = co.seuilAllure > 0 ? { allure: +co.seuilAllure, fc: co.seuilFc || null, date: co.at || MN.lu || now, marque: 'COROS' } : null;
   const S = sourcesNiveau({ now, runs, hrMax: o.hrMax || null, hrRest: o.hrRest || null, refs, test, montre: { vo2max: vo2, seuil } });
   const autres = (D && D.other) || [];
-  const N = combiner(S.sources, { now, jours: runs.map((r: any) => r.date),
+  const N = combiner(S.sources, { now, debutant: !!o.debutant, jours: runs.map((r: any) => r.date), km: runs.map((r: any) => ({ t: r.date, km: +r.km || 0 })),
     croise: (a, b) => autres.filter((x: any) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)) });
   // ce qui a été reçu, pour l'écran : chaque ligne dit oui ou non
   const r60 = runs.filter((r: any) => r.date > now - 60 * DAY);

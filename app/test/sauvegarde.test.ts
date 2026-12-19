@@ -27,3 +27,8 @@ test('Restauration : les données absentes de la sauvegarde sont effacées, les 
   const p = plan(['coach-goals', 'coach-poids', 'coach-sync', 'coach-hk'], s);
   assert.deepEqual(p.effacer, ['coach-poids']); assert.deepEqual(p.ecrire, [['coach-goals', '[]']]);
 });
+
+test('Sauvegarde V2 : profil et test d’effort partent, jamais le code admin, la clé des retours ni la photo', () => {
+  const s = exporter({ 'tempo-profil': '{"v":2}', 'tempo-test': '{}', 'tempo-admin': 'code', 'tempo-feedback-mes': 'k', 'tempo-photo': 'data:', 'coach-sync': 't' }, { runs: [] }, 1);
+  assert.deepEqual(Object.keys(s.ls), ['tempo-profil', 'tempo-test']);
+});
