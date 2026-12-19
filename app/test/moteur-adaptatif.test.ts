@@ -157,7 +157,7 @@ test('deux séances importantes manquées : la première séance de qualité rep
   const r = coachQuotidien(EP, { runs: courses(EP, 5, (w, i) => (w === 5 && cles.slice(0, 2).includes(i) ? null : 1)), wellness: sante(LUNDI6), syncAt: LUNDI6, montre: true }, LUNDI6);
   assert.equal(r.decision!.niveau, 3);
   const ch = r.decision!.changements.find((c) => c.regle === 'cles-manquees');
-  assert.ok(ch, 'séance de qualité allégée'); assert.ok(ch!.apres.km < ch!.avant.km);
+  assert.ok(ch, 'séance de qualité raccourcie'); assert.ok(ch!.apres.km < ch!.avant.km);
   assert.equal(r.decision!.refus.length, 0);
   assert.equal(durs(semaine(EP, 6)), durs(semaine(avant, 6)));
   horsSemaineIntact(avant, EP, 6);

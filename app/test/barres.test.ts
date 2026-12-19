@@ -16,7 +16,7 @@ test('Barres : la plus haute colonne vaut 1, les autres sont proportionnelles', 
   assert.equal(r.max, 40); assert.equal(r.moyenne, 25);
 });
 
-test('Barres : une semaine à zéro reste visible mais plate, une semaine allégée est repérée', () => {
+test('Barres : une semaine à zéro reste visible mais plate, une semaine légère est repérée', () => {
   const r = semainesRecentes(wk(6, (i) => [40, 40, 40, 40, 20, 0][i]), 12);
   assert.equal(r.semaines[5].h, 0);
   assert.equal(r.semaines[4].legere, true);

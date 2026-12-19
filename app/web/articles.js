@@ -131,7 +131,7 @@ window.TEMPO_ARTICLES = [
         'Utilise ce temps pour préparer ce qui se contrôle : le trajet, le dossard, les affaires de course, le plan d’allure, ce que tu mangeras le matin. Plus la logistique est réglée, plus la tête est disponible pour la course.',
       ] },
       { h: 'Ce que fait ton plan', p: [
-        'Dans Tempo, la dernière phase du plan, « Affûtage », réduit le volume de façon progressive et garde des séances à l’allure de course, plus courtes. La veille, un footing court avec quelques lignes droites remet les jambes en route sans fatiguer. Pour les courses de préparation, une version courte s’applique : séances allégées les jours d’avant, récupération facile après.',
+        'Dans Tempo, la dernière phase du plan, « Affûtage », réduit le volume de façon progressive et garde des séances à l’allure de course, plus courtes. La veille, un footing court avec quelques lignes droites remet les jambes en route sans fatiguer. Pour les courses de préparation, une version courte s’applique : séances raccourcies les jours d’avant, récupération facile après.',
       ] },
     ],
     toi: 'Si une course approche, fais confiance à la baisse de volume, même si tu te sens « trop bien » ou au contraire un peu lourd. La forme est là : l’affûtage sert à la laisser apparaître.',

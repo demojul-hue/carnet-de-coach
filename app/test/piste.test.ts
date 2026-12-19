@@ -23,7 +23,7 @@ test('Piste : la distance des répétitions grandit avec la préparation (800, 1
   assert.match(vo2(ctx({ prog: 0.1 })).det, / × 800 m à /); assert.match(vo2(ctx({ prog: 0.5 })).det, / × 1000 m à /); assert.match(vo2(ctx({ prog: 0.9 })).det, / × 1200 m à /);
 });
 
-test('Piste : la semaine allégée réduit les répétitions, jamais sous 3', () => {
+test('Piste : la semaine légère réduit les répétitions, jamais sous 3', () => {
   const n = (s: { det: string }) => +/(\d+) ×/.exec(s.det)![1];
   assert.ok(n(vo2(ctx({ red: 0.6 }))) <= n(vo2(ctx({ red: 1 })))); assert.ok(n(vo2(ctx({ red: 0.6, Wk: 20 }))) >= 3);
 });

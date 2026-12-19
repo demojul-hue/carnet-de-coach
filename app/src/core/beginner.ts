@@ -2,7 +2,7 @@
 //
 // Règles (de terrain, annoncées comme telles dans l'interface, sans seuil publié derrière) :
 //  - au plus un cran de plus par semaine, sur une échelle qui part de 1 min de course / 2 min de marche ;
-//  - une semaine allégée (un quart de moins) toutes les 4 semaines, un petit test toutes les 6 ;
+//  - une semaine légère (un quart de moins) toutes les 4 semaines, un petit test toutes les 6 ;
 //  - au moins un jour de repos entre deux séances, 2 ou 3 séances par semaine ;
 //  - semaine manquée ou trop dure : on propose de la refaire (`repetes`), jamais de décision automatique.
 // Module pur : ni stockage ni date réelle.
@@ -89,7 +89,7 @@ export function planDebutant(p: Pref): Plan {
     if (!allegee) { if (monte && etage < cible) etage++; monte = true; }
     base.push({ i, base: i, t: t0 + i * 7 * DAY, etage, type: allegee ? 'allegee' : 'normale', seances: [], minutes: 0 });
   }
-  // un petit test toutes les 6 semaines, jamais pendant une semaine allégée (il glisse d'une semaine)
+  // un petit test toutes les 6 semaines, jamais pendant une semaine légère (il glisse d'une semaine)
   const tests = new Set<number>();
   for (let k = 5; k < base.length; k += 6) tests.add(base[k].type === 'allegee' ? k + 1 : k);
   const jours = joursValides(p.jours, p.parSemaine) ?? JOURS[p.parSemaine];

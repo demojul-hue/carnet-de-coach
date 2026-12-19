@@ -301,6 +301,34 @@ export async function corosProfile(env) {
   return out;
 }
 const num = (x) => (x != null && Number.isFinite(+x) && +x > 0 ? +x : null);
+/** Cherche une clé (expression régulière) à n'importe quelle profondeur d'une réponse (profondeur 6 au plus). */
+function deep(o, re, depth = 0) {
+  if (!o || typeof o !== 'object' || depth > 6) return null;
+  const v = pick(o, re); if (v != null && typeof v !== 'object') return v;
+  for (const x of Object.values(o)) { const r = deep(x, re, depth + 1); if (r != null) return r; }
+  return null;
+}
+const allureSec = (v) => { if (v == null) return null; if (typeof v === 'number') return v >= 120 && v <= 720 ? v : null;
+  const m = String(v).match(/(\d{1,2})\s*[:'’]\s*(\d{2})/); if (m) return +m[1] * 60 + +m[2]; const n = parseFloat(String(v).replace(',', '.')); return n >= 120 && n <= 720 ? n : null; };
+/** Niveau calculé par COROS (EvoLab, section « overview ») : VO2max, allure et FC au seuil. Champs lus par leur nom ou dans le
+ *  texte, le format exact n'étant pas publié ; une valeur hors des bornes plausibles est ignorée. */
+export function lireNiveauCoros(data, text) {
+  const t = String(text || '');
+  const num = (re, tre, lo, hi) => { let v = deep(data, re); if (v == null) { const m = t.match(tre); v = m ? m[1] : null; } const n = v == null ? NaN : parseFloat(String(v).replace(',', '.')); return n >= lo && n <= hi ? n : null; };
+  const vo2max = num(/^vo2_?max$/i, /VO[₂2]\s*max[^\d\n]{0,30}(\d{2}(?:[.,]\d+)?)/i, 20, 95);
+  let allure = allureSec(deep(data, /threshold.*pace|^lt.*pace$|^ltsp$/i));
+  if (allure == null) { const m = t.match(/threshold\s*pace[^\d\n]{0,30}(\d{1,2}\s*[:'’]\s*\d{2})/i); allure = m ? allureSec(m[1]) : null; }
+  const fc = num(/threshold.*(hr|heart)|^lthr$/i, /threshold\s*(?:heart\s*rate|hr)[^\d\n]{0,30}(\d{2,3})/i, 90, 220);
+  return { vo2max, seuilAllure: allure, seuilFc: fc };
+}
+/** EvoLab (nouveau nom) ou l'ancien outil d'évaluation ; erreur lisible si aucun des deux n'existe. */
+export async function corosNiveau(env) {
+  const tools = await client.tools(env);
+  const name = tools.queryEvoLab ? 'queryEvoLab' : tools.queryFitnessAssessmentOverview ? 'queryFitnessAssessmentOverview' : null;
+  if (!name) return { source: 'coros', error: 'COROS ne propose pas l’outil d’évaluation de forme' };
+  const res = await client.tool(env, name, name === 'queryEvoLab' ? argsFor(tools[name].schema, { section: 'overview' }) : {});
+  return { source: 'coros', at: Date.now(), ...lireNiveauCoros(payload(res), payloadText(res)) };
+}
 export async function corosAssessment(env) {
   const res = await client.tool(env, 'queryFitnessAssessmentOverview', {});
   return { source: 'coros', data: payload(res), text: payloadText(res) };

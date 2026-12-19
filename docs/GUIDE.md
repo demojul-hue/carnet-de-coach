@@ -104,7 +104,7 @@ S’y ajoutent de la vitesse pure (150 m) et de la VO2max. La sortie longue rest
 
 **Triathlon, vélo et natation :**
 Dans les objectifs, la liste des distances propose aussi le triathlon (S, M, 70.3, Ironman), le vélo (cyclosportive 100 ou 160 km, contre-la-montre 20 km) et la natation (1500 m, 5 km en eau libre). Renseigne si tu les connais ta **FTP** (puissance seuil à vélo, en watts) et ta **CSS** (allure seuil en natation, par 100 m) : les séances sont alors données en watts et en temps au 100 m ; sinon, en sensations et en zones.
-- Le plan se compte en **heures par semaine** et non plus en kilomètres, avec environ 80 % du temps en endurance facile et une semaine allégée toutes les quatre.
+- Le plan se compte en **heures par semaine** et non plus en kilomètres, avec environ 80 % du temps en endurance facile et une semaine légère toutes les quatre.
 - Pour le triathlon, le temps se répartit à peu près en 20 % natation, 50 % vélo et 30 % course. Le bloc spécifique ajoute des **enchaînements** vélo + course et, pour les longues distances, de la natation en eau libre.
 - Le temps de course est estimé à partir de ton VDOT, de ta FTP et de ta CSS. C’est une estimation à ± 5 %.
 - Les jours de vélo et de natation comptent dans la rubrique Nutrition selon leur durée.

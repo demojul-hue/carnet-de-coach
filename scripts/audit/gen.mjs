@@ -66,7 +66,7 @@ export function simuler(P, now = Date.now()) {
   for (let w = 0; w < P.semaines; w++) {
     if (P.pause && w >= P.pause[0] && w < P.pause[1]) continue;
     const reprise = P.pause && w >= P.pause[1] ? Math.min(1, 0.4 + 0.1 * (w - P.pause[1])) : 1;
-    const cycle = [1, 1.06, 1.12, 0.8][w % 4] * (P.pic && w >= P.semaines - P.pic[0] ? P.pic[1] : 1); // trois semaines de charge, une allégée ; pic de charge final éventuel
+    const cycle = [1, 1.06, 1.12, 0.8][w % 4] * (P.pic && w >= P.semaines - P.pic[0] ? P.pic[1] : 1); // trois semaines de charge, une semaine légère ; pic de charge final éventuel
     const vd = P.vdot[0] + (P.vdot[1] - P.vdot[0]) * (w / (P.semaines - 1)) - (P.pause && w >= P.pause[1] ? Math.max(0, 5 - 0.4 * (w - P.pause[1])) : 0);
     for (const [dow, type, km0] of P.semaine) {
       if (r() < (P.saute ?? 0.07)) continue; // une séance sautée de temps en temps

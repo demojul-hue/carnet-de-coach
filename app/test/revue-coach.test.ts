@@ -193,7 +193,7 @@ test('TEST-020 (P24, aucun chrono) : niveau estimé affiché en entier et marqu�
   assert.equal(niveauTexte(48.25, false), '48,3');
 });
 
-test('Lot 3 · semaines allégées : la charge de course baisse vraiment ; l’affûtage garde de la qualité', () => {
+test('Lot 3 · semaines légères : la charge de course baisse vraiment ; l’affûtage garde de la qualité', () => {
   for (const p of PROFILS as any[]) {
     const { pl } = plan(p.id); if (pl.beginner || !pl.paces) continue;
     for (const wk of pl.weeks) {

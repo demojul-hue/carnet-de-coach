@@ -29,7 +29,7 @@ test('Débutant : la première semaine est très douce, la dernière atteint l�
   assert.ok(fin.seances.some((s) => s.blocs.some((b) => b.type === 'course' && b.min === 30)));
 });
 
-test('Débutant : jamais plus d’un étage de plus par semaine ; une semaine allégée toutes les 4 semaines', () => {
+test('Débutant : jamais plus d’un étage de plus par semaine ; une semaine légère toutes les 4 semaines', () => {
   const p = planDebutant(P({ kind: '10k' }));
   for (let i = 1; i < p.semaines.length; i++) assert.ok(p.semaines[i].etage - p.semaines[i - 1].etage <= 1, `semaine ${i}`);
   for (const i of [3, 7, 11]) {
@@ -42,7 +42,7 @@ test('Débutant : jamais plus d’un étage de plus par semaine ; une semaine al
 test('Débutant : un petit test toutes les 6 semaines', () => {
   const p = planDebutant(P({ kind: '10k' }));
   for (const i of [5, 12]) assert.ok(p.semaines[i].seances.some((s) => s.test), `semaine ${i + 1}`);
-  assert.ok(!p.semaines[11].seances.some((s) => s.test), 'pas de test pendant une semaine allégée');
+  assert.ok(!p.semaines[11].seances.some((s) => s.test), 'pas de test pendant une semaine légère');
   assert.ok(!p.semaines[0].seances.some((s) => s.test));
 });
 

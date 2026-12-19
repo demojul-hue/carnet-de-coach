@@ -35,7 +35,7 @@ test('Semaine de triathlon : répartition des sports, 80/20, enchaînement en sp
   const s = week('tri-M', 'spécifique', 540, a, 0.6, false);
   assert.ok(s.some((d) => d.sport === 'brick'), 'enchaînement vélo-course en spécifique');
   assert.ok(!w.some((d) => d.sport === 'brick'));
-  const dl = week('tri-M', 'développement', 480, a, 0.3, true); assert.ok(dl.reduce((x, d) => x + d.min, 0) < w.reduce((x, d) => x + d.min, 0) * 0.8, 'semaine allégée');
+  const dl = week('tri-M', 'développement', 480, a, 0.3, true); assert.ok(dl.reduce((x, d) => x + d.min, 0) < w.reduce((x, d) => x + d.min, 0) * 0.8, 'semaine légère');
   const ld = week('tri-IM', 'spécifique', 900, a, 0.8, false); assert.ok(Math.max(...ld.flatMap((d) => d.parts.filter((p) => p.sport === 'bike').map((p) => p.min))) <= 330);
 });
 

@@ -2,11 +2,11 @@
 // Règles hiérarchisées, explicables, déterministes. Cinq niveaux :
 //   1 maintien · 2 ajustement mineur · 3 réorganisation · 4 allègement · 5 validation obligatoire (rien d'automatique).
 // Le niveau de la décision est le plus haut des constats. Les changements ne portent que sur la semaine en cours, à partir
-// d'aujourd'hui : la périodisation du plan (phases, semaines allégées, affûtage, course) reste le cadre.
+// d'aujourd'hui : la périodisation du plan (phases, semaines légères, affûtage, course) reste le cadre.
 // Garde-fous de périodisation (H), appliqués à toute règle :
 //  - jamais de séance ajoutée, jamais de km en plus, jamais d'allure relevée (une bonne semaine ne justifie pas une hausse) ;
 //  - une séance manquée n'est pas rattrapée (pas deux séances dures pour compenser) ;
-//  - la course et la veille de la course ne bougent pas ; semaine allégée : pas de baisse de volume pour retard ;
+//  - la course et la veille de la course ne bougent pas ; semaine légère : pas de baisse de volume pour retard ;
 //  - affûtage : on garde l'intensité (Mujika 2003), on ne coupe que du volume facile, sauf récupération défavorable à plus de 7 jours ;
 //  - réduction automatique de 20 % au plus sur la semaine ; au-delà, proposition à valider (niveau 5) ;
 //  - les séances clés de la discipline sont protégées en dernier (marathon : sortie longue ; piste : vitesse ; trail : longue et D+).
@@ -166,7 +166,7 @@ export function decider(x: Entree): Decision {
       }
     }
 
-    // niveau 3 / 2 : volume réel sous le prévu (semaines connues seulement ; ni en semaine allégée ni en affûtage)
+    // niveau 3 / 2 : volume réel sous le prévu (semaines connues seulement ; ni en semaine légère ni en affûtage)
     if (B && B.ratio != null && !allege && !allegee && !affutage) {
       const deux = B2 && B2.ratio != null && B2.ratio < 0.85 && B.ratio < 0.85;
       const prevuSem = total(wk);

@@ -313,6 +313,32 @@
       <li><b>Les temps estimés</b> : <span>ce niveau traduit en temps, avec les tables de Daniels jusqu’au semi.</span> <span>Le marathon est corrigé par ton volume (Vickers et Vertosick 2016).</span> <span>La barre montre ± 2,5 % : une marge de Tempo, pas une mesure.</span></li></ol>${src('daniels', 'vickers')}`);
   })();
 
+  /* ═════ Niveau : les sources du niveau combiné, ce qui a été reçu ou non (demande de judo, 18 déc. 2026) ═════ */
+  (() => {
+    const slot = $('#pg-sources'); if (!slot) return;
+    let N = null; try { N = window.TempoDonnees && window.TempoDonnees.niveau && window.TempoDonnees.niveau(); } catch (e) { N = null; }
+    if (!N) return;
+    const ST = { 'retenue': 'retenue', 'écartée': 'écartée' };
+    const ret = N.sources.filter((x) => x.statut === 'retenue'), ecart = N.sources.filter((x) => x.statut !== 'retenue');
+    const ligne = (x) => `<tr class="${x.statut === 'retenue' ? '' : 'off'}"><td><b>${esc(x.label)}</b><br><small><span>${esc(x.detail)}</span>${x.pause.f < 1 ? ` <span>· −${fr((1 - x.pause.f) * 100, 1)} % pour ${x.pause.jours} jours sans courir${x.pause.croise ? ' (avec sport croisé)' : ''}</span>` : ''}${x.raison ? ` <span>· ${esc(x.raison)}</span>` : ''}</small></td><td>${fr(x.vdot, 1)}</td><td>${hms(x.t10)}</td><td>${x.statut === 'retenue' ? x.part + ' %' : `<span>${ST[x.statut]}</span>`}</td></tr>`;
+    const plan = EP && EP.vdot > 0 ? EP.vdot : null;
+    slot.innerHTML = `<div class="sec-h pr-in"><span class="mono">Les sources de ton niveau</span><span class="mono">${N.vdot ? `VDOT ${fr(N.vdot, 1)} · ${fr(N.bas, 1)}–${fr(N.haut, 1)}` : 'aucune source'}</span></div>
+      ${N.vdot ? `<p class="pr-n pr-in"><span>Tempo combine ${ret.length > 1 ? `tes ${ret.length} sources` : 'ta seule source'} selon leur précision : ton niveau mesuré est <b>${fr(N.vdot, 1)}</b>, entre ${fr(N.bas, 1)} et ${fr(N.haut, 1)}.</span>${plan && Math.abs(plan - N.vdot) >= 1 ? ` <span>Ton plan part de ${fr(plan, 1)} : mets-le à jour (Plan › Mettre à jour mon plan) pour partir de ce niveau.</span>` : ''}</p>
+      <table class="pr-t sm pr-in pr-src-t"><thead><tr><th>Source</th><th>VDOT</th><th>10 km</th><th>Poids</th></tr></thead><tbody>${ret.map(ligne).join('')}${ecart.map(ligne).join('')}</tbody></table>`
+      : '<p class="pr-n pr-in"><span>Aucune source ne permet encore de calculer ton niveau.</span> <span>Le plan part du chrono saisi au premier lancement, ou d’une estimation prudente.</span></p>'}
+      ${N.absentes.length ? `<div class="sec-h pr-in"><span class="mono">Pas utilisées</span><span class="mono">pourquoi</span></div><table class="pr-t sm pr-in pr-src-t"><tbody>${N.absentes.map((a) => `<tr class="off"><td><b>${esc(a.label)}</b><br><small><span>${esc(a.raison)}</span></small></td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="sec-h pr-in"><span class="mono">Ce que Tempo a reçu</span><span class="mono">montre et Strava</span></div>
+      <table class="pr-t sm pr-in pr-src-t"><tbody>${N.recu.map((r) => `<tr class="${r.ok ? '' : 'off'}"><td><span>${esc(r.label)}</span></td><td><b>${esc(r.valeur)}</b></td></tr>`).join('')}</tbody></table>
+      ${N.cardio && Object.keys(N.cardio.ecartees).length ? `<p class="pr-n0 pr-in" style="margin:8px 20px 0"><span>Cardio écarté ces 6 semaines :</span> ${Object.entries(N.cardio.ecartees).map(([k, n]) => `<span>${esc(({ cadence: 'collé sur la cadence', sauts: 'sauts brusques', trous: 'trous', max: 'au-dessus de la FC max', absent: 'absent', court: 'sortie trop courte', blocs: 'pas de bloc régulier de 5 min', profil: 'allure/cardio hors de ton profil' })[k] || k)} : ${n}</span>`).join(' · ')}.</p>` : ''}
+      ${more('Comment les sources sont pondérées', `<ol class="pr-how">
+        <li><b>Chaque source devient un VDOT</b> : <span>un chrono par les tables de Daniels, une allure de seuil ou de VMA par les allures de Daniels, tes meilleurs efforts de 3 à 20 min par la vitesse critique (Smyth et Muniz-Pumares 2020), le cardio par la relation de Swain (1997), sur des blocs réguliers de 5 min seulement.</span></li>
+        <li><b>Une pause fait baisser la valeur</b> : <span>tableau de Daniels, selon les jours sans courir depuis la mesure.</span></li>
+        <li><b>Le poids vaut 1 ÷ erreur²</b> : <span>erreur typique de 2 % pour une course, 3 % pour un test d’effort, 4 % pour la vitesse critique, 5 % pour une séance de fractionné ou le seuil de la montre, 8 % pour la VO2max de la montre (Molina-Garcia 2022), 10 % pour le cardio.</span> <span>L’erreur grandit de 0,5 % par semaine d’âge de la mesure.</span> <span>Ces valeurs, sauf celle des montres, sont des règles de terrain de Tempo.</span></li>
+        <li><b>Une source trop éloignée des autres est écartée</b> : <span>plus de 3 points et plus de deux fois l’erreur attendue.</span> <span>Une séance de fractionné compte comme un minimum : le niveau ne descend pas sous elle.</span></li>
+        <li><b>Le cardio est contrôlé avant d’être utilisé</b> : <span>sortie écartée s’il colle à la cadence, saute, manque ou dépasse ta FC max.</span> <span>Il faut au moins 4 sorties propres en 6 semaines.</span></li></ol>
+        <p class="pr-src mono" style="margin:8px 0 0">Daniels 2014 · Smyth & Muniz-Pumares 2020, Med Sci Sports Exerc 52:2637 · Jones et al. 2019, Physiol Rep 7:e14098 · Molina-Garcia et al. 2022, Sports Med 52:1577 · Swain & Leutholtz 1997, Med Sci Sports Exerc 29:410 · Daniels 2018 (pauses).</p>`)}`;
+  })();
+
   /* ═════ Forme : volume des 16 dernières semaines (remplace la vue 3D, illisible) ═════ */
   (() => {
     const slot = $('#gl-progres'); if (!slot) return;

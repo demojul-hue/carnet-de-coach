@@ -16,7 +16,7 @@ export function partLongue(nRuns: number, phase: string, dist: number): number {
 
 /**
  * Volume hebdomadaire visé au sommet de la préparation (km). `peak` : facteur propre à la distance ; `best` : meilleure moyenne de
- * 8 semaines ; `semainesTravail` : semaines de développement et de spécifique hors semaines allégées. Plus il y a de semaines pour
+ * 8 semaines ; `semainesTravail` : semaines de développement et de spécifique hors semaines légères. Plus il y a de semaines pour
  * monter, plus la marge au-dessus de `best` est large (de +10 % à +28 %), moins à haut volume (−5 points dès 60 km/sem, −10 dès 80).
  */
 export function plafondVolume(x: { cap0: number; best: number; peak: number; semainesTravail: number }): number {

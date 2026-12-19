@@ -23,9 +23,9 @@
 import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
 import { envoyer, admin, mes } from './feedback.js';
 import { nolioActivities, nolioFetch, nolioPush, nolioPlan, cleValide } from './nolio.js';
-import { garminActivities, garminFit, garminWellness, garminProfile, garminToken } from './garmin.js';
+import { garminActivities, garminFit, garminWellness, garminProfile, garminToken, garminNiveau } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
-import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
+import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosNiveau, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
 import { icuActivities, icuFit } from './intervals.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
 import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
@@ -260,6 +260,13 @@ export default {
         return json(out);
       }
 
+      // niveau calculé par la montre (VO2max, seuil) : chaque marque est facultative, son erreur est renvoyée telle quelle
+      if (P === '/niveau-montre') {
+        const out = {};
+        if (garmin) Object.assign(out, { garmin: await garminNiveau(E).catch((e) => ({ error: e.message })) });
+        if (corosOn) Object.assign(out, { coros: await corosNiveau(E).catch((e) => ({ error: e.message })) });
+        return json(out);
+      }
       if (P === '/assessment') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await corosAssessment(E)); }
       if (P === '/coros/tools') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await coros.tools(E, url.searchParams.has('refresh'))); }
       if (P === '/coros/disconnect' && post) { await corosDisconnect(E); return json({ ok: true }); }

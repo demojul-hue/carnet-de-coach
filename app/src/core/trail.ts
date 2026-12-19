@@ -48,7 +48,7 @@ export const longueMax = (t: Trail): number => { const e = kmEffort(t); return e
  * Le moteur V2 construit le plan sur le km-effort, avec des séances de côtes et de descentes (engine.ts, kinds « hillL »,
  * « desc »). Cette fonction donne ensuite le terrain à la semaine : la sortie longue sur sentier avec du D+ (de plus en plus
  * proche de la pente de la course en spécifique : 40 % en base et en développement, 60 à 100 % en spécifique, −30 % une
- * semaine allégée), et la course avec son vrai nom. Règle de terrain ; coût de la pente d'après Minetti 2002. */
+ * semaine légère), et la course avec son vrai nom. Règle de terrain ; coût de la pente d'après Minetti 2002. */
 export interface JourV2 { t: string; f: string; km: number; sec: number; spec: { seq: unknown[]; zone?: string; hr?: string; [x: string]: unknown } | null; dplus?: number; [x: string]: unknown }
 /** Kilomètres réels d'une sortie comptée en km-effort, à la pente de la course. */
 export const kmReel = (kmEff: number, t: Trail): number => kmEff / (1 + pente(t) / 100);

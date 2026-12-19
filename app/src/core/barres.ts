@@ -1,5 +1,5 @@
 // Les colonnes 3D de l'onglet Évolution : kilomètres des dernières semaines, mis à l'échelle de la plus haute.
-export interface Colonne { t: number; km: number; /** 0 à 1, rapporté à la semaine la plus chargée. */ h: number; /** nettement sous la moyenne : semaine allégée ou coupure. */ legere: boolean }
+export interface Colonne { t: number; km: number; /** 0 à 1, rapporté à la semaine la plus chargée. */ h: number; /** nettement sous la moyenne : semaine légère ou coupure. */ legere: boolean }
 export interface Colonnes { semaines: Colonne[]; max: number; moyenne: number }
 
 export function semainesRecentes(weeks: Array<{ t: number; km: number }>, n = 12): Colonnes {
