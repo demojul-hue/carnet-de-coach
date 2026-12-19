@@ -249,16 +249,17 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
   const dist = items.filter((it) => it.mReel && it.m && it.m > 0);
   let pente = 0, varPente = 0;
   if (dist.length) {
-    // pente robuste (Huber, même seuil que pour le niveau) : un chrono aberrant (800 m saisi en 5:39 au lieu de 1:59 ?)
-    // ne doit pas tirer la pente et faire monter l'endurance au-dessus de toutes les sources (backtest sur données réelles)
-    const v0 = dist.map((it) => (it.mes * it.x) ** 2 + it.Q * it.x * it.x), g = dist.map(() => 1);
-    const d = dist.map((it) => Math.log2(it.m!));
-    for (let iter = 0; iter < 4; iter++) {
+    // pente robuste : un chrono aberrant (800 m saisi en 5:39 au lieu de 1:59 ?) ne doit pas tirer la pente. Un point au bout de
+    // l'échelle des distances a un grand bras de levier : Huber ne suffit pas (pente de 4 points par doublement sur les données
+    // de judo). Poids de Cauchy (variance × 1 + (z/K)²), en partant de la médiane sans pente (backtest sur données réelles).
+    const v0 = dist.map((it) => (it.mes * it.x) ** 2 + it.Q * it.x * it.x), d = dist.map((it) => Math.log2(it.m!));
+    const x0 = med(dist.map((it) => it.x)), g = dist.map((it, i) => 1 + ((it.x - x0) / Math.sqrt(v0[i]) / R.HUBER_K) ** 2);
+    for (let iter = 0; iter < 6; iter++) {
       const w = v0.map((v, i) => 1 / (v * g[i])), W = w.reduce((a, b) => a + b, 0);
       const db = d.reduce((a, v, i) => a + w[i] * v, 0) / W, xb = dist.reduce((a, it, i) => a + w[i] * it.x, 0) / W;
       const tau = R.TAU_DIST * xb, sxx = d.reduce((a, v, i) => a + w[i] * (v - db) ** 2, 0) + 1 / (tau * tau);
       pente = dist.reduce((a, it, i) => a + w[i] * (d[i] - db) * (it.x - xb), 0) / sxx; varPente = 1 / sxx;
-      dist.forEach((it, i) => { const z = Math.abs(it.x - xb - pente * (d[i] - db)) / Math.sqrt(v0[i]); g[i] = z > R.HUBER_K ? z / R.HUBER_K : 1; });
+      dist.forEach((it, i) => { const z = (it.x - xb - pente * (d[i] - db)) / Math.sqrt(v0[i]); g[i] = 1 + (z / R.HUBER_K) ** 2; });
     }
   }
   const estimer = (role: Role): (Estimation & { res: Res; its: typeof items }) | null => {
