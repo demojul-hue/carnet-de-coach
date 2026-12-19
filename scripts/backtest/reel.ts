@@ -32,7 +32,14 @@ const T = (() => { try { return lireTest((k) => ls[k] ?? null); } catch { return
 const hrMax = +(O.fcMax || 0) || null, hrRest = +(O.fcRepos || 0) || null;
 const debutant = O.dur === 'lt6' || O.dur === '6-24';
 
-const courses = runs.filter((r) => r.km >= 3 && estCourse(r, hrMax)).sort((a, b) => a.date - b.date);
+// Courses jugées = la « vérité » : marquées comme course, sinon une distance de course sur route (5, 10, 15, 20 km, semi,
+// marathon, à 2 % près) courue au cardio de course (≥ 88 % de la FC max, 85 % au-delà de 30 km), hors tapis et séances de
+// répétitions. Les cross, trails et sorties rapides de distance quelconque ne servent pas de vérité : leur VDOT dépend du
+// terrain (sur les données de judo : 15,8 km à 6:26/km au cardio de course, 23 km sans dénivelé enregistré).
+const ROUTE = [5000, 10000, 15000, 20000, 21097.5, 42195];
+const estJugee = (r: any) => r.race || (hrMax && r.hrAvg && !/indoor|tapis/i.test(r.name || '') && !(r.reps && r.reps.recs && r.reps.recs.length)
+  && ROUTE.some((m) => Math.abs(r.km * 1000 - m) <= m * 0.02) && r.hrAvg >= (r.km > 30 ? 0.85 : 0.88) * hrMax);
+const courses = runs.filter((r) => r.km >= 3 && estCourse(r, hrMax) && estJugee(r)).sort((a, b) => a.date - b.date);
 const lignes: string[] = ['date,course,distance_km,vdot_course,ancien,nouveau,nouveau_plan,bas,haut,sources'];
 const err: { a: number; n: number; p: number; dans: boolean }[] = [];
 for (const c of courses) {
@@ -46,7 +53,7 @@ for (const c of courses) {
   const A = combinerV1(S as any, ctx), N = combiner(S, ctx);
   if (A.vdot == null || N.vdot == null) continue;
   const m = c.km * 1000, vrai = vdotOf(m, c.mov);
-  const nouveau = (m <= 5100 ? (N.vitesse || N.endurance) : (N.endurance || N.vitesse))!.vdot;
+  const nouveau = (m <= 5100 ? (N.vitesse || N.endurance) : (N.endurance || N.vitesse))?.vdot ?? N.vdot;
   const plan = m <= 5100 ? N.plan!.vdot : (N.plan!.vdotE ?? N.plan!.vdot);
   err.push({ a: A.vdot - vrai, n: nouveau - vrai, p: plan - vrai, dans: vrai >= N.bas! && vrai <= N.haut! });
   lignes.push([new Date(c.date).toISOString().slice(0, 10), JSON.stringify(c.name || ''), c.km.toFixed(2), vrai.toFixed(1), A.vdot, nouveau.toFixed(1), plan, N.bas, N.haut, S.length].join(','));

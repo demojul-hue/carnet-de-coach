@@ -9,8 +9,8 @@ export const FENETRE = 42; // jours pour les mesures d'entraînement (meilleurs 
 const COURSE_RE = /\bcourse\b(?! ?(à|a) pied)|race|semi|marathon|\b(5|10|15|20) ?km\b|parkrun|chrono|10k|5k|\bcross\b|trail\b.*\d/i;
 
 export interface RunN {
-  date: number; km: number; mov: number; name?: string; hrAvg?: number | null; elev?: number | null; race?: boolean; outlier?: boolean;
-  mms?: Record<string, number> | null; best?: Record<string, number> | null; reps?: { reps: { d: number; t: number; v: number }[]; recs: number[] } | null;
+  date: number; km: number; mov: number; name?: string; hrAvg?: number | null; elev?: number | null; asc?: number | null; race?: boolean; outlier?: boolean;
+  mms?: Record<string, number> | null; best?: Record<string, number> | null; reps?: { reps: { d: number; t: number; v: number; hr?: number | null }[]; recs: number[] } | null;
   hrQ?: { ok: boolean; r: string[] } | null; blocs?: { v: number; hr: number }[] | null; capteur?: 'ceinture' | 'poignet' | null;
   hasStream?: boolean; fitV?: number; src?: string;
 }
@@ -67,9 +67,15 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   // rapides des 4 mois autour, et 3 points au-dessus de ta sortie médiane (au moins 5 sorties de 3 km et plus). Sinon c'est sans doute un footing nommé « Course » ou un
   // tempo, pas un effort maximal (audit du 19 déc. 2026, C8 ; règle de terrain).
   const vd = (r: RunN) => vdotOf(r.km * 1000, r.mov);
+  // dénivelé positif : lu dans le fichier de la sortie (asc), sinon celui du service (elev). Avant le 19 déc. 2026, seul elev
+  // était lu, et il vaut 0 pour les sorties COROS : le filtre des parcours vallonnés ne marchait pas (backtest sur données réelles).
+  const dplus = (r: RunN) => (r.asc || r.elev || 0) / r.km;
+  // une séance de répétitions (au moins 3, avec récupérations) n'est jamais une course devinée : sa moyenne mélange efforts
+  // et récupérations (séances de piste prises pour des courses de 8 km à 4:27/km, backtest sur données réelles)
+  const repetitions = (r: RunN) => !!(r.reps && r.reps.reps && r.reps.reps.length >= 3 && r.reps.recs && r.reps.recs.length);
   const rapide = (r: RunN) => { const v = runs.filter((x) => x !== r && !x.outlier && x.km >= 3 && Math.abs(x.date - r.date) <= 60 * DAY).map(vd).sort((a, b) => a - b);
     return v.length < 5 || vd(r) >= Math.max(v[Math.floor(v.length * 0.9)], v[v.length >> 1] + 3); };
-  const courses = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && (r.elev || 0) / r.km <= 20 && estCourse(r, E.hrMax) && (r.race || rapide(r)))
+  const courses = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && dplus(r) <= 20 && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))))
     .sort((a, b) => b.date - a.date).slice(0, 3);
   // erreur de mesure selon la façon dont la course est reconnue : marquée course sur la montre ou Strava (2 %), nom de course
   // (2,5 %), seulement un cardio à fond (3,5 % : un tempo ou une sortie rapide peut passer pour une course ; règle de terrain)
@@ -106,11 +112,20 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const frs: Source[] = [];
   for (const r of [...recentes].sort((a, b) => b.date - a.date)) {
     if (frs.length >= 3) break;
-    if (!r.reps || !r.reps.reps || r.reps.reps.length < 3 || (r.elev || 0) / r.km > 12) continue;
+    if (!r.reps || !r.reps.reps || r.reps.reps.length < 3 || dplus(r) > 12) continue;
     const R = r.reps.reps, dur = med(R.map((x) => x.t)), rec = r.reps.recs && r.reps.recs.length ? med(r.reps.recs) : Infinity;
     const k: 'I' | 'T' | null = dur >= 120 && dur <= 360 && R.length >= 4 && rec <= dur ? 'I' : dur > 360 && dur <= 1200 && R.length >= 2 && rec <= dur * 0.5 ? 'T' : null;
     if (!k) continue;
     const v = med(R.map((x) => x.v)); if (!(v > 2)) continue;
+    // des répétitions plus lentes que ta sortie médiane ne sont pas du fractionné (tours automatiques d'un footing découpé,
+    // 8 × 921 m à 5:37/km : backtest sur données réelles)
+    const vm = runs.filter((x) => x !== r && x.km >= 3 && Math.abs(x.date - r.date) <= 60 * DAY).map((x) => x.km * 1000 / x.mov);
+    if (vm.length >= 5 && v <= med(vm)) continue;
+    // cardio des répétitions : Daniels place le seuil à 88–92 % de la FC max et la VMA à 98–100 %. Des répétitions sous 85 %
+    // (seuil moins une marge de mesure) ne sont pas une séance de qualité courue à l'allure visée : tours automatiques d'un
+    // footing avec arrêts aux carrefours (7 × 1,8 km à 5:06/km, « récup. » 0:26 : backtest sur données réelles)
+    const hrs = R.map((x) => x.hr || 0).filter((h) => h > 0);
+    if (E.hrMax && hrs.length >= R.length / 2 && med(hrs) < 0.85 * E.hrMax) continue;
     const vs = R.map((x) => x.v), mv = vs.reduce((a, b) => a + b, 0) / vs.length, cv = Math.sqrt(vs.reduce((a, b) => a + (b - mv) ** 2, 0) / vs.length) / mv;
     const rapide = R.reduce((a, x) => a + x.t, 0), bon = rapide >= 900 && cv <= 0.03;
     frs.push({ type: 'fractionne', label: LIB.fractionne, date: r.date, brut: vdotAllure(1000 / v, k), k, groupe: 'sortie:' + r.date, s: bon ? 0.05 : 0.065,

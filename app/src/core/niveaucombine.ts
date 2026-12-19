@@ -198,7 +198,8 @@ function gls(items: Item[], val: (it: Item) => number): Res | null {
   };
   let m = med(x), gonfle = new Array(n).fill(1), parts: number[] = [], W = 0, z: number[] = new Array(n).fill(0), actif: boolean[] = new Array(n).fill(true);
   for (let it = 0; it < 30; it++) {
-    // erreur de mesure : doublée pour un fractionné sous le niveau (effort sous-maximal), puis gonflée par Huber
+    // erreur de mesure : doublée pour un fractionné ou une vitesse critique sous le niveau (efforts d'entraînement, souvent
+    // sous-maximaux : sur les données réelles de judo, vitesse critique 6 à 14 points sous ses courses), puis gonflée par Huber
     const mes = items.map((a, i) => a.mes * x[i] * (a.fr && x[i] < m ? 2 : 1));
     const S0 = items.map((_, i) => items.map((__, j) => base(i, j, mes)));
     const S = S0.map((r, i) => r.map((v, j) => (i === j ? v * gonfle[i] : v)));
@@ -235,7 +236,7 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
     J.push(j);
     if (!(s.brut > 15 && s.brut < 90)) { j.statut = 'écartée'; j.raison = 'valeur hors des tables de Daniels'; continue; }
-    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - f) * s.brut, j, roles });
+    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - f) * s.brut, j, roles });
   }
   const vide: Niveau = { vdot: null, bas: null, haut: null, sources: J, predictions: [], vitesse: null, endurance: null, reference: null, principal: null, confiance: null, plan: null };
   if (!items.length) return vide;
@@ -245,10 +246,17 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
   const dist = items.filter((it) => it.mReel && it.m && it.m > 0);
   let pente = 0, varPente = 0;
   if (dist.length) {
-    const w = dist.map((it) => 1 / ((it.mes * it.x) ** 2 + it.Q * it.x * it.x)), W = w.reduce((a, b) => a + b, 0);
-    const d = dist.map((it) => Math.log2(it.m!)), db = d.reduce((a, v, i) => a + w[i] * v, 0) / W, xb = dist.reduce((a, it, i) => a + w[i] * it.x, 0) / W;
-    const tau = R.TAU_DIST * xb, sxx = d.reduce((a, v, i) => a + w[i] * (v - db) ** 2, 0) + 1 / (tau * tau);
-    pente = dist.reduce((a, it, i) => a + w[i] * (d[i] - db) * (it.x - xb), 0) / sxx; varPente = 1 / sxx;
+    // pente robuste (Huber, même seuil que pour le niveau) : un chrono aberrant (800 m saisi en 5:39 au lieu de 1:59 ?)
+    // ne doit pas tirer la pente et faire monter l'endurance au-dessus de toutes les sources (backtest sur données réelles)
+    const v0 = dist.map((it) => (it.mes * it.x) ** 2 + it.Q * it.x * it.x), g = dist.map(() => 1);
+    const d = dist.map((it) => Math.log2(it.m!));
+    for (let iter = 0; iter < 4; iter++) {
+      const w = v0.map((v, i) => 1 / (v * g[i])), W = w.reduce((a, b) => a + b, 0);
+      const db = d.reduce((a, v, i) => a + w[i] * v, 0) / W, xb = dist.reduce((a, it, i) => a + w[i] * it.x, 0) / W;
+      const tau = R.TAU_DIST * xb, sxx = d.reduce((a, v, i) => a + w[i] * (v - db) ** 2, 0) + 1 / (tau * tau);
+      pente = dist.reduce((a, it, i) => a + w[i] * (d[i] - db) * (it.x - xb), 0) / sxx; varPente = 1 / sxx;
+      dist.forEach((it, i) => { const z = Math.abs(it.x - xb - pente * (d[i] - db)) / Math.sqrt(v0[i]); g[i] = z > R.HUBER_K ? z / R.HUBER_K : 1; });
+    }
   }
   const estimer = (role: Role): (Estimation & { res: Res; its: typeof items }) | null => {
     // toutes les sources comptent : chronos ramenés à la distance de référence ; autres sources de l'autre niveau avec
@@ -257,7 +265,10 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
     const its = items.map((it) => { const dd = it.m ? lRef - Math.log2(it.m) : 0;
       return { ...it, autre: !it.roles.includes(role), adj: pente * dd, profil: it.m ? Math.sqrt(varPente) * Math.abs(dd) / it.x : it.roles.includes(role) ? 0 : R.TAU_PROFIL }; });
     const res = gls(its, (it) => it.x + (it as any).adj)!, ref = gls(its.map((it) => ({ ...it, pauseSd: 0 })), (it) => it.ref + (it as any).adj)!;
-    return { vdot: res.m, sd: res.sd, reference: ref.m, birge: res.birge, n: its.length, res, its };
+    // pas d'extrapolation : le profil par distance déplace le niveau entre tes sources, jamais au-delà de la plus haute ni sous
+    // la plus basse (backtest sur données réelles : 20 km estimé à 66,9 avec des sources de 54 à 63, couru à 62)
+    const xs = its.map((it) => it.x), rs = its.map((it) => it.ref), borne = (v: number, a: number[]) => Math.min(Math.max(v, Math.min(...a)), Math.max(...a));
+    return { vdot: borne(res.m, xs), sd: res.sd, reference: borne(ref.m, rs), birge: res.birge, n: its.length, res, its };
   };
   const V = estimer('vitesse'), E = estimer('endurance');
   // les deux niveaux ne diffèrent que si chacun a au moins une source qui lui est propre

@@ -209,3 +209,38 @@ test('audit C8 : des footings nommés « Course » ne passent pas pour des cours
   const c = S.sources.filter((s) => s.type === 'course');
   assert.equal(c.length, 1); assert.ok(Math.abs(c[0].brut - 55) < 0.2, String(c[0].brut));
 });
+
+// backtest sur les données réelles de judo (19 déc. 2026) : défauts trouvés et corrigés
+test('données réelles : dénivelé lu dans asc, séance de piste jamais prise pour une course', () => {
+  const runs: RunN[] = [];
+  for (let d = 2; d < 90; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000) });
+  // course vallonnée : D+ seulement dans asc (elev = 0 chez COROS)
+  runs.push({ date: now - 10 * DAY, km: 15, mov: tempsPour(55, 15000), name: 'Course', asc: 600, elev: 0 });
+  // séance de piste au cardio de course : 6 répétitions avec récupérations
+  const reps = Array.from({ length: 6 }, () => ({ d: 1000, t: 200, v: 5, hr: 175 }));
+  runs.push({ date: now - 12 * DAY, km: 8, mov: tempsPour(60, 8000), hrAvg: 175, reps: { reps, recs: [90, 90, 90, 90, 90] } });
+  const S = sourcesNiveau({ now, runs, hrMax: 190 });
+  assert.equal(S.sources.filter((s) => s.type === 'course').length, 0);
+});
+
+test('données réelles : des « répétitions » au cardio de footing ne sont pas du fractionné', () => {
+  const runs: RunN[] = [];
+  for (let d = 2; d < 90; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(50, 10000) });
+  const lentes = Array.from({ length: 7 }, () => ({ d: 1800, t: 550, v: 1800 / 550, hr: 140 }));
+  runs.push({ date: now - 3 * DAY, km: 14, mov: 4300, reps: { reps: lentes, recs: [26, 26, 26, 26, 26, 26] } });
+  const vives = Array.from({ length: 6 }, () => ({ d: 1000, t: 200, v: 5, hr: 182 }));
+  runs.push({ date: now - 5 * DAY, km: 10, mov: 2700, reps: { reps: vives, recs: [150, 150, 150, 150, 150] } });
+  const fr = sourcesNiveau({ now, runs, hrMax: 190 }).sources.filter((s) => s.type === 'fractionne');
+  assert.equal(fr.length, 1); assert.equal(fr[0].date, now - 5 * DAY);
+});
+
+test('données réelles : le profil par distance ne pousse pas le niveau au-delà de toutes les sources', () => {
+  const S: Source[] = [
+    { type: 'saisi', label: 'Chrono saisi', detail: '', date: now - 40 * DAY, brut: 63.4, m: 10000 },
+    { type: 'saisi', label: 'Chrono saisi', detail: '', date: now - 60 * DAY, brut: 21.6, m: 800 },
+    { type: 'course', label: 'Course', detail: '', date: now - 20 * DAY, brut: 55, m: 5700, s: 0.035 },
+    { type: 'course', label: 'Course', detail: '', date: now - 45 * DAY, brut: 61.3, m: 7000, s: 0.035 },
+  ];
+  const N = combiner(S, { now });
+  assert.ok(N.endurance!.vdot <= 63.4 && N.vitesse!.vdot >= 21.6, JSON.stringify([N.endurance, N.vitesse]));
+});
