@@ -8213,5 +8213,13 @@
 "Fichier enregistré dans tes téléchargements.": "File saved to your downloads.",
 "Choisis où envoyer le fichier.": "Choose where to send the file.",
 "Fichier envoyé.": "File sent.",
-"Envoi annulé.": "Sending cancelled."
+"Envoi annulé.": "Sending cancelled.",
+"La baisse s’efface avec la reprise : après autant de jours de reprise que de jours d’arrêt, elle disparaît (règle de terrain de Tempo).": "The drop fades as you resume: after as many days back as days off, it is gone (Tempo rule of thumb).",
+"Dénivelé et calage": "Elevation and calibration",
+"une course est ramenée au plat (Daniels : environ 0,34 s par mètre de D+ sur une boucle).": "a race is converted to flat (Daniels: about 0.34 s per metre of climb on a loop).",
+"Vitesse critique et cardio sont calés sur tes courses passées : l’écart médian les corrige, la dispersion devient leur erreur.": "Critical speed and heart rate are calibrated on your past races: the median gap corrects them, the spread becomes their error.",
+"D+ {0} m, ramené au plat ({1})": "{0} m climb, converted to flat ({1})",
+"calée sur {0} courses : +{1} points": "calibrated on {0} races: +{1} points",
+"calée sur {0} courses : −{1} points": "calibrated on {0} races: −{1} points",
+", réduite par {0} jours de reprise": ", reduced by {0} days back"
 }

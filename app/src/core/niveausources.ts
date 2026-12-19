@@ -2,7 +2,7 @@
 // leurs fichiers seconde par seconde), chronos saisis, test d'effort, mesures calculées par la montre. Pour chaque type de
 // source absent, une raison lisible : l'appli montre ce qui a été reçu ou non (demande de judo, 18 déc. 2026).
 // Module pur, testé dans app/test/niveaucombine.test.ts. Seuils de fenêtre (42 jours, 365 jours) : règles de terrain de Tempo.
-import { vdotOf, vdotAllure, LIB, type Source, type TypeSource } from './niveaucombine.ts';
+import { vdotOf, vdotAllure, LIB, ERREUR, type Source, type TypeSource } from './niveaucombine.ts';
 
 const DAY = 864e5;
 export const FENETRE = 42; // jours pour les mesures d'entraînement (meilleurs efforts, fractionné, cardio)
@@ -35,6 +35,9 @@ export const estCourse = (r: RunN, hrMax?: number | null) => !!r.race || COURSE_
   || (!!hrMax && !!r.hrAvg && r.hrAvg >= 0.86 * hrMax && (!r.hrQ || r.hrQ.ok));
 
 /** Vitesse critique et D' par régression distance = CS × durée + D' sur les meilleures vitesses de 3 à 20 min. */
+/** Coût net d'un mètre de D+ sur une boucle, en secondes (Daniels, voir sourcesNiveau). */
+export const D_PLUS_S = (13.5 - 8) / 16.09;
+
 export function vitesseCritique(runs: RunN[], now: number): { cs: number; dp: number; n: number; date: number } | null {
   const best: Record<number, { v: number; t: number }> = {};
   for (const r of runs) {
@@ -56,6 +59,16 @@ export function swainSortie(blocs: { v: number; hr: number }[], hrMax: number, h
   return est.length >= 2 ? med(est) : null;
 }
 
+/** Cardio filtré à une date : médiane des estimations de Swain des sorties propres des 6 semaines d'avant (au moins 4). */
+export function cardioA(runs: RunN[], t: number, hrMax?: number | null, hrRest?: number | null): number | null {
+  if (!hrMax || !hrRest || hrMax - hrRest < 40) return null;
+  const est = runs.filter((r) => r.date <= t && r.date >= t - FENETRE * DAY && r.hrQ && r.hrQ.ok && r.blocs && r.blocs.length)
+    .map((r) => swainSortie(r.blocs!, hrMax, hrRest)).filter((x): x is number => x != null);
+  if (est.length < 4) return null;
+  const m = med(est), mad = Math.max(1, med(est.map((x) => Math.abs(x - m)))), g = est.filter((x) => Math.abs(x - m) <= 2.5 * mad);
+  return g.length >= 4 ? med(g) : null;
+}
+
 export function sourcesNiveau(E: Entree): SourcesNiveau {
   const { now } = E, runs = (E.runs || []).filter((r) => r && r.date <= now + DAY && r.km > 0 && r.mov > 0);
   const sources: Source[] = [], absentes: Absente[] = [];
@@ -72,6 +85,11 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const dplus = (r: RunN) => (r.asc || r.elev || 0) / r.km;
   // une séance de répétitions (au moins 3, avec récupérations) n'est jamais une course devinée : sa moyenne mélange efforts
   // et récupérations (séances de piste prises pour des courses de 8 km à 4:27/km, backtest sur données réelles)
+  // temps ramené au plat : Daniels (Daniels' Running Formula) : 1 % de pente coûte 12 à 15 s par mile en montée et en rend
+  // environ 8 en descente ; sur une boucle (autant de descente que de montée), 13,5 − 8 s pour 16,1 m de montée = 0,34 s
+  // par mètre de D+. Une estimation pour des pentes douces : au-delà de 20 m/km, la course reste écartée.
+  const platS = (r: RunN) => Math.max(r.mov * 0.9, r.mov - D_PLUS_S * (r.asc || r.elev || 0));
+  const vdPlat = (r: RunN) => vdotOf(r.km * 1000, platS(r));
   const repetitions = (r: RunN) => !!(r.reps && r.reps.reps && r.reps.reps.length >= 3 && r.reps.recs && r.reps.recs.length);
   const rapide = (r: RunN) => { const v = runs.filter((x) => x !== r && !x.outlier && x.km >= 3 && Math.abs(x.date - r.date) <= 60 * DAY).map(vd).sort((a, b) => a - b);
     return v.length < 5 || vd(r) >= Math.max(v[Math.floor(v.length * 0.9)], v[v.length >> 1] + 3); };
@@ -80,9 +98,10 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   // erreur de mesure selon la façon dont la course est reconnue : marquée course sur la montre ou Strava (2 %), nom de course
   // (2,5 %), seulement un cardio à fond (3,5 % : un tempo ou une sortie rapide peut passer pour une course ; règle de terrain)
   courses.forEach((r) => { const parNom = COURSE_RE.test(r.name || '');
-    sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdotOf(r.km * 1000, r.mov), m: r.km * 1000, groupe: 'sortie:' + r.date,
+    const dp = Math.round(r.asc || r.elev || 0);
+    sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdPlat(r), m: r.km * 1000, groupe: 'sortie:' + r.date,
       s: r.race ? 0.02 : parNom ? 0.025 : 0.035,
-      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}` }); });
+      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : ''}` }); });
   if (!courses.length) absent('course', 'aucune course de 3 km ou plus dans les 12 derniers mois (nom de course, type « course », ou cardio à fond)');
 
   // 2. chronos saisis (onboarding), sauf s'ils doublent une sortie mesurée
@@ -161,5 +180,21 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   else if (garde.length >= 4) sources.push({ type: 'cardio', label: LIB.cardio, date: Math.max(...garde.map((e) => e.t)), brut: med(garde.map((e) => e.x)),
     detail: `${garde.length} sorties propres sur ${FENETRE / 7} semaines, blocs réguliers de 5 min (FC max ${E.hrMax}, repos ${E.hrRest})` });
   else absent('cardio', `${garde.length} sortie${garde.length > 1 ? 's' : ''} au cardio fiable en ${FENETRE / 7} semaines, il en faut 4`);
+  // 9. calage sur tes courses : la vitesse critique et le cardio mesurent ce que tu as couru à l'entraînement, souvent sous ce
+  // que tu cours en course (données de judo : 6 à 14 points sous ses courses). Chaque course des 2 dernières années est
+  // comparée à la valeur que la source donnait juste avant ; l'écart médian corrige la source, et l'écart-type des écarts
+  // devient son erreur de mesure (au moins 2 courses). Sans courses passées : rien n'est corrigé.
+  const passees = runs.filter((r) => !r.outlier && r.date < now - 2 * DAY && r.date >= now - 730 * DAY && r.km >= 3 && dplus(r) <= 20
+    && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))));
+  const caler = (type: TypeSource, valeur: (t: number) => number | null) => {
+    const src = sources.find((x) => x.type === type); if (!src || !passees.length) return;
+    const d = passees.map((c) => { const v = valeur(c.date - 2 * DAY); return v ? vdPlat(c) - v : null; }).filter((x): x is number => x != null);
+    if (d.length < 2) return;
+    const m = med(d), moy = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - moy) ** 2, 0) / (d.length - 1));
+    src.brut += m; src.s = Math.max(ERREUR[type].s, sd / src.brut);
+    src.detail += ` · calée sur ${d.length} courses : ${m >= 0 ? '+' : '−'}${String(Math.round(Math.abs(m) * 10) / 10).replace('.', ',')} point${Math.abs(m) >= 2 ? 's' : ''}`;
+  };
+  caler('cs', (t) => { const C = vitesseCritique(runs, t); return C ? vdotOf(5000, (5000 - C.dp) / C.cs) : null; });
+  caler('cardio', (t) => cardioA(runs, t, E.hrMax, E.hrRest));
   return { sources, absentes, cardio: diag };
 }

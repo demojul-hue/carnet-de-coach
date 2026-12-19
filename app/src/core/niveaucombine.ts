@@ -93,7 +93,7 @@ export interface Source {
   s?: number;
 }
 export interface SourceJugee extends Source {
-  vdot: number; pause: { f: number; jours: number; croise: boolean }; sigma: number; sigmaMesure: number; sigmaEvol: number;
+  vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number }; sigma: number; sigmaMesure: number; sigmaEvol: number;
   poids: number; part: number; partVitesse: number; partEndurance: number; roles: Role[];
   statut: 'retenue' | 'réduite' | 'écartée'; raison: string; t10: number;
 }
@@ -229,8 +229,11 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
   const items: (Item & { j: SourceJugee; roles: Role[] })[] = [];
   for (const s of sources) {
     const P = pauseDepuis(s.date, ctx), croise = P.jours > 5 && !!ctx.croise && ctx.croise(P.a, P.b);
-    const f = fvdotPause(P.jours, croise), vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
-    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
+    // la baisse s'efface avec la reprise : le tableau de Daniels vaut au retour ; après autant de jours de reprise que de jours
+    // d'arrêt, plus de baisse (règle de terrain de Tempo, 19 déc. 2026, retour de judo : 4 semaines de reprise et toujours −3,5 %)
+    const reprise = P.b < ctx.now - DAY ? (ctx.now - P.b) / DAY : 0, efface = P.jours > 0 ? Math.min(1, reprise / P.jours) : 0;
+    const f = 1 - (1 - fvdotPause(P.jours, croise)) * (1 - efface), vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
+    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise, reprise: Math.round(reprise) }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
       sigmaEvol: Math.round(Math.sqrt(q) * vd * 100) / 100, poids: 0, part: 0, partVitesse: 0, partEndurance: 0, roles,
       statut: 'retenue', raison: '', t10: Math.round(tempsPour(vd > 15 ? vd : 30, 10000)) };
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
