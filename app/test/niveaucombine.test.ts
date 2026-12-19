@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { combiner, vdotOf, vdotAllure, tempsPour, type Source } from '../src/core/niveaucombine.ts';
+import { combiner, vdotOf, vdotAllure, tempsPour, type Source, type TypeSource } from '../src/core/niveaucombine.ts';
 import { sourcesNiveau, vitesseCritique, swainSortie, type RunN } from '../src/core/niveausources.ts';
 import { qualiteCardio, blocsReguliers } from '../src/core/cardiofiable.ts';
 import { pacesOf } from '../src/core/engine.ts';
@@ -34,16 +34,16 @@ test('poids = 1 / σ² : une course récente pèse bien plus que la VO2max de la
   assert.ok(N.vdot! > 60 && N.vdot! < 60.6);
 });
 
-test('une source très éloignée des autres est écartée et dite', () => {
+test('une source très éloignée des autres perd son poids, sans être retirée, et c’est dit', () => {
   const S: Source[] = [
-    { type: 'course', label: '', detail: '', date: now - 10 * DAY, brut: 55 },
+    { type: 'course', label: '', detail: '', date: now - 10 * DAY, brut: 55, m: 10000 },
     { type: 'cs', label: '', detail: '', date: now - 3 * DAY, brut: 55.5 },
-    { type: 'saisi', label: '', detail: '', date: now - 20 * DAY, brut: 54.8 },
+    { type: 'saisi', label: '', detail: '', date: now - 20 * DAY, brut: 54.8, m: 5000 },
     { type: 'cardio', label: '', detail: '', date: now - 2 * DAY, brut: 70 },
   ];
   const N = combiner(S, { now, jours: tous(now - 60 * DAY, now - DAY) });
   const c = N.sources.find((s) => s.type === 'cardio')!;
-  assert.equal(c.statut, 'écartée'); assert.match(c.raison, /au-dessus/);
+  assert.equal(c.statut, 'réduite'); assert.match(c.raison, /au-dessus/); assert.ok(c.part <= 4, String(c.part));
   assert.ok(Math.abs(N.vdot! - 55.2) < 0.5);
 });
 
@@ -54,7 +54,7 @@ test('course il y a un mois puis plus rien : baisse de Daniels (−7,5 %)', () =
   assert.ok(Math.abs(N.vdot! - 64 * 0.925) < 0.2, String(N.vdot));
 });
 
-test('scénario de judo : course il y a 6 mois, rien, puis 6 × 1000 au même niveau : la séance prend le dessus', () => {
+test('scénario de judo : course il y a 6 mois, rien, puis 6 × 1000 au même niveau : la séance pèse le plus, sans plancher', () => {
   const tC = now - 182 * DAY, tS = now - 2 * DAY, P = pacesOf(64);
   const runs: RunN[] = [
     { date: tC, km: 10, mov: tempsPour(64, 10000), name: '10 km de Ciney' },
@@ -64,8 +64,67 @@ test('scénario de judo : course il y a 6 mois, rien, puis 6 × 1000 au même ni
   const N = combiner(S.sources, { now, jours: runs.map((r) => r.date) });
   const course = N.sources.find((s) => s.type === 'course')!, fr = N.sources.find((s) => s.type === 'fractionne')!;
   assert.ok(course.vdot < 52, `course baissée : ${course.vdot}`);
-  assert.ok(fr.part > 75, `la séance domine : ${fr.part} %`);
-  assert.ok(N.vdot! > 62.5, String(N.vdot));
+  assert.ok(fr.part > 50, `la séance pèse le plus : ${fr.part} %`);
+  assert.ok(N.vdot! > course.vdot + 3 && N.vdot! < 64, String(N.vdot));
+});
+
+test('audit C1 : le fractionné n’est plus un plancher (course 55 + 1 000 m à l’allure 3 km)', () => {
+  const N = combiner([{ type: 'course', label: '', detail: '', date: now - 14 * DAY, brut: 55, m: 10000, s: 0.02 },
+    { type: 'fractionne', label: '', detail: '', date: now - 7 * DAY, brut: 57.5, k: 'I' }], { now, jours: tous(now - 120 * DAY, now - DAY) });
+  assert.ok(N.vdot! < 56, String(N.vdot)); assert.ok(N.plan!.vdot < 56.5, JSON.stringify(N.plan));
+});
+
+test('audit C2 : deux sources en désaccord, aucune retirée, fourchette large et confiance faible', () => {
+  const N = combiner([{ type: 'course', label: '', detail: '', date: now - 7 * DAY, brut: 50, m: 10000 },
+    { type: 'course', label: '', detail: '', date: now - 14 * DAY, brut: 54, m: 10000 }], { now, jours: tous(now - 120 * DAY, now - DAY) });
+  assert.ok(N.sources.every((s) => s.statut !== 'écartée'));
+  assert.ok(N.vdot! > 50.5 && N.vdot! < 53.5, String(N.vdot));
+  assert.ok(N.haut! - N.bas! > 3, `${N.bas}–${N.haut}`); assert.equal(N.confiance!.niveau, 'faible');
+});
+
+test('audit C3 : une course de 5 mois, entraînement continu, pèse encore plus que la VO2max de la montre', () => {
+  const N = combiner([{ type: 'course', label: '', detail: '', date: now - 150 * DAY, brut: 55, m: 10000 },
+    { type: 'vo2Montre', label: '', detail: '', date: now, brut: 58 }], { now, jours: tous(now - 300 * DAY, now - DAY) });
+  const c = N.sources.find((s) => s.type === 'course')!;
+  assert.ok(c.part > 60, String(c.part)); assert.ok(N.vdot! < 56.5, String(N.vdot));
+});
+
+test('audit C3 : la même course après une vraie pause perd du poids et de la valeur', () => {
+  const t = now - 150 * DAY, jours = [...tous(now - 300 * DAY, t), ...tous(now - 20 * DAY, now - DAY)];
+  const S: Source[] = [{ type: 'course', label: '', detail: '', date: t, brut: 55, m: 10000 }, { type: 'vo2Montre', label: '', detail: '', date: now, brut: 58 }];
+  const avec = combiner(S, { now, jours }), sans = combiner(S, { now, jours: tous(now - 300 * DAY, now - DAY) });
+  assert.ok(avec.sources.find((s) => s.type === 'course')!.vdot < 50);
+  assert.ok(avec.sources.find((s) => s.type === 'course')!.sigma > sans.sources.find((s) => s.type === 'course')!.sigma);
+});
+
+test('audit C4 : profil demi-fond, un niveau d’endurance plus bas pour le plan', () => {
+  const N = combiner([{ type: 'course', label: '', detail: '', date: now - 21 * DAY, brut: 60, m: 1500 },
+    { type: 'course', label: '', detail: '', date: now - 14 * DAY, brut: 55, m: 10000 }], { now, jours: tous(now - 120 * DAY, now - DAY) });
+  assert.ok(N.plan!.vdotE != null && N.plan!.vdotE < N.plan!.vdot - 1, JSON.stringify(N.plan));
+  assert.ok(N.vitesse!.vdot > N.endurance!.vdot + 1.5, `${N.vitesse!.vdot} / ${N.endurance!.vdot}`);
+});
+
+test('audit C6 : trois chronos du même jour ne comptent pas trois fois', () => {
+  const ctx = { now, jours: tous(now - 400 * DAY, now - DAY) }, t = now - 56 * DAY;
+  const course: Source = { type: 'course', label: '', detail: '', date: now - 14 * DAY, brut: 55, m: 10000 };
+  const un = combiner([course, { type: 'saisi', label: '', detail: '', date: t, brut: 58, m: 5000 }], ctx);
+  const trois = combiner([course, ...[0, 1, 2].map((): Source => ({ type: 'saisi', label: '', detail: '', date: t, brut: 58, m: 5000 }))], ctx);
+  const indep = 55 + (58 - 55) * 3 * (1 / 1.67 ** 2) / (1 / 1.17 ** 2 + 3 / 1.67 ** 2); // ce que donnerait l'indépendance
+  assert.ok(trois.vdot! - un.vdot! < (indep - un.vdot!) * 0.6, `${un.vdot} → ${trois.vdot} (indépendance : ${indep.toFixed(1)})`);
+});
+
+test('parts : positives, 100 % au total, sur 300 jeux de sources tirés au sort', () => {
+  let seed = 7; const r = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const types: TypeSource[] = ['course', 'saisi', 'test', 'cs', 'fractionne', 'seuilMontre', 'vo2Montre', 'cardio'];
+  for (let k = 0; k < 300; k++) {
+    const n = 1 + Math.floor(r() * 8), S: Source[] = [];
+    for (let i = 0; i < n; i++) { const type = types[Math.floor(r() * types.length)];
+      S.push({ type, label: '', detail: '', date: now - Math.floor(r() * 300) * DAY, brut: 40 + r() * 25, m: type === 'course' || type === 'saisi' ? [1500, 5000, 10000, 21097.5][Math.floor(r() * 4)] : undefined, k: type === 'test' || type === 'fractionne' ? (r() < 0.5 ? 'I' : 'T') : undefined, groupe: r() < 0.3 ? 'g' : undefined }); }
+    const N = combiner(S, { now, jours: tous(now - 400 * DAY, now - DAY, 1 + Math.floor(r() * 5)) });
+    const tot = N.sources.reduce((a, s) => a + s.part, 0);
+    assert.ok(N.sources.every((s) => s.part >= 0) && tot >= 97 && tot <= 103, `jeu ${k} : total ${tot}`);
+    assert.ok(N.vdot! >= Math.min(...S.map((s) => s.brut)) * 0.79 && N.vdot! <= Math.max(...S.map((s) => s.brut)) * 1.1, `jeu ${k} : ${N.vdot}`);
+  }
 });
 
 test('chaque source absente a sa raison', () => {
@@ -140,4 +199,13 @@ test('pause comptée seulement à partir du début des données (chrono ancien, 
   const t = now - 300 * DAY;
   const N = combiner([{ type: 'saisi', label: '', detail: '', date: t, brut: 50 }], { now, jours: tous(now - 60 * DAY, now - DAY) });
   assert.equal(N.sources[0].pause.f, 1);
+});
+
+test('audit C8 : des footings nommés « Course » ne passent pas pour des courses ; une course marquée, si', () => {
+  const runs: RunN[] = [];
+  for (let d = 2; d < 90; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000), name: 'Course' });
+  runs.push({ date: now - 20 * DAY, km: 10, mov: tempsPour(55, 10000), name: 'Course', race: true });
+  const S = sourcesNiveau({ now, runs });
+  const c = S.sources.filter((s) => s.type === 'course');
+  assert.equal(c.length, 1); assert.ok(Math.abs(c[0].brut - 55) < 0.2, String(c[0].brut));
 });

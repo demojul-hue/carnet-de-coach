@@ -12,7 +12,9 @@ html,body{height:100%;margin:0;background:var(--paper)}
 .lang-pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 /* glissement entre écrans (v2.js › TempoPager) : les voisins s'affichent pendant que la molette tourne */
 .screen.peek{display:block;will-change:transform}
-.screen.loin{visibility:hidden}
+/* sans transition : avec « réduire les animations », la règle * {transition-duration:.01ms} faisait passer visibility
+   par une transition, et l’écran de départ restait visible une image de plus (contrôle e2e de la molette) */
+.screen.loin{visibility:hidden;transition:none}
 /* iPhone (encoche, île dynamique, barre d'accueil) : avec viewport-fit=cover, l'appli passe sous la barre d'état
    et sous la barre d'accueil. Les écrans commencent sous la barre d'état, la molette et les boutons du bas
    restent au-dessus de la barre d'accueil. --sat/--sab : réglables dans les tests (Chromium n'a pas d'encoche). */

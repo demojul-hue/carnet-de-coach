@@ -16,6 +16,7 @@ import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
 import { niveauDepuis } from './niveau.ts';
+import { exporter } from '../core/sauvegarde';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
   /** dernière synchro réussie des séances (moteur adaptatif : un jour vide avant elle est une séance manquée, après elle une séance pas encore arrivée) */ syncAt?: number; montre?: boolean };
@@ -249,12 +250,20 @@ export async function effacerSeances(): Promise<void> {
   try { localStorage.removeItem('coach-strava-import'); } catch { /* rien */ }
 }
 
+/** Export des données (Moi › Exporter mes données ; demande de judo, 19 déc. 2026, pour valider le moteur du niveau sur
+ *  de vraies séances) : réglages, profil, plan et séances, sans les accès (core/sauvegarde.ts). */
+export function exporterDonnees(): string {
+  const ls: Record<string, string> = {};
+  try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k) ls[k] = localStorage.getItem(k) || ''; } } catch { /* rien */ }
+  return JSON.stringify(exporter(ls, DATA, Date.now()));
+}
+
 /** Niveau combiné (toutes les sources, core/niveaucombine.ts), avec ce qui a été reçu ou non. refsO : chronos de
  *  l'onboarding en cours (sinon ceux du profil enregistré). */
-export function niveau(refsO?: any): any {
+export function niveau(refsO?: any, dur?: string | null): any {
   const A: any = (window as any).TEMPO_A || null, P = lireProfil();
   const hrRest = A && A.hrRest ? A.hrRest : resume('montre').profil?.hrRest || null;
-  try { return niveauDepuis(DATA, { hrMax: A && A.hrMax ? A.hrMax : hrG(), hrRest, refsO: refsO || (P && P.O && P.O.refs) || {} }); } catch (e) { console.error('niveau', e); return null; }
+  try { return niveauDepuis(DATA, { hrMax: A && A.hrMax ? A.hrMax : hrG(), hrRest, refsO: refsO || (P && P.O && P.O.refs) || {}, debutant: ['lt6', '6-24'].includes(String(dur ?? (P && P.O && P.O.dur) ?? '')) }); } catch (e) { console.error('niveau', e); return null; }
 }
 
 /** Avant les écrans : séances chargées, puis tout ce qu'ils affichent (window.TempoVrai, window.TEMPO_A). */
@@ -314,4 +323,4 @@ export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length ||
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, effacerSeances, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, effacerSeances, exporterDonnees, etat, connecte };

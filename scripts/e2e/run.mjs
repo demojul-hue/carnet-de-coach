@@ -561,6 +561,14 @@ await onglet(p, 'progres');
 // Moi › Refaire l'onboarding : deux touches, tout repart de zéro, séances comprises
 await onglet(p, 'moi');
 {
+  // Moi › Exporter mes données : un fichier avec séances et profil, sans les accès (demande de judo, 19 déc. 2026)
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.click('#s-moi [data-export]')]);
+  const txt = dl ? await new Promise((res) => dl.createReadStream().then((st) => { let b = ''; st.on('data', (c) => { b += c; }); st.on('end', () => res(b)); }).catch(() => res(''))) : '';
+  let J = null; try { J = JSON.parse(txt); } catch { J = null; }
+  ok(!!J && J.format === 'tempo-sauvegarde' && J.data && J.data.runs.length > 0 && !!J.ls['tempo-profil'] && !('coach-sync' in J.ls) && !('carnet-session' in J.ls),
+    `Moi › Exporter mes données : fichier ${dl ? dl.suggestedFilename() : 'absent'} avec ${J && J.data ? J.data.runs.length : 0} séances et le profil, sans les accès`);
+}
+{
   const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
   await p.click('#s-moi [data-ob-reset]'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil') && /Touche encore/.test(document.querySelector('#s-moi [data-ob-reset]').textContent)), 'Moi › Refaire l’onboarding : une première touche demande de confirmer');
