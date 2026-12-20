@@ -281,3 +281,16 @@ test('version 3 : une période sans sortie ni rien de la montre n’est pas une 
   const inconnu = combiner(S, { now, jours, preuve: () => false }).sources[0];
   assert.ok(arret.pause.f < 0.9 && inconnu.pause.f === 1 && inconnu.pause.inconnue && inconnu.sigma > arret.sigmaMesure, JSON.stringify([arret.pause, inconnu.pause, inconnu.sigma]));
 });
+
+test('chrono saisi : écarté s’il double une course retenue, gardé si la sortie mesurée est trop ancienne pour compter', () => {
+  const tSemi = now - 56 * DAY, tMara = now - 378 * DAY;
+  const runs: RunN[] = [
+    { date: tSemi, km: 21.3, mov: 4476, name: 'Semi de Liège', race: true },
+    { date: tMara, km: 42.5, mov: 9556, name: 'Marathon', race: true },
+  ];
+  const refs = [{ m: 21097.5, s: 4470, t: tSemi - 5 * DAY }, { m: 42195, s: 9539, t: tMara - 5 * DAY }];
+  const S = sourcesNiveau({ now, runs, refs }).sources;
+  assert.equal(S.filter((s) => s.type === 'course').length, 1, 'semi mesuré retenu');
+  const saisis = S.filter((s) => s.type === 'saisi');
+  assert.deepEqual(saisis.map((s) => s.m), [42195], 'seul le marathon saisi compte (le semi double la course mesurée)');
+});

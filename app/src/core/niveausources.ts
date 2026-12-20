@@ -104,9 +104,10 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
       detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : ''}` }); });
   if (!courses.length) absent('course', 'aucune course de 3 km ou plus dans les 12 derniers mois (nom de course, type « course », ou cardio à fond)');
 
-  // 2. chronos saisis (onboarding), sauf s'ils doublent une sortie mesurée
-  // (un chrono repris de la montre ou de Strava au premier lancement est déjà dans les sorties : même temps à 1 % près)
-  const mesure = (p: { m: number; s: number; t: number }) => runs.some((r) => Math.abs(r.date - p.t) < 60 * DAY
+  // 2. chronos saisis (onboarding), sauf s'ils doublent une course déjà retenue ci-dessus
+  // (un chrono repris de la montre ou de Strava au premier lancement est déjà dans les sorties : même temps à 1 % près ;
+  // si cette sortie n'est pas retenue, trop ancienne par exemple, le chrono saisi compte)
+  const mesure = (p: { m: number; s: number; t: number }) => courses.some((r) => Math.abs(r.date - p.t) < 60 * DAY
     && ((r.best && +(r.best as any)[p.m] > 0 && Math.abs(+(r.best as any)[p.m] - p.s) <= p.s * 0.01) || (Math.abs(r.km * 1000 - p.m) < p.m * 0.03 && Math.abs(r.mov - p.s) <= p.s * 0.01)));
   const refs = (E.refs || []).filter((p) => p.m > 0 && p.s > 0 && now - p.t < 3 * 365 * DAY && !mesure(p));
   refs.forEach((p) => sources.push({ type: 'saisi', label: LIB.saisi, date: p.t, brut: vdotOf(p.m, p.s), m: p.m, detail: `${km(p.m)} en ${hms(p.s)} (${jour(p.t).slice(3)})` }));
