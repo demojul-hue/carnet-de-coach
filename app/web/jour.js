@@ -68,7 +68,7 @@
     friel: 'Friel 2016, The Triathlete’s Training Bible (repère de terrain)'
   };
   // détail des dernières séances : ce qui a fonctionné, ce qui a manqué, le conseil (core/qualite.ts)
-  const D = (V.debrief || []).map((x) => ({ k: x.d + ' · ' + x.t.toLowerCase(), plus: x.plus || [], moins: x.moins || [], why: x.conseil || '', date: x.date }));
+  const D = (V.debrief || []).map((x) => ({ k: x.d + ' · ' + x.t.toLowerCase(), plus: x.plus || [], moins: x.moins || [], info: x.info || [], why: x.conseil || '', date: x.date }));
   // le détail de la séance : résumé, tours de la montre (ou temps au km), comme dans l'appli de la montre (core/detail.ts)
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const detailHTML = (x) => {
@@ -96,7 +96,7 @@
     const x = (free ? DF : D)[i]; if (!x) return;
     const verdict = (c.querySelector('.verdict-w') || {}).textContent || '';
     const TD = window.TempoDonnees, det = x.date && TD && TD.seance ? TD.seance(x.date) : null;
-    openDetail(x.k, verdict, `${detailHTML(det)}${x.plus.map((t) => `<p>✓ ${t}</p>`).join('')}${x.moins.map((t) => `<p>! ${t}</p>`).join('')}${x.why ? `<p class="serif">${x.why}</p>` : ''}<p class="src">Type de séance déduit de tes données (cardio, allures, durée). Repères : Seiler 2010, Billat 2001, Jones et Carter 2000 ; seuils de dérive et de durée : règles de terrain.</p>`);
+    openDetail(x.k, verdict, `${detailHTML(det)}${x.plus.map((t) => `<p>✓ ${t}</p>`).join('')}${x.moins.map((t) => `<p>! ${t}</p>`).join('')}${x.info.map((t) => `<p class="grey">· ${t}</p>`).join('')}${x.why ? `<p class="serif">${x.why}</p>` : ''}${x.date ? `<button type="button" class="link-row" data-analyse="${x.date}" style="width:100%;margin:6px 0 0"><span>Voir l’analyse complète</span><span class="arr" aria-hidden="true">→</span></button>` : ''}<p class="src">Type de séance déduit de ce que tu as couru (blocs, allures, durée). Repères : Daniels, Seiler 2010, Billat 1996 ; écarts d’allure et de durée : règles de terrain.</p>`);
     // séance synchronisée avant que Tempo garde les tours : relecture du fichier de la montre, puis mise à jour de la fiche
     if (det && det.montre && det.source !== 'tours' && TD.seanceTours) TD.seanceTours(x.date).then((d2) => { const el = $('#sheet-b .dt'); if (d2 && el && d2.source === 'tours') { el.outerHTML = detailHTML(d2); } });
   }, true);
