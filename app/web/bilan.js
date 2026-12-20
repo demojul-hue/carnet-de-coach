@@ -132,14 +132,54 @@
       <div class="bi-bloc">${projection(B.projection)}</div>
     </section>`;
   }
+  // Animation de l'analyse (demande de judo, 20 déc. 2026) : le calcul est fait tout de suite, puis l'écran montre les étapes
+  // une à une pendant quelques secondes, avec les vraies données (barres = km de chaque semaine reçue, chiffres du bilan).
+  const ETAPE_MS = 1150;
+  function semainesKm() {
+    const H = (TD.historique ? TD.historique() : []) || []; if (!H.length) return [];
+    const W = 7 * 864e5, t0 = Math.min(...H.map((r) => r.date)), n = Math.min(80, Math.floor((Date.now() - t0) / W) + 1);
+    const km = Array(n).fill(0); H.forEach((r) => { const i = n - 1 - Math.floor((Date.now() - r.date) / W); if (i >= 0 && i < n) km[i] += r.km || 0; });
+    return km;
+  }
+  function etapes(B) {
+    const D = B.donnees, P = B.projection;
+    return [
+      ['Lecture de tes sorties', `${D.sorties} sorties · ${D.semaines} semaines`],
+      ['Contrôle des données', `${D.jugeables} jugeables sur l’allure · ${D.ceinture} avec ceinture`],
+      ['Allures de chaque époque', `${D.points} courses, chronos ou tests`],
+      ['Recherche des erreurs', `13 règles · ${B.erreurs.length} trouvée${B.erreurs.length > 1 ? 's' : ''}`],
+      ['Analyses en profondeur', `${B.profond.length} analyses possibles avec tes données`],
+      ['Modèle forme–fatigue', P ? (P.methode === 'modele' ? `calé sur ${P.modele.n} points de performance` : 'repères publiés') : 'pas de VDOT actuel'],
+      ['Projection à 24 semaines', P ? `VDOT ${fr1(P.vdot0)}` : '—'],
+    ];
+  }
+  function animer(B, fin) {
+    const km = semainesKm(), mx = Math.max(1, ...km), E = etapes(B);
+    root.innerHTML = `<section class="bi-anim" aria-live="polite" aria-label="Analyse en cours">
+      <p class="bi-k mono"><span>Bilan complet</span></p>
+      <div class="bi-scan" aria-hidden="true">${km.map((k, i) => `<i style="height:${Math.max(3, Math.round(k / mx * 100))}%;animation-delay:${Math.round(i / Math.max(1, km.length) * ETAPE_MS * 2)}ms"></i>`).join('')}<b></b></div>
+      <p class="bi-pc"><b>0</b><span> %</span></p>
+      <ol class="bi-steps">${E.map(([t, d]) => `<li><i aria-hidden="true"></i><span class="bi-st"><span>${esc(t)}</span><small>${esc(d)}</small></span></li>`).join('')}</ol>
+    </section>`;
+    root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    const li = [...root.querySelectorAll('.bi-steps li')], pc = root.querySelector('.bi-pc b'), t0 = performance.now(), tot = E.length * ETAPE_MS;
+    li[0].classList.add('en-cours');
+    const tic = () => {
+      const t = performance.now() - t0, k = Math.min(E.length, Math.floor(t / ETAPE_MS));
+      li.forEach((x, i) => { x.classList.toggle('fait', i < k); x.classList.toggle('en-cours', i === k); });
+      pc.textContent = String(Math.min(100, Math.round(t / tot * 100)));
+      if (t < tot) requestAnimationFrame(tic); else setTimeout(fin, 350);
+    };
+    requestAnimationFrame(tic);
+  }
   root.addEventListener('click', (e) => {
     const b = e.target.closest('[data-bilan]'); if (!b) return;
     if (b.dataset.bilan === 'fermer') { accueil(); return; }
     b.disabled = true; b.innerHTML = '<span>Analyse de toutes tes sorties…</span>';
-    // laisse l'écran afficher l'attente avant le calcul (quelques centaines de millisecondes sur un téléphone)
     setTimeout(() => {
       let B = null; try { B = TD.bilanComplet ? TD.bilanComplet() : null; } catch (err) { console.error('bilan', err); }
-      rendre(B); root.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      if (!B) { rendre(B); return; }
+      animer(B, () => { rendre(B); root.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
     }, 60);
   });
   accueil();
