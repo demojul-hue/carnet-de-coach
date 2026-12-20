@@ -15,7 +15,9 @@ import { construire, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
 import { remplir } from './ecrans';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
-import { niveauDepuis } from './niveau.ts';
+import { niveauDepuis, preuves } from './niveau.ts';
+import { bilan as bilanCore } from '../core/bilan.ts';
+import { vitesseCritique } from '../core/niveausources.ts';
 import { exporter } from '../core/sauvegarde';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
@@ -266,6 +268,23 @@ export function niveau(refsO?: any, dur?: string | null): any {
   try { return niveauDepuis(DATA, { hrMax: A && A.hrMax ? A.hrMax : hrG(), hrRest, refsO: refsO || (P && P.O && P.O.refs) || {}, debutant: ['lt6', '6-24'].includes(String(dur ?? (P && P.O && P.O.dur) ?? '')) }); } catch (e) { console.error('niveau', e); return null; }
 }
 
+/** Bilan complet de l'entraînement (core/bilan.ts) : toutes les sorties reçues. Les chronos saisis et le test d'effort
+ *  viennent du niveau combiné (mêmes contrôles de qualité) ; les courses sont relues dans les sorties par le bilan. */
+export function bilanComplet(): any {
+  if (!DATA || !DATA.runs || !DATA.runs.length) return null;
+  const N = niveau(); const now = Date.now();
+  const points = ((N && N.sources) || []).filter((s: any) => (s.type === 'saisi' || s.type === 'test') && !s.ecartee && s.brut > 25 && s.brut < 90)
+    .map((s: any) => ({ date: s.date, vdot: s.brut, label: s.label }));
+  const P = lireProfil();
+  const vd = N && N.vdot ? N.vdot : P && P.EP && P.EP.vdot ? P.EP.vdot : null;
+  let cs: any = null; try { cs = vitesseCritique(DATA.runs as any, now); } catch { cs = null; }
+  const B = bilanCore({ now, runs: DATA.runs as any, points, vdotActuel: vd, vitesseCritique: cs, ...preuves(DATA) });
+  // gardé pour comparer au bilan suivant : date, VDOT, erreurs et leur gravité
+  let avant: any = null; try { avant = JSON.parse(localStorage.getItem('tempo-bilan') || 'null'); } catch { avant = null; }
+  try { localStorage.setItem('tempo-bilan', JSON.stringify({ date: B.date, vdot: B.projection?.vdot0 ?? null, erreurs: B.erreurs.map((e) => [e.id, e.gravite]) })); } catch { /* stockage plein */ }
+  return { ...B, avant };
+}
+
 /** Avant les écrans : séances chargées, puis tout ce qu'ils affichent (window.TempoVrai, window.TEMPO_A). */
 export async function pret(): Promise<any> {
   await charger();
@@ -323,4 +342,4 @@ export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length ||
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, effacerSeances, exporterDonnees, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, etat, connecte };

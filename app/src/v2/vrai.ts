@@ -10,6 +10,7 @@ import { nolioVersPlan } from './nolio.ts';
 import { dispo, VERDICT_TXT, sortieDuJour, texteApres } from '../core/dispo';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
+import { seuils as seuilsSV, repartition, total as totalSV, lecture as lectureSV } from '../core/polarise';
 import { DAY } from '../core/util';
 import { vdotSeances, releverPlan } from '../core/vdotseances';
 import { coachQuotidien } from '../core/coach-moteur.ts';
@@ -204,6 +205,17 @@ export function construire(DATA: any, montre: any): any {
     V.debrief = tous.slice(0, 7).map(juger);
     // écran Analyses (molette) : les sorties des 12 dernières semaines, au plus 60
     V.analyses = tous.filter((x) => x.r.date >= today - 84 * DAY).slice(0, 60).map((x, i) => (i < 7 ? V.debrief[i] : juger(x)));
+    // répartition polarisée (core/polarise.ts) : sous SV1, entre SV1 et SV2, au-dessus ; course à pied seulement
+    try {
+      const TT = testPourMoteur(lireTest((k) => { try { return localStorage.getItem(k); } catch { return null; } }));
+      const S = seuilsSV({ test: TT, hrMax: A.hrMax, paces: A.paces });
+      const pol = new Map<any, any>(); runs.filter((r: any) => r.date >= today - 84 * DAY).forEach((r: any) => pol.set(r.date, repartition(r, S)));
+      V.analyses.forEach((x: any) => { if (x.sport === 'run') x.pol = pol.get(x.quand) || null; });
+      const d0 = new Date(today), lundi = today - ((d0.getDay() + 6) % 7) * DAY;
+      const semaines = Array.from({ length: 12 }, (_, k) => { const a = lundi - (11 - k) * DAY * 7; return { lundi: a, t: totalSV(runs.filter((r: any) => r.date >= a && r.date < a + 7 * DAY).map((r: any) => pol.get(r.date) || null)) }; });
+      const q4 = totalSV(runs.filter((r: any) => r.date >= lundi - 3 * 7 * DAY).map((r: any) => pol.get(r.date) || null));
+      V.polar = q4 ? { seuils: S, q4, lecture: lectureSV(q4), semaines } : null;
+    } catch (e) { console.error('polarise', e); V.polar = null; }
   }
   return V;
 }
