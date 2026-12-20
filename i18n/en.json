@@ -8388,5 +8388,6 @@
 "au-dessus {0} %": "above {0} %",
 "au cardio (ceinture)": "from heart rate (chest strap)",
 "à l’allure": "from pace",
-"Semaine par semaine, {0} semaines": "Week by week, {0} weeks"
+"Semaine par semaine, {0} semaines": "Week by week, {0} weeks",
+"Ta sortie longue ({0} km) suit ton objectif et ne dépasse pas sa part de la semaine.": "Your long run ({0} km) follows your goal and stays within its share of the week."
 }
