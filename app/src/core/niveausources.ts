@@ -62,7 +62,7 @@ export function swainSortie(blocs: { v: number; hr: number }[], hrMax: number, h
 /** Cardio filtré à une date : médiane des estimations de Swain des sorties propres des 6 semaines d'avant (au moins 4). */
 export function cardioA(runs: RunN[], t: number, hrMax?: number | null, hrRest?: number | null): number | null {
   if (!hrMax || !hrRest || hrMax - hrRest < 40) return null;
-  const est = runs.filter((r) => r.date <= t && r.date >= t - FENETRE * DAY && r.hrQ && r.hrQ.ok && r.blocs && r.blocs.length)
+  const est = runs.filter((r) => r.date <= t && r.date >= t - FENETRE * DAY && r.capteur === 'ceinture' && r.hrQ && r.hrQ.ok && r.blocs && r.blocs.length)
     .map((r) => swainSortie(r.blocs!, hrMax, hrRest)).filter((x): x is number => x != null);
   if (est.length < 4) return null;
   const m = med(est), mad = Math.max(1, med(est.map((x) => Math.abs(x - m)))), g = est.filter((x) => Math.abs(x - m) <= 2.5 * mad);
@@ -83,6 +83,7 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   // dénivelé positif : lu dans le fichier de la sortie (asc), sinon celui du service (elev). Avant le 19 déc. 2026, seul elev
   // était lu, et il vaut 0 pour les sorties COROS : le filtre des parcours vallonnés ne marchait pas (backtest sur données réelles).
   const dplus = (r: RunN) => (r.asc || r.elev || 0) / r.km;
+  const dpConnu = (r: RunN) => r.asc != null || (r.elev || 0) > 0;
   // une séance de répétitions (au moins 3, avec récupérations) n'est jamais une course devinée : sa moyenne mélange efforts
   // et récupérations (séances de piste prises pour des courses de 8 km à 4:27/km, backtest sur données réelles)
   // temps ramené au plat : Daniels (Daniels' Running Formula) : 1 % de pente coûte 12 à 15 s par mile en montée et en rend
@@ -93,20 +94,36 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const repetitions = (r: RunN) => !!(r.reps && r.reps.reps && r.reps.reps.length >= 3 && r.reps.recs && r.reps.recs.length);
   const rapide = (r: RunN) => { const v = runs.filter((x) => x !== r && !x.outlier && x.km >= 3 && Math.abs(x.date - r.date) <= 60 * DAY).map(vd).sort((a, b) => a - b);
     return v.length < 5 || vd(r) >= Math.max(v[Math.floor(v.length * 0.9)], v[v.length >> 1] + 3); };
-  const courses = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && dplus(r) <= 20 && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))))
-    .sort((a, b) => b.date - a.date).slice(0, 3);
+  // qualité de la donnée avant tout calcul : une course dont le dénivelé n'a pas été reçu (COROS ne l'envoie pas toujours sans
+  // le fichier .fit) ne compte pas, car on ne peut ni la ramener au plat ni savoir si elle était vallonnée ; elle est montrée
+  // écartée (judo, 20 déc. 2026 : 23 km à 400 m de D+ non reçu, 6 points sous ses courses)
+  const candidates = runs.filter((r) => !r.outlier && r.date >= now - 365 * DAY && r.km >= 3 && dplus(r) <= 20 && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))))
+    .sort((a, b) => b.date - a.date);
+  // une course seulement devinée au cardio (ni marquée course, ni nom de course) à 3 points ou plus sous ta meilleure course
+  // de l'année est sans doute un cross, un trail ou une sortie rapide qui n'était pas une course : écartée (règle de Tempo ;
+  // judo : 8,2 km en 31:06 en janvier, 9 points sous son semi)
+  const devinee = (r: RunN) => !r.race && !COURSE_RE.test(r.name || '');
+  const douteuse = (r: RunN, liste: RunN[]) => devinee(r) && vdPlat(r) <= Math.max(...liste.map(vdPlat)) - 3;
+  const connues = candidates.filter(dpConnu);
+  const courses = connues.filter((r) => !douteuse(r, connues)).slice(0, 3);
+  const sansDp = candidates.filter((r) => !dpConnu(r)).slice(0, 3);
+  const douteuses = connues.filter((r) => douteuse(r, connues)).slice(0, 3);
   // erreur de mesure selon la façon dont la course est reconnue : marquée course sur la montre ou Strava (2 %), nom de course
   // (2,5 %), seulement un cardio à fond (3,5 % : un tempo ou une sortie rapide peut passer pour une course ; règle de terrain)
-  courses.forEach((r) => { const parNom = COURSE_RE.test(r.name || '');
+  const pousser = (r: RunN, ecartee?: string) => { const parNom = COURSE_RE.test(r.name || '');
     const dp = Math.round(r.asc || r.elev || 0);
     sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdPlat(r), m: r.km * 1000, groupe: 'sortie:' + r.date,
-      s: r.race ? 0.02 : parNom ? 0.025 : 0.035,
-      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : ''}` }); });
+      s: r.race ? 0.02 : parNom ? 0.025 : 0.035, ecartee,
+      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : ''}` }); };
+  courses.forEach((r) => pousser(r));
+  sansDp.forEach((r) => pousser(r, 'dénivelé non reçu de la montre : impossible de savoir si elle était vallonnée'));
+  douteuses.forEach((r) => pousser(r, 'reconnue au cardio seulement, et 3 points ou plus sous ta meilleure course de l’année : cross, trail ou sortie qui n’était pas une course ?'));
   if (!courses.length) absent('course', 'aucune course de 3 km ou plus dans les 12 derniers mois (nom de course, type « course », ou cardio à fond)');
 
-  // 2. chronos saisis (onboarding), sauf s'ils doublent une sortie mesurée
-  // (un chrono repris de la montre ou de Strava au premier lancement est déjà dans les sorties : même temps à 1 % près)
-  const mesure = (p: { m: number; s: number; t: number }) => runs.some((r) => Math.abs(r.date - p.t) < 60 * DAY
+  // 2. chronos saisis (onboarding), sauf s'ils doublent une course déjà retenue ci-dessus
+  // (un chrono repris de la montre ou de Strava au premier lancement est déjà dans les sorties : même temps à 1 % près ;
+  // si cette sortie n'est pas retenue, trop ancienne par exemple, le chrono saisi compte)
+  const mesure = (p: { m: number; s: number; t: number }) => courses.some((r) => Math.abs(r.date - p.t) < 60 * DAY
     && ((r.best && +(r.best as any)[p.m] > 0 && Math.abs(+(r.best as any)[p.m] - p.s) <= p.s * 0.01) || (Math.abs(r.km * 1000 - p.m) < p.m * 0.03 && Math.abs(r.mov - p.s) <= p.s * 0.01)));
   const refs = (E.refs || []).filter((p) => p.m > 0 && p.s > 0 && now - p.t < 3 * 365 * DAY && !mesure(p));
   refs.forEach((p) => sources.push({ type: 'saisi', label: LIB.saisi, date: p.t, brut: vdotOf(p.m, p.s), m: p.m, detail: `${km(p.m)} en ${hms(p.s)} (${jour(p.t).slice(3)})` }));
@@ -167,6 +184,8 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
     if (r.capteur === 'ceinture') diag.ceinture++; else if (r.capteur === 'poignet') diag.poignet++;
     if (!r.hrQ) { diag.sansFichier++; continue; }
     if (!r.hrQ.ok) { r.hrQ.r.forEach((k) => { diag.ecartees[k] = (diag.ecartees[k] || 0) + 1; }); continue; }
+    // seulement le cardio d'une ceinture (capteur externe ou intervalles RR dans le fichier) : choix de judo, 20 déc. 2026
+    if (r.capteur !== 'ceinture') { diag.ecartees.ceinture = (diag.ecartees.ceinture || 0) + 1; continue; }
     if (!E.hrMax || !E.hrRest || E.hrMax - E.hrRest < 40) continue;
     const x = r.blocs && r.blocs.length ? swainSortie(r.blocs, E.hrMax, E.hrRest) : null;
     if (x == null) { diag.ecartees.blocs = (diag.ecartees.blocs || 0) + 1; continue; }
@@ -179,17 +198,27 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   if (!E.hrMax || !E.hrRest || E.hrMax - E.hrRest < 40) absent('cardio', 'FC max ou FC de repos inconnue');
   else if (garde.length >= 4) sources.push({ type: 'cardio', label: LIB.cardio, date: Math.max(...garde.map((e) => e.t)), brut: med(garde.map((e) => e.x)),
     detail: `${garde.length} sorties propres sur ${FENETRE / 7} semaines, blocs réguliers de 5 min (FC max ${E.hrMax}, repos ${E.hrRest})` });
-  else absent('cardio', `${garde.length} sortie${garde.length > 1 ? 's' : ''} au cardio fiable en ${FENETRE / 7} semaines, il en faut 4`);
+  else if (!diag.ceinture) absent('cardio', `aucune sortie mesurée avec une ceinture cardio en ${FENETRE / 7} semaines (le cardio au poignet ne compte pas)`);
+  else absent('cardio', `${garde.length} sortie${garde.length > 1 ? 's' : ''} à la ceinture cardio, propre${garde.length > 1 ? 's' : ''}, en ${FENETRE / 7} semaines : il en faut 4`);
   // 9. calage sur tes courses : la vitesse critique et le cardio mesurent ce que tu as couru à l'entraînement, souvent sous ce
   // que tu cours en course (données de judo : 6 à 14 points sous ses courses). Chaque course des 2 dernières années est
   // comparée à la valeur que la source donnait juste avant ; l'écart médian corrige la source, et l'écart-type des écarts
   // devient son erreur de mesure (au moins 2 courses). Sans courses passées : rien n'est corrigé.
   const passees = runs.filter((r) => !r.outlier && r.date < now - 2 * DAY && r.date >= now - 730 * DAY && r.km >= 3 && dplus(r) <= 20
-    && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))));
+    && dpConnu(r) && estCourse(r, E.hrMax) && (r.race || (!repetitions(r) && rapide(r))))
+    .filter((r, _i, l) => !douteuse(r, l));
   const caler = (type: TypeSource, valeur: (t: number) => number | null) => {
     const src = sources.find((x) => x.type === type); if (!src || !passees.length) return;
     const d = passees.map((c) => { const v = valeur(c.date - 2 * DAY); return v ? vdPlat(c) - v : null; }).filter((x): x is number => x != null);
-    if (d.length < 2) return;
+    if (d.length < 2) {
+      // cardio jamais confronté à tes courses (il faut le détail seconde par seconde avant 2 courses) : il ne compte pas
+      // tant que des courses donnent ton niveau (judo, 20 déc. 2026 : cardio brut à 11 points sous ses courses)
+      if (type === 'cardio' && sources.some((x) => !x.ecartee && (x.type === 'course' || x.type === 'saisi'))) {
+        sources.splice(sources.indexOf(src), 1);
+        absent('cardio', 'pas encore calé sur tes courses : il ne compte qu’après 2 courses avec le cardio détaillé');
+      }
+      return;
+    }
     const m = med(d), moy = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - moy) ** 2, 0) / (d.length - 1));
     src.brut += m; src.s = Math.max(ERREUR[type].s, sd / src.brut);
     src.detail += ` · calée sur ${d.length} courses : ${m >= 0 ? '+' : '−'}${String(Math.round(Math.abs(m) * 10) / 10).replace('.', ',')} point${Math.abs(m) >= 2 ? 's' : ''}`;

@@ -91,6 +91,8 @@ export interface Source {
   m?: number; k?: 'I' | 'T'; groupe?: string;
   /** erreur de mesure propre (fraction), à la place de celle du type (fractionné selon sa qualité) */
   s?: number;
+  /** donnée d'entrée jugée inutilisable avant tout calcul (ex. course dont le dénivelé n'a pas été reçu) : affichée, écartée */
+  ecartee?: string;
 }
 export interface SourceJugee extends Source {
   vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number; inconnue?: boolean }; sigma: number; sigmaMesure: number; sigmaEvol: number;
@@ -245,6 +247,7 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
       statut: 'retenue', raison: '', t10: Math.round(tempsPour(vd > 15 ? vd : 30, 10000)) };
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
     J.push(j);
+    if (s.ecartee) { j.statut = 'écartée'; j.raison = s.ecartee; continue; }
     if (!(s.brut > 15 && s.brut < 90)) { j.statut = 'écartée'; j.raison = 'valeur hors des tables de Daniels'; continue; }
     items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - (inconnue ? 1 - (1 - fD) * (1 - efface) : f)) * s.brut, j, roles });
   }
