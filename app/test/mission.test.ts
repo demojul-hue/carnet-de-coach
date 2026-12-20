@@ -60,12 +60,25 @@ test('cas 6 : deux sorties par semaine → 2 séances, durée de semaine tenue',
   for (const w of p.weeks) w.days.forEach((s: any, i: number) => { if (i < 5 && s.f !== 'r' && s.f !== 'race') assert.ok(s.sec <= 45 * 60 + 30, `${s.t} ${Math.round(s.sec / 60)} min`); });
 });
 
+// choix de judo (19 déc. 2026) : le coureur confirmé garde une 3e séance, modérée (côtes ou fartlek), la veille de la longue
+const modere = (s: any) => ['hill', 'fart'].includes(s.k) && (s.alt || []).every((a: any) => ['hill', 'fart'].includes(a.k));
 test('cas 7 : sept sorties possibles → jamais deux séances dures d’affilée, pas de footing émietté', () => {
   const p = buildPlan(entree({ declared: { kmv: 70, refs: { '10k': { s: 2280, year: 2026, month: 10 } } }, goal: { dist: 'semi', weeks: 14, sessions: 7, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'] } }));
+  let samedi = 0;
   for (const w of p.weeks.filter((x: any) => x.ph < 3 && !x.light)) {
-    w.days.forEach((s: any, i: number) => { if (i < 6 && ['q', 'v'].includes(s.f)) assert.ok(!['q', 'v', 'l'].includes(w.days[i + 1].f), `S${w.w} ${s.t} puis ${w.days[i + 1].t}`); });
+    w.days.forEach((s: any, i: number) => { if (i < 6 && ['q', 'v'].includes(s.f)) {
+      if (w.days[i + 1].f === 'l' && modere(s)) { samedi++; return; }
+      assert.ok(!['q', 'v', 'l'].includes(w.days[i + 1].f), `S${w.w} ${s.t} puis ${w.days[i + 1].t}`); } });
     for (const s of w.days) if (s.f === 'e') assert.ok(s.km >= 5, `S${w.w} ${s.t} ${s.km} km`);
+    // la séance du samedi et ses variantes restent modérées
+    if (w.days[5].k) assert.ok(modere(w.days[5]), `S${w.w} samedi ${w.days[5].t}`);
   }
+  assert.ok(samedi >= 2, 'le confirmé garde une séance de côtes la veille de la longue');
+});
+
+test('cas 7 bis : coureur non confirmé (55 ans) → un jour facile la veille de la longue', () => {
+  const p = buildPlan(entree({ declared: { age: 55, kmv: 70, refs: { '10k': { s: 2280, year: 2026, month: 10 } } }, goal: { dist: 'semi', weeks: 14, sessions: 7, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'] } }));
+  for (const w of p.weeks) assert.ok(!['q', 'v'].includes(w.days[5].f), `S${w.w} ${w.days[5].t}`);
 });
 
 test('cas 8 : chrono visé très ambitieux → allures du niveau actuel toutes les semaines', () => {
