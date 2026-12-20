@@ -8237,5 +8237,9 @@
 "valeur aberrante : {0} points au-dessus de tes autres sources (faute de frappe ?)": "outlier: {0} points above your other sources (typo?)",
 "dénivelé non reçu de la montre : impossible de savoir si elle était vallonnée": "elevation not received from the watch: no way to know if it was hilly",
 "pas encore calé sur tes courses : il ne compte qu’après 2 courses avec le cardio détaillé": "not yet calibrated on your races: it only counts after 2 races with detailed heart rate",
-"reconnue au cardio seulement, et 3 points ou plus sous ta meilleure course de l’année : cross, trail ou sortie qui n’était pas une course ?": "recognised by heart rate only, and 3 points or more below your best race of the year: cross-country, trail or a run that was not a race?"
+"reconnue au cardio seulement, et 3 points ou plus sous ta meilleure course de l’année : cross, trail ou sortie qui n’était pas une course ?": "recognised by heart rate only, and 3 points or more below your best race of the year: cross-country, trail or a run that was not a race?",
+"aucune sortie mesurée avec une ceinture cardio en {0} semaines (le cardio au poignet ne compte pas)": "no run measured with a chest strap in {0} weeks (wrist heart rate does not count)",
+"{0} sortie à la ceinture cardio, propre, en {1} semaines : il en faut {2}": "{0} clean chest-strap run in {1} weeks: {2} are needed",
+"{0} sorties à la ceinture cardio, propres, en {1} semaines : il en faut {2}": "{0} clean chest-strap runs in {1} weeks: {2} are needed",
+"sans ceinture cardio : {0}": "no chest strap: {0}"
 }

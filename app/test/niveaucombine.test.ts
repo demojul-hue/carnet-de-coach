@@ -148,7 +148,7 @@ test('cardio : Swain sur les blocs réguliers, 4 sorties propres au moins', () =
   const v = 1000 / 300, hr = 50 + 0.75 * (190 - 50);
   const x = swainSortie([{ v, hr }, { v, hr }], 190, 50)!;
   assert.ok(x > 44 && x < 50, String(x));
-  const run = (j: number): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, blocs: [{ v, hr }, { v, hr }, { v, hr }] });
+  const run = (j: number): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, capteur: 'ceinture', blocs: [{ v, hr }, { v, hr }, { v, hr }] });
   const trois = sourcesNiveau({ now, runs: [run(1), run(3), run(5)], hrMax: 190, hrRest: 50 });
   assert.ok(trois.absentes.some((a) => a.type === 'cardio'));
   const quatre = sourcesNiveau({ now, runs: [run(1), run(3), run(5), run(7), { ...run(9), hrQ: { ok: false, r: ['cadence'] } }], hrMax: 190, hrRest: 50 });
@@ -314,7 +314,7 @@ test('course sans dénivelé reçu : montrée écartée, la course suivante avec
 
 test('cardio pas encore calé sur des courses : ne compte pas quand des courses donnent le niveau', () => {
   const v = 1000 / 240, hr = 150;
-  const run = (j: number): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, blocs: [{ v, hr }, { v, hr }, { v, hr }] });
+  const run = (j: number): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, capteur: 'ceinture', blocs: [{ v, hr }, { v, hr }, { v, hr }] });
   const avec = sourcesNiveau({ now, runs: [run(1), run(3), run(5), run(7), { date: now - 30 * DAY, km: 10, mov: tempsPour(60, 10000), race: true, asc: 10 }], hrMax: 190, hrRest: 50 });
   assert.ok(!avec.sources.some((s) => s.type === 'cardio'));
   assert.match(avec.absentes.find((a) => a.type === 'cardio')!.raison, /pas encore calé/);
@@ -332,4 +332,15 @@ test('course seulement devinée au cardio, 3 points sous la meilleure course de 
   const cross = S.find((s) => s.m === 8200);
   assert.match(cross!.ecartee!, /cross, trail/);
   assert.equal(S.filter((s) => !s.ecartee).length, 1);
+});
+
+test('cardio : seulement les sorties mesurées avec une ceinture cardio', () => {
+  const v = 1000 / 240, hr = 150;
+  const run = (j: number, capteur: 'ceinture' | 'poignet' | null): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, capteur, blocs: [{ v, hr }, { v, hr }, { v, hr }] });
+  const poignet = sourcesNiveau({ now, runs: [run(1, 'poignet'), run(3, null), run(5, 'poignet'), run(7, null)], hrMax: 190, hrRest: 50 });
+  assert.ok(!poignet.sources.some((s) => s.type === 'cardio'));
+  assert.match(poignet.absentes.find((a) => a.type === 'cardio')!.raison, /ceinture cardio/);
+  assert.equal(poignet.cardio.ecartees.ceinture, 4);
+  const ceinture = sourcesNiveau({ now, runs: [run(1, 'ceinture'), run(3, 'ceinture'), run(5, 'ceinture'), run(7, 'ceinture')], hrMax: 190, hrRest: 50 });
+  assert.ok(ceinture.sources.some((s) => s.type === 'cardio'));
 });

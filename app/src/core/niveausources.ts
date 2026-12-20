@@ -62,7 +62,7 @@ export function swainSortie(blocs: { v: number; hr: number }[], hrMax: number, h
 /** Cardio filtré à une date : médiane des estimations de Swain des sorties propres des 6 semaines d'avant (au moins 4). */
 export function cardioA(runs: RunN[], t: number, hrMax?: number | null, hrRest?: number | null): number | null {
   if (!hrMax || !hrRest || hrMax - hrRest < 40) return null;
-  const est = runs.filter((r) => r.date <= t && r.date >= t - FENETRE * DAY && r.hrQ && r.hrQ.ok && r.blocs && r.blocs.length)
+  const est = runs.filter((r) => r.date <= t && r.date >= t - FENETRE * DAY && r.capteur === 'ceinture' && r.hrQ && r.hrQ.ok && r.blocs && r.blocs.length)
     .map((r) => swainSortie(r.blocs!, hrMax, hrRest)).filter((x): x is number => x != null);
   if (est.length < 4) return null;
   const m = med(est), mad = Math.max(1, med(est.map((x) => Math.abs(x - m)))), g = est.filter((x) => Math.abs(x - m) <= 2.5 * mad);
@@ -184,6 +184,8 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
     if (r.capteur === 'ceinture') diag.ceinture++; else if (r.capteur === 'poignet') diag.poignet++;
     if (!r.hrQ) { diag.sansFichier++; continue; }
     if (!r.hrQ.ok) { r.hrQ.r.forEach((k) => { diag.ecartees[k] = (diag.ecartees[k] || 0) + 1; }); continue; }
+    // seulement le cardio d'une ceinture (capteur externe ou intervalles RR dans le fichier) : choix de judo, 20 déc. 2026
+    if (r.capteur !== 'ceinture') { diag.ecartees.ceinture = (diag.ecartees.ceinture || 0) + 1; continue; }
     if (!E.hrMax || !E.hrRest || E.hrMax - E.hrRest < 40) continue;
     const x = r.blocs && r.blocs.length ? swainSortie(r.blocs, E.hrMax, E.hrRest) : null;
     if (x == null) { diag.ecartees.blocs = (diag.ecartees.blocs || 0) + 1; continue; }
@@ -196,7 +198,8 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   if (!E.hrMax || !E.hrRest || E.hrMax - E.hrRest < 40) absent('cardio', 'FC max ou FC de repos inconnue');
   else if (garde.length >= 4) sources.push({ type: 'cardio', label: LIB.cardio, date: Math.max(...garde.map((e) => e.t)), brut: med(garde.map((e) => e.x)),
     detail: `${garde.length} sorties propres sur ${FENETRE / 7} semaines, blocs réguliers de 5 min (FC max ${E.hrMax}, repos ${E.hrRest})` });
-  else absent('cardio', `${garde.length} sortie${garde.length > 1 ? 's' : ''} au cardio fiable en ${FENETRE / 7} semaines, il en faut 4`);
+  else if (!diag.ceinture) absent('cardio', `aucune sortie mesurée avec une ceinture cardio en ${FENETRE / 7} semaines (le cardio au poignet ne compte pas)`);
+  else absent('cardio', `${garde.length} sortie${garde.length > 1 ? 's' : ''} à la ceinture cardio, propre${garde.length > 1 ? 's' : ''}, en ${FENETRE / 7} semaines : il en faut 4`);
   // 9. calage sur tes courses : la vitesse critique et le cardio mesurent ce que tu as couru à l'entraînement, souvent sous ce
   // que tu cours en course (données de judo : 6 à 14 points sous ses courses). Chaque course des 2 dernières années est
   // comparée à la valeur que la source donnait juste avant ; l'écart médian corrige la source, et l'écart-type des écarts
