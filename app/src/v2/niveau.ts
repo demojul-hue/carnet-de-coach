@@ -16,6 +16,17 @@ export interface NiveauComplet extends Niveau { absentes: Absente[]; cardio: Dia
  *  sans baisse de pause. Il bouge lentement et sert de repère ; le plan part du VDOT actuel (version 3, choix de judo, 20 déc. 2026). */
 const FOND = ['course', 'saisi', 'test', 'cs'];
 
+/** Ce que la montre a enregistré en dehors des sorties : preuve qu'elle était portée pendant une période sans sortie (une nuit
+ *  mesurée : sommeil, VFC, FC de repos ; ou un autre sport), et sport croisé d'au moins 1 h par semaine (FVDOT-2 de Daniels). */
+export function preuves(D: any): { preuve: (a: number, b: number) => boolean; croise: (a: number, b: number) => boolean } {
+  const autres = (D && D.other) || [];
+  const nuits = ((D && D.wellness) || []).filter((w: any) => w && w.date && ((w.sleepScore || 0) > 0 || (w.sleepH || 0) > 0 || w.hrv > 0 || w.restingHr > 0))
+    .map((w: any) => Date.parse(w.date + 'T12:00:00Z'));
+  return {
+    croise: (a: number, b: number) => autres.filter((x: any) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)),
+    preuve: (a: number, b: number) => nuits.some((t: number) => t > a && t < b) || autres.some((x: any) => x.date > a && x.date < b) };
+}
+
 export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number | null; refsO?: any; now?: number; debutant?: boolean } = {}): NiveauComplet {
   const now = o.now || Date.now(), runs = (D && D.runs) || [];
   const refs = Object.entries(o.refsO || {}).map(([k, r]: any) => {
@@ -28,13 +39,7 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
     : co.vo2max > 0 ? { v: +co.vo2max, date: co.at || MN.lu || now, marque: 'COROS' } : null;
   const seuil = co.seuilAllure > 0 ? { allure: +co.seuilAllure, fc: co.seuilFc || null, date: co.at || MN.lu || now, marque: 'COROS' } : null;
   const S = sourcesNiveau({ now, runs, hrMax: o.hrMax || null, hrRest: o.hrRest || null, refs, test, montre: { vo2max: vo2, seuil } });
-  const autres = (D && D.other) || [];
-  // preuve que la montre était portée pendant une période sans sortie : une nuit mesurée (sommeil, VFC, FC de repos) ou un autre sport
-  const nuits = ((D && D.wellness) || []).filter((w: any) => w && w.date && ((w.sleepScore || 0) > 0 || (w.sleepH || 0) > 0 || w.hrv > 0 || w.restingHr > 0))
-    .map((w: any) => Date.parse(w.date + 'T12:00:00Z'));
-  const ctx = { now, debutant: !!o.debutant, jours: runs.map((r: any) => r.date), km: runs.map((r: any) => ({ t: r.date, km: +r.km || 0 })),
-    croise: (a: number, b: number) => autres.filter((x: any) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)),
-    preuve: (a: number, b: number) => nuits.some((t: number) => t > a && t < b) || autres.some((x: any) => x.date > a && x.date < b) };
+  const ctx = { now, debutant: !!o.debutant, jours: runs.map((r: any) => r.date), km: runs.map((r: any) => ({ t: r.date, km: +r.km || 0 })), ...preuves(D) };
   const N = combiner(S.sources, ctx);
   const F = combiner(S.sources.filter((x) => FOND.includes(x.type)), ctx);
   const fond = F.reference != null && F.vdot != null && F.bas != null ? { vdot: F.reference, bas: Math.round((F.reference - (F.vdot - F.bas)) * 10) / 10, haut: Math.round((F.reference + (F.vdot - F.bas)) * 10) / 10 } : null;
