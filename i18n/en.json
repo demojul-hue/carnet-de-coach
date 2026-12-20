@@ -8408,5 +8408,7 @@
 "fraîcheur {0}": "freshness {0}",
 "hausse de charge {0}": "load increase {0}",
 "La disponibilité change la séance du jour, jamais ton niveau ni tes allures.": "Readiness changes today's session, never your level or your paces.",
-"Ta sortie longue ({0} km) suit ton objectif et ne dépasse pas sa part de la semaine.": "Your long run ({0} km) follows your goal and stays within its share of the week."
+"Ta sortie longue ({0} km) suit ton objectif et ne dépasse pas sa part de la semaine.": "Your long run ({0} km) follows your goal and stays within its share of the week.",
+"Séance raccourcie": "Session shortened",
+"séance raccourcie": "session shortened"
 }
