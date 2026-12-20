@@ -466,12 +466,11 @@ await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p
 const ex = await p.evaluate(() => { const e = document.querySelector('#sheet-b .ex'); return e ? { h: e.querySelectorAll('.ex-h').length, li: e.querySelectorAll('li').length } : null; });
 ok(ex && ex.h === 3 && ex.li >= 2, 'six cases : « C’est quoi ? », « Comment lire le chiffre », « Pourquoi ça compte » dans la fiche');
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
-// détail d'une séance : résumé et tours (ou temps au km) dans la fiche des dernières séances
-await onglet(p, 'jour');
-await p.evaluate(() => { const i = (window.TempoVrai.debrief || []).findIndex((x) => x.date); document.querySelectorAll('#debrief .dcard')[Math.max(0, i)]?.click(); }); await p.waitForTimeout(3000);
-const det = await p.evaluate(() => { const d = document.querySelector('#sheet-b .dt'); return d ? { kv: d.querySelectorAll('.kv span').length, rows: d.querySelectorAll('.dt-r:not(.dt-hd)').length, t: d.textContent.slice(0, 80) } : null; });
-ok(det && det.kv >= 4 && det.rows >= 2, `détail d’une séance : résumé et ${det ? det.rows : 0} lignes (tours ou km)`);
-await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
+// Aujourd'hui n'a plus la liste des dernières séances : elles sont jugées dans la rubrique Analyses
+ok(!(await p.evaluate(() => document.querySelector('#s-jour #debrief, #s-jour #debrief-free'))), 'Aujourd’hui : plus de liste « Tes dernières séances »');
+await onglet(p, 'analyses');
+const an = await p.evaluate(() => { const d = document.querySelector('#an .an-s'); if (d) d.open = true; return { n: document.querySelectorAll('#an .an-s').length, kv: d ? d.querySelectorAll('.an-kv dd').length : 0, w: document.querySelector('#s-analyses').scrollWidth - document.querySelector('#s-analyses').clientWidth }; });
+ok(an.n >= 10 && an.kv >= 4 && an.w <= 0, `Analyses : ${an.n} sorties jugées, détail ouvert, rien ne dépasse`);
 // ressenti depuis Aujourd'hui : malade avec fièvre → la séance du jour et les 2 suivantes passent en repos, gardé après rechargement
 await onglet(p, 'jour');
 await p.evaluate(() => document.querySelector('#s-jour [data-ressenti]').click()); await p.waitForTimeout(4000);
