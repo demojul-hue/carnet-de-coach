@@ -8235,7 +8235,7 @@
 "plus haut que d’habitude": "higher than usual",
 "valeur aberrante : {0} points en dessous de tes autres sources (faute de frappe ?)": "outlier: {0} points below your other sources (typo?)",
 "valeur aberrante : {0} points au-dessus de tes autres sources (faute de frappe ?)": "outlier: {0} points above your other sources (typo?)",
-"sous ton niveau : dénivelé non reçu, la course était peut-être vallonnée, elle compte moins": "below your level: elevation not received, the race may have been hilly, it counts less",
-"dénivelé non reçu": "elevation not received",
-"pas encore calé sur tes courses : il ne compte qu’après 2 courses avec le cardio détaillé": "not yet calibrated on your races: it only counts after 2 races with detailed heart rate"
+"dénivelé non reçu de la montre : impossible de savoir si elle était vallonnée": "elevation not received from the watch: no way to know if it was hilly",
+"pas encore calé sur tes courses : il ne compte qu’après 2 courses avec le cardio détaillé": "not yet calibrated on your races: it only counts after 2 races with detailed heart rate",
+"reconnue au cardio seulement, et 3 points ou plus sous ta meilleure course de l’année : cross, trail ou sortie qui n’était pas une course ?": "recognised by heart rate only, and 3 points or more below your best race of the year: cross-country, trail or a run that was not a race?"
 }

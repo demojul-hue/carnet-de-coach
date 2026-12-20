@@ -91,8 +91,8 @@ export interface Source {
   m?: number; k?: 'I' | 'T'; groupe?: string;
   /** erreur de mesure propre (fraction), à la place de celle du type (fractionné selon sa qualité) */
   s?: number;
-  /** valeur qui ne peut que sous-estimer le niveau (course dont le dénivelé n'a pas été reçu) : erreur doublée sous le niveau */
-  minorant?: boolean;
+  /** donnée d'entrée jugée inutilisable avant tout calcul (ex. course dont le dénivelé n'a pas été reçu) : affichée, écartée */
+  ecartee?: string;
 }
 export interface SourceJugee extends Source {
   vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number; inconnue?: boolean }; sigma: number; sigmaMesure: number; sigmaEvol: number;
@@ -174,7 +174,7 @@ function resoudre(A: number[][], b: number[]): number[] {
   return y;
 }
 
-interface Item { x: number; ref: number; mes: number; t: number; groupe?: string; fr: boolean; minorant?: boolean; perf: boolean; Q: number; pauseSd: number; m?: number; mReel?: boolean; autre?: boolean; profil?: number }
+interface Item { x: number; ref: number; mes: number; t: number; groupe?: string; fr: boolean; perf: boolean; Q: number; pauseSd: number; m?: number; mReel?: boolean; autre?: boolean; profil?: number }
 interface Res { m: number; sd: number; birge: number; parts: number[]; gonfle: number[]; z: number[]; inactif: boolean[] }
 
 /** Poids Σ⁻¹1 sous contrainte de positivité : une source à poids négatif (plus ancienne et moins précise qu'une autre qui
@@ -247,8 +247,9 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
       statut: 'retenue', raison: '', t10: Math.round(tempsPour(vd > 15 ? vd : 30, 10000)) };
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
     J.push(j);
+    if (s.ecartee) { j.statut = 'écartée'; j.raison = s.ecartee; continue; }
     if (!(s.brut > 15 && s.brut < 90)) { j.statut = 'écartée'; j.raison = 'valeur hors des tables de Daniels'; continue; }
-    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs' || !!s.minorant, minorant: !!s.minorant, perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - (inconnue ? 1 - (1 - fD) * (1 - efface) : f)) * s.brut, j, roles });
+    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - (inconnue ? 1 - (1 - fD) * (1 - efface) : f)) * s.brut, j, roles });
   }
   // valeur grossièrement fausse (faute de frappe : 800 m saisi en 5:39 au lieu de 1:59) : à plus de 3 × HUBER_K erreurs de la
   // médiane des autres sources, même réduite par Huber elle élargit toute la fourchette (rapport de Birge). Elle reste affichée,
@@ -305,7 +306,6 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
     it.j.part = Math.max(0, Math.round(P.res.parts[i] * 100)); it.j.poids = P.res.parts[i];
     if (g > 1.0001) { it.j.statut = 'réduite'; it.j.raison = `poids réduit : ${fr1(Math.abs(it.x - P.vdot))} points ${it.x > P.vdot ? 'au-dessus' : 'en dessous'} des autres sources`; }
     else if (P.res.inactif[i]) { if (!it.autre) it.j.raison = 'n’ajoute rien : une source plus récente et plus précise mesure la même période'; }
-    else if (it.minorant && it.x < P.vdot) it.j.raison = 'sous ton niveau : dénivelé non reçu, la course était peut-être vallonnée, elle compte moins';
     else if (it.fr && it.x < P.vdot) it.j.raison = 'sous ton niveau : séance peut-être pas courue à fond, elle compte moins';
   });
   // confiance : fourchette relative, nombre de mesures indépendantes (dates à plus de 4 semaines ou sorties différentes), accord

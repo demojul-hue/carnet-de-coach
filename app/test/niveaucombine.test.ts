@@ -57,7 +57,7 @@ test('course il y a un mois puis plus rien : baisse de Daniels (−7,5 %)', () =
 test('scénario de judo : course il y a 6 mois, rien, puis 6 × 1000 au même niveau : la séance pèse le plus, sans plancher', () => {
   const tC = now - 182 * DAY, tS = now - 2 * DAY, P = pacesOf(64);
   const runs: RunN[] = [
-    { date: tC, km: 10, mov: tempsPour(64, 10000), name: '10 km de Ciney' },
+    { date: tC, km: 10, mov: tempsPour(64, 10000), name: '10 km de Ciney', asc: 0 },
     { date: tS, km: 12, mov: 3000, reps: { reps: Array.from({ length: 6 }, () => ({ d: 1000, t: P.I, v: 1000 / P.I })), recs: [120, 120, 120, 120, 120] } },
   ];
   const S = sourcesNiveau({ now, runs });
@@ -204,7 +204,7 @@ test('pause comptée seulement à partir du début des données (chrono ancien, 
 test('audit C8 : des footings nommés « Course » ne passent pas pour des courses ; une course marquée, si', () => {
   const runs: RunN[] = [];
   for (let d = 2; d < 90; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000), name: 'Course' });
-  runs.push({ date: now - 20 * DAY, km: 10, mov: tempsPour(55, 10000), name: 'Course', race: true });
+  runs.push({ date: now - 20 * DAY, km: 10, mov: tempsPour(55, 10000), name: 'Course', race: true, asc: 0 });
   const S = sourcesNiveau({ now, runs });
   const c = S.sources.filter((s) => s.type === 'course');
   assert.equal(c.length, 1); assert.ok(Math.abs(c[0].brut - 55) < 0.2, String(c[0].brut));
@@ -269,7 +269,7 @@ test('calage : la vitesse critique est corrigée de son écart médian à tes co
   const runs: RunN[] = [];
   // footings toutes les 2 j avec meilleurs efforts « tranquilles » (vitesse critique ≈ 50) ; courses à 60 tous les 2 mois
   for (let d = 1; d < 500; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000), mms: { 180: 4.6, 300: 4.4, 600: 4.2, 1200: 4.05 } });
-  for (let d = 30; d < 500; d += 60) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(60, 10000), race: true });
+  for (let d = 30; d < 500; d += 60) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(60, 10000), race: true, asc: 0 });
   const cs = sourcesNiveau({ now, runs }).sources.find((s) => s.type === 'cs')!;
   assert.ok(/calée sur \d+ courses/.test(cs.detail) && cs.brut > 59 && cs.brut < 61, cs.detail + ' ' + cs.brut);
 });
@@ -285,8 +285,8 @@ test('version 3 : une période sans sortie ni rien de la montre n’est pas une 
 test('chrono saisi : écarté s’il double une course retenue, gardé si la sortie mesurée est trop ancienne pour compter', () => {
   const tSemi = now - 56 * DAY, tMara = now - 378 * DAY;
   const runs: RunN[] = [
-    { date: tSemi, km: 21.3, mov: 4476, name: 'Semi de Liège', race: true },
-    { date: tMara, km: 42.5, mov: 9556, name: 'Marathon', race: true },
+    { date: tSemi, km: 21.3, mov: 4476, name: 'Semi de Liège', race: true, asc: 0 },
+    { date: tMara, km: 42.5, mov: 9556, name: 'Marathon', race: true, asc: 0 },
   ];
   const refs = [{ m: 21097.5, s: 4470, t: tSemi - 5 * DAY }, { m: 42195, s: 9539, t: tMara - 5 * DAY }];
   const S = sourcesNiveau({ now, runs, refs }).sources;
@@ -295,20 +295,21 @@ test('chrono saisi : écarté s’il double une course retenue, gardé si la sor
   assert.deepEqual(saisis.map((s) => s.m), [42195], 'seul le marathon saisi compte (le semi double la course mesurée)');
 });
 
-test('course sans dénivelé reçu : signalée, et elle compte moins quand elle tire le niveau vers le bas', () => {
+test('course sans dénivelé reçu : montrée écartée, la course suivante avec dénivelé prend sa place', () => {
   const runs: RunN[] = [
-    { date: now - 20 * DAY, km: 21.1, mov: tempsPour(64, 21097.5), name: 'Semi', race: true, asc: 30 },
-    { date: now - 60 * DAY, km: 10, mov: tempsPour(64, 10000), name: '10 km', race: true, asc: 20 },
-    { date: now - 90 * DAY, km: 23, mov: tempsPour(57, 23000), name: 'Course', race: true },
+    { date: now - 20 * DAY, km: 21.1, mov: tempsPour(64, 21097.5), name: 'Semi', race: true, asc: 0 },
+    { date: now - 40 * DAY, km: 23, mov: tempsPour(57, 23000), name: 'Course', race: true },
+    { date: now - 60 * DAY, km: 10, mov: tempsPour(64, 10000), name: '10 km', race: true, asc: 0 },
+    { date: now - 90 * DAY, km: 5, mov: tempsPour(64, 5000), name: '5 km', race: true, asc: 0 },
   ];
   const S = sourcesNiveau({ now, runs }).sources;
-  const sans = S.find((s) => s.m === 23000)!;
-  assert.ok(sans.minorant && /dénivelé non reçu/.test(sans.detail));
+  assert.equal(S.filter((s) => s.type === 'course' && !s.ecartee).length, 3);
+  assert.match(S.find((s) => s.m === 23000)!.ecartee!, /dénivelé non reçu/);
   const N = combiner(S, { now, jours: runs.map((r) => r.date) });
   const j = N.sources.find((s) => s.m === 23000)!;
-  assert.match(j.raison, /dénivelé non reçu/);
-  const sansDrapeau = combiner(S.map((s) => ({ ...s, minorant: undefined })), { now, jours: runs.map((r) => r.date) });
-  assert.ok(N.vdot! > sansDrapeau.vdot!, `${N.vdot} contre ${sansDrapeau.vdot}`);
+  assert.equal(j.statut, 'écartée'); assert.equal(j.part, 0);
+  const sans = combiner(S.filter((s) => s.m !== 23000), { now, jours: runs.map((r) => r.date) });
+  assert.equal(N.vdot, sans.vdot);
 });
 
 test('cardio pas encore calé sur des courses : ne compte pas quand des courses donnent le niveau', () => {
@@ -319,4 +320,16 @@ test('cardio pas encore calé sur des courses : ne compte pas quand des courses 
   assert.match(avec.absentes.find((a) => a.type === 'cardio')!.raison, /pas encore calé/);
   const seul = sourcesNiveau({ now, runs: [run(1), run(3), run(5), run(7)], hrMax: 190, hrRest: 50 });
   assert.ok(seul.sources.some((s) => s.type === 'cardio'), 'sans course, le cardio reste la seule estimation');
+});
+
+test('course seulement devinée au cardio, 3 points sous la meilleure course de l’année : écartée (cross, trail ?)', () => {
+  const hrMax = 190;
+  const runs: RunN[] = [
+    { date: now - 20 * DAY, km: 21.1, mov: tempsPour(64, 21097.5), name: 'Semi de Liège', asc: 0 },
+    { date: now - 200 * DAY, km: 8.2, mov: tempsPour(55, 8200), name: 'Outdoor Run', race: false, hrAvg: 182, asc: 30 },
+  ];
+  const S = sourcesNiveau({ now, runs, hrMax }).sources.filter((s) => s.type === 'course');
+  const cross = S.find((s) => s.m === 8200);
+  assert.match(cross!.ecartee!, /cross, trail/);
+  assert.equal(S.filter((s) => !s.ecartee).length, 1);
 });
