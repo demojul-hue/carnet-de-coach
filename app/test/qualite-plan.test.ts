@@ -13,16 +13,18 @@ const travail = (s: any) => s && s.spec && (['q', 'v'].includes(s.f) || s.spec.s
 const plain = (s: any) => s && s.f === 'e' && s.spec && !s.spec.seq.some((g: any) => g.k === 'rep' || g.k === 'strides');
 
 // audit du 18 déc. 2026 (mission de judo, cas 7) : plus de séance la veille de la sortie longue ; le samedi reste facile
-test('coureur confirmé, 7 sorties : piste le mardi, tempo à l’allure marathon le jeudi, samedi facile, longue le dimanche', () => {
+// choix de judo (19 déc. 2026) : le confirmé garde une 3e séance modérée (côtes, fartlek) le samedi avant la longue
+const modere = (s: any) => ['hill', 'fart'].includes(s.k) && (s.alt || []).every((a: any) => ['hill', 'fart'].includes(a.k));
+test('coureur confirmé, 7 sorties : piste le mardi, tempo à l’allure marathon le jeudi, samedi modéré, longue le dimanche', () => {
   const inp = entree(julien), pl: any = buildPlan(inp);
-  assert.deepEqual(pl.qDays, ['ma', 'je']);
-  assert.ok(pl.notes.some((n: any) => n.k === 'jours' && /sans deux jours durs/.test(n.t)));
+  assert.deepEqual(pl.qDays, ['ma', 'je', 'sa']);
+  assert.ok(!pl.notes.some((n: any) => n.k === 'jours' && /sans deux jours durs/.test(n.t)));
   const pleines = pl.weeks.filter((w: any) => !w.light && w.ph >= 1 && w.ph < 3);
   assert.ok(pleines.length >= 6);
   for (const w of pleines) {
     assert.ok(travail(w.days[1]) && w.days[1].spec.piste, `S${w.w} mardi : ${w.days[1].t}`);
     assert.match(w.days[3].t, /allure marathon/, `S${w.w} jeudi : ${w.days[3].t}`);
-    assert.ok(!['q', 'v'].includes(w.days[5].f), `S${w.w} samedi : ${w.days[5].t}`);
+    assert.ok(!['q', 'v'].includes(w.days[5].f) || modere(w.days[5]), `S${w.w} samedi : ${w.days[5].t}`);
   }
   assert.ok(pleines.filter((w: any) => w.days[6].spec.seq.some((g: any) => g.p === 'M')).length >= 3);
   assert.deepEqual(check(pl, inp), []);

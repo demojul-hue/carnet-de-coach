@@ -127,3 +127,23 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
   celles de la séance prévue de plus de 5 % quand une contrainte joue (blessure, 6 h et plus d’autres sports, semaine légère) ; sinon, les limites habituelles (Daniels, 80/20).
 - **Cardio et allure** : quand la montre voit la Z2 nettement plus vite que les footings du plan (plus de 8 %), le plan
   conseille de courir au ressenti ; les allures restent celles des chronos (choix de judo du 7 déc.).
+
+## 10. Séance la veille de la sortie longue (19 décembre 2026)
+
+Le coureur confirmé (3 séances clés, 6 sorties et plus, voir § 3) garde sa 3e séance la veille de la sortie longue quand ses
+jours ne permettent pas de la placer ailleurs, comme chez Hansons et Pfitzinger (choix de judo). Cette séance reste modérée :
+côtes ou fartlek, et « Changer de séance » n'y propose que des côtes ou un fartlek (jamais de seuil ni de VMA). Quand la
+sortie longue travaille (allure marathon ou semi), elle devient un fartlek court. Les autres coureurs (débutant, reprise,
+blessure, 50 ans et plus, 6 h et plus d'autres sports, moins de 6 sorties) gardent un jour facile la veille de la longue
+(cas 7 de l'audit). C'est une règle de terrain, pas une étude.
+
+## 11. Restes de l'audit (20 décembre 2026)
+
+- **Séance collée à la sortie longue** : quand le seul jour possible pour une séance de qualité touche la sortie longue
+  (souvent un jour de piste choisi), elle devient modérée : côtes ou fartlek, vitesse courte ou tours allègres sur la piste.
+  Plus de VMA ni de seuil la veille ou le lendemain de la longue. Le trail garde des côtes, dehors.
+- **Départ sous le volume actuel** : la note qui l'explique (temps disponible, sortie longue bornée par l'objectif) était
+  masquée par celle du week-end supposé. Elle s'affiche.
+- **Semaine légère du débutant** (course-marche) : temps de course 20 % plus courts. Avant, elle valait la semaine d'avant.
+- **Blessure** : la hausse reste à +5 % par semaine même avec « Mon volume ». Le plan dit que le volume choisi n'est pas atteint.
+Règles de terrain, pas d'étude propre.
