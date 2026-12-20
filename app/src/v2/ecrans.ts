@@ -2,6 +2,7 @@
 // Exécuté avant les scripts des écrans (index.html les charge après TempoDonnees.pret()).
 // Règle : une donnée absente ne s'affiche pas (élément masqué ou « — »), jamais un exemple.
 import { DAY } from '../core/util';
+import { annulerJour } from '../core/seancedujour.ts';
 
 const $ = (s: string, r: ParentNode = document) => r.querySelector(s) as HTMLElement | null;
 const $$ = (s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as HTMLElement[];
@@ -101,6 +102,19 @@ export function remplir(V: any): void {
         const j0 = new Date(new Date().toDateString()).getTime();
         const q = (V.debrief || []).find((x: any) => x.date != null && x.date >= j0 && x.date < j0 + DAY);
         if (q && kv) kv.insertAdjacentHTML('afterend', `<p class="fait-v body-s"><b class="vd-${q.vd}">${esc(q.w)}</b> <span>${esc(q.r)}</span></p>`);
+      }
+      // séance allégée ou reportée par la disponibilité du jour (core/seancedujour.ts), avec retour à la séance prévue
+      $('#card-today .adapt-j')?.remove();
+      if (V.adaptJour && !F) {
+        const kvx = $('#card-today .card-kv');
+        if (kvx) {
+          kvx.insertAdjacentHTML('afterend', `<div class="adapt-j"><p class="body-s"><b>${esc(V.adaptJour.titre)}</b> <span>${esc(V.adaptJour.phrase)}</span></p><button type="button" class="adapt-j-undo mono">Garder la séance prévue</button></div>`);
+          $('#card-today .adapt-j-undo')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2 && j.EP && annulerJour(j.EP, Date.now())) localStorage.setItem('tempo-profil', JSON.stringify(j)); } catch { /* */ }
+            try { sessionStorage.setItem('tempo-onglet', 'jour'); } catch { /* */ } location.reload();
+          });
+        }
       }
       V.seg = P ? etapes(d, P) : [];
       V.seance = { t: d.t, f: fam, km: d.km, min: Math.round((d.sec || 0) / 60), hr: d.spec?.hr || '', zone: d.spec?.zone || '', jour: JOURS[pl.jour], semaine: pl.semaine };

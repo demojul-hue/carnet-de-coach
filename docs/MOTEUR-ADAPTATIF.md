@@ -100,3 +100,25 @@ Garde-fous de périodisation (H) et validateur (I) :
   le D+ réalisé est calculé dans le bilan, pas encore utilisé pour décider).
 - Garmin passe par un accès non officiel : s'il tombe, le moteur passe en mode « activités » sans erreur.
 - Pas de retour vers les semaines suivantes : un retard persistant donne une proposition (mettre le plan à jour), pas une replanification.
+
+## Séance du jour selon la disponibilité (20 déc. 2026)
+
+Code : `core/seancedujour.ts`, appelé par `v2/vrai.ts` après le calcul de la disponibilité (`core/dispo.ts`). Tests : `app/test/seancedujour.test.ts`.
+Choix de judo : la disponibilité décide de la séance du jour, **jamais** du VDOT ni des allures ; pas de questionnaire du matin.
+
+| Situation | Décision |
+|---|---|
+| Disponibilité ≥ 70, ou fatigue due seulement à la charge du plan | Séance gardée (une fatigue de bloc est le travail prévu). |
+| Disponibilité < 70 et au moins un signal du corps | Séance dure allégée : une répétition de moins, même allure ; sortie longue −15 %. Footing gardé. |
+| Disponibilité < 40 et deux signaux du corps (ou un + charge haute) | Séance dure reportée : échangée avec un footing au moins 2 jours plus tard (48 h de part et d'autre), sinon footing facile à la place ; sortie longue −20 % tout en facile ; footing −30 %. |
+| Disponibilité < 40 et hausse de charge > 1,5 sans signal du corps | Séance allégée (Gabbett 2016). |
+
+Signaux du corps : VFC sous l'habitude (moyenne 7 j), cœur au repos ≥ habitude + 5 bpm, nuits courtes sur 3 des 5 dernières,
+stress au-dessus de l'habitude 3 jours de suite. Une nuit isolée n'en est pas un (Meeusen 2013). Charge : fraîcheur < −20 ou
+hausse 7 j / 28 j > 1,3. Ces seuils sont des **règles de terrain** de Tempo.
+
+Garde-fous : repos, course, veille de course, séance faite, déjà adaptée ou notée à la main ne bougent pas ; à 10 jours ou
+moins de la course, la qualité est seulement allégée (Mujika 2003) ; débutant : pas d'échange ; le validateur `valider`
+revérifie la semaine. Une journée n'est changée qu'une fois (`EP.coach.jour[date]`) ; une séance gardée le matin peut encore
+être allégée si une synchro apporte des signaux plus nets, jamais l'inverse. Annulation : bouton « Garder la séance prévue »
+sur Aujourd'hui, ou « Annuler cette adaptation » dans Plan ; une journée annulée n'est plus touchée. Plan statique et plan Nolio : rien.

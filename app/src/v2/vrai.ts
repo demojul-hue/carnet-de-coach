@@ -16,6 +16,9 @@ import { vdotSeances, releverPlan } from '../core/vdotseances';
 import { coachQuotidien } from '../core/coach-moteur.ts';
 import { normaliserSante } from '../core/coach-donnees.ts';
 import { signalSommeil, recuperation } from '../core/coach-recup.ts';
+import { seanceDuJour, appliquerJour, adaptationDuJour } from '../core/seancedujour.ts';
+import { semaineDe } from '../core/coach-moteur.ts';
+import { jourDuPlan } from '../core/coach-realise.ts';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -125,21 +128,10 @@ export function construire(DATA: any, montre: any): any {
       V.coach = res.decision ? { niveau: res.decision.niveau, explication: res.decision.explication, confiance: res.decision.confiance } : null;
     } catch (e) { console.error('coach', e); }
   }
-  V.plan = P ? dansLePlan(EPu) : null;
   V.faite = sortieDuJour(runs, today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
-  // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
-  if (V.plan && V.plan.wk) {
-    const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
-    const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-    V.semaine = V.plan.wk.days.map((x: any, i: number) => {
-      const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
-      const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
-      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
-      return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
-    });
-  }
-  const A = V.A;
-  if (A) {
+  // disponibilité du jour (core/dispo.ts) : calculée avant la séance du jour, qu'elle peut alléger ou reporter
+  if (V.A) {
+    const A = V.A;
     const H = vfc(DATA.wellness || [], today);
     const R = readinessFrom(A.pmc, H);
     const E = entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, R);
@@ -159,6 +151,39 @@ export function construire(DATA: any, montre: any): any {
       kv: [[apres != null ? 'Fraîcheur après la séance' : 'Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
         ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—'],
         ['Sommeil', somm == null ? 'non mesuré' : somm === 'persistant' ? 'nuits courtes' : 'habituel'], ['Stress', stre == null ? 'non mesuré' : stre === 'persistant' ? 'plus haut que d’habitude' : 'habituel']] };
+    V.E = E;
+    // séance du jour selon la disponibilité (core/seancedujour.ts) : garder, alléger ou reporter ; jamais le VDOT ni les allures
+    if (P?.EP && !EPn && !P.EP.nolio && P.EP.weeks && P.EP.debut && !statique && D.score != null) {
+      try {
+        const pos = semaineDe(P.EP, Date.now());
+        const wk = pos && P.EP.weeks.find((s: any) => s.w === pos.w);
+        if (pos && wk) {
+          const course = (() => { for (const s of P.EP.weeks) for (let i = 0; i < 7; i++) if (s.days[i]?.f === 'race' && !s.days[i].charge) { const t = jourDuPlan(P.EP.debut, s.w, i); if (t >= today) return Math.round((t - today) / DAY); } return null; })();
+          const dj = seanceDuJour({ semaine: wk, jour: pos.jour, dispo: D, entrees: { ...E.dispo, sommeil: somm, stress: stre }, paces: wk.paces?.E ? wk.paces : undefined, avantCourse: course, faite: !!V.faite, debutant: !!P.EP.beginner });
+          V.jourDecision = dj;
+          if (appliquerJour(P.EP, pos.w, dj, Date.now())) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : refait à la prochaine ouverture */ } }
+        }
+      } catch (e) { console.error('seanceDuJour', e); }
+    }
+  }
+  if (P?.EP && !EPn) V.adaptJour = adaptationDuJour(P.EP, Date.now());
+  // la phrase de la disponibilité dit ce qui arrive à la séance du jour (gardée malgré la fatigue du bloc, allégée, reportée)
+  if (V.dispo && !V.dispo.apres) { const ph = V.adaptJour?.phrase || (V.jourDecision?.titre === 'Séance gardée' ? V.jourDecision.phrase : ''); if (ph) V.dispo.phrase = ph; }
+  V.plan = P ? dansLePlan(EPu) : null;
+  // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
+  if (V.plan && V.plan.wk) {
+    const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
+    const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    V.semaine = V.plan.wk.days.map((x: any, i: number) => {
+      const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
+      const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
+      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
+      return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
+    });
+  }
+  const A = V.A;
+  if (A) {
+    const E = V.E || entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, readinessFrom(A.pmc, vfc(DATA.wellness || [], today)));
     const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
     V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,
