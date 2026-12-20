@@ -136,3 +136,14 @@ côtes ou fartlek, et « Changer de séance » n'y propose que des côtes ou un 
 sortie longue travaille (allure marathon ou semi), elle devient un fartlek court. Les autres coureurs (débutant, reprise,
 blessure, 50 ans et plus, 6 h et plus d'autres sports, moins de 6 sorties) gardent un jour facile la veille de la longue
 (cas 7 de l'audit). C'est une règle de terrain, pas une étude.
+
+## 11. Restes de l'audit (20 décembre 2026)
+
+- **Séance collée à la sortie longue** : quand le seul jour possible pour une séance de qualité touche la sortie longue
+  (souvent un jour de piste choisi), elle devient modérée : côtes ou fartlek, vitesse courte ou tours allègres sur la piste.
+  Plus de VMA ni de seuil la veille ou le lendemain de la longue. Le trail garde des côtes, dehors.
+- **Départ sous le volume actuel** : la note qui l'explique (temps disponible, sortie longue bornée par l'objectif) était
+  masquée par celle du week-end supposé. Elle s'affiche.
+- **Semaine légère du débutant** (course-marche) : temps de course 20 % plus courts. Avant, elle valait la semaine d'avant.
+- **Blessure** : la hausse reste à +5 % par semaine même avec « Mon volume ». Le plan dit que le volume choisi n'est pas atteint.
+Règles de terrain, pas d'étude propre.
