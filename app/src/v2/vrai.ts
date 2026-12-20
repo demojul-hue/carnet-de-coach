@@ -13,6 +13,8 @@ import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
 import { vdotSeances, releverPlan } from '../core/vdotseances';
 import { coachQuotidien } from '../core/coach-moteur.ts';
+import { normaliserSante } from '../core/coach-donnees.ts';
+import { signalSommeil, recuperation } from '../core/coach-recup.ts';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -62,6 +64,15 @@ function vfc(wellness: any[], today: number): any {
   const rh = days.filter((x) => x.restingHr > 0);
   if (rh.length >= 10) { const l7 = rh.filter((x) => x.t > today - 7 * DAY).map((x) => x.restingHr), b = rh.filter((x) => x.t <= today - 7 * DAY).map((x) => x.restingHr); if (l7.length >= 3 && b.length >= 7) out.rhr = { now: mean(l7), base: mean(b), last: rh[rh.length - 1].restingHr }; }
   return out;
+}
+
+/** Séance prévue un jour donné (séance de qualité seulement) : sert d'indice pour reconnaître le type d'une sortie. */
+export function prevuDe(EP: any, t: number): { k: string; title: string; det?: string } | null {
+  if (!EP || !EP.weeks || !EP.debut || !t) return null;
+  const d = new Date(t), j0 = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const idx = Math.floor(Math.round((j0 - EP.debut) / DAY) / 7), i = (d.getDay() + 6) % 7;
+  const x = EP.weeks[idx]?.days?.[i]; if (!x || x.cancel) return null;
+  return x.f === 'q' || x.f === 'v' ? { k: 'Q', title: String(x.t || ''), det: String(x.d || '') } : null;
 }
 
 /** Semaine et séance du jour dans le plan enregistré. */
@@ -134,30 +145,40 @@ export function construire(DATA: any, montre: any): any {
     // après la sortie du jour : fraîcheur après la séance (charge du jour comprise), plus « prêt à courir »
     const apres = !!V.faite && E.dispo.tsb != null && A.pmc?.length ? A.pmc[A.pmc.length - 1].tsb : null;
     if (apres != null) E.dispo.tsb = apres;
-    const D = dispo(E.dispo);
+    // sommeil et stress comparés à ton habitude (version 3 : la disponibilité décide de la séance, jamais du VDOT)
+    let somm: any = null, stre: any = null;
+    try { const SJ = normaliserSante(DATA.wellness || []); const ss = signalSommeil(SJ, Date.now()); somm = ss.etat === 'inconnu' ? null : ss.etat;
+      const st = recuperation(SJ, Date.now()).signaux.find((x) => x.id === 'stress'); stre = !st || st.etat === 'inconnu' ? null : st.etat === 'persistant' ? 'persistant' : 'normal'; } catch { somm = null; stre = null; }
+    const D = dispo({ ...E.dispo, sommeil: somm, stress: stre });
     // récupération complète : projection de la fraîcheur sans nouvel entraînement (core/recup.ts)
     const rc = A.pmc?.length ? recupComplete({ ctl: A.ctl, atl: A.atl, depuis: Date.now() }) : null;
     const recup = !rc ? null : rc.deja ? 'Récupération complète : c’est fait.' : rc.t ? `Récupération complète ${quand(rc.t, Date.now())}.` : 'Récupération complète : dans plus de 7 jours.';
     const TX = apres != null ? texteApres(D.verdict) : VERDICT_TXT[D.verdict];
     V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, apres: apres != null, titre: TX.titre, phrase: TX.phrase, recup,
       kv: [[apres != null ? 'Fraîcheur après la séance' : 'Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
-        ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—']] };
+        ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—'],
+        ['Sommeil', somm == null ? 'non mesuré' : somm === 'persistant' ? 'nuits courtes' : 'habituel'], ['Stress', stre == null ? 'non mesuré' : stre === 'persistant' ? 'plus haut que d’habitude' : 'habituel']] };
     const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
     V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,
       e: ETAT[c.etat] || 'none', w: c.etat === 'none' ? 'pas assez de données' : c.estime ? 'estimation' : c.etat === 'ok' ? 'bon' : c.etat === 'warn' ? 'à surveiller' : 'attention',
       dit: c.dit, c: c.conseil, kv: [], ex: EXPLICATIONS[c.id], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
-    // les 7 dernières séances, jugées sur ce qu'elles ont apporté (core/qualite)
-    const all = [...runs.map((r: any) => ({ sport: 'run', r })), ...(DATA.other || []).map((o: any) => ({ sport: o.sport, r: o }))]
-      .filter((x) => x.r.date <= today + DAY).sort((a, b) => b.r.date - a.r.date).slice(0, 7);
-    V.debrief = all.map((x) => {
-      const q = x.sport === 'run' ? qualite(x.r, { paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow } as any) : qualiteAutre(x.r, { hrMax: A.hrMax, css: null });
+    // les sorties jugées sur ce qui a été couru (core/qualite) : la séance prévue ce jour-là n'aide qu'à reconnaître le type
+    const ctxQ = { paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow, hist: runs } as any;
+    const juger = (x: { sport: string; r: any }) => {
+      const q = x.sport === 'run' ? qualite(x.r, { ...ctxQ, prevu: prevuDe(EPu, x.r.date) }) : qualiteAutre(x.r, { hrMax: A.hrMax, css: null });
       const why = pourquoi(q); const d = new Date(x.r.date);
       const f = q.type === 'longue' ? 'longue' : q.type === 'fractionne' ? 'vo2' : q.type === 'seuil' ? 'seuil' : q.type === 'course' ? 'course' : 'facile';
       return { date: x.sport === 'run' ? x.r.date : null, d: JOURS_C[d.getDay()] + ' ' + d.getDate(), t: q.nom, v: x.sport === 'swim' ? Math.round(x.r.km * 1000) + ' m' : fr1(x.r.km) + ' km', f,
         vd: q.verdict === 'productive' ? 'prod' : q.verdict === 'correcte' ? 'part' : 'peu', w: q.verdict === 'productive' ? 'Productive' : q.verdict === 'correcte' ? 'Correcte' : 'Peu productive',
-        r: (why.ok[0] || why.ko[0] || q.conseil || '').replace(/\.$/, '') + '.', conseil: q.conseil, plus: q.plus, moins: q.moins };
-    });
+        r: (why.ok[0] || why.ko[0] || q.conseil || '').replace(/\.$/, '') + '.', conseil: q.conseil, plus: q.plus, moins: q.moins, info: q.info, limite: q.limite || '',
+        q, quand: x.r.date, sport: x.sport, nom: x.r.name || '', km: x.r.km, mov: x.r.mov, hr: x.r.hrAvg || null, dp: x.r.asc ?? x.r.elev ?? null, capteur: x.r.capteur || null };
+    };
+    const tous = [...runs.map((r: any) => ({ sport: 'run', r })), ...(DATA.other || []).map((o: any) => ({ sport: o.sport, r: o }))]
+      .filter((x) => x.r.date <= today + DAY).sort((a, b) => b.r.date - a.r.date);
+    V.debrief = tous.slice(0, 7).map(juger);
+    // écran Analyses (molette) : les sorties des 12 dernières semaines, au plus 60
+    V.analyses = tous.filter((x) => x.r.date >= today - 84 * DAY).slice(0, 60).map((x, i) => (i < 7 ? V.debrief[i] : juger(x)));
   }
   return V;
 }

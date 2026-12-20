@@ -1,12 +1,16 @@
 // Disponibilité du jour : « es-tu prêt à courir aujourd'hui ? », de 0 à 100.
 // Base : la fraîcheur (TSB de Banister). On retire des points quand la charge monte vite, que la variabilité
 // cardiaque est basse ou que le cœur au repos est nettement plus haut que d'habitude.
-// Les seuils (−30 → 15, +10 → 100, retraits de 10 / 25 / 20 / 10, verdicts à 70 et 40) sont des estimations de Tempo,
+// Sommeil court plusieurs nuits (−15) et stress de la montre au-dessus de l'habitude (−10) comptent aussi.
+// Les seuils (−30 → 15, +10 → 100, retraits de 10 / 25 / 20 / 10 / 15 / 10, verdicts à 70 et 40) sont des estimations de Tempo,
 // pas des valeurs publiées : ils servent de signal, jamais de certitude.
 
-export interface DispoIn { tsb?: number | null; acwr?: number | null; hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null }
+export interface DispoIn { tsb?: number | null; acwr?: number | null; hrv?: 'low' | 'ok' | 'high' | null; rhrDelta?: number | null;
+  /** sommeil et stress comparés à ton habitude (core/coach-recup.ts : nuits courtes sur 3 des 5 dernières, stress au-dessus
+   *  de l'habitude 3 jours de suite) ; version 3 du niveau, choix de judo du 20 déc. 2026 */
+  sommeil?: 'persistant' | 'isole' | 'normal' | null; stress?: 'persistant' | 'normal' | null }
 export type Verdict = 'pret' | 'doucement' | 'repos' | 'inconnu';
-export interface Dispo { score: number | null; verdict: Verdict; used: Array<'tsb' | 'acwr' | 'hrv' | 'rhr'>; missing: Array<'hrv' | 'rhr'>; src: string[] }
+export interface Dispo { score: number | null; verdict: Verdict; used: Array<'tsb' | 'acwr' | 'hrv' | 'rhr' | 'sommeil' | 'stress'>; missing: Array<'hrv' | 'rhr' | 'sommeil' | 'stress'>; src: string[] }
 
 export const VERDICT_TXT: Record<Verdict, { titre: string; phrase: string }> = {
   pret: { titre: 'Prêt à courir', phrase: 'Tu es frais : une séance normale te va bien aujourd’hui.' },
@@ -29,7 +33,10 @@ export function dispo(x: DispoIn): Dispo {
   }
   if (x.hrv) { used.push('hrv'); src.push('plews2013'); if (x.hrv === 'low') score -= 20; } else missing.push('hrv');
   if (fin(x.rhrDelta)) { used.push('rhr'); if (x.rhrDelta >= 5) score -= 10; } else missing.push('rhr');
+  if (x.sommeil) { used.push('sommeil'); if (x.sommeil === 'persistant') score -= 15; } else missing.push('sommeil');
+  if (x.stress) { used.push('stress'); if (x.stress === 'persistant') score -= 10; } else missing.push('stress');
   if (used.includes('hrv') || used.includes('rhr')) src.push('buchheit2014');
+  if (used.includes('sommeil') || used.includes('stress')) src.push('meeusen2013');
   score = Math.max(0, Math.min(100, score));
   return { score, verdict: score >= 70 ? 'pret' : score >= 40 ? 'doucement' : 'repos', used, missing, src };
 }

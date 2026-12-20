@@ -11,9 +11,12 @@ const DIST: Record<string, number> = { '800': 800, '1500': 1500, '3000': 3000, '
 const SPORTS_CROISES = ['bike', 'swim', 'hike', 'ski'];
 
 export interface Recu { label: string; valeur: string; ok: boolean }
-export interface NiveauComplet extends Niveau { absentes: Absente[]; cardio: DiagCardio; recu: Recu[] }
+export interface NiveauComplet extends Niveau { absentes: Absente[]; cardio: DiagCardio; recu: Recu[]; fond: { vdot: number; bas: number; haut: number } | null }
+/** VDOT de fond : niveau établi, tiré des seules mesures à fond (courses, chronos saisis, tests, vitesse critique calée),
+ *  sans baisse de pause. Il bouge lentement et sert de repère ; le plan part du VDOT actuel (version 3, choix de judo, 20 déc. 2026). */
+const FOND = ['course', 'saisi', 'test', 'cs'];
 
-export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number | null; refsO?: any; now?: number } = {}): NiveauComplet {
+export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number | null; refsO?: any; now?: number; debutant?: boolean } = {}): NiveauComplet {
   const now = o.now || Date.now(), runs = (D && D.runs) || [];
   const refs = Object.entries(o.refsO || {}).map(([k, r]: any) => {
     const s = r && parseHMS(r.time), y = r && +r.year, m = r && +r.month;
@@ -26,8 +29,15 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
   const seuil = co.seuilAllure > 0 ? { allure: +co.seuilAllure, fc: co.seuilFc || null, date: co.at || MN.lu || now, marque: 'COROS' } : null;
   const S = sourcesNiveau({ now, runs, hrMax: o.hrMax || null, hrRest: o.hrRest || null, refs, test, montre: { vo2max: vo2, seuil } });
   const autres = (D && D.other) || [];
-  const N = combiner(S.sources, { now, jours: runs.map((r: any) => r.date),
-    croise: (a, b) => autres.filter((x: any) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)) });
+  // preuve que la montre était portée pendant une période sans sortie : une nuit mesurée (sommeil, VFC, FC de repos) ou un autre sport
+  const nuits = ((D && D.wellness) || []).filter((w: any) => w && w.date && ((w.sleepScore || 0) > 0 || (w.sleepH || 0) > 0 || w.hrv > 0 || w.restingHr > 0))
+    .map((w: any) => Date.parse(w.date + 'T12:00:00Z'));
+  const ctx = { now, debutant: !!o.debutant, jours: runs.map((r: any) => r.date), km: runs.map((r: any) => ({ t: r.date, km: +r.km || 0 })),
+    croise: (a: number, b: number) => autres.filter((x: any) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s: number, x: any) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)),
+    preuve: (a: number, b: number) => nuits.some((t: number) => t > a && t < b) || autres.some((x: any) => x.date > a && x.date < b) };
+  const N = combiner(S.sources, ctx);
+  const F = combiner(S.sources.filter((x) => FOND.includes(x.type)), ctx);
+  const fond = F.reference != null && F.vdot != null && F.bas != null ? { vdot: F.reference, bas: Math.round((F.reference - (F.vdot - F.bas)) * 10) / 10, haut: Math.round((F.reference + (F.vdot - F.bas)) * 10) / 10 } : null;
   // ce qui a été reçu, pour l'écran : chaque ligne dit oui ou non
   const r60 = runs.filter((r: any) => r.date > now - 60 * DAY);
   const montre = runs.filter((r: any) => r.src !== 'strava').length, strava = runs.filter((r: any) => r.src === 'strava').length;
@@ -43,5 +53,5 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
     { label: 'VO2max de la montre', valeur: vo2 ? `${String(vo2.v).replace('.', ',')} (${vo2.marque})` : err(ga) || err(co) || (MN.lu ? 'non fournie' : 'pas encore demandée'), ok: !!vo2 },
     { label: 'Seuil de la montre', valeur: seuil ? `${Math.floor(seuil.allure / 60)}:${String(Math.round(seuil.allure % 60)).padStart(2, '0')}/km${seuil.fc ? ` · ${Math.round(seuil.fc)} bpm` : ''}` : err(co) || (MN.coros ? 'non fourni' : 'COROS seulement'), ok: !!seuil },
   ];
-  return { ...N, absentes: S.absentes, cardio: S.cardio, recu };
+  return { ...N, absentes: S.absentes, cardio: S.cardio, recu, fond };
 }

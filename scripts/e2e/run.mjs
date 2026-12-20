@@ -466,12 +466,11 @@ await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p
 const ex = await p.evaluate(() => { const e = document.querySelector('#sheet-b .ex'); return e ? { h: e.querySelectorAll('.ex-h').length, li: e.querySelectorAll('li').length } : null; });
 ok(ex && ex.h === 3 && ex.li >= 2, 'six cases : « C’est quoi ? », « Comment lire le chiffre », « Pourquoi ça compte » dans la fiche');
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
-// détail d'une séance : résumé et tours (ou temps au km) dans la fiche des dernières séances
-await onglet(p, 'jour');
-await p.evaluate(() => { const i = (window.TempoVrai.debrief || []).findIndex((x) => x.date); document.querySelectorAll('#debrief .dcard')[Math.max(0, i)]?.click(); }); await p.waitForTimeout(3000);
-const det = await p.evaluate(() => { const d = document.querySelector('#sheet-b .dt'); return d ? { kv: d.querySelectorAll('.kv span').length, rows: d.querySelectorAll('.dt-r:not(.dt-hd)').length, t: d.textContent.slice(0, 80) } : null; });
-ok(det && det.kv >= 4 && det.rows >= 2, `détail d’une séance : résumé et ${det ? det.rows : 0} lignes (tours ou km)`);
-await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
+// Aujourd'hui n'a plus la liste des dernières séances : elles sont jugées dans la rubrique Analyses
+ok(!(await p.evaluate(() => document.querySelector('#s-jour #debrief, #s-jour #debrief-free'))), 'Aujourd’hui : plus de liste « Tes dernières séances »');
+await onglet(p, 'analyses');
+const an = await p.evaluate(() => { const d = document.querySelector('#an .an-s'); if (d) d.open = true; return { n: document.querySelectorAll('#an .an-s').length, kv: d ? d.querySelectorAll('.an-kv dd').length : 0, w: document.querySelector('#s-analyses').scrollWidth - document.querySelector('#s-analyses').clientWidth }; });
+ok(an.n >= 10 && an.kv >= 4 && an.w <= 0, `Analyses : ${an.n} sorties jugées, détail ouvert, rien ne dépasse`);
 // ressenti depuis Aujourd'hui : malade avec fièvre → la séance du jour et les 2 suivantes passent en repos, gardé après rechargement
 await onglet(p, 'jour');
 await p.evaluate(() => document.querySelector('#s-jour [data-ressenti]').click()); await p.waitForTimeout(4000);
@@ -560,6 +559,14 @@ await onglet(p, 'progres');
 }
 // Moi › Refaire l'onboarding : deux touches, tout repart de zéro, séances comprises
 await onglet(p, 'moi');
+{
+  // Moi › Exporter mes données : un fichier avec séances et profil, sans les accès (demande de judo, 19 déc. 2026)
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.click('#s-moi [data-export]')]);
+  const txt = dl ? await new Promise((res) => dl.createReadStream().then((st) => { let b = ''; st.on('data', (c) => { b += c; }); st.on('end', () => res(b)); }).catch(() => res(''))) : '';
+  let J = null; try { J = JSON.parse(txt); } catch { J = null; }
+  ok(!!J && J.format === 'tempo-sauvegarde' && J.data && J.data.runs.length > 0 && !!J.ls['tempo-profil'] && !('coach-sync' in J.ls) && !('carnet-session' in J.ls),
+    `Moi › Exporter mes données : fichier ${dl ? dl.suggestedFilename() : 'absent'} avec ${J && J.data ? J.data.runs.length : 0} séances et le profil, sans les accès`);
+}
 {
   const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
   await p.click('#s-moi [data-ob-reset]'); await p.waitForTimeout(300);
