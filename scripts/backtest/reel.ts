@@ -48,7 +48,9 @@ for (const c of courses) {
   const S = sourcesNiveau({ now, runs: avant, hrMax, hrRest, refs: refs.filter((p) => p.t < now),
     test: T && T.date && T.date < now ? { date: T.date, vma: T.vma, paceVt2: T.paceVt2 } : null, montre: null }).sources;
   if (!S.length) continue;
+  const nuits = (D.wellness || []).filter((w: any) => w && w.date && ((w.sleepScore || 0) > 0 || (w.sleepH || 0) > 0 || w.hrv > 0 || w.restingHr > 0)).map((w: any) => Date.parse(w.date + 'T12:00:00Z'));
   const ctx = { now, jours: avant.map((r) => r.date), km: avant.map((r) => ({ t: r.date, km: r.km })), debutant,
+    preuve: (a: number, b: number) => nuits.some((t: number) => t > a && t < b) || autres.some((x) => x.date > a && x.date < b),
     croise: (a: number, b: number) => autres.filter((x) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s, x) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)) };
   const A = combinerV1(S as any, ctx), N = combiner(S, ctx);
   if (A.vdot == null || N.vdot == null) continue;

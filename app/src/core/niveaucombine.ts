@@ -93,7 +93,7 @@ export interface Source {
   s?: number;
 }
 export interface SourceJugee extends Source {
-  vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number }; sigma: number; sigmaMesure: number; sigmaEvol: number;
+  vdot: number; pause: { f: number; jours: number; croise: boolean; reprise?: number; inconnue?: boolean }; sigma: number; sigmaMesure: number; sigmaEvol: number;
   poids: number; part: number; partVitesse: number; partEndurance: number; roles: Role[];
   statut: 'retenue' | 'réduite' | 'écartée'; raison: string; t10: number;
 }
@@ -107,6 +107,10 @@ export interface Niveau {
 
 export interface Contexte {
   now: number; jours?: number[]; croise?: (a: number, b: number) => boolean;
+  /** la montre a-t-elle enregistré quelque chose entre a et b (sommeil, FC de repos, VFC, autre sport) ? Sans preuve, une
+   *  période sans sortie est « inconnue » (couru sans montre ?) : pas de baisse de Daniels, seulement plus d'incertitude.
+   *  Absent : toute période sans sortie compte comme un arrêt (ancien comportement). */
+  preuve?: (a: number, b: number) => boolean;
   /** sorties de course (date, km) : continuité de l'entraînement semaine par semaine */
   km?: { t: number; km: number }[];
   /** moins de 2 ans de course (onboarding) */
@@ -232,14 +236,26 @@ export function combiner(sources: Source[], ctx: Contexte): Niveau {
     // la baisse s'efface avec la reprise : le tableau de Daniels vaut au retour ; après autant de jours de reprise que de jours
     // d'arrêt, plus de baisse (règle de terrain de Tempo, 19 déc. 2026, retour de judo : 4 semaines de reprise et toujours −3,5 %)
     const reprise = P.b < ctx.now - DAY ? (ctx.now - P.b) / DAY : 0, efface = P.jours > 0 ? Math.min(1, reprise / P.jours) : 0;
-    const f = 1 - (1 - fvdotPause(P.jours, croise)) * (1 - efface), vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
-    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise, reprise: Math.round(reprise) }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
+    // période sans sortie mais sans preuve que la montre était portée : on ne sait pas si tu as couru (retour de judo, 20 déc.)
+    const inconnue = P.jours > 5 && !!ctx.preuve && !croise && !ctx.preuve(P.a, P.b);
+    const fD = fvdotPause(P.jours, croise), fP = inconnue ? 1 : 1 - (1 - fD) * (1 - efface);
+    const f = fP, vd = s.brut * f, s0 = s.s || ERREUR[s.type].s, q = Q(s.date), roles = rolesDe(s);
+    const j: SourceJugee = { ...s, vdot: r1(vd), pause: { f, jours: Math.round(P.jours), croise, reprise: Math.round(reprise), inconnue }, sigma: 0, sigmaMesure: Math.round(s0 * vd * 100) / 100,
       sigmaEvol: Math.round(Math.sqrt(q) * vd * 100) / 100, poids: 0, part: 0, partVitesse: 0, partEndurance: 0, roles,
       statut: 'retenue', raison: '', t10: Math.round(tempsPour(vd > 15 ? vd : 30, 10000)) };
     j.sigma = Math.round(Math.hypot(j.sigmaMesure, j.sigmaEvol) * 100) / 100;
     J.push(j);
     if (!(s.brut > 15 && s.brut < 90)) { j.statut = 'écartée'; j.raison = 'valeur hors des tables de Daniels'; continue; }
-    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - f) * s.brut, j, roles });
+    items.push({ x: vd, ref: s.brut, mes: s0, t: s.date, groupe: s.groupe, fr: s.type === 'fractionne' || s.type === 'cs', perf: PERF.includes(s.type), m: distanceEquivalente(s), mReel: !!s.m, Q: q, pauseSd: R.INCERT_PAUSE * (1 - (inconnue ? 1 - (1 - fD) * (1 - efface) : f)) * s.brut, j, roles });
+  }
+  // valeur grossièrement fausse (faute de frappe : 800 m saisi en 5:39 au lieu de 1:59) : à plus de 3 × HUBER_K erreurs de la
+  // médiane des autres sources, même réduite par Huber elle élargit toute la fourchette (rapport de Birge). Elle reste affichée,
+  // écartée avec sa raison (au moins 3 autres sources ; backtest sur données réelles, 20 déc. 2026).
+  if (items.length >= 4) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i], autres = items.filter((_, k) => k !== i).map((o) => o.x), m = med(autres), sd = Math.hypot(it.mes * it.x, Math.sqrt(it.Q) * it.x);
+      if (Math.abs(it.x - m) > 3 * R.HUBER_K * sd) { it.j.statut = 'écartée'; it.j.raison = `valeur aberrante : ${fr1(Math.abs(it.x - m))} points ${it.x > m ? 'au-dessus' : 'en dessous'} de tes autres sources (faute de frappe ?)`; items.splice(i, 1); }
+    }
   }
   const vide: Niveau = { vdot: null, bas: null, haut: null, sources: J, predictions: [], vitesse: null, endurance: null, reference: null, principal: null, confiance: null, plan: null };
   if (!items.length) return vide;

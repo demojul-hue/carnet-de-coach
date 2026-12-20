@@ -13,6 +13,8 @@ import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { DAY } from '../core/util';
 import { vdotSeances, releverPlan } from '../core/vdotseances';
 import { coachQuotidien } from '../core/coach-moteur.ts';
+import { normaliserSante } from '../core/coach-donnees.ts';
+import { signalSommeil, recuperation } from '../core/coach-recup.ts';
 
 const fr1 = (v: number) => (Math.round(v * 10) / 10).toFixed(1).replace('.', ',');
 const fr0 = (v: number) => String(Math.round(v));
@@ -134,14 +136,19 @@ export function construire(DATA: any, montre: any): any {
     // après la sortie du jour : fraîcheur après la séance (charge du jour comprise), plus « prêt à courir »
     const apres = !!V.faite && E.dispo.tsb != null && A.pmc?.length ? A.pmc[A.pmc.length - 1].tsb : null;
     if (apres != null) E.dispo.tsb = apres;
-    const D = dispo(E.dispo);
+    // sommeil et stress comparés à ton habitude (version 3 : la disponibilité décide de la séance, jamais du VDOT)
+    let somm: any = null, stre: any = null;
+    try { const SJ = normaliserSante(DATA.wellness || []); const ss = signalSommeil(SJ, Date.now()); somm = ss.etat === 'inconnu' ? null : ss.etat;
+      const st = recuperation(SJ, Date.now()).signaux.find((x) => x.id === 'stress'); stre = !st || st.etat === 'inconnu' ? null : st.etat === 'persistant' ? 'persistant' : 'normal'; } catch { somm = null; stre = null; }
+    const D = dispo({ ...E.dispo, sommeil: somm, stress: stre });
     // récupération complète : projection de la fraîcheur sans nouvel entraînement (core/recup.ts)
     const rc = A.pmc?.length ? recupComplete({ ctl: A.ctl, atl: A.atl, depuis: Date.now() }) : null;
     const recup = !rc ? null : rc.deja ? 'Récupération complète : c’est fait.' : rc.t ? `Récupération complète ${quand(rc.t, Date.now())}.` : 'Récupération complète : dans plus de 7 jours.';
     const TX = apres != null ? texteApres(D.verdict) : VERDICT_TXT[D.verdict];
     V.dispo = D.score == null ? null : { score: Math.round(D.score), verdict: D.verdict, apres: apres != null, titre: TX.titre, phrase: TX.phrase, recup,
       kv: [[apres != null ? 'Fraîcheur après la séance' : 'Fraîcheur', E.dispo.tsb != null ? (E.dispo.tsb > 0 ? '+' : '') + fr0(E.dispo.tsb) : '—'], ['Hausse de charge', E.dispo.acwr != null ? E.dispo.acwr.toFixed(2).replace('.', ',') : '—'],
-        ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—']] };
+        ['VFC de la nuit', H?.hrv ? { low: 'basse', ok: 'normale', high: 'haute' }[H.hrv.state as 'low' | 'ok' | 'high'] : 'non mesurée'], ['Cœur au repos', H?.rhr ? Math.round(H.rhr.last) + ' bpm' : '—'],
+        ['Sommeil', somm == null ? 'non mesuré' : somm === 'persistant' ? 'nuits courtes' : 'habituel'], ['Stress', stre == null ? 'non mesuré' : stre === 'persistant' ? 'plus haut que d’habitude' : 'habituel']] };
     const cases = casesAccueil(E.accueil, { n0: fr0, n1: fr1 });
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
     V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,

@@ -8221,5 +8221,18 @@
 "D+ {0} m, ramené au plat ({1})": "{0} m climb, converted to flat ({1})",
 "calée sur {0} courses : +{1} points": "calibrated on {0} races: +{1} points",
 "calée sur {0} courses : −{1} points": "calibrated on {0} races: −{1} points",
-", réduite par {0} jours de reprise": ", reduced by {0} days back"
+", réduite par {0} jours de reprise": ", reduced by {0} days back",
+"VDOT de fond : <b>{0}</b> ({1}–{2}).": "Base VDOT: <b>{0}</b> ({1}–{2}).",
+"Ton niveau établi : courses, chronos et tests seulement, sans baisse de pause.": "Your established level: races, times and tests only, with no break drop.",
+"VDOT actuel : <b>{0}</b>, ce que tu peux courir maintenant : toutes les sources, le plan part de lui.": "Current VDOT: <b>{0}</b>, what you can run now: all sources, the plan starts from it.",
+"{0} jours sans sortie enregistrée, montre pas portée : pas de baisse, plus d’incertitude": "{0} days with no run recorded, watch not worn: no drop, more uncertainty",
+"Une période sans sortie compte comme un arrêt seulement si la montre a mesuré quelque chose (nuit, autre sport) : sinon tu as peut-être couru sans elle.": "A period with no runs counts as a break only if the watch measured something (night, other sport): otherwise you may have run without it.",
+"VDOT actuel : <b>{0}</b>, entre {1} et {2}.": "Current VDOT: <b>{0}</b>, between {1} and {2}.",
+"Stress": "Stress",
+"non mesuré": "not measured",
+"nuits courtes": "short nights",
+"habituel": "usual",
+"plus haut que d’habitude": "higher than usual",
+"valeur aberrante : {0} points en dessous de tes autres sources (faute de frappe ?)": "outlier: {0} points below your other sources (typo?)",
+"valeur aberrante : {0} points au-dessus de tes autres sources (faute de frappe ?)": "outlier: {0} points above your other sources (typo?)"
 }
