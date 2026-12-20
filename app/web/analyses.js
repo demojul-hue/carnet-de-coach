@@ -17,6 +17,32 @@
   const FILTRES = [['tout', 'Toutes'], ['qualite', 'Qualité'], ['longue', 'Longues'], ['facile', 'Footings']];
   const filtre = (x, f) => f === 'tout' || (f === 'qualite' ? ['vo2', 'seuil', 'course'].includes(x.f) : x.f === f);
   let F = 'tout';
+  const PO = window.TempoVrai && window.TempoVrai.polar;
+  const pc = (x) => `${Math.round(x * 100)} %`;
+  const barre3 = (t, cls) => `<div class="po-bar ${cls || ''}" aria-hidden="true"><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i></div>`;
+  const parts = (x) => { const t = x.s1 + x.s2 + x.s3; return { p1: x.s1 / t, p2: x.s2 / t, p3: x.s3 / t }; };
+  // répartition polarisée sur 4 semaines, et semaine par semaine sur 12 (core/polarise.ts)
+  function polarHTML() {
+    if (!PO || !PO.q4) return '';
+    const q = PO.q4, S = PO.seuils, max = Math.max(1, ...PO.semaines.map((w) => (w.t ? w.t.s1 + w.t.s2 + w.t.s3 : 0)));
+    const hr = S.hr ? `<span>SV1 ${S.hr[0]} bpm</span> · <span>SV2 ${S.hr[1]} bpm</span> <span>${S.sourceHr === 'test' ? '(ton test d’effort)' : '(estimés : 82 et 87 % de ta FC max)'}</span>` : '';
+    const al = S.pace ? `<span>SV1 ${fP(S.pace[0])}/km</span> · <span>SV2 ${fP(S.pace[1])}/km</span> <span>${S.sourcePace === 'test' ? '(ton test d’effort)' : '(estimées d’après ton allure marathon et ton seuil)'}</span>` : '';
+    return `<section class="po" aria-label="Répartition de l’intensité">
+      <div class="sec-h"><span class="mono">Répartition de l’intensité</span><span class="mono">4 dernières semaines</span></div>
+      ${barre3(q, 'po-big')}
+      <div class="po-leg">
+        <p><b>${pc(q.p1)}</b><span class="mono"><i class="fam-facile"></i><span>sous SV1</span></span></p>
+        <p><b>${pc(q.p2)}</b><span class="mono"><i class="fam-seuil"></i><span>entre SV1 et SV2</span></span></p>
+        <p><b>${pc(q.p3)}</b><span class="mono"><i class="fam-vo2"></i><span>au-dessus de SV2</span></span></p>
+      </div>
+      <p class="po-lec ${PO.lecture.ok ? 'ok' : 'ko'}">${esc(PO.lecture.txt)}</p>
+      <p class="po-rep mono"><span>Repère : environ 80 % du temps sous SV1 chez les coureurs d’endurance (Seiler 2010).</span></p>
+      <div class="po-wk" aria-label="Semaine par semaine, 12 semaines">${PO.semaines.map((w) => { const t = w.t; const h = t ? (t.s1 + t.s2 + t.s3) / max * 100 : 0; const d = new Date(w.lundi);
+        return `<span class="po-w"><span class="po-c">${t ? `<span class="po-s" style="height:${h.toFixed(1)}%"><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i></span>` : ''}</span><small class="mono">${d.getDate()}/${d.getMonth() + 1}</small></span>`; }).join('')}</div>
+      <p class="po-note"><span>${q.n} sorties : ${q.cardio} au cardio d’une ceinture, les autres à l’allure.</span> ${hr ? `<span>Au cardio :</span> ${hr}.` : ''} ${al ? `<span>À l’allure :</span> ${al}.` : ''} <span>Au kilomètre, une répétition courte se mélange à sa récupération : la part au-dessus de SV2 est alors sous-estimée.</span></p>
+      ${S.sourceHr !== 'test' ? '<button type="button" class="link-row" data-tab="progres"><span>Saisir mon test d’effort pour des seuils mesurés</span><span class="arr" aria-hidden="true">→</span></button>' : ''}
+    </section>`;
+  }
 
   // structure de la séance : une bande proportionnelle au temps
   function structure(q, mov) {
@@ -51,6 +77,7 @@
     return `<div class="an-d">
       <dl class="an-kv">${kv.map(([a, b]) => `<div><dt class="mono">${a}</dt><dd>${b}</dd></div>`).join('')}</dl>
       ${structure(q, x.mov)}${tableau(q)}
+      ${x.pol ? (() => { const t = parts(x.pol); return `<p class="an-h mono">Intensité</p>${barre3(t)}<p class="an-note mono"><span>Sous SV1 ${pc(t.p1)}</span> · <span>entre SV1 et SV2 ${pc(t.p2)}</span> · <span>au-dessus ${pc(t.p3)}</span> · <span>${x.pol.methode === 'cardio' ? 'au cardio (ceinture)' : 'à l’allure'}</span></p>`; })() : ''}
       ${cmp ? `<div class="an-cmp"><span class="mono">Par rapport à ta dernière séance comparable</span><b>${Math.abs(Math.round(cmp.ecart)) < 2 ? '<span>même allure</span>' : `<span>${Math.abs(Math.round(cmp.ecart))} s/km</span> <span>${cmp.ecart < 0 ? 'plus rapide' : 'plus lent'}</span>`}</b><small><span>le ${new Date(cmp.date).getDate()} ${MOIS[new Date(cmp.date).getMonth()]}</span> · <span>${fP(cmp.allure)}/km</span>${cmp.hr && cmp.hrAvant ? ` · <span>cardio ${cmp.hr} bpm contre ${cmp.hrAvant}</span>` : ''}</small></div>` : ''}
       ${ok.length ? `<p class="an-h mono">Ce qui a marché</p><ul class="an-l">${liste(ok, 'ok', '✓')}</ul>` : ''}
       ${x.moins.length ? `<p class="an-h mono">À revoir</p><ul class="an-l">${liste(x.moins, 'ko', '!')}</ul>` : ''}
@@ -82,6 +109,7 @@
         <div class="an-bar" aria-hidden="true"><i class="v-prod" style="flex-grow:${P}"></i><i class="v-part" style="flex-grow:${C}"></i><i class="v-peu" style="flex-grow:${K}"></i></div>
         <p class="an-cnt mono"><span class="verdict-w v-prod"><i></i><span>${P} productives</span></span><span class="verdict-w v-part"><i></i><span>${C} correctes</span></span><span class="verdict-w v-peu"><i></i><span>${K} peu productives</span></span></p>
       </section>
+      ${polarHTML()}
       <div class="an-f" role="group" aria-label="Filtrer les sorties">${FILTRES.map(([k, l]) => `<button type="button" class="ctl" data-anf="${k}" aria-pressed="${k === F}">${l}</button>`).join('')}</div>
       <div class="an-list">${h || '<p class="grey an-vide">Aucune sortie de ce type sur la période.</p>'}</div>
       <p class="an-meth">Chaque sortie est jugée sur ce que tu as couru : Tempo retrouve l’échauffement, les blocs et les récupérations dans les tours de ta montre (sinon dans les temps au kilomètre), compare l’allure des blocs à tes allures de référence et, avec une ceinture cardio, ton cardio. Le plan sert seulement à reconnaître le type de séance quand les données ne suffisent pas.</p>`;

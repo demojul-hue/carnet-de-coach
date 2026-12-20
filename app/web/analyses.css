@@ -108,3 +108,28 @@ button.bi-d{min-height:44px;border-color:var(--ink);cursor:pointer}
 .bi-act small{display:block;font-size:11px;color:var(--grey)}
 .bi-e summary{grid-template-columns:30px minmax(0,1fr) auto}
 .bi-e .an-t{align-items:flex-start;text-align:left}
+/* Répartition polarisée (SV1 / SV2) */
+.po{margin:0 0 4px}
+.po-bar{display:flex;gap:2px;height:12px;margin:12px 0 0}
+.po-bar i{display:block;min-width:0;border-radius:2px;background:var(--fam)}
+.po-bar.po-big{height:22px;margin:10px 20px 0}
+.po-bar.po-big i{animation:an-grow .9s cubic-bezier(.16,1,.3,1) both}
+.po-leg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 20px 0}
+.po-leg p{margin:0;display:flex;flex-direction:column;gap:2px}
+.po-leg b{font-size:28px;font-weight:800;letter-spacing:-1px;line-height:1}
+.po-leg .mono{display:inline-flex;align-items:center;gap:5px;font-size:10px;color:var(--grey)}
+.po-leg .mono i{width:12px;height:8px;border-radius:2px;background:var(--fam);flex:none}
+.po-lec{margin:12px 20px 0;font-size:15px;line-height:1.4;padding-left:10px;border-left:3px solid var(--ink)}
+.po-lec.ko{border-color:var(--acc)}
+.po-rep{margin:6px 20px 0;font-size:10px;color:var(--grey)}
+.po-wk{display:flex;gap:4px;height:92px;margin:14px 20px 0;align-items:flex-end}
+.po-w{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;min-width:0}
+.po-c{flex:1;width:100%;display:flex;align-items:flex-end}
+.po-s{display:flex;flex-direction:column;width:100%;gap:1px;transform-origin:bottom;animation:po-up .8s cubic-bezier(.16,1,.3,1) both}
+.po-s i{display:block;min-height:0;background:var(--fam);border-radius:1px}
+.po-w small{font-size:8.5px;color:var(--grey);white-space:nowrap}
+@keyframes po-up{from{transform:scaleY(0)}to{transform:none}}
+.po-note{margin:10px 20px 0;font-size:11.5px;line-height:1.5;color:var(--grey)}
+.po .link-row{margin:8px 20px 0;width:calc(100% - 40px)}
+@media (prefers-reduced-motion: reduce){.po-bar.po-big i,.po-s{animation:none}}
+.po .fam-facile,.an-d .po-bar .fam-facile{--fam:color-mix(in srgb,var(--ink) 30%,transparent)}
