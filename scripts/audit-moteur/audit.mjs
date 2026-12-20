@@ -12,6 +12,9 @@ const E = Object.fromEntries(JSON.parse(readFileSync(`${dir}/entrees.json`, 'utf
 const DAYS = ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'];
 const INT = { E: 'facile', REC: 'facile', M: 'modere', fart: 'modere', T: 'seuil', K10: 'seuil', SEMI: 'seuil', I: 'haute', K5: 'haute', K3: 'haute', R: 'haute', hill: 'haute', desc: 'modere' };
 const r1 = (x) => Math.round(x * 10) / 10;
+// côtes ou fartlek collés à une sortie longue facile : séance modérée admise (choix de judo, 19 déc. 2026)
+const facileL = (s) => s.f === 'l' && !(s.spec && s.spec.seq || []).some((g) => g.k === 'rep');
+const modereLongue = (a, b) => (['hill', 'fart'].includes(a.k) && facileL(b)) || (['hill', 'fart'].includes(b.k) && facileL(a));
 
 // temps (s) et km d'une séance, recalculés depuis son détail ; temps par intensité
 function detail(s, pc) {
@@ -67,7 +70,7 @@ for (const { id, plan: pl, gardeFous } of P) {
     if (full) nWkFull++;
     if (full && longKm && w.vol && longKm / w.vol > 0.5) add(longKm / w.vol > 0.55 ? 'majeure' : 'mineure', 'part-longue', `${Math.round(longKm / w.vol * 100)} % (${longKm}/${w.vol} km)`, '≤ 50 %', `S${w.w}`);
     if (full && longKm && maxEasy > longKm) add('mineure', 'footing>longue', `${maxEasy} km > ${longKm} km`, 'footing ≤ sortie longue', `S${w.w}`);
-    hard.sort((a, b) => a - b); for (let j = 1; j < hard.length; j++) if (hard[j] - hard[j - 1] === 1) add('majeure', 'durs-consecutifs', `${DAYS[hard[j - 1]]}+${DAYS[hard[j]]}`, 'un jour facile entre deux séances dures', `S${w.w}`);
+    hard.sort((a, b) => a - b); for (let j = 1; j < hard.length; j++) if (hard[j] - hard[j - 1] === 1 && !modereLongue(w.days[hard[j - 1]], w.days[hard[j]])) add('majeure', 'durs-consecutifs', `${DAYS[hard[j - 1]]}+${DAYS[hard[j]]}`, 'un jour facile entre deux séances dures', `S${w.w}`);
     if (k > 0 && full && !weeks[k - 1].light && weeks[k - 1].vol > 0) { const h = w.vol / weeks[k - 1].vol - 1; if (h > (pl.hausse || 10) / 100 + 0.03 && w.vol - weeks[k - 1].vol > 3) add('majeure', 'hausse', `+${Math.round(h * 100)} % (${weeks[k - 1].vol}→${w.vol})`, `+${pl.hausse || 10} %`, `S${w.w}`); }
     const prev = weeks.slice(0, k).reverse().find((x) => !x.light && !x.days.some((s) => s.f === 'race'));
     if (w.light && prev && w.charge && prev.charge && w.charge.interne > prev.charge.interne * 0.9 && w.vol > prev.vol * 0.9) add('majeure', 'allegee-sans-baisse', `charge ${prev.charge.interne}→${w.charge.interne}, ${prev.vol}→${w.vol} km`, 'charge ou volume −10 %', `S${w.w}`);

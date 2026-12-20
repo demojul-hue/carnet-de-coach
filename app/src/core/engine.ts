@@ -743,7 +743,8 @@ function core(input: any): any {
       if (kind === 'MT' && !isTrack(slot)) { const tk = Math.round(clamp(8 + (w - baseW - 1) * 0.8, 6, Math.min(16, capM))); const s1 = S.allure(Math.max(km, tk + 4), 1, tk, 'M', { label: 'marathon' }); s1.t = `Tempo à l’allure marathon · ${fr(tk)} km`; return s1; }
       // footing progressif : facile, puis allure marathon, puis seuil (base qui travaille, demande de judo, 8 déc. 2026)
       if (kind === 'PROG' && !isTrack(slot)) return S.progressif(Math.max(km, 7));
-      if (isTrack(slot)) return mkPiste(kind === 'MT' ? 'M' : kind === 'PROG' ? 'T' : kind, km, pick(NV[kind] || 1));
+      // trail : des côtes ne se courent pas sur la piste, elles restent dehors même un jour de piste collé à la sortie longue
+      if (isTrack(slot) && !(TR && kind === 'hill' && adj(qDays[slot], longDay))) return mkPiste(kind === 'MT' ? 'M' : kind === 'PROG' ? 'T' : kind, km, pick(NV[kind] || 1));
       const I = KT.paceMid('I'), T = KT.paceMid('T');
       if (kind === 'strides') return S.footing(km, { strides: 6, title: 'Footing et lignes droites' });
       if (kind === 'hill') {
@@ -843,7 +844,16 @@ function core(input: any): any {
     const lt = LTYPE.get(w), leger = light && !cyc && lt === 'volume' && plan0[0] && plan0[0] !== 'strides' && !isTrack(0);
     // autres sports (lot 3) : 1 séance dure à pied au plus avec 6 h et plus, ou 3 h de sports à impact ; 2 dès 3 h
     const maxQ = multi6 || impact3 ? 1 : AU.heures >= 3 ? 2 : 9;
-    const plan = light && !cyc ? (leger ? [plan0[0], 'strides'] : plan0.length ? ['strides'] : []) : plan0.map((k: any, i: number) => i >= maxQ && k !== 'strides' ? 'strides' : k);
+    const plan0b = light && !cyc ? (leger ? [plan0[0], 'strides'] : plan0.length ? ['strides'] : []) : plan0.map((k: any, i: number) => i >= maxQ && k !== 'strides' ? 'strides' : k);
+    // une séance collée à la sortie longue (seul jour possible, ou 3e séance du confirmé) reste modérée : côtes ou fartlek,
+    // jamais de VMA, de seuil ni de côtes longues la veille ou le lendemain de la longue (restes de l'audit, 20 déc. 2026 :
+    // 7 plans). Un jour de piste choisi garde la piste, avec une séance modérée (vitesse courte ou tours allègres).
+    // Trail : des côtes courtes sur route ou sentier (le trail garde ses côtes).
+    const plan = plan0b.map((k: any, i: number) => {
+      if (!k || !qDays[i] || !adj(qDays[i], longDay) || k === 'strides') return k;
+      if (TR) return 'hill';
+      return ['hill', 'fart'].includes(k) ? k : w % 2 ? 'hill' : 'fart';
+    });
     qDays.forEach((d: any, i: any) => { if (plan[i]) qual.push([d, leger && i === 0 ? Object.assign(S.court(plan[i], Math.min(durOf(d), 35 * 60), { km: qKm(0.15, 3, d) }), { k: plan[i] }) : fit(plan[i], i)]); });
     // semaine de densité du cycle : une répétition de plus, si la séance tient encore dans le temps disponible
     if (cyc && cycPos(w) === 4 && qual.length) {
