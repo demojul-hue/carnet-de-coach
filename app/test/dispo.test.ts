@@ -48,11 +48,11 @@ test('Disponibilité : le score reste entre 0 et 100', () => {
 
 test('Disponibilité : sans montre, on le dit', () => {
   const d = dispo({ tsb: 0, acwr: 1 });
-  assert.deepEqual(d.missing, ['hrv', 'rhr']);
+  assert.deepEqual(d.missing, ['hrv', 'rhr', 'sommeil', 'stress']);
   assert.deepEqual(d.used, ['tsb', 'acwr']);
-  const w = dispo({ tsb: 0, acwr: 1, hrv: 'ok', rhrDelta: 0 });
+  const w = dispo({ tsb: 0, acwr: 1, hrv: 'ok', rhrDelta: 0, sommeil: 'normal', stress: 'normal' });
   assert.deepEqual(w.missing, []);
-  assert.deepEqual(w.used, ['tsb', 'acwr', 'hrv', 'rhr']);
+  assert.deepEqual(w.used, ['tsb', 'acwr', 'hrv', 'rhr', 'sommeil', 'stress']);
 });
 
 test('Disponibilité : sources connues, gabbett2016 seulement si la charge compte', () => {
@@ -75,4 +75,11 @@ test('Sortie du jour : comptée sur le jour local, plus de « prêt à courir »
   assert.deepEqual(sortieDuJour(runs, j0), { km: 11, min: 55, n: 1 });
   assert.equal(sortieDuJour(runs, j0 + 864e5), null);
   for (const v of ['pret', 'doucement', 'repos'] as const) assert.equal(texteApres(v).titre, 'Séance faite');
+});
+
+test('Disponibilité : nuits courtes et stress au-dessus de l’habitude retirent des points, jamais le VDOT', () => {
+  const base = dispo({ tsb: 0, acwr: 1, sommeil: 'normal', stress: 'normal' }).score!;
+  assert.equal(dispo({ tsb: 0, acwr: 1, sommeil: 'persistant', stress: 'normal' }).score, base - 15);
+  assert.equal(dispo({ tsb: 0, acwr: 1, sommeil: 'normal', stress: 'persistant' }).score, base - 10);
+  assert.equal(dispo({ tsb: 0, acwr: 1, sommeil: 'isole', stress: 'normal' }).score, base);
 });

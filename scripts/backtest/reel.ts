@@ -9,7 +9,7 @@
 import fs from 'node:fs';
 import { combiner, vdotOf } from '../../app/src/core/niveaucombine.ts';
 import { combiner as combinerV1 } from './niveau-v1.ts';
-import { sourcesNiveau, estCourse, type RunN } from '../../app/src/core/niveausources.ts';
+import { sourcesNiveau, estCourse, D_PLUS_S, type RunN } from '../../app/src/core/niveausources.ts';
 import { lire as lireTest } from '../../app/src/core/testeffort.ts';
 import { dateRef } from '../../app/src/core/references.ts';
 import { parseHMS } from '../../app/src/core/temps.ts';
@@ -48,11 +48,13 @@ for (const c of courses) {
   const S = sourcesNiveau({ now, runs: avant, hrMax, hrRest, refs: refs.filter((p) => p.t < now),
     test: T && T.date && T.date < now ? { date: T.date, vma: T.vma, paceVt2: T.paceVt2 } : null, montre: null }).sources;
   if (!S.length) continue;
+  const nuits = (D.wellness || []).filter((w: any) => w && w.date && ((w.sleepScore || 0) > 0 || (w.sleepH || 0) > 0 || w.hrv > 0 || w.restingHr > 0)).map((w: any) => Date.parse(w.date + 'T12:00:00Z'));
   const ctx = { now, jours: avant.map((r) => r.date), km: avant.map((r) => ({ t: r.date, km: r.km })), debutant,
+    preuve: (a: number, b: number) => nuits.some((t: number) => t > a && t < b) || autres.some((x) => x.date > a && x.date < b),
     croise: (a: number, b: number) => autres.filter((x) => x.date > a && x.date < b && SPORTS_CROISES.includes(x.sport)).reduce((s, x) => s + (+x.mov || 0), 0) / 3600 >= Math.max(1, (b - a) / (7 * DAY)) };
   const A = combinerV1(S as any, ctx), N = combiner(S, ctx);
   if (A.vdot == null || N.vdot == null) continue;
-  const m = c.km * 1000, vrai = vdotOf(m, c.mov);
+  const m = c.km * 1000, vrai = vdotOf(m, Math.max(c.mov * 0.9, c.mov - D_PLUS_S * ((c as any).asc || c.elev || 0))); // ramenée au plat
   const nouveau = (m <= 5100 ? (N.vitesse || N.endurance) : (N.endurance || N.vitesse))?.vdot ?? N.vdot;
   const plan = m <= 5100 ? N.plan!.vdot : (N.plan!.vdotE ?? N.plan!.vdot);
   err.push({ a: A.vdot - vrai, n: nouveau - vrai, p: plan - vrai, dans: vrai >= N.bas! && vrai <= N.haut! });

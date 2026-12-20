@@ -242,5 +242,42 @@ test('données réelles : le profil par distance ne pousse pas le niveau au-del�
     { type: 'course', label: 'Course', detail: '', date: now - 45 * DAY, brut: 61.3, m: 7000, s: 0.035 },
   ];
   const N = combiner(S, { now });
-  assert.ok(N.endurance!.vdot <= 63.4 && N.vitesse!.vdot >= 21.6, JSON.stringify([N.endurance, N.vitesse]));
+  const e = N.endurance || N; assert.ok(e.vdot! <= 63.4, JSON.stringify([N.endurance, N.vitesse]));
+  // le 800 m saisi à 21,6 est une faute de frappe : affiché, écarté avec sa raison
+  const s8 = N.sources.find((x) => x.m === 800)!; assert.equal(s8.statut, 'écartée'); assert.match(s8.raison, /faute de frappe/);
+});
+
+test('dénivelé : une course vallonnée est ramenée au plat (Daniels, 0,34 s par mètre de D+)', () => {
+  const runs: RunN[] = [];
+  for (let d = 2; d < 90; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000) });
+  const t = tempsPour(60, 20000);
+  runs.push({ date: now - 10 * DAY, km: 20, mov: t, name: 'Course', race: true, asc: 200 });
+  const c = sourcesNiveau({ now, runs }).sources.find((s) => s.type === 'course')!;
+  assert.ok(Math.abs(c.brut - vdotOf(20000, t - 200 * (13.5 - 8) / 16.09)) < 0.01 && c.brut > 60.5, String(c.brut));
+});
+
+test('pause : la baisse s’efface après autant de jours de reprise que de jours d’arrêt', () => {
+  const S: Source[] = [{ type: 'course', label: 'Course', detail: '', date: now - 80 * DAY, brut: 60, m: 10000, s: 0.02 }];
+  const jours = (repriseJ: number) => [...tous(now - 90 * DAY, now - 78 * DAY), ...tous(now - repriseJ * DAY, now)];
+  const sans = combiner(S, { now, jours: [...tous(now - 90 * DAY, now - 78 * DAY), now - DAY] }).sources[0].pause.f; // arrêt jusqu'à hier
+  const moitie = combiner(S, { now, jours: jours(25) }).sources[0].pause.f; // ≈ 50 j d'arrêt puis 25 j de reprise
+  const fini = combiner(S, { now, jours: jours(40) }).sources[0].pause.f; // 36 j d'arrêt puis 40 j de reprise
+  assert.ok(sans < moitie && moitie < 1 && fini === 1, JSON.stringify([sans, moitie, fini]));
+});
+
+test('calage : la vitesse critique est corrigée de son écart médian à tes courses passées', () => {
+  const runs: RunN[] = [];
+  // footings toutes les 2 j avec meilleurs efforts « tranquilles » (vitesse critique ≈ 50) ; courses à 60 tous les 2 mois
+  for (let d = 1; d < 500; d += 2) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(45, 10000), mms: { 180: 4.6, 300: 4.4, 600: 4.2, 1200: 4.05 } });
+  for (let d = 30; d < 500; d += 60) runs.push({ date: now - d * DAY, km: 10, mov: tempsPour(60, 10000), race: true });
+  const cs = sourcesNiveau({ now, runs }).sources.find((s) => s.type === 'cs')!;
+  assert.ok(/calée sur \d+ courses/.test(cs.detail) && cs.brut > 59 && cs.brut < 61, cs.detail + ' ' + cs.brut);
+});
+
+test('version 3 : une période sans sortie ni rien de la montre n’est pas une pause (couru sans montre ?)', () => {
+  const S: Source[] = [{ type: 'course', label: 'Course', detail: '', date: now - 70 * DAY, brut: 60, m: 10000, s: 0.02 }];
+  const jours = [...tous(now - 90 * DAY, now - 70 * DAY), now - DAY]; // 69 jours sans sortie jusqu'à hier
+  const arret = combiner(S, { now, jours, preuve: () => true }).sources[0];
+  const inconnu = combiner(S, { now, jours, preuve: () => false }).sources[0];
+  assert.ok(arret.pause.f < 0.9 && inconnu.pause.f === 1 && inconnu.pause.inconnue && inconnu.sigma > arret.sigmaMesure, JSON.stringify([arret.pause, inconnu.pause, inconnu.sigma]));
 });
