@@ -294,3 +294,29 @@ test('chrono saisi : écarté s’il double une course retenue, gardé si la sor
   const saisis = S.filter((s) => s.type === 'saisi');
   assert.deepEqual(saisis.map((s) => s.m), [42195], 'seul le marathon saisi compte (le semi double la course mesurée)');
 });
+
+test('course sans dénivelé reçu : signalée, et elle compte moins quand elle tire le niveau vers le bas', () => {
+  const runs: RunN[] = [
+    { date: now - 20 * DAY, km: 21.1, mov: tempsPour(64, 21097.5), name: 'Semi', race: true, asc: 30 },
+    { date: now - 60 * DAY, km: 10, mov: tempsPour(64, 10000), name: '10 km', race: true, asc: 20 },
+    { date: now - 90 * DAY, km: 23, mov: tempsPour(57, 23000), name: 'Course', race: true },
+  ];
+  const S = sourcesNiveau({ now, runs }).sources;
+  const sans = S.find((s) => s.m === 23000)!;
+  assert.ok(sans.minorant && /dénivelé non reçu/.test(sans.detail));
+  const N = combiner(S, { now, jours: runs.map((r) => r.date) });
+  const j = N.sources.find((s) => s.m === 23000)!;
+  assert.match(j.raison, /dénivelé non reçu/);
+  const sansDrapeau = combiner(S.map((s) => ({ ...s, minorant: undefined })), { now, jours: runs.map((r) => r.date) });
+  assert.ok(N.vdot! > sansDrapeau.vdot!, `${N.vdot} contre ${sansDrapeau.vdot}`);
+});
+
+test('cardio pas encore calé sur des courses : ne compte pas quand des courses donnent le niveau', () => {
+  const v = 1000 / 240, hr = 150;
+  const run = (j: number): RunN => ({ date: now - j * DAY, km: 10, mov: 3000, hrQ: { ok: true, r: [] }, blocs: [{ v, hr }, { v, hr }, { v, hr }] });
+  const avec = sourcesNiveau({ now, runs: [run(1), run(3), run(5), run(7), { date: now - 30 * DAY, km: 10, mov: tempsPour(60, 10000), race: true, asc: 10 }], hrMax: 190, hrRest: 50 });
+  assert.ok(!avec.sources.some((s) => s.type === 'cardio'));
+  assert.match(avec.absentes.find((a) => a.type === 'cardio')!.raison, /pas encore calé/);
+  const seul = sourcesNiveau({ now, runs: [run(1), run(3), run(5), run(7)], hrMax: 190, hrRest: 50 });
+  assert.ok(seul.sources.some((s) => s.type === 'cardio'), 'sans course, le cardio reste la seule estimation');
+});

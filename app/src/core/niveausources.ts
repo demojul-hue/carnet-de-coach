@@ -99,9 +99,10 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   // (2,5 %), seulement un cardio à fond (3,5 % : un tempo ou une sortie rapide peut passer pour une course ; règle de terrain)
   courses.forEach((r) => { const parNom = COURSE_RE.test(r.name || '');
     const dp = Math.round(r.asc || r.elev || 0);
+    const dpInconnu = r.asc == null && !r.elev;
     sources.push({ type: 'course', label: LIB.course, date: r.date, brut: vdPlat(r), m: r.km * 1000, groupe: 'sortie:' + r.date,
-      s: r.race ? 0.02 : parNom ? 0.025 : 0.035,
-      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : ''}` }); });
+      s: r.race ? 0.02 : parNom ? 0.025 : 0.035, minorant: dpInconnu || undefined,
+      detail: `${r.name ? r.name + ' · ' : ''}${km(r.km * 1000)} en ${hms(r.mov)} le ${jour(r.date)}${r.race ? ' (marquée course)' : parNom ? '' : ' (reconnue au cardio)'}${dp >= 10 ? ` · D+ ${dp} m, ramené au plat (${hms(platS(r))})` : dpInconnu ? ' · dénivelé non reçu' : ''}` }); });
   if (!courses.length) absent('course', 'aucune course de 3 km ou plus dans les 12 derniers mois (nom de course, type « course », ou cardio à fond)');
 
   // 2. chronos saisis (onboarding), sauf s'ils doublent une course déjà retenue ci-dessus
@@ -190,7 +191,15 @@ export function sourcesNiveau(E: Entree): SourcesNiveau {
   const caler = (type: TypeSource, valeur: (t: number) => number | null) => {
     const src = sources.find((x) => x.type === type); if (!src || !passees.length) return;
     const d = passees.map((c) => { const v = valeur(c.date - 2 * DAY); return v ? vdPlat(c) - v : null; }).filter((x): x is number => x != null);
-    if (d.length < 2) return;
+    if (d.length < 2) {
+      // cardio jamais confronté à tes courses (il faut le détail seconde par seconde avant 2 courses) : il ne compte pas
+      // tant que des courses donnent ton niveau (judo, 20 déc. 2026 : cardio brut à 11 points sous ses courses)
+      if (type === 'cardio' && sources.some((x) => x.type === 'course' || x.type === 'saisi')) {
+        sources.splice(sources.indexOf(src), 1);
+        absent('cardio', 'pas encore calé sur tes courses : il ne compte qu’après 2 courses avec le cardio détaillé');
+      }
+      return;
+    }
     const m = med(d), moy = d.reduce((a, b) => a + b, 0) / d.length, sd = Math.sqrt(d.reduce((a, b) => a + (b - moy) ** 2, 0) / (d.length - 1));
     src.brut += m; src.s = Math.max(ERREUR[type].s, sd / src.brut);
     src.detail += ` · calée sur ${d.length} courses : ${m >= 0 ? '+' : '−'}${String(Math.round(Math.abs(m) * 10) / 10).replace('.', ',')} point${Math.abs(m) >= 2 ? 's' : ''}`;
