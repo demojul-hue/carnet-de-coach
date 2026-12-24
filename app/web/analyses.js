@@ -1,4 +1,4 @@
-/* Analyses : chaque sortie des 12 dernières semaines, jugée sur ce qui a été couru (core/qualite.ts, core/blocs.ts).
+/* Analyses : les 7 dernières sorties (les 12 dernières semaines résumées en diagramme), jugée sur ce qui a été couru (core/qualite.ts, core/blocs.ts).
    Une ligne par sortie ; touchée, elle s'ouvre : structure de la séance (échauffement, blocs, récupérations, retour au calme),
    tableau des blocs contre l'allure de référence, ce qui a marché, ce qui est à revoir, repères, comparaison avec la
    séance du même type la plus récente, conseil et sources. Aucune donnée d'exemple : sans sortie, l'écran le dit. */
@@ -14,9 +14,8 @@
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const ZONE = { R: 'vitesse', I: 'VO2max', T: 'seuil', M: 'marathon', E: 'facile' };
   const SRC = { seiler2010: 'Seiler 2010', stoggl2014: 'Stöggl et Sperlich 2014', friel: 'Friel 2016 (repère de terrain)', maunder2021: 'Maunder et al. 2021', jeukendrup2014: 'Jeukendrup 2014', daniels: 'Daniels, Running Formula', billat1996: 'Billat et Koralsztein 1996', buchheit2014: 'Buchheit 2014', abbiss2008: 'Abbiss et Laursen 2008' };
-  const FILTRES = [['tout', 'Toutes'], ['qualite', 'Qualité'], ['longue', 'Longues'], ['facile', 'Footings']];
-  const filtre = (x, f) => f === 'tout' || (f === 'qualite' ? ['vo2', 'seuil', 'course'].includes(x.f) : x.f === f);
-  let F = 'tout';
+  const NB = 7; // la liste ne montre que les 7 dernières sorties (demande de judo, 24 déc.) ; le reste est résumé par le diagramme
+  let ext = -1; // sortie plus ancienne ouverte depuis une autre page : ajoutée à la liste le temps de la lire
   const PO = window.TempoVrai && window.TempoVrai.polar;
   const pc = (x) => `${Math.round(x * 100)} %`;
   const barre3 = (t, cls) => `<div class="po-bar ${cls || ''}" aria-hidden="true"><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i></div>`;
@@ -96,11 +95,21 @@
       ${x.q ? detail(x) : ''}
     </details>`;
   }
+  // productives et non productives, semaine par semaine (toutes les sorties analysées) : un carré par sortie
+  function verdicts() {
+    const DAY = 864e5, l0 = new Date(); l0.setHours(0, 0, 0, 0); l0.setDate(l0.getDate() - ((l0.getDay() + 6) % 7));
+    const N = 13; // 84 jours de sorties couvrent jusqu'à 13 semaines commencées un lundi
+    const sem = Array.from({ length: N }, (_, k) => ({ lundi: l0.getTime() - (N - 1 - k) * 7 * DAY, xs: [] }));
+    L.forEach((x) => { if (!x.quand) return; const k = N - 1 - Math.floor((l0.getTime() + 7 * DAY - 1 - x.quand) / (7 * DAY)); if (k >= 0 && k < N) sem[k].xs.push(x); });
+    const ord = { prod: 0, part: 1, peu: 2 };
+    return `<div class="an-vw" aria-label="Sorties semaine par semaine, 13 semaines">${sem.map((w, k) => { const d = new Date(w.lundi);
+      return `<span class="an-vc"><span class="an-vq">${w.xs.slice().sort((a, b) => (ord[a.vd] ?? 3) - (ord[b.vd] ?? 3)).map((x) => `<i class="v-${x.vd || 'na'}"></i>`).join('')}</span><small class="mono">${(N - 1 - k) % 2 ? '' : `${d.getDate()}/${d.getMonth() + 1}`}</small></span>`; }).join('')}</div>`;
+  }
   function rendre() {
     if (!L.length) { root.innerHTML = '<div class="empty-card"><p>Tes sorties s’afficheront ici dès ta première synchro avec ta montre.</p></div>'; return; }
     const n = (v) => L.filter((x) => x.vd === v).length;
     const tot = L.length, P = n('prod'), C = n('part'), K = n('peu');
-    const liste = L.map((x, i) => [x, i]).filter(([x]) => filtre(x, F));
+    const liste = L.map((x, i) => [x, i]).filter(([, i]) => i < NB || i === ext);
     let mois = '', h = '';
     liste.forEach(([x, i]) => { const d = new Date(x.quand || 0); const m = x.quand ? `${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][d.getMonth()]} ${d.getFullYear()}` : ''; if (m && m !== mois) { mois = m; h += `<p class="an-m mono">${m}</p>`; } h += ligne(x, i); });
     root.innerHTML = `
@@ -108,24 +117,21 @@
         <p class="an-big"><b>${tot}</b><span>sorties analysées</span></p>
         <div class="an-bar" aria-hidden="true"><i class="v-prod" style="flex-grow:${P}"></i><i class="v-part" style="flex-grow:${C}"></i><i class="v-peu" style="flex-grow:${K}"></i></div>
         <p class="an-cnt mono"><span class="verdict-w v-prod"><i></i><span>${P} productives</span></span><span class="verdict-w v-part"><i></i><span>${C} correctes</span></span><span class="verdict-w v-peu"><i></i><span>${K} peu productives</span></span></p>
+        ${verdicts()}
       </section>
       ${polarHTML()}
-      <div class="an-f" role="group" aria-label="Filtrer les sorties">${FILTRES.map(([k, l]) => `<button type="button" class="ctl" data-anf="${k}" aria-pressed="${k === F}">${l}</button>`).join('')}</div>
-      <div class="an-list">${h || '<p class="grey an-vide">Aucune sortie de ce type sur la période.</p>'}</div>
+      <div class="sec-h an-lh"><span class="mono">Dernières sorties</span><span class="mono">${Math.min(NB, tot)} sur ${tot}</span></div>
+      <div class="an-list">${h}</div>
       <p class="an-meth">Chaque sortie est jugée sur ce que tu as couru : Tempo retrouve l’échauffement, les blocs et les récupérations dans les tours de ta montre (sinon dans les temps au kilomètre), compare l’allure des blocs à tes allures de référence et, avec une ceinture cardio, ton cardio. Le plan sert seulement à reconnaître le type de séance quand les données ne suffisent pas.</p>`;
   }
   rendre();
-  root.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-anf]'); if (!b) return;
-    F = b.dataset.anf; rendre();
-  });
   // ouvrir l'analyse d'une sortie depuis une autre page (fiche « Tes dernières séances »)
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-analyse]'); if (!b) return;
     e.stopPropagation(); const t = +b.dataset.analyse;
     const close = $('#sheet-close'); if (close) close.click();
     const tab = $('#tabbar .tab[data-tab="analyses"]'); if (tab) tab.click();
-    if (F !== 'tout') { F = 'tout'; rendre(); }
+    const i = L.findIndex((x) => +x.date === t); if (i >= NB && i !== ext) { ext = i; rendre(); }
     setTimeout(() => { const d = $(`.an-s[data-date="${t}"]`, root); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 450);
   }, true);
 })();

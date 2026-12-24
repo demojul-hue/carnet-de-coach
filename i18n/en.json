@@ -8912,6 +8912,8 @@
 "Remonter la charge de fond par blocs de {0} semaines en hausse ({1} à {2} %) puis {3} semaine légère.": "Rebuild base load in blocks of {0} rising weeks ({1} to {2} %) then {3} lighter week.",
 "Remonter la charge de fond par blocs de {0} semaines en hausse ({1} à {2} %) puis {3} semaine légère": "Rebuild base load in blocks of {0} rising weeks ({1} to {2} %) then {3} lighter week",
 "L’effort perçu est un bon indicateur de la charge réelle. Quand il est très haut ou que la fatigue s’installe, raccourcir la séance tout de suite coûte moins que de forcer.": "Perceived effort is a good indicator of real load. When it is very high or fatigue sets in, shortening the session right away costs less than pushing through.",
-"VDOT actuel": "Current VDOT",
+"Dernières sorties": "Latest runs",
+"Sorties semaine par semaine, {0} semaines": "Runs week by week, {0} weeks"
+}"VDOT actuel": "Current VDOT",
 "L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.": "The estimate follows your current VDOT: it changes with your sessions and races."
 }
