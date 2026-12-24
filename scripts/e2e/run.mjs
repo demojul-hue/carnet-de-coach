@@ -234,14 +234,11 @@ await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click
 const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
   return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
 ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc · en charge' && ga.s.charge && ga.li === 1 && ga.v >= 2 && ga.edit, `course en charge dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
-// « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), et retour possible au plan d'avant
+// « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), sans retour au plan d'avant (retiré le 24 déc. 2026)
 const pv = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length }; });
 await marquer(p); await p.evaluate(() => window.TempoOnboarding.majPlan()); await pret(p);
 const pm = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
-ok(pm.v >= pv.v * 0.9 && pm.b, `mise à jour du plan : volume de départ ${pv.v} → ${pm.v} km, retour au plan d’avant proposé`);
-await marquer(p); await p.evaluate(() => document.querySelector('#s-plan [data-plan-avant]').click()); await pret(p);
-const pr = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length, b: !!document.querySelector('#s-plan [data-plan-avant]') }; });
-ok(pr.v === pv.v && pr.n === pv.n && pr.c === pv.c && !pr.b, 'retour au plan d’avant : plan restauré à l’identique');
+ok(pm.v >= pv.v * 0.9 && !pm.b, `mise à jour du plan : volume de départ ${pv.v} → ${pm.v} km, sans bouton de retour au plan d’avant`);
 // plan fait ou relevé par la version annulée du 11 déc. (PLAN_V 16, niveau relevé par une performance) : refait d'office au calcul d'avant
 const va = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const v0 = j.EP.vdot; j.EP.v = 16; j.EP.vdot = Math.round((v0 + 3) * 10) / 10; j.EP.releves = [{ at: Date.now(), de: v0, a: j.EP.vdot, n: 1, ecart: 3, perf: '10 km en 35:00' }]; localStorage.setItem('tempo-profil', JSON.stringify(j)); return v0; });
 await p.reload(); await p.waitForFunction(() => { try { return JSON.parse(localStorage.getItem('tempo-profil')).EP.v > 16; } catch (e) { return false; } }, null, { timeout: 60000 }).catch(() => {}); await pret(p);
@@ -453,11 +450,11 @@ await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p
 // Aujourd'hui : moment où la récupération sera complète, sous la batterie
 const rcp = await p.evaluate(() => document.querySelector('#s-jour .dispo-recup')?.textContent || '');
 ok(/Récupération complète/.test(rcp), `Aujourd’hui : « ${rcp} »`);
-// Plan : « D'où vient cette fourchette ? » montre les vraies données du plan (plus la fiche d'exemple du prototype)
+// Plan : toucher « Estimé aujourd'hui » montre les vraies données du plan (plus la fiche d'exemple du prototype)
 await onglet(p, 'plan');
-await p.evaluate(() => document.querySelector('#s-plan .goal-src')?.click()); await p.waitForTimeout(1200);
+await p.evaluate(() => document.querySelector('#s-plan .goal-est')?.click()); await p.waitForTimeout(1200);
 const fsh = await p.evaluate(() => ({ t: document.querySelector('#sheet-b')?.closest('[role="dialog"], .sheet')?.textContent || document.body.textContent, h: (document.querySelector('#s-plan .goal-kv dd:nth-of-type(2)') || document.querySelectorAll('#s-plan .goal-kv dd')[1])?.textContent || '' }));
-ok(!/11 avril|54,8|3:10 – 3:20/.test(fsh.t) && /VDOT/.test(fsh.t), 'fourchette du chrono : vraies données du plan, plus l’exemple du prototype');
+ok(!/11 avril|54,8|3:10 – 3:20/.test(fsh.t) && /VDOT actuel/.test(fsh.t), 'fourchette du chrono : vraies données du plan, plus l’exemple du prototype');
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
 await onglet(p, 'jour');
 // six cases : une explication en mots simples quand on touche une case
