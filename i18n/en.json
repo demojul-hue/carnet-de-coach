@@ -8908,5 +8908,7 @@
 "repères publiés": "published benchmarks",
 "pas de VDOT actuel": "no current VDOT",
 "Projection à {0} semaines": "{0}-week projection",
-"Analyse en cours": "Analysis in progress"
+"Analyse en cours": "Analysis in progress",
+"Dernières sorties": "Latest runs",
+"Sorties semaine par semaine, {0} semaines": "Runs week by week, {0} weeks"
 }

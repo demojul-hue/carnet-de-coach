@@ -155,3 +155,15 @@ button.bi-d{min-height:44px;border-color:var(--ink);cursor:pointer}
 .bi-st{display:flex;flex-direction:column;min-width:0;font-size:14px}
 .bi-st small{font-size:11px;opacity:.7;font-family:var(--mono);overflow-wrap:anywhere}
 @media (prefers-reduced-motion: reduce){.bi-scan i,.bi-scan b,.bi-steps li.en-cours i{animation:none}.bi-scan b{display:none}}
+/* productives / non productives, semaine par semaine : un carré par sortie */
+.an-vw{display:flex;gap:4px;margin:16px 0 0;align-items:flex-end}
+.an-vc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.an-vq{display:flex;flex-direction:column-reverse;gap:2px;width:100%;max-width:18px;min-height:10px}
+.an-vq i{display:block;height:8px;border-radius:1.5px;animation:an-grow .9s cubic-bezier(.16,1,.3,1) both}
+.an-vq .v-prod{background:var(--ink)}
+.an-vq .v-part{background:repeating-linear-gradient(135deg,var(--acc) 0 2px,transparent 2px 5px);box-shadow:inset 0 0 0 1.5px var(--acc)}
+.an-vq .v-peu{background:var(--acc)}
+.an-vq .v-na{background:color-mix(in srgb,var(--ink) 15%,transparent)}
+.an-vc small{font-size:8.5px;color:var(--grey);white-space:nowrap;min-height:11px}
+.an-lh{margin-top:22px}
+@media (prefers-reduced-motion: reduce){.an-vq i{animation:none}}
