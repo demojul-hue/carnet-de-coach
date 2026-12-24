@@ -13,6 +13,7 @@
 import { HttpError, kvGet, kvPut, kvDel, rand, iso, DAY } from './util.js';
 import { userEnv } from './session.js';
 import { garminActivities } from './garmin.js';
+import { polarActivities, polarConnected } from './polar.js';
 import { corosActivities, corosConnected } from './coros.js';
 
 const WIN = 91 * DAY;            // fenêtre de 3 mois
@@ -95,6 +96,8 @@ export async function refreshUser(env, uid, now = Date.now()) {
   const acts = []; const errors = [];
   if (E.GARMIN_API_KEY) { try { acts.push(...(await garminActivities(E, oldest, newest))); } catch (e) { errors.push('garmin : ' + e.message); } }
   if (await corosConnected(E)) { try { acts.push(...(await corosActivities(E, oldest, newest))); } catch (e) { errors.push('coros : ' + e.message); } }
+  // Suunto n'est pas relu ici : son quota (200 appels par semaine au départ) est gardé pour la synchro de l'appli
+  if (await polarConnected(E)) { try { acts.push(...(await polarActivities(E, oldest, newest))); } catch (e) { errors.push('polar : ' + e.message); } }
   const list = mergeEfforts(st.list, effortsFrom(acts), now);
   const runs = mergeEfforts(st.runs || [], acts.map((a) => ({ id: String(a.id), t: Date.parse(a.start_date), d: Math.round(+a.distance || 0) })).filter((r) => r.t && r.d >= 500), now);
   await kvPut(E, 'effs', { list, runs, full: st.full || (!errors.length && acts.length > 0), at: now });

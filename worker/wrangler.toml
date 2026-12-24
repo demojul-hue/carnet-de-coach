@@ -36,3 +36,5 @@ COROS_REGION = ""
 #   npx wrangler secret put APP_TOKEN
 #   npx wrangler secret put GARMIN_API_KEY      (option)
 #   npx wrangler secret put INTERVALS_API_KEY   (option)
+#   npx wrangler secret put POLAR_CLIENT_ID / POLAR_CLIENT_SECRET      (option : connexion Polar)
+#   npx wrangler secret put SUUNTO_CLIENT_ID / SUUNTO_CLIENT_SECRET / SUUNTO_SUBSCRIPTION_KEY      (option : connexion Suunto)

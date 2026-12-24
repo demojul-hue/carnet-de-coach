@@ -12,7 +12,7 @@ export function decodeFit(buf){
   if(buf.length<14)return null;
   const hs=buf[0];if(String.fromCharCode(buf[8],buf[9],buf[10],buf[11])!=='.FIT')return null;
   const end=Math.min(buf.length,hs+dv.getUint32(4,true));
-  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[],AL=[],DI=[];let pos=null,rr=0;
+  const defs={};let lastTs=0,p=hs;const T=[],D=[],H=[],S=[],C=[],L=[],AL=[],DI=[],SE=[];let pos=null,rr=0;
   function readData(def,p0,cts){
     if(p0+def.size>end)return end;
     let q=p0;
@@ -26,6 +26,13 @@ export function decodeFit(buf){
         else if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}
         q+=s}
       if(lap.t!=null&&lap.d!=null)L.push(lap);return p0+def.size}
+    // bilan de la séance (session) : sport, début et totaux, pour un fichier importé seul (core/fichiers.ts)
+    if(def.gm===18){const se={};for(const f of def.fields){const n=f[0],s=f[1];
+        if(s===1){const v=buf[q];if(v!==0xFF){if(n===5)se.sport=v;else if(n===6)se.sub=v;else if(n===16&&v>0)se.hr=v;else if(n===17&&v>0)se.hrMax=v}}
+        else if(s===2&&n===22){const v=dv.getUint16(q,def.le);if(v!==0xFFFF)se.asc=v}
+        else if(s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF){if(n===2)se.debut=v;else if(n===7)se.ecoule=v/1000;else if(n===8)se.t=v/1000;else if(n===9)se.d=v/100;else if(n===253)lastTs=v}}
+        q+=s}
+      SE.push(se);return p0+def.size}
     // capteurs branchés (device_info) : type de capteur (120 = cardio) et liaison (0-3 = ANT/ANT+/Bluetooth, 5 = intégré à la
     // montre) ; intervalles RR (hrv) : enregistrés presque seulement avec une ceinture cardio
     if(def.gm===23){const di={type:null,src:null};for(const f of def.fields){const n=f[0],s=f[1];if(n===1&&s===1&&buf[q]!==0xFF)di.type=buf[q];else if(n===25&&s===1&&buf[q]!==0xFF)di.src=buf[q];else if(n===253&&s===4){const v=dv.getUint32(q,def.le);if(v!==0xFFFFFFFF)lastTs=v}q+=f[1]}if(di.type!=null)DI.push(di);return p0+def.size}
@@ -67,7 +74,7 @@ export function decodeFit(buf){
     // fichiers FIT enchaînés (réglages puis activité) : on essaie le fichier suivant
     const nx=end+2;if(nx+14<buf.length&&String.fromCharCode(buf[nx+8],buf[nx+9],buf[nx+10],buf[nx+11])==='.FIT')return decodeFit(buf.subarray(nx));
     return null}
-  return {T,D,H,S,C,L,AL,DI,rr,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null};
+  return {T,D,H,S,C,L,AL,DI,SE,rr,pos:pos&&pos[1]!=null?[+pos[0].toFixed(4),+pos[1].toFixed(4)]:null};
 }
 export const BEST_D=[1000,1500,3000,5000,10000,21097.5,42195];
 export const MMS_T=[60,180,300,600,1200,1800,3600,5400,7200];

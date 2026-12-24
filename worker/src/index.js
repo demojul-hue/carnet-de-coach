@@ -5,6 +5,8 @@
  * Connecteurs directs et officiels :
  *   - Garmin : API personnelle (clé créée dans Garmin Connect, lecture seule) ;
  *   - COROS  : serveur MCP officiel, autorisation OAuth 2.0 (lecture + envoi de séances, expérimental) ;
+ *   - Polar  : API AccessLink v3 (OAuth 2.0, lecture seule) ;
+ *   - Suunto : Cloud API (OAuth 2.0, lecture seule, réservée aux partenaires de Suunto) ;
  *   - intervals.icu : option.
  *
  * Accès : chaque personne se connecte en reliant sa montre (bouton « Connecter ma COROS » ou clé Garmin
@@ -17,20 +19,30 @@
  *   GARMIN_API_KEY (secret)  option, pour le mode propriétaire uniquement
  *   COROS_REGION (texte)     option : eu, us ou cn si la redirection automatique pose problème
  *   INTERVALS_API_KEY (secret) option
+ *   POLAR_CLIENT_ID, POLAR_CLIENT_SECRET (secrets) option : ouvre la connexion Polar
+ *   SUUNTO_CLIENT_ID, SUUNTO_CLIENT_SECRET, SUUNTO_SUBSCRIPTION_KEY (secrets) option : ouvre la connexion Suunto
  *   ADMIN_CODE (secret)      option : code (12 caractères au moins) pour lire les retours dans Moi › Admin
  * Liaison KV nommée « KV » : obligatoire (sessions, jetons COROS, clés Garmin).
  */
-import { HttpError, kvGet, kvPut, kvDel, safeEqual, DATE_RE, iso, DAY } from './util.js';
+import { HttpError, kvGet, kvPut, kvDel, rand, safeEqual, DATE_RE, iso, DAY } from './util.js';
 import { envoyer, admin, mes } from './feedback.js';
 import { nolioActivities, nolioFetch, nolioPush, nolioPlan, cleValide } from './nolio.js';
 import { garminActivities, garminFit, garminWellness, garminProfile, garminToken, garminNiveau } from './garmin.js';
 import { identify, userEnv, newUid, createSession, deleteSession, createLink, getLink, completeLink, claimLink } from './session.js';
 import { corosActivities, corosFit, corosWellness, corosProfile, corosAssessment, corosNiveau, corosLoginUrl, corosCallback, corosConnected, corosDisconnect, corosPushWorkouts, corosQuota, corosRawSample, corosRawHealth, client as coros } from './coros.js';
+import { polarConfigure, polarConnected, polarLoginUrl, polarCallback, polarDisconnect, polarActivities, polarFit, polarWellness, polarProfile, polarNiveau } from './polar.js';
+import { suuntoConfigure, suuntoConnected, suuntoLoginUrl, suuntoCallback, suuntoDisconnect, suuntoActivities, suuntoFit, suuntoWellness } from './suunto.js';
 import { icuActivities, icuFit } from './intervals.js';
 import { refreshUser, getProfile, setProfile, createTeam, joinTeam, leaveTeam, teamsOf, getTeam, board, refreshLeague, invitesOf, inviteFriends, answerInvite } from './teams.js';
 import { registerOptions, registerVerify, loginOptions, loginVerify, recover, accountInfo, account, rename, setRecovery, getHealth, putHealth, friendsView, friendsOf, friendAction, searchUsers } from './accounts.js';
 
 const VERSION = '3.0.0';
+
+/** Montres reliées par une page d'autorisation OAuth classique : mêmes routes /<marque>/login et /<marque>/callback. */
+const OAUTH = {
+  polar: { nom: 'Polar', configure: polarConfigure, loginUrl: polarLoginUrl, callback: polarCallback, disconnect: polarDisconnect },
+  suunto: { nom: 'Suunto', configure: suuntoConfigure, loginUrl: suuntoLoginUrl, callback: suuntoCallback, disconnect: suuntoDisconnect },
+};
 
 function page(msg, ok = true, back) {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tempo</title>
@@ -62,7 +74,7 @@ export default {
       const P = url.pathname;
 
       // --- présentation : permet à l'appli de savoir qu'elle est servie par un serveur de synchro
-      if (P === '/hello') return json({ app: 'carnet-sync', version: VERSION, accounts: !!env.KV });
+      if (P === '/hello') return json({ app: 'carnet-sync', version: VERSION, accounts: !!env.KV, montres: { polar: !!env.KV && polarConfigure(env), suunto: !!env.KV && suuntoConfigure(env) } });
 
       // --- connexion COROS : pages ouvertes par le navigateur, sans en-tête d'autorisation
       if (P === '/coros/login') {
@@ -91,6 +103,25 @@ export default {
           else { await corosCallback(await userEnv(env, login.uid), state, url.searchParams.get('code')); await completeLink(env, login.link, login.uid); }
         } catch (e) { return page(e.message, false); }
         return page('COROS est connecté', true, url.origin + '/');
+      }
+
+      // --- connexion Polar et Suunto : même parcours (lien secret créé par l'appli, page de la marque, retour)
+      const om = P.match(/^\/(polar|suunto)\/(login|callback)$/);
+      if (om) {
+        const M = OAUTH[om[1]], redirect = `${url.origin}/${om[1]}/callback`, q = url.searchParams;
+        const expire = () => page('Lien de connexion expiré : relance la connexion depuis l’appli.', false);
+        if (!env.KV || !M.configure(env)) return page(`La connexion ${M.nom} n’est pas encore ouverte sur ce serveur.`, false);
+        if (om[2] === 'login') {
+          const linkId = q.get('link'), link = await getLink(env, linkId); if (!link || link.done) return expire();
+          const state = rand(24); await kvPut(env, 'login:' + state, { marque: om[1], uid: link.uid || newUid(), link: linkId }, 900);
+          return Response.redirect(M.loginUrl(env, redirect, state), 302);
+        }
+        if (q.get('error')) return page(`Autorisation ${M.nom} refusée`, false);
+        const state = q.get('state') || '', login = await kvGet(env, 'login:' + state); if (!login || login.marque !== om[1]) return expire();
+        await kvDel(env, 'login:' + state);
+        try { await M.callback(await userEnv(env, login.uid), q.get('code'), redirect, login.uid); await completeLink(env, login.link, login.uid); }
+        catch (e) { return page(e.message, false); }
+        return page(`${M.nom} est connecté`, true, url.origin + '/');
       }
 
       if (!okOrigin) return reply('Origine non autorisée : ajoute l’adresse de l’appli dans ALLOWED_ORIGIN.', 403);
@@ -153,7 +184,7 @@ export default {
       if (!who) return reply('Connecte ta montre depuis l’appli (ou vérifie ton code d’accès).', 401);
       const E = who.env; const hasKV = !!env.KV;
       const garmin = !!E.GARMIN_API_KEY, icu = who.owner && !!env.INTERVALS_API_KEY, nolio = !!E.NOLIO_KEY;
-      const corosOn = hasKV && (await corosConnected(E));
+      const corosOn = hasKV && (await corosConnected(E)), polarOn = hasKV && (await polarConnected(E)), suuntoOn = hasKV && (await suuntoConnected(E));
 
       if (P === '/ping') return json({ ok: true, version: VERSION });
       if (P === '/logout' && post) { if (who.token) await deleteSession(env, who.token); return json({ ok: true }); }
@@ -170,6 +201,9 @@ export default {
         return json(await nolioPush(E, b.sessions, b.dryRun !== false));
       }
       if (P === '/garmin/disconnect' && post) { if (!who.owner) { await kvDel(E, 'garmin_key'); await kvDel(E, 'garmin_token'); } return json({ ok: true }); }
+
+      const od = P.match(/^\/(polar|suunto)\/disconnect$/);
+      if (od && post) { await OAUTH[od[1]].disconnect(E); return json({ ok: true }); }
 
       // --- profil, équipes et concours « Most Improved Runner » (comptes connectés par la montre uniquement)
       if (P === '/me' || P.startsWith('/me/') || P === '/teams' || P.startsWith('/teams/') || P === '/friends' || P.startsWith('/friends/') || P.startsWith('/users/') || P === '/account/rename' || P === '/account/recovery') {
@@ -206,7 +240,8 @@ export default {
       if (P === '/status') {
         const q = corosOn ? await corosQuota(E) : null;
         return json({ version: VERSION, account: who.owner ? 'owner' : 'user', garmin: { configured: garmin, canConnect: hasKV && !who.owner, refusee: garmin ? !!(await kvGet(E, 'garmin_refusee')) : false },
-          coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null }, intervals: { configured: icu }, nolio: { configured: hasKV, connected: nolio } });
+          coros: { configured: hasKV, connected: corosOn, fitLeft: q ? Math.max(0, 50 - q.n) : null },
+          polar: { configured: polarConfigure(E), connected: polarOn }, suunto: { configured: suuntoConfigure(E), connected: suuntoOn }, intervals: { configured: icu }, nolio: { configured: hasKV, connected: nolio } });
       }
 
       // Diagnostic détaillé, utilisé par le bouton « Tester la connexion » de l'appli.
@@ -225,7 +260,9 @@ export default {
           await check('coros_health', async () => corosRawHealth(E));
         }
         if (nolio) await check('nolio_activities', async () => { const a = await nolioActivities(E, iso(Date.now() - 30 * DAY), iso(Date.now() + DAY), { other: true }); return `${a.length} séance(s) sur 30 jours`; });
-        if (!garmin && !corosOn && !icu && !nolio) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : connecte COROS ou ajoute ta clé Garmin.' });
+        if (polarOn) await check('polar_activities', async () => { const a = await polarActivities(E, iso(Date.now() - 30 * DAY), iso(Date.now() + DAY), { other: true }); return `${a.length} séance(s) sur 30 jours`; });
+        if (suuntoOn) await check('suunto_activities', async () => { const a = await suuntoActivities(E, iso(Date.now() - 30 * DAY), iso(Date.now() + DAY), { other: true }); return `${a.length} séance(s) sur 30 jours`; });
+        if (!garmin && !corosOn && !icu && !nolio && !polarOn && !suuntoOn) out.checks.push({ name: 'sources', ok: false, error: 'Aucune montre connectée : relie ta montre depuis Moi.' });
         return json(out);
       }
 
@@ -235,9 +272,11 @@ export default {
         // course à pied, plus le vélo et la natation (charge d'entraînement, plans de triathlon) ; fichiers .fit seulement pour la course
         if (garmin) add('garmin', garminActivities(E, oldest, newest, { other: true }).then((l) => l.map((a) => ({ ...a, fit: a.type === 'Run' }))));
         if (corosOn) add('coros', corosActivities(E, oldest, newest, { other: true }));
+        if (polarOn) add('polar', polarActivities(E, oldest, newest, { other: true }));
+        if (suuntoOn) add('suunto', suuntoActivities(E, oldest, newest, { other: true }));
         if (icu) add('intervals', icuActivities(E, oldest, newest, { other: true }));
         if (nolio) add('nolio', nolioActivities(E, oldest, newest, { other: true }));
-        if (!jobs.length) return reply(who.owner ? 'Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.' : 'Aucune montre connectée : appuie sur « Connecter ma COROS » ou ajoute ta clé Garmin.', 409);
+        if (!jobs.length) return reply(who.owner ? 'Aucune source configurée : ajoute GARMIN_API_KEY ou connecte COROS.' : 'Aucune montre connectée : relie ta montre depuis Moi.', 409);
         const activities = (await Promise.all(jobs)).flat().sort((a, b) => String(a.start_date).localeCompare(String(b.start_date)));
         return json({ activities, errors });
       }
@@ -248,6 +287,8 @@ export default {
         // chaque journée garde sa provenance (src) : le moteur adaptatif sait d'où vient chaque mesure
         if (garmin) parts.push(garminWellness(E, oldest, newest).then((r) => ({ ...r, src: 'garmin' })).catch((e) => ({ days: [], src: 'garmin', errors: [{ source: 'garmin', message: e.message }] })));
         if (corosOn) parts.push(corosWellness(E, oldest, newest).then((r) => ({ ...r, src: 'coros' })).catch((e) => ({ days: [], src: 'coros', errors: [{ source: 'coros', message: e.message }] })));
+        if (polarOn) parts.push(polarWellness(E, oldest, newest).then((r) => ({ ...r, src: 'polar' })));
+        if (suuntoOn) parts.push(suuntoWellness(E, oldest, newest).then((r) => ({ ...r, src: 'suunto' })));
         const map = {};
         for (const r of await Promise.all(parts)) { errors.push(...r.errors); for (const d of r.days) { const o = map[d.date] || {}; map[d.date] = { ...o, ...d, src: [...new Set([...(o.src || []), r.src])] }; } }
         return json({ days: Object.values(map).sort((a, b) => a.date.localeCompare(b.date)), errors });
@@ -257,6 +298,7 @@ export default {
         const out = {};
         if (garmin) Object.assign(out, { garmin: await garminProfile(E).catch((e) => ({ error: e.message })) });
         if (corosOn) Object.assign(out, { coros: await corosProfile(E).catch((e) => ({ error: e.message })) });
+        if (polarOn) Object.assign(out, { polar: await polarProfile(E).catch((e) => ({ error: e.message })) });
         return json(out);
       }
 
@@ -265,6 +307,7 @@ export default {
         const out = {};
         if (garmin) Object.assign(out, { garmin: await garminNiveau(E).catch((e) => ({ error: e.message })) });
         if (corosOn) Object.assign(out, { coros: await corosNiveau(E).catch((e) => ({ error: e.message })) });
+        if (polarOn) Object.assign(out, { polar: await polarNiveau(E).catch((e) => ({ error: e.message })) });
         return json(out);
       }
       if (P === '/assessment') { if (!corosOn) return reply('COROS n’est pas connecté.', 409); return json(await corosAssessment(E)); }
@@ -283,6 +326,8 @@ export default {
         let bytes;
         if (src === 'garmin' && garmin) bytes = await garminFit(E, id);
         else if (src === 'coros' && corosOn) bytes = await corosFit(E, id);
+        else if (src === 'polar' && polarOn) bytes = await polarFit(E, id);
+        else if (src === 'suunto' && suuntoOn) bytes = await suuntoFit(E, id);
         else if (src === 'icu' && icu) bytes = await icuFit(E, id);
         else return reply('Source inconnue ou non configurée', 404);
         return reply(bytes, 200, { 'Content-Type': 'application/vnd.ant.fit' });
