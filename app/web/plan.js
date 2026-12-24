@@ -633,7 +633,7 @@
       const F2 = fut();
       const q = F2.find(({ s }) => isHard(s)); if (q) change(q.s, q.k, why + ' : un bloc de moins.', lighten);
       const e = F2.find(({ s }) => s.f === 'e' && !touched.has(s)); if (e) change(e.s, e.k, why + ' : footing raccourci de 20 %.', (x) => scale(x, 0.8));
-      notes.push('L’effort perçu est un bon indicateur de la charge réelle. Quand il est très haut ou que la fatigue s’installe, alléger tout de suite coûte moins que de forcer.'); srcs.push('foster', 'meeusen');
+      notes.push('L’effort perçu est un bon indicateur de la charge réelle. Quand il est très haut ou que la fatigue s’installe, raccourcir la séance tout de suite coûte moins que de forcer.'); srcs.push('foster', 'meeusen');
     }
     if (F.rpe && F.rpe <= 2 && isHard(self)) notes.push('Séance dure ressentie facile : bon signe. Tempo garde le plan ; si ça se répète, le dynamique relèvera les allures lundi.');
     return { changes, notes, srcs };

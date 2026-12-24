@@ -205,7 +205,7 @@ function e3(W: Semaine[], P: ReturnType<typeof pauses>): Erreur | null {
   return { id: 'E3', titre: 'Volume irrégulier', gravite: Math.min(1, Math.max(cv - 0.25, creuses.length / R.length) / 0.4), ordre: 0,
     constat: `${pl(creuses.length, 'semaine')} sous la moitié de ton volume habituel (${Math.round(m)} km) sur les 12 derniers mois, hors arrêts ; le volume varie de ${pc(cv)} d’une semaine à l’autre.`,
     pourquoi: 'Le corps s’adapte à une charge répétée : des semaines creuses non prévues font perdre une partie du travail des semaines pleines.',
-    action: `Garder au moins ${Math.max(2, Math.round(med(pleines.map((w) => w.n))) - 1)} sorties même les semaines chargées, quitte à les raccourcir ; les semaines allégées se prévoient (1 sur 3 ou 4).`,
+    action: `Garder au moins ${Math.max(2, Math.round(med(pleines.map((w) => w.n))) - 1)} sorties même les semaines chargées, quitte à les raccourcir ; les semaines légères se prévoient (1 sur 3 ou 4).`,
     quand: creuses.map((w) => w.t).reverse(), semaines: true, confirme: R.length >= 20, base: `${R.length} semaines`, gain: null, src: ['daniels'], terrain: true };
 }
 
@@ -560,7 +560,7 @@ function p4(Q: ReturnType<typeof quotidien>, now: number): Profond | null {
   return { id: 'P4', titre: 'Charge de fond (forme chronique)', alerte: plat || d26 < -0.15, terrain: true, src: ['banister1991', 'coggan'],
     constat: `Charge de fond (moyenne exponentielle 42 j) : ${Math.round(c0)} aujourd’hui, ${Math.round(c13)} il y a 3 mois, ${Math.round(c26)} il y a 6 mois ; pic de l’année ${Math.round(pic)}.`,
     lecture: plat ? 'Elle ne monte plus depuis 6 mois : sans surcharge progressive, le corps n’a plus de raison de s’adapter.' : d26 < -0.15 ? `Elle a baissé de ${pc(-d26)} en 6 mois : ta forme de fond s’érode.` : `Elle a ${d26 > 0 ? 'monté' : 'baissé'} de ${pc(Math.abs(d26))} en 6 mois.`,
-    action: plat || d26 < -0.15 ? 'Remonter la charge de fond par blocs de 3 semaines en hausse (+5 à 10 %) puis 1 semaine allégée.' : undefined,
+    action: plat || d26 < -0.15 ? 'Remonter la charge de fond par blocs de 3 semaines en hausse (+5 à 10 %) puis 1 semaine légère.' : undefined,
     base: `${Q.length} jours de charge` };
 }
 
