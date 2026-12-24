@@ -8959,6 +8959,8 @@
 "Polar limite le nombre de requêtes : réessaie dans quelques minutes.": "Polar is limiting requests: try again in a few minutes.",
 "Suunto limite le nombre de requêtes : la suite arrivera à une prochaine synchro.": "Suunto is limiting requests: the rest will arrive at a later sync.",
 "sans date, pas comptée": "undated, not counted",
+"Dernières sorties": "Latest runs",
+"Sorties semaine par semaine, {0} semaines": "Runs week by week, {0} weeks",
 "VDOT actuel": "Current VDOT",
 "L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.": "The estimate follows your current VDOT: it changes with your sessions and races."
 }
