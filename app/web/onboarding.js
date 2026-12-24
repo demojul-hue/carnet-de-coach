@@ -1050,13 +1050,11 @@
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
   function accordMedical() { O.santeAccord = Date.now(); return majPlan(); }
-  function majPlan(garderAvant = true) {
+  function majPlan() {
     if (!O.g || !O.g.type) return false;
     rafraichirMesures();
     if (O.g.type === 'course' && (!O.g.date || gWeeksOf(O.g.date) < 1)) return false;
     let EP = null; try { EP = window.TempoEngine.buildPlan(engineInput()); } catch (e) { console.error(e); return false; }
-    // l'ancien plan est gardé : « Revenir à mon plan d'avant » dans le Plan
-    if (garderAvant) try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.EP) localStorage.setItem('tempo-plan-avant', JSON.stringify({ at: Date.now(), EP: j.EP })); } catch (e) {}
     marquerPlan(EP); persist(EP, 'plan'); location.reload(); return true;
   }
   function buildPlan() {
@@ -1131,6 +1129,7 @@
     try { localStorage.setItem('tempo-profil', JSON.stringify({ v: 2, at: Date.now(), O: { ...O, gkey: '', connecting: false }, EP: EP || null })); localStorage.removeItem(OB_KEY); } catch (e) {}
   }
   function restore() {
+    try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {} // copie du plan d'avant : retirée le 24 déc. 2026, elle ne sert plus
     let j = null; try { j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); } catch (e) {}
     if (!j || j.v !== 2) return false;
     O = Object.assign(fresh(), j.O); personalize();
@@ -1261,7 +1260,7 @@
   document.addEventListener('click', (e) => {
     // Moi › Refaire l'onboarding : tout repart de zéro (demande de judo, 18 déc. 2026, séances comprises) ; deux touches pour
     // éviter un effacement par erreur. Réponses, chronos, objectif, plan, test d'effort, chronos officiels et séances effacés ;
-    // la connexion à la montre reste. Le plan d'avant est gardé 30 jours (Plan › revenir au plan d'avant).
+    // la connexion à la montre reste.
     // Moi › Exporter mes données (demande de judo, 19 déc. 2026) : un fichier JSON, partagé si le téléphone le permet
     const ex = e.target.closest('[data-export]');
     if (ex) {
@@ -1291,7 +1290,6 @@
     if (rz) {
       const sp = rz.querySelector('span');
       if (!rz.dataset.arme) { rz.dataset.arme = '1'; rz.dataset.txt = sp.textContent; sp.textContent = 'Touche encore pour tout effacer'; setTimeout(() => { if (rz.dataset.arme) { delete rz.dataset.arme; sp.textContent = rz.dataset.txt; } }, 5000); return; }
-      try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.EP && !j.EP.nolio) localStorage.setItem('tempo-plan-avant', JSON.stringify({ at: Date.now(), EP: j.EP })); } catch (err) {}
       ['tempo-profil', OB_KEY, 'tempo-test', 'tempo-fcmax', 'coach-results'].forEach((k) => { try { localStorage.removeItem(k); } catch (err) {} });
       try { sessionStorage.removeItem('tempo-onglet'); } catch (err) {}
       Promise.resolve(D().effacerSeances && D().effacerSeances()).catch(() => {}).then(() => location.reload()); return;
@@ -1303,23 +1301,14 @@
   const slow = () => { window.TempoSpeed = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--s')) || 1; };
   ['#slowmo', '#mini-slow'].forEach((s) => { const el = $(s); if (el) el.addEventListener('click', () => setTimeout(slow, 0)); });
 
-  // revenir au plan d'avant la mise à jour (gardé 30 jours)
-  function planAvant() {
-    try { const a = JSON.parse(localStorage.getItem('tempo-plan-avant') || 'null'); return a && a.EP && Date.now() - a.at < 30 * 864e5 ? a : null; } catch (e) { return null; }
-  }
-  function revenirPlan() {
-    const a = planAvant(); if (!a) return false;
-    try { localStorage.removeItem('tempo-plan-avant'); } catch (e) {}
-    persist(a.EP, 'plan'); location.reload(); return true;
-  }
   // Plan fait ou relevé par la version annulée du 11 déc. 2026 (PLAN_V 16 : niveau relevé par une performance, footings de Daniels) :
-  // refait une fois, d'office, au calcul d'avant (choix de judo : « revenir comme au tout début »). Le plan d'avant la mise à jour reste gardé.
+  // refait une fois, d'office, au calcul d'avant (choix de judo : « revenir comme au tout début »).
   function retourAvant() {
     let j = null; try { j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); } catch (e) {}
     const EP = j && j.EP;
     if (!EP || EP.nolio || !(EP.v === 16 || (Array.isArray(EP.releves) && EP.releves.some((x) => x && x.perf)))) return false;
     try { if (sessionStorage.getItem('tempo-retour-17')) return false; sessionStorage.setItem('tempo-retour-17', '1'); } catch (e) { return false; }
-    return majPlan(false);
+    return majPlan();
   }
   // montre reliée depuis Moi, onboarding déjà fait : au retour de la page de la marque, la session est récupérée et la montre notée
   // dans le profil (avant, le retour n'était lu que pendant le premier lancement)
@@ -1334,7 +1323,7 @@
     try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (e) {}
     D().synchroAuto(true).then(() => location.reload());
   }
-  window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, planAvant, revenirPlan, PLAN_V, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, PLAN_V, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

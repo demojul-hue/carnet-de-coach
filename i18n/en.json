@@ -5391,7 +5391,6 @@
 "D’après ton Semi {0} (formule de Riegel)": "From your half marathon {0} (Riegel formula)",
 "D’après ton {0} km {1} (formule de Riegel)": "From your {0} km {1} (Riegel formula)",
 "D’après ton {0} {1} m {2} (formule de Riegel)": "From your {0} {1} m {2} (Riegel formula)",
-"D’où vient cette fourchette ? →": "Where does this range come from? →",
 "EN": "EN",
 "Efficacité aérobie par mois": "Aerobic efficiency per month",
 "Egan & Zierath {0}": "Egan & Zierath {0}",
@@ -6498,7 +6497,6 @@
 "touche une case": "tap a box",
 "touche une colonne": "tap a column",
 "touche une colonne de la ligne de temps": "tap a column of the timeline",
-"touche une semaine": "tap a week",
 "toucher une colonne": "tap a column",
 "toujours doublées du mot.": "always paired with the word.",
 "tout ici sert la course.": "everything here serves running.",
@@ -7039,7 +7037,6 @@
 "Toutes tes séances": "All your sessions",
 "Tes séances": "Your sessions",
 "Aucune pour l’instant": "None yet",
-"Revenir à mon plan d’avant la mise à jour ({0} → {1} km/sem)": "Back to my plan from before the update ({0} → {1} km/wk)",
 "L’article de la semaine": "Article of the week",
 "Lire l’article": "Read the article",
 "Les articles précédents": "Previous articles",
@@ -7274,7 +7271,6 @@
 "FC ≥ {0} en fin de bloc": "HR ≥ {0} by the end of the block",
 "Déplacer à un autre jour": "Move to another day",
 "La séance prévue ce jour-là prend sa place.": "The session planned that day takes its place.",
-"Touche une séance pour le détail ou pour la déplacer à un autre jour": "Tap a session for details or to move it to another day",
 "Séance déplacée au {0}. Les garde-fous sont à jour.": "Session moved to {0}. Safeguards are up to date.",
 "Feedback": "Feedback",
 "bugs et idées": "bugs and ideas",
@@ -8962,5 +8958,7 @@
 "Polar demande d’abord d’accepter ses consentements obligatoires : ouvre account.polar.com, accepte-les, puis reconnecte Polar.": "Polar first asks you to accept its mandatory consents: open account.polar.com, accept them, then reconnect Polar.",
 "Polar limite le nombre de requêtes : réessaie dans quelques minutes.": "Polar is limiting requests: try again in a few minutes.",
 "Suunto limite le nombre de requêtes : la suite arrivera à une prochaine synchro.": "Suunto is limiting requests: the rest will arrive at a later sync.",
-"sans date, pas comptée": "undated, not counted"
+"sans date, pas comptée": "undated, not counted",
+"VDOT actuel": "Current VDOT",
+"L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.": "The estimate follows your current VDOT: it changes with your sessions and races."
 }
