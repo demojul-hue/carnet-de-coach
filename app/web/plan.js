@@ -769,9 +769,12 @@
   /* ═════════ Appui long : échanger deux jours ═════════ */
   const movable = (i) => { const s = W[cur].days[i]; return s && !isPastS(s) && !s.manual && s.f !== 'race' && !s.nolio; };
   const LONG = 420;
+  let appui = false; // doigt posé sur un jour : rien ne doit changer la hauteur de la page sous lui (voir toast)
+  addEventListener('pointerup', () => { appui = false; }); addEventListener('pointercancel', () => { appui = false; });
   daysEl.addEventListener('pointerdown', (e) => {
     const c = e.target.closest('.dc'); if (!c || c.hidden || e.button > 0) return;
     const i = $$('#days .dc').indexOf(c); if (!movable(i)) return;
+    appui = true;
     const x0 = e.clientX, y0 = e.clientY;
     const t = setTimeout(() => { off(); startDrag(c, i, e); }, LONG);
     const mv = (ev) => { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) > 8) { clearTimeout(t); off(); } };
@@ -824,7 +827,9 @@
     t.classList.toggle('warn', !!o.warn); t.hidden = false;
     if (o.warn) { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     anim(t, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
-    clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = () => { t.hidden = true; }; }, o.warn ? 9000 : 3600);
+    // le message est au-dessus des jours : s'il disparaissait pendant un échange au doigt, les jours remonteraient et le geste raterait sa cible
+    const cacher = () => { if (appui) { t._h = setTimeout(cacher, 300); return; } t.hidden = true; };
+    clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = cacher; }, o.warn ? 9000 : 3600);
   }
   const hint = document.createElement('p'); hint.className = 'pl-hint mono';
   hint.textContent = 'Touche une séance pour le détail ou pour la déplacer à un autre jour';
