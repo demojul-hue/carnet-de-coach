@@ -132,7 +132,7 @@ export function decider(x: Entree): Decision {
     const longue = proches.find(({ d, i }) => d.f === 'l' && !touche.has(i));
     if (longue) change(longue.i, raccourcirLongue(longue.d, longue.d.km * 0.8, paces, true), 'Sortie longue raccourcie de 20 % et tout en facile.', 'recup');
     proches.filter(({ d, i }) => d.f === 'e' && !touche.has(i)).forEach(({ d, i }) => change(i, reduire(d, 0.8, paces), 'Footing raccourci de 20 %.', 'recup'));
-    add('recup', 4, `${Rc.texte} Nous allégeons les 3 prochains jours. Rien n’est rattrapé ensuite : le plan reprend son cours.`, [...Rc.src, 'kiviniemi2007']);
+    add('recup', 4, `${Rc.texte} Nous raccourcissons les séances des 3 prochains jours. Rien n’est rattrapé ensuite : le plan reprend son cours.`, [...Rc.src, 'kiviniemi2007']);
   } else if (Rc.etat === 'vigilance') {
     add('vigilance', 2, Rc.texte, Rc.src);
   }
@@ -145,7 +145,7 @@ export function decider(x: Entree): Decision {
       const q = ouverts().find(({ d }) => (d.f === 'q' || d.f === 'v'));
       if (q && !affutage) change(q.i, uneRepDeMoins(q.d, paces), 'Séance de qualité : une répétition de moins.', 'reponse');
       ouverts().filter(({ d, i }) => d.f === 'e' && !touche.has(i)).forEach(({ d, i }) => change(i, reduire(d, 0.9, paces), 'Footing raccourci de 10 %.', 'reponse'));
-      add('reponse', 4, `${x.reponse.texte} ${surcharge ? 'Ta semaine passée a aussi dépassé le prévu.' : Rc.texte} Nous allégeons un peu cette semaine.`, ['buchheit2014']);
+      add('reponse', 4, `${x.reponse.texte} ${surcharge ? 'Ta semaine passée a aussi dépassé le prévu.' : Rc.texte} Nous raccourcissons un peu cette semaine.`, ['buchheit2014']);
     }
 
     // niveau 3 : séances clés manquées (jamais rattrapées)
