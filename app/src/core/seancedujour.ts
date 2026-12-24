@@ -115,7 +115,7 @@ export function seanceDuJour(x: EntreeJour): DecisionJour {
 
   const v = valider(wk, apres, { ouvert: j, affutage, qualiteAffutage: false });
   if (v.length || !changements.length) return garder(j, 'Séance gardée', 'Disponibilité basse, mais la semaine ne permet pas de changer la séance : garde-la facile au ressenti.', sig, confiance);
-  return { choix, jour: j, changements, titre: titre || 'Séance allégée', phrase, signaux: sig, confiance, src: ['meeusen2013', 'kiviniemi2007'] };
+  return { choix, jour: j, changements, titre: titre || 'Séance raccourcie', phrase, signaux: sig, confiance, src: ['meeusen2013', 'kiviniemi2007'] };
 }
 
 const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];

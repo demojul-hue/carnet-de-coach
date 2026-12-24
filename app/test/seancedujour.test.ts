@@ -89,7 +89,7 @@ test('Séance du jour : appliquée une fois, annulable, jamais refaite après an
   assert.equal(appliquerJour(EP, 3, d, now), true);
   assert.equal(EP.weeks[0].days[1].spec.seq.find((g: any) => g.k === 'rep').n, 5);
   assert.equal(EP.log[3].length, 1); assert.equal(EP.log[3][0].changes[0].k, 1);
-  assert.equal(adaptationDuJour(EP, now)?.titre, 'Séance allégée');
+  assert.equal(adaptationDuJour(EP, now)?.titre, 'Séance raccourcie');
   assert.equal(appliquerJour(EP, 3, d, now + 3600e3), false); // pas deux fois le même jour
   assert.equal(annulerJour(EP, now), true);
   assert.equal(EP.weeks[0].days[1].spec.seq.find((g: any) => g.k === 'rep').n, 6);
