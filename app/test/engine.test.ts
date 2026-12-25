@@ -212,7 +212,7 @@ test('Moteur : footings tirés du chrono, l’allure courue en Z2 n’est qu’u
   assert.ok(pl.paces.REC >= pl.paces.E[1] + 9.5);
   assert.ok(pl.notes.some((n: any) => n.k === 'allures' && /Repère/.test(n.t) && /5:42/.test(n.t)));
   assert.deepEqual(check(pl, input), []);
-  // sans montre : semi en 1:14 → 4:39–5:22 (choix de Julien)
+  // sans montre : semi en 1:14 → 4:39–5:22 (choix de Julien, confirmé le 25 déc. 2026)
   const sans = buildPlan({ ...input, watch: { km4w: 90 } });
   assert.deepEqual(sans.paces.E.map(mmss), ['4:39', '5:22']);
 });

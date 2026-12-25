@@ -65,7 +65,10 @@ export function volumeCible(x: { dist: number; vdot: number; nRuns?: number }): 
   const km = x.dist / 1000;
   if (!Number.isFinite(km) || km < 4) return 0; // demi-fond sur piste : l'intensité prime, le volume reste proche de l'actuel
   const fDist = km < 7.5 ? 0.95 : km < 15 ? 1 : km < 30 ? 1.1 : 1.2;
-  return Math.round(volumeNiveau(x.vdot) * fDist);
+  // plancher par distance (revue coach des 500 plans, 25 déc. 2026) : sous VDOT 45, le marathon montait à 40 km/sem et une
+  // longue de 19 km ; repères de plans débutants publiés (Higdon : ≈ 64 km au pic marathon, ≈ 40 km au semi)
+  const plancher = km >= 40 ? 55 : km >= 20 ? 35 : 0;
+  return Math.round(Math.max(volumeNiveau(x.vdot) * fDist, plancher));
 }
 /** Ancien plafond du pic (1,7 × le volume actuel + 10 km) : plus utilisé par le moteur depuis décembre 2026, gardé pour les tests. */
 export function plafondAvecCible(pk: number, cible: number, cap0: number): number {

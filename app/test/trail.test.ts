@@ -8,7 +8,8 @@ test('trail : km-effort ITRA = km + D+/100', () => {
   assert.equal(categorie({ km: 42, dplus: 2000 }), 'M');
   assert.equal(categorie({ km: 12, dplus: 400 }), 'XS');
   assert.equal(categorie({ km: 170, dplus: 10000 }), 'XXL');
-  assert.equal(longueMax({ km: 110, dplus: 6000 }), 240);
+  assert.equal(longueMax({ km: 110, dplus: 6000 }), 360); // 6 h dès 120 km-effort (revue coach des 500 plans)
+  assert.equal(longueMax({ km: 42, dplus: 2000 }), 240);
   assert.equal(FORMATS.length, 5);
 });
 
@@ -27,12 +28,12 @@ const semaine = () => [jour('r', 'Repos', 0), jour('v', 'Côtes longues 6 × 4 m
 test('trail V2 : sortie longue sur sentier avec du D+, de plus en plus proche de la course en spécifique', () => {
   const t = { km: 25, dplus: 1000 };
   const dev = adapterSemaineV2(semaine(), { t, ph: 1, light: false, prog: 0, w: 5 });
-  // 24 km-effort à 40 m/km → 24 / 1,4 ≈ 17 km réels × 40 × 0,4 ≈ 274 → 250 m
-  assert.equal(dev[6].dplus, 250); assert.match(dev[6].t, /^Sortie longue en terrain vallonné · 2 h 30 · 250 m D\+$/);
+  // 24 km-effort à 40 m/km → 24 / 1,4 ≈ 17 km réels × 40 × 0,6 ≈ 411 → 400 m (0,4 avant la revue des 500 plans)
+  assert.equal(dev[6].dplus, 400); assert.match(dev[6].t, /^Sortie longue en terrain vallonné · 2 h 30 · 400 m D\+$/);
   const spe = adapterSemaineV2(semaine(), { t, ph: 2, light: false, prog: 1, w: 9 });
-  assert.equal(spe[6].dplus, 700);
+  assert.equal(spe[6].dplus, 1050); // × 1,5 la pente de la course en fin de spécifique
   const leg = adapterSemaineV2(semaine(), { t, ph: 2, light: true, prog: 1, w: 10 });
-  assert.equal(leg[6].dplus, 500);
+  assert.equal(leg[6].dplus, 700);
 });
 
 test('trail V2 : descentes une semaine sur deux en spécifique, à la fin d’un footing s’il n’y a pas de séance de descentes', () => {

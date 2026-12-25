@@ -86,7 +86,7 @@
   // distance arrondie au km : les récupérations trottinées sont estimées, une décimale serait une fausse précision
   const specKm = (sp) => sp ? Math.max(1, Math.round(sp.seq.reduce((a, g) => a + segKm(g), 0))) : 0;
   const K = (x) => Math.max(1, Math.round(x));
-  const specSec = (sp) => sp ? sp.seq.reduce((a, g) => a + segSec(g), 0) : 0;
+  const specSec = (sp) => sp ? sp.seq.reduce((a, g) => a + (sp.lp && g.k === 'run' && g.p === 'E' ? g.km * sp.lp : segSec(g)), 0) : 0; // lp : allure de la sortie longue (moteur)
   const repName = (g) => g.d ? `${g.n} × ${g.d >= 1000 && g.d % 1000 === 0 ? g.d / 1000 + ' km' : g.d + ' m'}` : `${g.n} × ${tps(g.t)}`;
   const mk = (t, f, seq, o = {}) => { const spec = { seq, ...o }; const s = { t, f, spec, renfo: !!o.renfo }; s.km = specKm(spec); return s; };
   const wuSeg = (km) => ({ k: 'wu', km, p: 'E' }), cdSeg = (km) => ({ k: 'cd', km, p: 'REC' });
@@ -155,7 +155,7 @@
       if (g.k === 'cd') return li('Retour au calme', `${fr(g.km)} km très facile, ${HR.REC}`);
       if (g.k === 'drills') return li('Gammes', '5 min : montées de genoux, talons-fesses, pas chassés, foulées bondissantes');
       if (g.k === 'strides') return li(`${g.n} lignes droites`, '80 m en accélérant progressivement, retour en marchant');
-      if (g.k === 'run') return li(g.label || `${fr(g.km)} km`, g.note || `à ${pace(g.p)}, ${HR[g.p] || HR.E}`);
+      if (g.k === 'run') return li(g.label || `${fr(g.km)} km`, g.note || (sp.lp && g.p === 'E' ? `vers ${mmss(sp.lp)}/km (endurance ${pace('E')}), ${HR.E}` : `à ${pace(g.p)}, ${HR[g.p] || HR.E}`));
       if (g.k === 'rep') {
         const p = g.p === 'hill' ? 'en côte de 6 à 8 %, effort fort et contrôlé' : g.p === 'fart' ? 'allègre, sans forcer' : `à ${paceR(g.p)}${g.d ? ` · ${tR(g.d / 1000 * PACE[g.p], g.p)} la répétition` : ''}`;
         const lap = (g.lap || sp.piste) && g.d > 400 && lapTxt(g.d, g.p) ? ` · ${lapTxt(g.d, g.p)}` : '';

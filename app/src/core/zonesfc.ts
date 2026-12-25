@@ -23,5 +23,6 @@ export function zonesFc(hrMax: number, hrRest?: number | null): ZonesFc {
  * fondamentale » des entraîneurs français ; les allures E de Daniels (78 à 87 % de la vitesse au seuil) étaient plus vives.
  */
 /** Bornes de l'endurance en part de la vitesse au seuil [rapide, lente]. 7 déc. 2026 : 72–82 % jugé un peu vif par Julien → 65–75 %. */
+/** 25 déc. 2026 : 65–75 % gardé (choix de judo après la revue des 500 plans) ; seule la sortie longue se compte à la borne rapide (engine.ts, spec.lp). */
 export const ENDURANCE = [0.75, 0.65] as const;
 export const enduranceSeuil = (T: number): [number, number] => [T / ENDURANCE[0], T / ENDURANCE[1]];

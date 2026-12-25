@@ -41,7 +41,9 @@ export function libelleTrail(t: Trail, loc = 'fr-FR'): string {
 export const pente = (t: Trail): number => (t.km > 0 ? t.dplus / t.km : 0);
 
 /** Sortie longue la plus longue raisonnable pour ce trail, en minutes (au-delà, on fractionne sur deux jours). */
-export const longueMax = (t: Trail): number => { const e = kmEffort(t); return e >= 75 ? 240 : e >= 45 ? 200 : 150; };
+// revue coach des 500 plans (25 déc. 2026) : 3 h 40 au plus pour un 100 km de 11 h ; repères de terrain (Koop 2016) : 5 à 6 h
+// pour un ultra de 100 km, 4 h vers 55–70 km → 6 h dès 120 km-effort, 5 h dès 75, 4 h dès 45, 3 h en dessous (minutes)
+export const longueMax = (t: Trail): number => { const e = kmEffort(t); return e >= 120 ? 360 : e >= 75 ? 300 : e >= 45 ? 240 : 180; };
 
 
 /* ═════════ Moteur V2 (core/engine.ts) ═════════
@@ -65,12 +67,24 @@ export function adapterSemaineV2(days: JourV2[], o: { t: Trail; ph: number; ligh
     if (!d) return;
     if (d.f === 'race') { d.t = libelleTrail(t); d.km = t.km; d.dplus = t.dplus; if (d.spec) d.spec.hr = 'effort au ressenti, marche active dans les montées raides'; return; }
     if (d.f !== 'l' || ph >= 3 || !d.spec) return;
-    const f = ph === 2 ? 0.6 + 0.4 * Math.min(1, o.prog) : 0.4;
+    // D+ : la plus grosse sortie apportait 29 % du D+ de la course (revue coach) → pente de la course × 0,6 en base,
+    // jusqu'à × 1,5 en fin de spécifique (terrain plus raide que la course, pour accumuler le dénivelé ; règle de terrain)
+    const f = ph === 2 ? 0.9 + 0.6 * Math.min(1, o.prog) : 0.6;
     const dp = Math.round((kmReel(d.km, t) * dpk * f * (light ? 0.7 : 1)) / 50) * 50;
     if (dp < 50) return;
     d.dplus = dp; d.spec.dplus = dp; d.spec.terrain = 'sentier';
     d.t = `Sortie longue en terrain vallonné · ${duree(d.sec)} · ${dp} m D+`;
     d.spec.hr = 'au ressenti (aisance respiratoire), marche active dans les montées raides, descentes souples';
   });
+  // ultra (50 km et plus) : en spécifique, le footing de la veille ou du lendemain de la longue passe en terrain vallonné,
+  // pour enchaîner deux jours de dénivelé (« back-to-back », Koop 2016 ; règle de terrain)
+  const li = days.findIndex((d) => d && d.f === 'l' && d.dplus);
+  if (t.km >= 50 && ph === 2 && !light && li >= 0) {
+    const j = [li - 1, li + 1].map((k) => (k + 7) % 7).find((k) => days[k] && days[k].f === 'e' && days[k].spec && !/matin/i.test(days[k].t));
+    if (j != null) {
+      const d = days[j], dp = Math.round((kmReel(d.km, t) * dpk * 0.8) / 50) * 50;
+      if (dp >= 50) { d.dplus = dp; d.spec!.dplus = dp; d.spec!.terrain = 'sentier'; d.t = `Enchaînement · footing en terrain vallonné · ${duree(d.sec)} · ${dp} m D+`; }
+    }
+  }
   return days;
 }
