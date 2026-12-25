@@ -55,11 +55,15 @@ function visible() {
   const r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
 }
 
-function frame() {
+// 30 images par seconde suffisent à une rotation lente ; animations réduites = une seule image, l'objet posé
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let dernier = 0, aDessiner = false;
+function frame(now) {
   requestAnimationFrame(frame);
+  if (!current || (RM && !aDessiner) || now - dernier < 30 || !visible()) return;
+  dernier = now; aDessiner = false;
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!current || !visible()) return;
-  current.t += dt / speed;
+  current.t = RM ? 8 : current.t + dt / speed;
   current.update(current.t, dt / speed);
   renderer.render(current.scene, current.camera);
 }
@@ -83,7 +87,8 @@ function strideCurve() {
   return new THREE.CatmullRomCurve3(pts, true, 'centripetal');
 }
 
-function buildStride(U = 560, V = 220) {
+// maillage à la taille d'affichage (72 px) : l'ancien en 560 × 220 faisait 246 000 triangles par image, pour rien
+function buildStride(U = 180, V = 48) {
   const curve = strideCurve();
   const frames = curve.computeFrenetFrames(U, true);
   const pos = new Float32Array((U + 1) * (V + 1) * 3);
@@ -101,8 +106,7 @@ function buildStride(U = 560, V = 220) {
     const h = 0.05 + 0.05 * (1 - s * s);
     for (let j = 0; j <= V; j++) {
       const v = (j / V) * Math.PI * 2;
-      const rib = 1 + 0.035 * Math.sin(v * 46) * (0.6 + 0.4 * Math.cos(u * 40));
-      Q.copy(P).addScaledVector(D, Math.cos(v) * w * rib).addScaledVector(E, Math.sin(v) * h * rib);
+      Q.copy(P).addScaledVector(D, Math.cos(v) * w).addScaledVector(E, Math.sin(v) * h);
       pos[k++] = Q.x; pos[k++] = Q.y; pos[k++] = Q.z;
     }
   }
@@ -343,7 +347,7 @@ function mount(slot, kind, opts = {}) {
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = w + 'px';
     renderer.domElement.style.height = h + 'px';
-    current && current.resize(w, h);
+    current && current.resize(w, h); aDessiner = true;
   };
   ro = new ResizeObserver(size); ro.observe(slot); size();
   const rel = (e) => { const r = slot.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1]; };
