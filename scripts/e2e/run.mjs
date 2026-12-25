@@ -144,8 +144,13 @@ await act(p, 'brand', 'coros');
 ok(await p.evaluate(() => /Comment connecter ta COROS/.test(document.querySelector('.ob-note')?.textContent || '')), 'COROS : note explicative affichée');
 await p.click('.ob [data-in="consent"]'); await p.waitForTimeout(200);
 await shot(p, '01-montre');
+const vu = []; const note = (r) => { if (/\/session|\/coros/.test(r.url())) vu.push(`${r.status()} ${r.url().replace(/\?.*/, '')}`); }; p.on('response', note);
 await act(p, 'next');
-await p.waitForURL(/\/coros\/callback/, { timeout: 90000 });
+// page COROS jamais ouverte : on dit où l'onboarding s'est arrêté (les captures de la CI ne se lisent pas dans le journal)
+await p.waitForURL(/\/coros\/callback/, { timeout: 90000 }).catch(async (e) => {
+  console.log('✗ page COROS non ouverte :', p.url(), await p.evaluate(() => [document.querySelector('.ob-scr')?.dataset.step, document.querySelector('#ob-next')?.outerHTML, document.querySelector('.ob [data-in="consent"]')?.checked, document.querySelector('.ob-body')?.innerText.slice(0, 400)]).catch(String), 'réponses :', vu, 'erreurs :', errs); throw e;
+});
+p.off('response', note);
 ok(/COROS est connecté/.test(await p.textContent('body')), 'COROS : autorisation acceptée, page de retour affichée');
 await p.click('text=Retour à l’appli');
 ok(await waitStep(p, 'strava', 180000), 'retour dans l’appli : synchro faite, onboarding repris à l’étape Strava');
