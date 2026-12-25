@@ -67,7 +67,8 @@ test('TEST-011 (P45) : rien le lendemain d’un marathon couru le samedi, et plu
 test('TEST-004/005 (P07, P35, P36) : biquotidien, le total de séances est celui annoncé', () => {
   for (const id of ['P07', 'P35', 'P36']) {
     const { pl, input } = plan(id), voulu = Math.min(input.goal.sessions, 14);
-    const pleines = pl.weeks.filter((w: any) => !w.days.some((s: any) => s.f === 'race') && !w.recup);
+    // une semaine légère peut retirer une sortie plutôt qu'émietter les footings (moinsUne, règle du moteur)
+    const pleines = pl.weeks.filter((w: any) => !w.days.some((s: any) => s.f === 'race') && !w.recup && !w.moinsUne);
     assert.ok(pleines.length > 4, id);
     for (const w of pleines) assert.equal(seances(w), voulu, `${id} S${w.w} : ${seances(w)} séances pour ${voulu}`);
     assert.ok(pl.weeks.every((w: any) => seances(w) <= voulu), id);
@@ -80,7 +81,12 @@ test('TEST-004/005 (P07, P35, P36) : biquotidien, le total de séances est celui
 });
 
 test('TEST-009/010 (P39, P42) : le volume proposé par Tempo garde l’objectif faisable', () => {
-  for (const id of ['P39', 'P42']) {
+  // P39 (10 km en 50:00, marathon visé en 3:15, séances de 60 min) n'atteint plus les 28 km de longue exigés depuis la revue
+  // coach des 500 plans (25 déc. 2026) : la vraie course reste, « sous conditions », et le plan dit ce qui manque
+  const p39 = plan('P39').pl;
+  assert.equal(p39.goalM, 42195); assert.ok(['conditions', 'non'].includes(p39.statut), p39.statut);
+  assert.ok(p39.notes.some((n: any) => n.k === 'faisable'));
+  for (const id of ['P42']) {
     const { pl, PV } = plan(id);
     assert.equal(pl.goalM, 42195, `${id} : ${pl.goalM}`); assert.ok(!pl.goalAsked, id);
     assert.ok(PV.picMin && PV.conseil >= PV.picMin && PV.bas >= PV.picMin, id);
@@ -88,7 +94,7 @@ test('TEST-009/010 (P39, P42) : le volume proposé par Tempo garde l’objectif 
   // P42 : 5 séances ne font plus échouer un marathon que 4 séances permettent
   assert.equal(plan('P42', (g) => { g.sessions = 4; }).pl.goalM, 42195);
   // choisir sous le minimum : le message dit le volume qui garderait le marathon
-  const { input } = plan('P39'); input.goal.peak = 38; input.goal.peakSrc = 'moi';
+  const { input } = plan('P42'); input.goal.peak = 38; input.goal.peakSrc = 'moi';
   const pl = buildPlan(input), F = evaluerFaisabilite({ ...input, goal: { ...input.goal, peak: undefined } });
   assert.equal(pl.goalM, 42195); assert.equal(pl.statut, 'conditions'); // la vraie course reste (audit du 18 déc. 2026)
   assert.ok(pl.notes.some((n: any) => n.k === 'faisable' && new RegExp(`au moins ${F.picMin} km au pic`).test(n.t)), JSON.stringify(pl.notes[0]));

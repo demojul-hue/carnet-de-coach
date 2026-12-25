@@ -939,7 +939,7 @@ function core(input: any): any {
     // « Mon volume » au-delà des conseils : le temps (déjà allongé) limite les footings, et un footing ne dépasse jamais la
     // sortie longue ni 150 min (Daniels : footing E de 150 min au plus) ; avant, un seul footing de semaine prenait tout le
     // surplus (42 km un mercredi pour une sortie longue de 16 km, revue des 200 plans, déc. 2026)
-    const easyCap = (d: any, rec: any) => libre ? Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(Math.max(L, 5)), Math.floor(150 * 60 / KT.paceMid(rec ? 'REC' : 'E')))) : Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid('E')), Math.floor(Math.max(Math.max(L, 5) * (n <= 3 ? 1 : 0.8), kmNow / Math.max(n, 1) * 1.1)), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999)); // footing ≤ 0,8 × longue, sauf pour garder le volume actuel (revue coach des 500 plans : 84 km/sem ramenés à 67 sur 5 km)
+    const easyCap = (d: any, rec: any) => libre ? Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(Math.max(L, 5)), Math.floor(150 * 60 / KT.paceMid(rec ? 'REC' : 'E')))) : Math.max(Math.min(3, Math.floor(durOf(d) / KT.paceMid('E'))), Math.min(Math.floor(durOf(d) / KT.paceMid('E')), Math.floor(Math.max(Math.max(L, 5) * (n <= 3 ? 1 : 0.8), (light ? 0 : kmNow / Math.max(n, 1) * 1.1))), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999)); // footing ≤ 0,8 × longue, sauf pour garder le volume actuel (revue coach des 500 plans : 84 km/sem ramenés à 67 sur 5 km)
     const room = easyDays.reduce((a: any, d: any) => a + easyCap(d, false), 0);
     if (rest > room && longS.f === 'l') { const L2 = Math.floor(Math.min(capL1, timeL, goalLong * 1.15, maxL, L + (rest - room))); if (L2 > L) { rest -= L2 - L; L = L2; longS = S.longue(L, longAm); if (longTitre) longS.t = longTitre; out[dayIdx(longDay)] = longS; } }
     // répartition : les jours les plus plafonnés (veille de sortie longue, récupération) d'abord ; ce qu'ils ne peuvent pas
@@ -1021,7 +1021,7 @@ function core(input: any): any {
       let manqueP = Math.ceil(longS.km * (1 - shareMax) / shareMax - autres0());
       if (manqueP > 0) for (const d of easyDays) {
         if (manqueP <= 0) break; const i = dayIdx(d), s0 = out[i]; if (s0.f !== 'e' || !s0.spec || s0.spec.seq.length !== 1) continue;
-        const rec = /récupération/.test(s0.t), cap = Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(Math.max(longS.km * (n <= 3 ? 1 : 0.8), kmNow / Math.max(n, 1) * 1.1)), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999);
+        const rec = /récupération/.test(s0.t), cap = Math.min(Math.floor(durOf(d) / KT.paceMid(rec ? 'REC' : 'E')), Math.floor(Math.max(longS.km * (n <= 3 ? 1 : 0.8), (light ? 0 : kmNow / Math.max(n, 1) * 1.1))), rec ? Math.floor(70 * 60 / KT.paceMid('REC')) : 999);
         const k = Math.min(cap, s0.km + manqueP); if (k > s0.km) { manqueP -= k - s0.km; out[i] = S.footing(k, { rec, title: s0.t }); }
       }
       const autresKm = out.reduce((a: any, s: any, i: number) => a + (s.f === 'race' || i === dayIdx(longDay) ? 0 : s.km), 0) + dbl.reduce((a, [, x]) => a + x.km, 0);
