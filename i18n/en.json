@@ -8915,5 +8915,12 @@
 "Dernières sorties": "Latest runs",
 "Sorties semaine par semaine, {0} semaines": "Runs week by week, {0} weeks",
 "VDOT actuel": "Current VDOT",
-"L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.": "The estimate follows your current VDOT: it changes with your sessions and races."
+"L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.": "The estimate follows your current VDOT: it changes with your sessions and races.",
+"Enchaînement · footing en terrain vallonné · {0} h {1} · {2} m D+": "Back-to-back · easy run on hilly terrain · {0} h {1} · {2} m D+",
+"Enchaînement · footing en terrain vallonné · {0} h · {1} m D+": "Back-to-back · easy run on hilly terrain · {0} h · {1} m D+",
+"Enchaînement · footing en terrain vallonné · {0} min · {1} m D+": "Back-to-back · easy run on hilly terrain · {0} min · {1} m D+",
+"Enchaînement": "Back-to-back",
+"footing en terrain vallonné": "easy run on hilly terrain",
+"vers {0}/km (endurance {1}–{2}/km), FC < {3}": "around {0}/km (easy {1}–{2}/km), HR < {3}",
+"vers {0}/km (endurance {1}–{2}/km), aisance respiratoire : tu peux parler": "around {0}/km (easy {1}–{2}/km), conversational: you can talk"
 }
