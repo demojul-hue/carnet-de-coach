@@ -1642,7 +1642,7 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     const L = Math.max(0, ...wk.days.filter((s: any) => s.f !== 'race' && !(s.spec && s.spec.test)).map((s: any) => s.km));
     const ref = Math.max(...longs.slice(-4));
     const pas = plan.goalM >= 21000 || plan.trail ? 2 : 1; // semi, marathon, trail : +2 km par semaine (Pfitzinger, revue des 500 plans)
-    if (ref && L > Math.max(ref * 1.1, ref + pas - 1) + 1) add('longue', wk.w, `plus longue sortie ${L} km > ${Math.round(Math.max(ref * 1.1, ref + pas))} km`);
+    if (ref && L > Math.max(ref * 1.1, ref + pas) + 1) add('longue', wk.w, `plus longue sortie ${L} km > ${Math.round(Math.max(ref * 1.1, ref + pas))} km`);
     longs.push(L);
     // cahier du coach, lot 2 : la sortie longue garde sa part de la semaine (hors semaines de course et d'affûtage)
     const Ll = Math.max(0, ...wk.days.filter((s: any) => s.f === 'l').map((s: any) => s.km));

@@ -43,7 +43,9 @@ test('Revue 200 · le plan atteint le volume actuel quand le temps le permet (so
   for (const id of ['P054', 'P069', 'P104', 'P109', 'P126', 'P140']) {
     const { pl } = plan(id);
     const pic = Math.max(...pleines(pl).map((w: any) => w.vol));
-    assert.ok(pic >= pl.kmNow * 0.85, `${id} : pic ${pic} km pour ${pl.kmNow} km actuels`);
+    // P069 (4 × 60 min) a 2 séances de qualité depuis la revue des 500 plans (25 déc. 2026) : 8 km au lieu d'un footing de 10 km,
+    // le plan dit que le temps manque pour garder les 49 km
+    assert.ok(pic >= pl.kmNow * (id === 'P069' ? 0.8 : 0.85), `${id} : pic ${pic} km pour ${pl.kmNow} km actuels`);
   }
   // P109 : un semi en 19 semaines, 3 × 90 min : plus déclassé (avant : 19 km par semaine pendant 19 semaines)
   assert.equal(plan('P109').pl.goalM, 21097.5);

@@ -207,14 +207,14 @@ test('Moteur : footings tirés du chrono, l’allure courue en Z2 n’est qu’u
   const refs = { semi: { s: 4440, year: 2026 } };
   const input = { year: 2026, now, watch: { km4w: 90, hrMaxMeasured: 193, hrRest: 55, runs }, declared: { kmv: 90, refs }, goal: { type: 'course', dist: '10k', weeks: 8, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
   const pl = buildPlan(input);
-  // 70–80 % de la vitesse au seuil du plan (avant 65–75 %), et non 5:27–5:57 autour de l'allure de la montre
-  assert.ok(Math.abs(pl.paces.E[0] - pl.paces.T / 0.8) < 1 && Math.abs(pl.paces.E[1] - pl.paces.T / 0.7) < 1, pl.paces.E.map(mmss).join('–'));
+  // 65–75 % de la vitesse au seuil du plan, et non 5:27–5:57 autour de l'allure de la montre
+  assert.ok(Math.abs(pl.paces.E[0] - pl.paces.T / 0.75) < 1 && Math.abs(pl.paces.E[1] - pl.paces.T / 0.65) < 1, pl.paces.E.map(mmss).join('–'));
   assert.ok(pl.paces.REC >= pl.paces.E[1] + 9.5);
   assert.ok(pl.notes.some((n: any) => n.k === 'allures' && /Repère/.test(n.t) && /5:42/.test(n.t)));
   assert.deepEqual(check(pl, input), []);
-  // sans montre : semi en 1:14 → 4:21–4:59 (70–80 % du seuil, 25 déc. 2026 ; avant 4:39–5:22)
+  // sans montre : semi en 1:14 → 4:39–5:22 (choix de Julien, confirmé le 25 déc. 2026)
   const sans = buildPlan({ ...input, watch: { km4w: 90 } });
-  assert.deepEqual(sans.paces.E.map(mmss), ['4:21', '4:59']);
+  assert.deepEqual(sans.paces.E.map(mmss), ['4:39', '5:22']);
 });
 
 test('Moteur : sans temps déclarés, une sortie à vélo enregistrée en course est écartée grâce au cardio', () => {
