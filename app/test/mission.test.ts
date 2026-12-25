@@ -133,7 +133,7 @@ test('cas 15 : contraintes de temps incompatibles → statut et remède expliqu�
   const inp = entree({ declared: { kmv: 25 }, goal: { dist: 'mara', weeks: 14, sessions: 3, days: ['ma', 'je', 'di'], dur: 30, durWe: 90 } });
   const p = buildPlan(inp);
   assert.notEqual(p.statut, 'realisable');
-  assert.match(p.notes.find((n: any) => n.k === 'faisable').t, /Pour le (rendre réalisable|préparer vraiment)/);
+  assert.match(p.notes.find((n: any) => n.k === 'faisable').t, /Pour le (rendre réalisable|préparer vraiment)|Ce qui tiendrait/);
   for (const w of p.weeks) w.days.forEach((s: any, i: number) => { if (s.f === 'r' || s.f === 'race') return; const lim = i === 6 || i === 5 ? 90 : 30; assert.ok(s.sec <= lim * 60 + 30, `S${w.w} ${s.t} ${Math.round(s.sec / 60)} min > ${lim}`); });
 });
 

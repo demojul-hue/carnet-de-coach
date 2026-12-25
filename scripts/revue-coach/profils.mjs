@@ -155,6 +155,6 @@ export function entree(p, sansPic = false) {
     test,
     declared: { fcmax: null, age: p.age, sexe: p.sexe, poids: p.poids, taille: p.taille, kmv, km: KMB(kmv), cur: p.cur, dur: p.dur, refs: p.refs || {}, since: p.since, sante: p.sante || sante(), sports: p.sports || [], h: p.h, terrain: p.terrain || [], ed: { naiss: true, sexe: true, poids: true } },
     goal: { type: g.type, dist: g.dist || null, km: g.km || null, dplus: g.dplus || 0, weeks: g.type === 'course' ? g.weeks : null, raceDay: g.raceDay, others: g.others || [], target: g.target || null,
-      sessions: g.sessions || 3, days: g.days || joursParDefaut(g), long: g.long || 'di', dur: g.dur || 60, piste: g.piste || 'non', pisteDays: g.pisteDays || [], bi: g.bi || 'non', doubles: g.doubles || 0 }
+      sessions: g.sessions || 3, days: g.days || joursParDefaut(g), long: g.long || 'di', dur: g.dur || 60, durWe: g.durWe || null, piste: g.piste || 'non', pisteDays: g.pisteDays || [], bi: g.bi || 'non', doubles: g.doubles || 0 }
   };
 }
