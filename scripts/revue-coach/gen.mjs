@@ -101,7 +101,7 @@ for (const p of PROFILS) {
   const nbSeances = W.map((w) => w.days.filter((s) => s.f !== 'r').length + (w.doubles || []).length);
   const G = p.goal, P0 = W[0] ? W[0].paces : plan.paces, PN = W.length ? W[W.length - 1].paces : plan.paces;
   const objectif = G.type === 'course' ? `${G.dist === 'trail' ? `Trail ${G.km} km, ${G.dplus} m D+` : G.dist === 'autre' ? `${G.km} km` : L.dist[G.dist]} dans ${G.weeks} sem.` : `${L.type[G.type]}${G.dist ? ' · ' + L.dist[G.dist] : ''}`;
-  const fait = plan.noRace ? 'non : plan sans course' : G.type === 'course' ? ({ realisable: 'oui', conditions: 'sous conditions', non: 'non réalisable', attente: 'attente médicale' })[plan.statut] || 'oui' : '—';
+  const fait = plan.noRace ? 'non : plan sans course' : G.type === 'course' ? ({ realisable: 'oui', conditions: 'sous conditions', finir: 'pour finir', non: 'non réalisable', attente: 'attente médicale' })[plan.statut] || 'oui' : '—';
   rows.push({ id: p.id, titre: p.titre, sexe: L.sexe[p.sexe], age: p.age, objectif, cible: G.target ? hms(G.target) : '—', vdot: plan.vdot, vdotBut: plan.vdotBut, pred: plan.goalM ? hms(plan.pred) : '—',
     semaines: W.length, seances: `${Math.min(...nbSeances)}–${Math.max(...nbSeances)}`, depart: vols[0], pic, longue: longest, faisable: fait, notes: plan.notes.length + plan.warn.length, gardes: gardes.length, alertes: (plan.alertes || []).map((a) => `${a.niveau === 'rouge' ? '●' : '○'} ${a.t}`).join(' | ') });
 

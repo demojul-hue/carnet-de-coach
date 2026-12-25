@@ -935,7 +935,7 @@
     Object.assign(window.TempoPlan, { NOW, TODAY });
     RACEW = new Set(pl.weeks.filter((wk) => wk.days.some((x) => x.f === 'race')).map((wk) => wk.w));
     tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
-    const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.statut === 'conditions' ? 'réalisable sous conditions' : pl.statut === 'non' ? 'objectif non réalisable' : pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
+    const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.statut === 'conditions' ? 'réalisable sous conditions' : pl.statut === 'finir' ? 'réalisable pour finir' : pl.statut === 'non' ? 'objectif non réalisable' : pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
     goalExtras(pl);
     cur = NOW; render(0);
   }
