@@ -493,7 +493,7 @@ await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p
 // Aujourd'hui n'a plus la liste des dernières séances : elles sont jugées dans la rubrique Analyses
 ok(!(await p.evaluate(() => document.querySelector('#s-jour #debrief, #s-jour #debrief-free'))), 'Aujourd’hui : plus de liste « Tes dernières séances »');
 await onglet(p, 'analyses');
-const an = await p.evaluate(() => { const d = document.querySelector('#an .an-s'); if (d) d.open = true; return { po: !window.TempoVrai.polar || !!document.querySelector('#an .po .po-leg b'), tot: (window.TempoVrai.analyses || []).length, vq: document.querySelectorAll('#an .an-vq i').length, n: document.querySelectorAll('#an .an-s').length, kv: d ? d.querySelectorAll('.an-kv dd').length : 0, w: document.querySelector('#s-analyses').scrollWidth - document.querySelector('#s-analyses').clientWidth }; });
+const an = await p.evaluate(() => { const d = document.querySelector('#an .an-s'); if (d) d.open = true; return { po: !window.TempoVrai.polar || !!document.querySelector('#an .po .po-leg b'), tot: (window.TempoVrai.analyses || []).length, vq: document.querySelectorAll('#an .an-vq i').length, n: document.querySelectorAll('#an .an-s').length, kv: d ? d.querySelectorAll('.an-kv dd').length : 0, w: document.querySelector('#s-progres').scrollWidth - document.querySelector('#s-progres').clientWidth }; });
 ok(an.tot >= 10 && an.n === 7 && an.vq >= 7 && an.kv >= 4 && an.w <= 0 && an.po, `Analyses : 7 dernières sorties sur ${an.tot}, diagramme de ${an.vq} sorties, répartition polarisée, détail ouvert, rien ne dépasse`);
 // ressenti depuis Aujourd'hui : malade avec fièvre → la séance du jour et les 2 suivantes passent en repos, gardé après rechargement
 await onglet(p, 'jour');

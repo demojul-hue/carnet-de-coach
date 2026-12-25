@@ -31,13 +31,13 @@
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x0;
     if (!drag.on) { if (Math.abs(dx) < 12) return; drag.on = true; nav.setPointerCapture(e.pointerId); nav.classList.add('glisse'); }
-    drag.x = Math.max(0, Math.min(N - 1, drag.k + dx / (nav.clientWidth / N))); poser(drag.x); if (!reduit) window.TempoPager.follow(drag.x);
+    drag.x = Math.max(0, Math.min(N - 1, drag.k + dx / (nav.clientWidth / N))); poser(drag.x); window.TempoPager.follow(drag.x); // suit le doigt, même avec les animations réduites : c'est la personne qui bouge
   });
   const fin = (e) => {
     if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if (!d.on) return;
     nav.classList.remove('glisse'); bloque = performance.now() + 350;
     const but = e.type === 'pointercancel' ? d.k : Math.round(d.x), t0 = performance.now(), dur = reduit ? 1 : 180;
-    const pas = (n) => { const t = Math.min(1, (n - t0) / dur), x = d.x + (but - d.x) * (1 - (1 - t) ** 3); poser(x); if (!reduit) window.TempoPager.follow(x); if (t < 1) return requestAnimationFrame(pas); if (but === actif()) { window.TempoPager.end(); caler(); } else window.TempoNav.go(tabs[but].dataset.tab); };
+    const pas = (n) => { const t = Math.min(1, (n - t0) / dur), x = d.x + (but - d.x) * (1 - (1 - t) ** 3); poser(x); window.TempoPager.follow(x); if (t < 1) return requestAnimationFrame(pas); if (but === actif()) { window.TempoPager.end(); caler(); } else window.TempoNav.go(tabs[but].dataset.tab); };
     requestAnimationFrame(pas);
   };
   nav.addEventListener('pointerup', fin); nav.addEventListener('pointercancel', fin);
