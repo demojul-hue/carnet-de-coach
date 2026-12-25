@@ -47,10 +47,18 @@ let speed = 1;
 let current = null;
 const clock = new THREE.Clock();
 
+/* L'objet ne se dessine que s'il se voit : rien sous l'onboarding, une fiche ou une page plein écran, ni une fois sorti
+   de l'écran en défilant. Sinon la carte graphique travaille pour rien (batterie, et CI sans carte graphique bloquée). */
+function visible() {
+  const c = renderer.domElement; if (!c.isConnected || c.closest('[inert]')) return false;
+  const ob = document.getElementById('ob'); if (ob && !ob.hidden) return false;
+  const r = c.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+}
+
 function frame() {
   requestAnimationFrame(frame);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!current) return;
+  if (!current || !visible()) return;
   current.t += dt / speed;
   current.update(current.t, dt / speed);
   renderer.render(current.scene, current.camera);
