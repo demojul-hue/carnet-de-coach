@@ -45,6 +45,8 @@ export function etapes(day: any, P: any): { m: number; k: string; t: string; s: 
   return out;
 }
 
+/** Montres que Tempo sait relier : identifiant de l'onboarding → nom affiché. */
+const MARQUES: Record<string, string> = { coros: 'COROS', garmin: 'Garmin', polar: 'Polar', suunto: 'Suunto' };
 export function remplir(V: any): void {
   const now = new Date(); const P = V.profil?.EP?.paces || null;
   // en-tête et prénom
@@ -163,12 +165,14 @@ export function remplir(V: any): void {
   const O = V.profil?.O || {};
   const g = O.g || {};
   const sous = $('#s-moi .me .body-s');
-  if (sous) sous.textContent = [g.type === 'course' ? ({ '5k': '5 km', '10k': '10 km', semi: 'Semi-marathon', mara: 'Marathon', trail: 'Trail' } as any)[g.dist] || 'Course' : g.type ? 'Sans course' : '', g.sessions ? `${g.sessions} sorties par semaine` : '', O.brand === 'coros' ? 'montre COROS' : O.brand === 'garmin' ? 'montre Garmin' : ''].filter(Boolean).join(' · ');
+  if (sous) sous.textContent = [g.type === 'course' ? ({ '5k': '5 km', '10k': '10 km', semi: 'Semi-marathon', mara: 'Marathon', trail: 'Trail' } as any)[g.dist] || 'Course' : g.type ? 'Sans course' : '', g.sessions ? `${g.sessions} sorties par semaine` : '', MARQUES[O.brand] ? 'montre ' + MARQUES[O.brand] : ''].filter(Boolean).join(' · ');
   // bilan chiffré et groupes : pas encore dans la V2 → masqués plutôt qu'un exemple
   $$('#s-moi .card.bilan, #s-moi .card.defi').forEach((c) => { c.style.display = 'none'; const h = c.previousElementSibling as HTMLElement | null; if (h && h.classList.contains('sec-h')) h.style.display = 'none'; });
   txt('#s-moi .top .r', '');
-  V.services = [['COROS', V.connecte && O.brand === 'coros' ? 'reliée' + (V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : 'non reliée', !!(V.connecte && O.brand === 'coros')],
-    ['Garmin', V.connecte && O.brand === 'garmin' ? 'reliée' : 'non reliée', !!(V.connecte && O.brand === 'garmin')],
+  const reliees: string[] = V.reliees || [];
+  const synchro = V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  V.services = [...Object.entries(MARQUES).map(([k, nom]) => { const on = !!V.connecte && (reliees.includes(k) || (O.brand === k && (k === 'coros' || k === 'garmin'))); return [nom, on ? 'reliée' + synchro : 'non reliée', on]; }),
+    ['Fichiers .fit', 'ajouter des séances exportées de ta montre', false],
     ['Strava', V.strava ? (V.strava.at ? `archive importée le ${new Date(V.strava.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}${V.strava.n != null ? ` · ${V.strava.n} courses, ${V.strava.ajoutees} nouvelles` : ''}` : 'archive importée') : 'archive non importée · toucher pour importer', !!V.strava],
     ['Nolio', V.planNolio ? 'reliée · plan de ton coach affiché' : (() => { try { return JSON.parse(localStorage.getItem('coach-nolio-on') || 'false'); } catch { return false; } })() ? 'reliée · aucune séance prévue' : 'non reliée · plan de ton coach', !!V.planNolio]];
   void hms; void DAY;

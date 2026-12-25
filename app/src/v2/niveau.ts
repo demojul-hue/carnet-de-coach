@@ -34,7 +34,7 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
     return s && DIST[k] && y > 1990 ? { m: DIST[k], s, t: dateRef({ y, m: m >= 1 && m <= 12 ? m : undefined }) } : null;
   }).filter(Boolean) as any[];
   let test: any = null; try { const T = TestEffort.lire((k) => localStorage.getItem(k)); if (T && T.date) test = { date: T.date, vma: T.vma, paceVt2: T.paceVt2 }; } catch { test = null; }
-  const MN = (D && D.montreNiveau) || {}, co = MN.coros || {}, ga = MN.garmin || {};
+  const MN = (D && D.montreNiveau) || {}, co = MN.coros || {}, ga = MN.garmin || {}, po = MN.polar || {};
   const vo2 = ga.vo2max > 0 ? { v: +ga.vo2max, date: ga.vo2maxDate ? Date.parse(ga.vo2maxDate + 'T12:00:00Z') : MN.lu || now, marque: 'Garmin' }
     : co.vo2max > 0 ? { v: +co.vo2max, date: co.at || MN.lu || now, marque: 'COROS' } : null;
   const seuil = co.seuilAllure > 0 ? { allure: +co.seuilAllure, fc: co.seuilFc || null, date: co.at || MN.lu || now, marque: 'COROS' } : null;
@@ -55,7 +55,7 @@ export function niveauDepuis(D: any, o: { hrMax?: number | null; hrRest?: number
     { label: 'Cardio contrôlé (60 derniers jours)', valeur: `${lus} sur ${r60.length}`, ok: lus > 0 },
     { label: 'Ceinture cardio repérée', valeur: S.cardio.ceinture ? `${S.cardio.ceinture} sortie${S.cardio.ceinture > 1 ? 's' : ''}` : 'non', ok: S.cardio.ceinture > 0 },
     { label: 'FC max / FC de repos', valeur: `${o.hrMax ? Math.round(o.hrMax) : '—'} / ${o.hrRest ? Math.round(o.hrRest) : '—'}`, ok: !!(o.hrMax && o.hrRest) },
-    { label: 'VO2max de la montre', valeur: vo2 ? `${String(vo2.v).replace('.', ',')} (${vo2.marque})` : err(ga) || err(co) || (MN.lu ? 'non fournie' : 'pas encore demandée'), ok: !!vo2 },
+    { label: 'VO2max de la montre', valeur: vo2 ? `${String(vo2.v).replace('.', ',')} (${vo2.marque})` : err(ga) || err(co) || (po.vo2maxNonDatee > 0 ? `${String(po.vo2maxNonDatee).replace('.', ',')} (Polar) · sans date, pas comptée` : '') || err(po) || (MN.lu ? 'non fournie' : 'pas encore demandée'), ok: !!vo2 },
     { label: 'Seuil de la montre', valeur: seuil ? `${Math.floor(seuil.allure / 60)}:${String(Math.round(seuil.allure % 60)).padStart(2, '0')}/km${seuil.fc ? ` · ${Math.round(seuil.fc)} bpm` : ''}` : err(co) || (MN.coros ? 'non fourni' : 'COROS seulement'), ok: !!seuil },
   ];
   return { ...N, absentes: S.absentes, cardio: S.cardio, recu, fond };

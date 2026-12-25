@@ -8,7 +8,8 @@ import { store, DAY } from '../core/util';
 import { RUN_RE, mapActivities, parseCSV } from '../core/csv';
 import { decodeFit, streamStats } from '../core/fit';
 import { gunzip, openZip } from '../core/zipread';
-import { toAutre, mergeAutres } from '../core/autres';
+import { toAutre, mergeAutres, sameAutre } from '../core/autres';
+import { seanceDeFit } from '../core/fichiers';
 import { resumer, type Resume } from '../core/resume';
 import { analyse } from '../core/analyse';
 import { construire, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
@@ -63,22 +64,34 @@ export async function charger(): Promise<Data> {
   return DATA!;
 }
 
-/** COROS : lien secret créé par le serveur, la page COROS s'ouvre, l'appli récupère la session au retour. */
-export async function connecterCoros(region: string): Promise<void> {
+type Marque = 'coros' | 'polar' | 'suunto';
+/** Lien secret créé par le serveur, la page de la marque s'ouvre, l'appli récupère la session au retour (retourMontre). */
+export async function connecterMontre(marque: Marque, region = ''): Promise<void> {
   const r = await fetch(base() + '/session/link', { method: 'POST', headers: H() });
   if (!r.ok) throw new Error((await r.text()) || `Le serveur répond avec l’erreur ${r.status}.`);
   const { link } = await r.json();
-  store.set('coach-sync', { ...cfg(), pending: { link, at: Date.now() } });
-  location.href = base() + '/coros/login?link=' + encodeURIComponent(link) + '&region=' + encodeURIComponent(region || '');
+  store.set('coach-sync', { ...cfg(), pending: { link, at: Date.now(), marque } });
+  location.href = `${base()}/${marque}/login?link=${encodeURIComponent(link)}${marque === 'coros' ? '&region=' + encodeURIComponent(region) : ''}`;
 }
-/** Retour de la page COROS : 'ok' quand la session est prête, 'attente' sinon. */
-export async function retourCoros(): Promise<'ok' | 'attente' | 'aucun' | 'expire'> {
+/** Une montre vient d'être reliée : elle est notée, et la synchro suivante relit tout son historique (pas seulement les derniers jours). */
+function montreReliee(marque: string) {
+  const c = cfg(); c.reliees = [...new Set([...(c.reliees || []), marque])]; store.set('coach-sync', c);
+  if (DATA) DATA.montre = false;
+}
+/** Polar et Suunto : connexion ouverte sur ce serveur (identifiants de la marque présents), et montres déjà reliées. */
+export async function montres(): Promise<{ ouvertes: Record<string, boolean>; reliees: Record<string, boolean> }> {
+  const h = await (await fetch(base() + '/hello', { cache: 'no-store' })).json(); const reliees: Record<string, boolean> = {};
+  if (connecte()) { const r = await fetch(base() + '/status', { headers: H(), cache: 'no-store' }); if (r.ok) { const s = await r.json(); for (const k of ['coros', 'polar', 'suunto']) reliees[k] = !!s[k]?.connected; reliees.garmin = !!s.garmin?.configured; } }
+  return { ouvertes: h.montres || {}, reliees };
+}
+/** Retour de la page COROS, Polar ou Suunto : 'ok' quand la session est prête, 'attente' sinon. */
+export async function retourMontre(): Promise<'ok' | 'attente' | 'aucun' | 'expire'> {
   const c = cfg(), p = c.pending; if (!p) return 'aucun';
   if (Date.now() - p.at > 15 * 60e3) { delete c.pending; store.set('coach-sync', c); return 'expire'; }
   const r = await fetch(base() + '/session/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: p.link }) });
   const j = r.ok ? await r.json() : { status: 'error' };
   const cur = cfg();
-  if (j.status === 'ok') { delete cur.pending; cur.token = j.token; store.set('coach-sync', cur); return 'ok'; }
+  if (j.status === 'ok') { delete cur.pending; cur.token = j.token; store.set('coach-sync', cur); montreReliee(p.marque || 'coros'); return 'ok'; }
   if (j.status === 'expired') { delete cur.pending; store.set('coach-sync', cur); return 'expire'; }
   return 'attente';
 }
@@ -87,7 +100,7 @@ export async function connecterGarmin(key: string): Promise<void> {
   if (key.trim().length < 16) throw new Error('Colle la clé Garmin en entier.');
   const r = await fetch(base() + '/garmin/connect', { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ key: key.trim() }) });
   if (!r.ok) throw new Error((await r.text()) || `Le serveur répond avec l’erreur ${r.status}.`);
-  const j = await r.json(); const c = cfg(); if (j.token) c.token = j.token; store.set('coach-sync', c);
+  const j = await r.json(); const c = cfg(); if (j.token) c.token = j.token; store.set('coach-sync', c); montreReliee('garmin');
 }
 export const connecte = () => !!cfg().token;
 /* ——— Nolio : plan du coach. Clé personnelle (nolio_sk_…) vérifiée par le serveur ; le calendrier est gardé sur le téléphone ——— */
@@ -120,7 +133,7 @@ export const nolioConnecte = () => !!store.get('coach-nolio-on');
 export const planNolioEP = () => { const j = store.get(NK); return j ? nolioVersPlan(j.rows) : null; };
 export async function deconnecter(): Promise<void> {
   try { await fetch(base() + '/logout', { method: 'POST', headers: H() }); } catch { /* hors connexion */ }
-  const c = cfg(); delete c.token; store.set('coach-sync', c); await IDB.set('sync', null).catch(() => {});
+  const c = cfg(); delete c.token; delete c.reliees; store.set('coach-sync', c); await IDB.set('sync', null).catch(() => {});
   if (DATA) { DATA.montre = false; await sauver().catch(() => {}); } // sans montre, une journée vide n'est plus « à synchroniser »
 }
 
@@ -129,7 +142,8 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
   await charger(); if (!connecte()) throw new Error('Connecte d’abord ta montre.');
   const D = DATA!, c = cfg();
   const full = Date.now() - 730 * DAY;
-  const since = D.runs.length ? Math.max(full, D.lastDate - 3 * DAY) : full;
+  // première synchro d'une montre : tout l'historique, même si des séances sont déjà venues de Strava ou de fichiers
+  const since = D.runs.length && D.montre ? Math.max(full, D.lastDate - 3 * DAY) : full;
   msg('Connexion à ton serveur…', 0.02);
   const res = await fetch(`${base()}/activities?oldest=${iso(since)}&newest=${iso(Date.now() + DAY)}`, { headers: H(), cache: 'no-store' });
   if (res.status === 401) throw new Error('Ce téléphone n’est plus connecté : reconnecte ta montre.');
@@ -137,6 +151,8 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
   if (!res.ok) throw new Error(`Le serveur répond avec l’erreur ${res.status}.`);
   const list = await res.json();
   const all: any[] = Array.isArray(list) ? list : list.activities || [];
+  // rien reçu et une source en erreur (accès retiré, consentement manquant) : on le dit, au lieu d'afficher « à jour »
+  if (!all.length && list.errors && list.errors.length) throw new Error(list.errors[0].message);
   const TYPE: Record<string, string> = { Run: 'Run', TrailRun: 'Trail Run', VirtualRun: 'Virtual Run', Treadmill: 'Run' };
   const fresh: any[] = [];
   for (const a of all) {
@@ -154,7 +170,7 @@ export async function synchroniser(msg: Msg = () => {}): Promise<{ nouvelles: nu
   D.other = mergeAutres(D.other || [], all.map(toAutre).filter(Boolean) as any[]);
   D.runs = mergeRuns(D.runs, fresh);
   D.lastDate = Math.max(D.runs.length ? D.runs[D.runs.length - 1].date : 0, ...(D.other || []).map((o: any) => o.date), 0);
-  try { const r = await fetch(`${base()}/profile`, { headers: H(), cache: 'no-store' }); if (r.ok) { const p = await r.json(); D.watchProfile = Object.assign({}, p.coros || {}, p.garmin || {}); } } catch { /* profil facultatif */ }
+  try { const r = await fetch(`${base()}/profile`, { headers: H(), cache: 'no-store' }); if (r.ok) { const p = await r.json(); D.watchProfile = Object.assign({}, p.coros || {}, p.polar || {}, p.garmin || {}); } } catch { /* profil facultatif */ }
   // niveau calculé par la montre (VO2max, seuil) : gardé avec la date de lecture ; une erreur est gardée pour être affichée
   try { const r = await fetch(`${base()}/niveau-montre`, { headers: H(), cache: 'no-store' }); if (r.ok) D.montreNiveau = { ...(await r.json()), lu: Date.now() }; } catch { /* facultatif */ }
   // fichiers des 60 derniers jours lus avant le contrôle du cardio (fitV 2) : relus une fois (quota COROS : la boucle s'arrête au 429)
@@ -212,6 +228,39 @@ export async function importerStrava(file: Blob, msg: Msg = () => {}): Promise<{
   const ajoutees = Math.max(0, D.runs.length - avant);
   store.set('coach-strava-import', { at: Date.now(), n: runs.length, ajoutees });
   return { sorties: runs.length, ajoutees };
+}
+
+/** Fichiers .fit (ou .fit.gz, ou .zip qui en contient) exportés d'une montre : seule voie pour Suunto sans accès partenaire, et
+ *  pour l'historique Polar (AccessLink ne donne que les séances envoyées après la connexion). Lus sur le téléphone. */
+export async function importerFichiers(files: File[], msg: Msg = () => {}): Promise<{ lues: number; ajoutees: number; completees: number; ignorees: number }> {
+  await charger(); const D = DATA!; const R = { lues: 0, ajoutees: 0, completees: 0, ignorees: 0 };
+  const lire: (() => Promise<Uint8Array | null>)[] = [];
+  for (const f of files) {
+    if (/\.zip$/i.test(f.name)) { const z = await openZip(f); z.names.filter((n: string) => /\.fit(\.gz)?$/i.test(n)).forEach((n: string) => lire.push(() => z.read(n))); }
+    else lire.push(async () => new Uint8Array(await f.arrayBuffer()));
+  }
+  if (!lire.length) throw new Error('Aucun fichier .fit trouvé.');
+  let k = 0;
+  for (const l of lire) {
+    k++; msg(`Lecture des fichiers .fit : ${k} / ${lire.length}`, k / lire.length);
+    if (k % 6 === 0) await new Promise((r) => setTimeout(r, 0));
+    try {
+      let b = await l(); if (b && b[0] === 0x1f && b[1] === 0x8b) b = await gunzip(b);
+      const st: any = b && decodeFit(b), s = seanceDeFit(st); if (!s) { R.ignorees++; continue; }
+      R.lues++;
+      if (s.sport !== 'run') {
+        const o = toAutre({ id: 'fichier:' + s.date, source: 'fichier', sport: s.sport, start_date: new Date(s.date).toISOString(), distance: s.km * 1000, moving_time: s.mov, average_heartrate: s.hrAvg, max_heartrate: s.hrMax });
+        if (o && !(D.other || []).some((x: any) => sameAutre(x, o))) { D.other = mergeAutres(D.other || [], [o]); R.ajoutees++; }
+        continue;
+      }
+      const stats = streamStats(st, hrG()), deja = D.runs.find((x) => sameRun(x, s));
+      if (deja) { if (!deja.hasStream) { Object.assign(deja, stats, { hasStream: true, fitPending: false }); R.completees++; } continue; }
+      D.runs = mergeRuns(D.runs, [{ id: 'f-' + s.date, source: 'fichier', src: 'fichier', date: s.date, name: 'Course à pied', km: s.km, mov: s.mov, elapsed: s.elapsed, hrAvg: s.hrAvg, hrMax: s.hrMax, elev: s.elev, file: '', noFit: true, hasStream: true, ...stats }]);
+      R.ajoutees++;
+    } catch { R.ignorees++; }
+  }
+  if (R.lues) { D.lastDate = Math.max(D.lastDate || 0, ...D.runs.slice(-1).map((r) => r.date), ...(D.other || []).slice(-1).map((o: any) => o.date)); await sauver(); }
+  return R;
 }
 
 /** Ce que les séances disent, pour préremplir l'onboarding ; src limite aux séances d'une source. */
@@ -292,7 +341,7 @@ export async function pret(): Promise<any> {
   const V = construire(DATA, montre);
   const P = lireProfil();
   (window as any).TEMPO_A = P && DATA && DATA.runs.length ? (() => { try { return progres(profilAnalyse(P.O, montre, P.EP)); } catch (e) { console.error(e); return null; } })() : null;
-  Object.assign(V, { connecte: connecte(), derniere: cfg().last || null, strava: stravaImport() });
+  Object.assign(V, { connecte: connecte(), derniere: cfg().last || null, reliees: cfg().reliees || [], strava: stravaImport() });
   (window as any).TempoVrai = V;
   try { remplir(V); } catch (e) { console.error('écrans', e); }
   return V;
@@ -342,4 +391,4 @@ export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length ||
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterMontre, retourMontre, montres, importerFichiers, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, etat, connecte };

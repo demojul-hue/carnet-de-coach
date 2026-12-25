@@ -12,7 +12,7 @@ export interface RunBrut { id?: string; date: number; km: number; mov?: number; 
 /** Journée de santé envoyée par le serveur (/wellness), fusionnée par date. */
 export interface SanteBrute { date: string; hrv?: number | null; hrv7?: number | null; hrvLow?: number | null; hrvHigh?: number | null; restingHr?: number | null; sleepH?: number | null; sleepScore?: number | null; stress?: number | null; bodyBattery?: number | null; src?: string[] | string; [k: string]: unknown }
 
-export type Provenance = 'garmin' | 'coros' | 'strava' | 'nolio' | 'intervals' | 'fichier' | 'montre' | 'inconnue';
+export type Provenance = 'garmin' | 'coros' | 'polar' | 'suunto' | 'strava' | 'nolio' | 'intervals' | 'fichier' | 'montre' | 'inconnue';
 export type QualiteSortie = 'ok' | 'partielle' | 'insuffisante' | 'suspecte';
 
 export interface Sortie {
@@ -46,6 +46,8 @@ export function provenance(r: RunBrut): Provenance {
   const s = String(r.source || r.src || r.id || '').toLowerCase();
   if (/garmin/.test(s)) return 'garmin';
   if (/coros/.test(s)) return 'coros';
+  if (/polar/.test(s)) return 'polar';
+  if (/suunto/.test(s)) return 'suunto';
   if (/strava/.test(s)) return 'strava';
   if (/nolio/.test(s)) return 'nolio';
   if (/intervals|icu/.test(s)) return 'intervals';
@@ -78,7 +80,7 @@ export function qualiteSortie(r: RunBrut): { qualite: QualiteSortie; motifs: str
 }
 
 /** Rang d'une provenance quand deux séances sont la même : la montre d'abord (FC, fichier détaillé), puis Strava. */
-const RANG: Record<Provenance, number> = { coros: 5, garmin: 5, montre: 4, intervals: 3, nolio: 3, fichier: 3, strava: 2, inconnue: 1 };
+const RANG: Record<Provenance, number> = { coros: 5, garmin: 5, polar: 5, suunto: 5, montre: 4, intervals: 3, nolio: 3, fichier: 3, strava: 2, inconnue: 1 };
 const richesse = (s: Sortie) => RANG[s.provenance] * 10 + (s.hr != null ? 3 : 0) + (s.brut.file ? 2 : 0) + (s.dplus != null ? 1 : 0);
 
 /**

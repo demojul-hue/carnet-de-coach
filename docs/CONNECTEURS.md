@@ -46,6 +46,25 @@ Chaque point ci-dessous vient d’une source officielle ou du code d’un client
   - si un champ obligatoire reste inconnu, rien n’est envoyé et le schéma est renvoyé pour diagnostic.
 - **Sources :** [coroslab/COROS-MCP](https://github.com/coroslab/COROS-MCP) (documentation des outils, FAQ, changelog) et le paquet npm `coros-mcp`.
 
+## Polar : AccessLink v3
+
+- **Accès :** OAuth 2.0. Une seule fois, l'administrateur crée un client sur [admin.polaraccesslink.com](https://admin.polaraccesslink.com) (un compte Polar Flow suffit) avec l'adresse de retour `https://<serveur>/polar/callback`, puis met `POLAR_CLIENT_ID` et `POLAR_CLIENT_SECRET` dans les secrets Cloudflare. Sans eux, l'appli propose les fichiers `.fit`.
+- **Parcours :** `flow.polar.com/oauth2/authorization` (portée `accesslink.read_all`), jeton sur `polarremote.com/v2/oauth2/token`, puis inscription de la personne (`POST /v3/users`, obligatoire ; 409 = déjà inscrite ; 403 = consentements à accepter sur account.polar.com).
+- **Données lues :** `/v3/exercises` et `/v3/exercises/{id}/fit` ; `/v3/users/nightly-recharge` (VFC RMSSD) et `/v3/users/sleep` ; `/v3/users/physical-info`.
+- **Limites de Polar :** seulement les séances **envoyées après la connexion** et depuis **moins de 30 jours** ; nuits sur 28 jours. Il faut donc ouvrir Tempo au moins une fois par mois. L'historique passe par des fichiers `.fit` ou l'archive Strava. Pas d'envoi de séances.
+- **Ce qui n'est pas utilisé :** la FC moyenne de nuit n'est pas une FC de repos ; la VO2max du profil n'a ni date ni origine : affichée dans Progrès › Niveau, jamais comptée.
+- **Licence :** Polar interdit un service « similaire ou concurrent » de son écosystème et peut couper l'accès : à relire avant une ouverture au public.
+- **Sources :** [documentation AccessLink](https://www.polar.com/accesslink-api/), [Nightly Recharge](https://apis.io/apis/polar/polar-nightly-recharge-api/), [Sleep](https://apis.io/apis/polar/polar-sleep-api/).
+
+## Suunto : Cloud API
+
+- **Accès :** réservé aux **organisations** acceptées dans le programme partenaire de Suunto, pas à l'usage personnel ([FAQ](https://apizone.suunto.com/faq), réponse annoncée sous deux semaines). Ensuite : `SUUNTO_CLIENT_ID`, `SUUNTO_CLIENT_SECRET`, `SUUNTO_SUBSCRIPTION_KEY` dans les secrets Cloudflare, adresse de retour `https://<serveur>/suunto/callback`.
+- **Quota du palier développeur :** 10 appels par minute et 200 par semaine **pour toute l'appli** (source tierce) ; chaque fichier `.fit` compte. Il faut le palier de production pour plusieurs coureurs. Le score des groupes ne relit pas Suunto pour cette raison.
+- **Données lues :** `/v3/workouts/`, `/v3/workouts/{clé}/fit`, `/247samples/sleep`. Identifiants de sport : [Activities.pdf](https://aspartnercontent.blob.core.windows.net/apizone/docs/Activities.pdf).
+- **À vérifier avec un vrai accès :** la référence de l'API demande un compte partenaire. L'adresse du fichier `.fit`, l'unité de `since`, les champs de cardio (`hrdata`) et le sommeil viennent de sources tierces ([Open Wearables](https://openwearables.io/docs/providers/suunto-api-integration), [guide Nirmitee](https://nirmitee.io/blog/suunto-api-integration-guide/)) ; la FAQ de Suunto dit même que le sommeil n'est pas fourni.
+- **Sans accord partenaire :** l'appli Suunto exporte chaque séance en `.fit` ; Tempo les lit dans Moi › Fichiers .fit (et à l'étape Montre).
+- **intervals.icu écarté :** il reçoit Suunto, mais ses [conditions](https://www.intervals.icu/api-terms/) interdisent à une appli à plusieurs utilisateurs de collecter leurs clés personnelles.
+
 ## Pannes de connexion connues (novembre 2026)
 
 - **COROS, page « Whitelabel Error Page » (400) :** la passerelle `mcp.coros.com` choisit la région selon l'adresse du serveur Cloudflare, pas celle de la personne : un compte européen se retrouvait sur `mcpus.coros.com`. L'appli envoie maintenant la région du compte (`/coros/login?region=eu|us|cn`, devinée au fuseau horaire, modifiable sous le bouton) ; le serveur la garde (`coros_region`) et inscrit une nouvelle appli à chaque connexion, comme le client officiel (une ancienne inscription peut avoir été effacée par COROS).
