@@ -185,6 +185,32 @@
     'Touche <b>Create</b> : la clé s’affiche <b>une seule fois</b>. Copie-la tout de suite.',
     'Reviens ici, colle-la dans le champ ci-dessous, puis touche <b>Connecter Garmin</b>.'],
     'Clé perdue ou expirée : crée-en simplement une nouvelle. Chacun crée sa propre clé, pour ses propres données.', true);
+  // Polar et Suunto : même parcours que COROS quand le serveur a leurs identifiants (MT, lu par chargerMontres)
+  let MT = null, FITS = null; // connexions ouvertes et montres reliées ; bilan du dernier import de fichiers .fit
+  const NOMS = { garmin: 'Garmin', coros: 'COROS', polar: 'Polar', suunto: 'Suunto' };
+  const parPage = () => O.brand === 'polar' || O.brand === 'suunto';
+  const ouverte = () => !parPage() || !!(MT && MT.ouvertes[O.brand]);
+  // une autre montre peut déjà être reliée : c'est la marque choisie qui compte, pas « un téléphone connecté »
+  const dejaReliee = () => (MT ? !!MT.reliees[O.brand] : !parPage() && D().connecte());
+  const NOTE_PAGE = (nom) => note(`Comment connecter ta ${nom} ?`, [
+    `Coche la case d’accord, puis touche Connecter ${nom} en bas : la page de connexion ${nom} s’ouvre.`,
+    `Connecte-toi avec ton compte ${nom}, le même que dans l’appli de ta montre, et autorise Tempo à lire tes données.`,
+    'Touche <b>Retour à l’appli</b> : Tempo récupère tes séances.'],
+    nom === 'Polar' ? 'Polar ne donne que les séances envoyées après la connexion. Pour les plus anciennes, ajoute leurs fichiers .fit ci-dessous ou ton archive Strava à l’étape suivante.' : '', true);
+  const FICHIERS = () => `<div class="ob-f" style="margin-top:12px"><span class="ob-lab">Fichiers .fit de ta montre</span><span class="ob-msg"><span>${O.brand === 'suunto' ? 'Dans l’appli Suunto, ouvre une séance, touche les trois points en haut à droite, puis choisis le format FIT.' : 'Sur flow.polar.com, ouvre une séance et exporte-la en FIT.'}</span> <span>Tu peux en choisir plusieurs d’un coup.</span></span>
+    <label class="ob-seg" style="position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;cursor:pointer"><input type="file" multiple data-in="fits" class="sr"><span>Choisir des fichiers</span></label>
+    <span class="ob-msg" id="ob-fits" aria-live="polite">${FITS ? window.TempoFichiers.bilan(FITS) : ''}</span></div>`;
+  async function chargerMontres() {
+    if (MT) return;
+    try { MT = await D().montres(); } catch (e) { MT = null; if (parPage()) O.watchErr = 'Le serveur ne répond pas : vérifie ta connexion, puis choisis à nouveau ta montre.'; }
+    if (step === 'montre') { if (parPage()) rerender(); else sync(); } // sans refaire l'écran : une clé Garmin est peut-être en train d'être collée
+  }
+  async function importFits(files) {
+    const m = $('#ob-fits'); O.watchErr = '';
+    try { FITS = await D().importerFichiers(files, (t) => { if (m) m.textContent = t; }); if (FITS.lues) prefillFromWatch(); }
+    catch (e) { O.watchErr = e.message || String(e); }
+    rerender();
+  }
   const NOTE_STRAVA = () => note('Comment récupérer ton archive Strava ?', [
     'Sur <a href="https://www.strava.com" target="_blank" rel="noopener">strava.com</a>, dans un navigateur : l’appli Strava ne permet pas l’export.',
     'Touche ta photo de profil en haut à droite, puis <b>Paramètres</b>, puis <b>Mon compte</b>.',
@@ -266,12 +292,13 @@
     },
     prenom: () => `<div class="ob-f" style="margin-top:56px"><input class="ob-inp big" id="ob-prenom" aria-label="Ton prénom" type="text" autocomplete="given-name" placeholder="${T('Prénom', 'p_prenom')}" value="${esc(O.prenom)}" data-in="prenom"></div><div class="ob-sp"></div>${nextBtn()}`,
     montre: () => {
-      const w = O.brand === 'garmin' || O.brand === 'coros';
+      const w = !!NOMS[O.brand] && ouverte(), nm = NOMS[O.brand];
       return `<span class="ob-mono" id="l-montre" style="margin-top:14px;border-bottom:1px solid #111;padding-bottom:4px">Elle peut remplir une partie de ton profil</span>
-      <div class="ob-radio" role="radiogroup" aria-labelledby="l-montre">${opts([['garmin', 'Garmin'], ['coros', 'COROS'], ['none', 'Je n’ai pas de montre']], O.brand, 'brand')}</div>
-      ${w ? `<label class="ob-consent"><input type="checkbox" data-in="consent" ${O.consent ? 'checked' : ''}><span>J’accepte que Tempo importe mes données ${O.brand === 'garmin' ? 'Garmin' : 'COROS'} : profil, séances, fréquence cardiaque et sommeil. Révocable à tout moment.</span></label>` : ''}
+      <div class="ob-radio" role="radiogroup" aria-labelledby="l-montre">${opts([['garmin', 'Garmin'], ['coros', 'COROS'], ['polar', 'Polar'], ['suunto', 'Suunto'], ['none', 'Je n’ai pas de montre']], O.brand, 'brand')}</div>
+      ${w ? `<label class="ob-consent"><input type="checkbox" data-in="consent" ${O.consent ? 'checked' : ''}><span>J’accepte que Tempo importe mes données ${nm} : profil, séances, fréquence cardiaque et sommeil. Révocable à tout moment.</span></label>` : ''}
       ${O.brand === 'garmin' ? `${NOTE_GARMIN()}<div class="ob-f" style="margin-top:12px"><label class="ob-lab" for="ob-gkey">Ta clé Garmin personnelle</label><input class="ob-inp" id="ob-gkey" type="password" autocomplete="off" spellcheck="false" data-in="gkey" value="${esc(O.gkey || '')}" placeholder="Colle ta clé ici"></div>` : ''}
       ${O.brand === 'coros' ? NOTE_COROS() : ''}
+      ${parPage() ? `${w ? NOTE_PAGE(nm) : MT ? `<p class="ob-msg ink" style="margin-top:12px"><span>La connexion directe à ${nm} n’est pas encore ouverte.</span> <span>En attendant, ajoute tes séances par fichiers, ou par ton archive Strava à l’étape suivante.</span></p>` : ''}${FICHIERS()}` : ''}
       <p class="ob-msg bad" id="ob-m-montre" aria-live="polite">${esc(O.watchErr || '')}</p>
       ${O.connecting ? `<div class="ob-imp"><span class="ob-mono ink" id="ob-wt">${esc(O.watchMsg || 'Connexion…')}</span><div class="ob-bar"><i id="ob-wp" style="width:${O.watchPct || 0}%"></i></div></div>` : ''}
       <div class="ob-sp"></div>${nextBtn()}`;
@@ -434,7 +461,7 @@
     if (step === 'langue') setBtn(!!O.lang, O.lang ? LANGS.find((l) => l[0] === O.lang)[2].replace('.', '') : 'Langue · Language · Língua');
     if (step === 'volume') syncVol();
     if (step === 'prenom') setBtn(!!O.prenom.trim(), T('Continuer'));
-    if (step === 'montre') { const w = O.brand === 'garmin' || O.brand === 'coros'; const nm = O.brand === 'garmin' ? 'Garmin' : 'COROS'; setBtn(O.brand === 'none' || (w && O.consent && !O.connecting && (O.brand !== 'garmin' || (O.gkey || '').trim().length >= 16 || D().connecte())), O.connecting ? 'Connexion à ' + nm + '…' : w && D().connecte() ? 'Continuer · ' + nm + ' déjà reliée' : w ? 'Connecter ' + nm : O.brand === 'none' ? 'Continuer sans montre' : 'Continuer'); if (O.connecting) $('#ob-nl').insertAdjacentHTML('beforeend', '<i class="ob-busy" aria-hidden="true"></i>'); }
+    if (step === 'montre') { const w = !!NOMS[O.brand] && ouverte(), nm = NOMS[O.brand]; setBtn(O.brand === 'none' || (parPage() && MT && !w) || (w && O.consent && !O.connecting && (O.brand !== 'garmin' || (O.gkey || '').trim().length >= 16 || dejaReliee())), O.connecting ? 'Connexion à ' + nm + '…' : w && dejaReliee() ? 'Continuer · ' + nm + ' déjà reliée' : w ? 'Connecter ' + nm : O.brand === 'none' ? 'Continuer sans montre' : 'Continuer'); if (O.connecting) $('#ob-nl').insertAdjacentHTML('beforeend', '<i class="ob-busy" aria-hidden="true"></i>'); }
     if (step === 'profil') {
       const e = profilEval();
       const md = $('#ob-m-date'); md.textContent = e.dateErr ? e.date.err : e.dateInc ? 'Date incomplète : JJ / MM / AAAA.' : ''; md.classList.toggle('bad', !!md.textContent);
@@ -499,7 +526,7 @@
     langue: [['Avant tout', 'Premier écran : la langue, avant le prénom. Chaque langue s’écrit dans sa propre langue.'], ['Prototype', 'Ici, seuls les titres et les boutons de l’onboarding changent de langue. L’appli réelle a déjà ses traductions complètes en anglais et en portugais (i18n/en.json, pt.json).']],
     volume: [['Volume actuel', 'Demandé avec l’objectif, pas dans l’onboarding. Kilomètres par semaine en moyenne sur les 4 à 8 dernières semaines (avant la pause pour une reprise). C’est le point de départ du plan.'], ['Contrôles', 'Comparé aux heures de sport déclarées (≈ 6 min/km) ; « Je ne sais pas » donne un départ prudent.'], ['Montre ou Strava', 'Relu à chaque ouverture de l’objectif tant que tu ne l’as pas réglé toi-même.']],
     prenom: [['Mode test', 'Parcours complet de premier lancement. Tes réponses suivent d’un écran à l’autre et personnalisent l’appli à la fin.'], ['À essayer', 'Passe des étapes pour voir le mode basique, ou connecte une montre pour voir le préremplissage.']],
-    montre: [['Montre', 'Garmin ou COROS avec consentement explicite ; « Connecter » simule la synchro puis préremplit le profil.'], ['Sans montre', 'Le parcours reste identique, rien n’est bloqué.']],
+    montre: [['Montre', 'Garmin, COROS, Polar ou Suunto avec consentement explicite ; « Connecter » simule la synchro puis préremplit le profil.'], ['Sans montre', 'Le parcours reste identique, rien n’est bloqué.']],
     strava: [['Import unique', 'L’archive .zip demandée sur strava.com est importée une seule fois, sans API, et analysée sur le téléphone.'], ['Pourquoi', 'Des années d’activités : allures réelles, volume, régularité, courses. C’est la base des plans précis.'], ['Prototype', 'L’analyse est simulée : n’importe quel fichier ou « archive d’exemple » remplit les écrans suivants.']],
     profil: [['Contrôles', 'Date réelle, 12 à 100 ans, taille 120–230 cm, poids 30–200 kg, cohérence taille/poids.'], ['Montre', 'Les champs importés portent « · montre » jusqu’à ce que tu les corriges.']],
     moteur: [['Moteur', 'Le régime du moteur suit le volume choisi.']],
@@ -533,11 +560,12 @@
   }
   function render(s, dir = 1) {
     tracer(s, dir); step = s;
-    root.innerHTML = `<section class="ob-scr enter" data-step="${s}" aria-label="${TITLES[s]}"><svg class="ob-bg" aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="--d:2.2s;--beat:.95s">${BG[s]()}</svg><div class="ob-in">${hdr(s, s === 'recap' ? [O.fromWatch ? (O.brand === 'garmin' ? 'Garmin' : 'COROS') : 'Sans montre', SDONE() ? 'Strava importé' : ''].filter(Boolean).join(' · ') : '')}${TOP[s]()}<div class="ob-body" style="display:flex;flex-direction:column;flex-grow:1">${BODY[s]()}</div></div></section>`;
+    root.innerHTML = `<section class="ob-scr enter" data-step="${s}" aria-label="${TITLES[s]}"><svg class="ob-bg" aria-hidden="true" width="390" height="844" viewBox="0 0 390 844" style="--d:2.2s;--beat:.95s">${BG[s]()}</svg><div class="ob-in">${hdr(s, s === 'recap' ? [O.fromWatch ? (NOMS[O.brand] || 'Montre') : 'Sans montre', SDONE() ? 'Strava importé' : ''].filter(Boolean).join(' · ') : '')}${TOP[s]()}<div class="ob-body" style="display:flex;flex-direction:column;flex-grow:1">${BODY[s]()}</div></div></section>`;
     if (dir < 0) root.firstElementChild.style.setProperty('--dir', -1);
     const pi = $('#ob-pi'); if (pi) pi.style.width = Math.round((isG(s) ? (gNum(s) - 1) / gTot() : (NUM[s] - 1) / TOTAL) * 100) + '%';
     requestAnimationFrame(() => requestAnimationFrame(sync));
     panelNotes();
+    if (s === 'montre') { MT = null; chargerMontres(); }
     const f = $('#ob-prenom'); if (f && !O.prenom) setTimeout(() => f.focus({ preventScroll: true }), 400);
   }
   function rerender() {
@@ -584,10 +612,10 @@
   async function connectWatch() {
     O.watchErr = '';
     try {
-      if (O.brand === 'garmin' && !O.gkey && D().connecte()) return syncWatchThen(); // déjà reliée (réponses modifiées depuis Moi)
+      if (O.brand === 'garmin' && !O.gkey && dejaReliee()) return syncWatchThen(); // déjà reliée (réponses modifiées depuis Moi)
       if (O.brand === 'garmin') { O.connecting = true; watchMsg('Vérification de la clé auprès de Garmin…', 0); rerender(); await D().connecterGarmin(O.gkey || ''); O.gkey = ''; return syncWatchThen(); }
-      if (D().connecte()) return syncWatchThen();
-      saveState('montre'); await D().connecterCoros(coroRegion());
+      if (dejaReliee()) return syncWatchThen();
+      saveState('montre'); await D().connecterMontre(O.brand, coroRegion());
     } catch (e) { O.connecting = false; O.watchErr = e.message || String(e); rerender(); }
   }
   function coroRegion() { let tz = ''; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {} return /^(Europe|Africa)\//.test(tz) ? 'eu' : /^Asia\/(Shanghai|Chongqing|Harbin|Urumqi)/.test(tz) ? 'cn' : 'us'; }
@@ -666,13 +694,13 @@
     if (a === 'finish') return finish();
     if (a === 'next') {
       if ($('#ob-next').getAttribute('aria-disabled') === 'true') { const first = $('.ob-body input:not([value]), .ob-body .bad, .ob-body input'); if (first) first.focus(); return; }
-      if (step === 'montre' && O.brand !== 'none') { connectWatch(); return; }
+      if (step === 'montre' && O.brand !== 'none' && ouverte()) { connectWatch(); return; }
       return render(val(NEXT[step]));
     }
     if (a === 'svkeep' || a === 'svold') { svResolve(v, a === 'svkeep'); rerender(); return; }
     if (a === 'svkeepall' || a === 'svoldall') { (SVSTEP[v] || []).forEach((k) => svResolve(k, a === 'svkeepall')); rerender(); return; }
     if (a === 'strava') O.stravaState = v;
-    if (a === 'brand') { O.brand = v; O.consent = false; if (v === 'none') O.fromWatch = false; }
+    if (a === 'brand') { O.brand = v; O.consent = false; O.watchErr = ''; if (v === 'none') O.fromWatch = false; if (parPage()) chargerMontres(); }
     if (a === 'sexe') { O.sexe = v; O.ed.sexe = true; }
     const touch = { sport: 'sports', hours: 'h', cur: 'cur', dur: 'dur' }[a]; if (touch && O.sv) delete O.sv[touch];
     if (a === 'sport') { if (v === 'aucun') O.sports = O.sports.includes('aucun') ? [] : ['aucun']; else { O.sports = O.sports.filter((x) => x !== 'aucun'); O.sports = O.sports.includes(v) ? O.sports.filter((x) => x !== v) : O.sports.concat(v); } }
@@ -705,6 +733,7 @@
     if (k === 'kmv' && O.sv && O.sv.kmv) { delete O.sv.kmv; }
     if (k === 'kmv') { O.kmv = +i.value; O.km = KMB(O.kmv); O.kmUnknown = false; O.ed.kmv = true; const bars = i.closest('.ob-in'); if (bars) bars.style.setProperty('--fill', (O.kmv / 250 * 100).toFixed(1) + '%'); }
     if (k === 'gpeak' && O.g) { O.g.peakMoi = +i.value; const n = $('#ob-pv-n'), m = $('#ob-m-pv'), P = propVol(); if (n) n.textContent = O.g.peakMoi; if (m && P) m.textContent = pvMsg(O.g.peakMoi, P); return; }
+    if (k === 'fits') return; // lu à l'événement change
     if (k === 'gkey') { O.gkey = i.value.trim().slice(0, 200); O.watchErr = ''; sync(); return; }
     if (k === 'prenom') O.prenom = i.value.slice(0, 30);
     else if (k === 'consent') O.consent = i.checked;
@@ -719,7 +748,7 @@
     else if (k === 'dplus') { O.refs.autre.dplus = digits(i.value, 5); i.value = O.refs.autre.dplus; }
     sync();
   });
-  root.addEventListener('change', (e) => { if (e.target.dataset.in === 'consent') { O.consent = e.target.checked; sync(); } });
+  root.addEventListener('change', (e) => { if (e.target.dataset.in === 'consent') { O.consent = e.target.checked; sync(); } if (e.target.dataset.in === 'fits' && e.target.files.length) importFits([...e.target.files]); });
   root.addEventListener('focusout', (e) => {
     const i = e.target; const k = i.dataset && i.dataset.in; if (!k) return;
     if (i.dataset.g === 'date') O.t.date = true;
@@ -1304,22 +1333,36 @@
     try { if (sessionStorage.getItem('tempo-retour-17')) return false; sessionStorage.setItem('tempo-retour-17', '1'); } catch (e) { return false; }
     return majPlan();
   }
+  // montre reliée depuis Moi, onboarding déjà fait : au retour de la page de la marque, la session est récupérée et la montre notée
+  // dans le profil (avant, le retour n'était lu que pendant le premier lancement)
+  async function finirConnexion() {
+    let marque = null; try { marque = (JSON.parse(localStorage.getItem('coach-sync') || '{}').pending || {}).marque; } catch (e) {}
+    if (!marque || (await D().retourMontre().catch(() => 'erreur')) !== 'ok') return;
+    try {
+      const j = JSON.parse(localStorage.getItem('tempo-profil')), c = JSON.parse(localStorage.getItem('coach-sync')), avant = j.O.brand;
+      if (avant && avant !== 'none' && NOMS[avant] && !c.reliees.includes(avant)) { c.reliees.push(avant); localStorage.setItem('coach-sync', JSON.stringify(c)); }
+      j.O.brand = marque; localStorage.setItem('tempo-profil', JSON.stringify(j)); localStorage.removeItem(OB_KEY);
+    } catch (e) {}
+    try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (e) {}
+    D().synchroAuto(true).then(() => TempoRetour.recharge());
+  }
   window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, prendreDistance, PLAN_V, state: () => O, engineInput };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place
     if (!window.TempoPlan) await new Promise((r) => document.addEventListener('tempo-pret', r, { once: true }));
     const fini = window.TempoProfil && window.TempoProfil.fait();
+    if (fini) await finirConnexion();
     // un objectif déjà ouvert pendant ce chargement reste à l'écran
     if (fini && restore()) { if (!step) root.hidden = true; retourAvant(); return; }
     const sv = loadState();
     if (sv) {
       start(sv.at, true); Object.assign(O, sv.O, { connecting: false });
-      if (sv.at === 'montre' && O.brand === 'coros') {
-        const st = await D().retourCoros().catch(() => 'erreur');
+      if (sv.at === 'montre' && (O.brand === 'coros' || parPage())) {
+        const st = await D().retourMontre().catch(() => 'erreur');
         if (st === 'ok') return syncWatchThen();
-        if (st === 'attente') { O.watchErr = 'COROS n’a pas encore confirmé l’accès. Réessaie dans un instant.'; }
-        else if (st !== 'aucun') O.watchErr = 'La connexion à COROS a expiré : recommence.';
+        if (st === 'attente') { O.watchErr = NOMS[O.brand] + ' n’a pas encore confirmé l’accès. Réessaie dans un instant.'; }
+        else if (st !== 'aucun') O.watchErr = `La connexion à ${NOMS[O.brand]} a expiré : recommence.`;
       }
       rerender(); return;
     }

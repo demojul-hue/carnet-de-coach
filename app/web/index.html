@@ -167,7 +167,7 @@
             </div>
             <div class="sec-h reveal" data-show="deb"><span class="mono">Aller plus loin</span><span class="mono">facultatif</span></div>
             <ul class="toggles2 reveal" data-show="deb">
-              <li><span><b>Relier une montre</b><small>Garmin ou COROS · ajoute la disponibilité du jour</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li><span><b>Relier une montre</b><small>Garmin, COROS, Polar ou Suunto · ajoute la disponibilité du jour</small></span><span class="arr" aria-hidden="true">→</span></li>
               <li><span><b>Importer ton historique Strava</b><small>archive .zip · Tempo estime ton niveau</small></span><span class="arr" aria-hidden="true">→</span></li>
               <li><span><b>Compléter ton profil</b><small>3 étapes passées à l'installation</small></span><span class="arr" aria-hidden="true">→</span></li>
             </ul>
@@ -413,7 +413,7 @@
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "sync.js", "dial.js"], i = 0;
+  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "fichiers.js", "sync.js", "dial.js"], i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();

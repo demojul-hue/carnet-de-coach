@@ -44,6 +44,10 @@ Tes sorties, ta récupération (VFC, FC de repos, sommeil) et ton profil (âge, 
 
 Chacun utilise sa propre clé, pour ses propres données.
 
+**Polar :** choisis Polar, touche **Connecter Polar** et autorise l’accès. Polar ne donne que les séances envoyées après la connexion, et pendant 30 jours : ouvre Tempo au moins une fois par mois.
+
+**Suunto :** la connexion directe dépend d’un accord de Suunto. En attendant, exporte tes séances en FIT depuis l’appli Suunto, puis ajoute-les dans **Moi › Fichiers .fit**.
+
 **Nolio :** avec un abonnement Nolio payant, crée une clé personnelle dans le portail API de Nolio, puis **Moi › Connecter Nolio** et colle-la. Tes séances Nolio arrivent avec les autres. Dès que ton calendrier Nolio contient des séances à venir, **le plan de Tempo devient celui de Nolio, à l'identique** (noms, dates, durées, séances structurées) : Tempo ne le recalcule pas et ne le déplace pas. Sans séance prévue dans Nolio, **Plan › Envoyer sur ma montre › Nolio** envoie le plan de Tempo dans ton calendrier Nolio. Déconnecter Nolio rend la main au plan de Tempo.
 
 Il n’y a ni compte ni mot de passe à créer. Chaque téléphone connecté reçoit son propre accès, et personne ne voit les données d’un autre. *Options avancées › Déconnecter ce téléphone* coupe cet accès.
@@ -181,6 +185,9 @@ Le serveur est un petit programme sur un compte Cloudflare gratuit. Il sert l’
 
    À chaque envoi sur `main`, `.github/workflows/worker.yml` teste, construit l’appli et la met en ligne.
 3. **Sous-domaine :** sur un compte Cloudflare neuf, choisis une fois ton sous-domaine `workers.dev` (*Workers & Pages*).
+
+4. **Polar (option) :** crée un client sur [admin.polaraccesslink.com](https://admin.polaraccesslink.com) avec l’adresse de retour `https://<ton serveur>/polar/callback`, puis ajoute `POLAR_CLIENT_ID` et `POLAR_CLIENT_SECRET` dans *Cloudflare › Workers › carnet-sync › Settings › Variables and Secrets*.
+5. **Suunto (option) :** après accord du programme partenaire, même chose avec `SUUNTO_CLIENT_ID`, `SUUNTO_CLIENT_SECRET` et `SUUNTO_SUBSCRIPTION_KEY` (retour : `/suunto/callback`).
 
 À la main, depuis la racine du dépôt : `node scripts/build.mjs`, puis `cd worker && npx wrangler deploy`.
 
