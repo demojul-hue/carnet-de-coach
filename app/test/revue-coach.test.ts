@@ -155,8 +155,10 @@ test('Lot 2 · débutant sans course possible (P46) : la progression continue en
 test('Lot 2 · sorties longues : 35 km au plus partout, jamais une trop grosse part de la semaine (P19, P27, P36, P41)', () => {
   for (const p of PROFILS as any[]) { const { pl } = plan(p.id); if (pl.trail) continue; longues(pl).forEach(({ s, w }: any) => assert.ok(s.km <= 35, `${p.id} S${w.w} : ${s.km} km`)); }
   for (const id of ['P19', 'P27', 'P36', 'P41']) {
-    const { pl } = plan(id); const part = pl.n <= 2 ? 0.62 : 0.5;
-    longues(pl).filter(({ w }: any) => w.ph < 3 && !w.light).forEach(({ s, w }: any) => assert.ok(s.km <= w.vol * part + 1.5, `${id} S${w.w} : ${s.km} km pour ${w.vol} km`));
+    // semaine pleine les autres jours (partTemps) : la longue prend le temps du week-end, jusqu'à 55 % avec 3 sorties
+    // (revue coach des 1000 plans, 25 déc. 2026)
+    const { pl } = plan(id);
+    longues(pl).filter(({ w }: any) => w.ph < 3 && !w.light).forEach(({ s, w }: any) => assert.ok(s.km <= w.vol * (pl.n <= 2 ? 0.62 : w.partTemps && pl.n <= 3 ? 0.55 : 0.5) + 1.5, `${id} S${w.w} : ${s.km} km pour ${w.vol} km`));
   }
   // P07 : sa plus longue sortie estimée (30 % de 110 km) ne fait plus de plancher : la sortie longue suit un plan de 5 km
   assert.ok(Math.max(...longues(plan('P07').pl).map(({ s }: any) => s.km)) <= 27);

@@ -101,7 +101,7 @@ for (const p of PROFILS) {
   const nbSeances = W.map((w) => w.days.filter((s) => s.f !== 'r').length + (w.doubles || []).length);
   const G = p.goal, P0 = W[0] ? W[0].paces : plan.paces, PN = W.length ? W[W.length - 1].paces : plan.paces;
   const objectif = G.type === 'course' ? `${G.dist === 'trail' ? `Trail ${G.km} km, ${G.dplus} m D+` : G.dist === 'autre' ? `${G.km} km` : L.dist[G.dist]} dans ${G.weeks} sem.` : `${L.type[G.type]}${G.dist ? ' · ' + L.dist[G.dist] : ''}`;
-  const fait = plan.noRace ? 'non : plan sans course' : G.type === 'course' ? ({ realisable: 'oui', conditions: 'sous conditions', non: 'non réalisable', attente: 'attente médicale' })[plan.statut] || 'oui' : '—';
+  const fait = plan.noRace ? 'non : plan sans course' : G.type === 'course' ? ({ realisable: 'oui', conditions: 'sous conditions', finir: 'pour finir', non: 'non réalisable', attente: 'attente médicale' })[plan.statut] || 'oui' : '—';
   rows.push({ id: p.id, titre: p.titre, sexe: L.sexe[p.sexe], age: p.age, objectif, cible: G.target ? hms(G.target) : '—', vdot: plan.vdot, vdotBut: plan.vdotBut, pred: plan.goalM ? hms(plan.pred) : '—',
     semaines: W.length, seances: `${Math.min(...nbSeances)}–${Math.max(...nbSeances)}`, depart: vols[0], pic, longue: longest, faisable: fait, notes: plan.notes.length + plan.warn.length, gardes: gardes.length, alertes: (plan.alertes || []).map((a) => `${a.niveau === 'rouge' ? '●' : '○'} ${a.t}`).join(' | ') });
 
@@ -182,7 +182,7 @@ const intro = `<section class="intro">
 <h3>Lire les plans</h3>
 <ul>
 <li><b>VDOT</b> : niveau selon Daniels &amp; Gilbert, tiré du meilleur chrono (ajusté pour l’ancienneté et les pauses). <b>VDOT visé</b> : niveau équivalent au chrono visé. Quand il est plus haut, les allures de qualité glissent semaine après semaine du niveau actuel vers le chrono visé, atteint au début du bloc spécifique (choix du produit).</li>
-<li><b>Allures</b> (min:s par km) : E = endurance (65–75 % de la vitesse au seuil ; la sortie longue se court vers la borne rapide), REC = récupération, M = marathon, T = seuil (≈ 1 h de course), K10 / K5 / K3 = allure de course 10 km / 5 km / 3 km, I = VO2max (intervalles), R = allure du mile (vitesse).</li>
+<li><b>Allures</b> (min:s par km) : E = endurance (70–80 % de la vitesse au seuil ; la sortie longue se court vers la borne rapide), REC = récupération, M = marathon, T = seuil (≈ 1 h de course), K10 / K5 / K3 = allure de course 10 km / 5 km / 3 km, I = VO2max (intervalles), R = allure du mile (vitesse).</li>
 <li><b>Zones cardiaques</b> : Karvonen à 60/70/80/90 % de la FC de réserve si la FC de repos est connue, sinon 72/82/87/92 % de la FC max ; un test d’effort avec seuils passe avant. FC max : saisie, sinon vue dans les sorties, sinon réglage de montre, sinon Tanaka (hommes) ou Gulati (femmes).</li>
 <li><b>Phases</b> : base, développement, spécifique, affûtage ; une semaine légère toutes les 4 semaines (toutes les 3 dès 50 ans, avec une blessure ou 6 h et plus d’autres sports), plus légère en volume ou en intensité selon les semaines d’avant ; hausse de 10 % par semaine au plus (5 % sous 6 mois de pratique, dès 50 ans, avec une blessure ou beaucoup d’autres sports). Charge = charge interne estimée de la semaine (minutes × effort perçu, Foster 2001), autres sports compris. Renfo = renforcement prévu ce jour-là, détaillé sous « Renfo et mobilité ».</li>
 <li><b>Variantes proposées</b> : autres formes de la même séance que l’appli propose via « Changer de séance ».</li>

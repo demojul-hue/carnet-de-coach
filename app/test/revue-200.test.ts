@@ -63,8 +63,9 @@ test('Revue 200 · sortie longue sur route : 3 h au plus sous VDOT 55, 35 km au 
 });
 
 test('Revue 200 · objectif déclassé : le remède dit ce qui manque (séances de semaine trop courtes)', () => {
-  // P074 (semi, sorties de 45 min) n'est plus réalisable depuis le seuil de 16 km de longue (revue coach des 500 plans) : P019
-  const { pl } = plan('P019');
+  // P074 (semi, sorties de 45 min) ; P019 le remplaçait depuis la revue des 500 plans, mais il est réalisable depuis les
+  // footings à 70–80 % du seuil (25 déc. 2026 : plus de km dans le même temps)
+  const { pl } = plan('P074');
   const n = pl.notes.find((x: any) => x.k === 'faisable');
   assert.ok(pl.statut === 'conditions' && n && /allonge tes séances de semaine à \d+ min/.test(n.t), n && n.t);
 });
