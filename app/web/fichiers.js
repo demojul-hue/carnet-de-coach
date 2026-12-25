@@ -22,7 +22,7 @@
     if (e.target.closest('[data-fichiers]')) { e.preventDefault(); ouvrir(); return; }
     if (!e.target.closest('[data-fi="fin"]')) return;
     try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (err) { /* */ }
-    location.reload();
+    TempoRetour.recharge();
   });
   document.addEventListener('change', async (e) => {
     if (e.target.id !== 'fi-fit') return;

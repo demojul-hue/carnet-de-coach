@@ -99,7 +99,7 @@ export const SECTIONS: Section[] = [
       { id: 'en.coffee', type: 'num', min: 0, max: 15, label: 'Cafés par jour' },
       { id: 'en.alcohol', type: 'num', min: 0, max: 50, label: 'Verres d’alcool par semaine' },
     ] },
-  { id: 'cycle', title: 'Cycle menstruel', intro: 'L’effet du cycle sur la performance est faible et varie d’une femme à l’autre : pas de plan générique selon les phases. Le plan allège seulement les jours que tu signales difficiles.', src: ['mcnulty2020', 'reds2023'],
+  { id: 'cycle', title: 'Cycle menstruel', intro: 'L’effet du cycle sur la performance est faible et varie d’une femme à l’autre : pas de plan générique selon les phases. Le plan raccourcit seulement les jours que tu signales difficiles.', src: ['mcnulty2020', 'reds2023'],
     show: (_a, w) => w.sex === 'F',
     qs: [
       { id: 'cy.type', type: 'one', label: 'Ton cycle', opts: [['regulier', 'Régulier'], ['irregulier', 'Irrégulier'], ['hormonal', 'Contraception hormonale'], ['aucun', 'Pas de règles']] },

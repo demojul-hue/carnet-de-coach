@@ -25,8 +25,8 @@
   document.addEventListener('click', (e) => {
     if (e.target.closest('[data-strava]')) { e.preventDefault(); ouvrir(); return; }
     const b = e.target.closest('[data-st]'); if (!b) return;
-    if (b.dataset.st === 'plan') { b.disabled = true; if (!window.TempoOnboarding.majPlan()) { closeSheet(); location.reload(); } }
-    else { try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (err) { /* */ } location.reload(); }
+    if (b.dataset.st === 'plan') { b.disabled = true; if (!window.TempoOnboarding.majPlan()) { closeSheet(); TempoRetour.recharge(); } }
+    else { try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (err) { /* */ } TempoRetour.recharge(); }
   });
   document.addEventListener('change', async (e) => {
     if (e.target.id !== 'st-zip') return;

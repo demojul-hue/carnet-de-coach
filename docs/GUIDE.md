@@ -1,13 +1,12 @@
-## Navigation (refonte « Tempo Nuit », novembre 2026)
+## Navigation (décembre 2026)
 
-- **La barre du bas** : Aujourd’hui · Plan · Muscu · Nutrition · Progrès · Moi.
-- **Démarrer**, sur la carte de la séance du jour, la lance guidée à la voix.
-- **Plan** contient aussi le renfo coureur.
-- **Muscu** : programme de salle en quelques questions, séance guidée à la voix.
-- **Progrès** montre Forme, Stats et Projections. Les autres pages sont derrière « Plus ».
-- **Groupes** est dans Moi.
+- **Barre du bas, 5 rubriques** : Aujourd’hui, Plan, Progrès, Muscu, Nutrition. Touche une rubrique, ou glisse le doigt sur la barre.
+- **Progrès** a 5 pages : Sorties (analyse de chaque sortie et bilan complet), Niveau, Évolution, Allures, Plus.
+- **Moi** s’ouvre par le rond en haut à droite : montres, données, fond, langue, « Écrire à l’équipe de Tempo ».
+- **Le mot du coach** est en bas d’Aujourd’hui.
+- **Bouton retour du téléphone** : il ferme la fiche ouverte, puis revient à l’écran d’avant.
+- **Vers la montre** (carte du jour) : envoie la séance dans le calendrier COROS, ou télécharge un fichier .fit à copier dans le dossier `GARMIN/NewFiles` de la montre.
 - **Objectif** : 5 km, 10 km, semi, marathon… ou « Autre distance » en km (15, 20…), ou un **trail** (découverte, court, trail, long, ultra, ou sur mesure : distance et dénivelé). Le plan d’un trail se calcule sur le km-effort (km + D+/100, règle de l’ITRA) et ajoute côtes, sorties longues avec du dénivelé et descentes ; l’effort se règle au ressenti.
-- **Affichage** : sombre en mode expert (montre connectée), clair en mode débutant. Ton choix dans Moi passe avant.
 
 ## Premier lancement
 

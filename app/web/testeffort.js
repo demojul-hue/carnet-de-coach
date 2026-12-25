@@ -69,7 +69,7 @@
     verifier(sh);
   });
 
-  function recharger() { try { sessionStorage.setItem('tempo-onglet', 'progres'); } catch (e) { /* */ } location.reload(); }
+  function recharger() { try { sessionStorage.setItem('tempo-onglet', 'progres'); } catch (e) { /* */ } TempoRetour.recharge(); }
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-test]'); if (!b || b.disabled || !TT()) return;
     const a = b.dataset.test, sh = b.closest('#sheet');

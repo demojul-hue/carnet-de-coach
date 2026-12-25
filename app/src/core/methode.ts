@@ -74,5 +74,5 @@ export const PRINCIPES: Principe[] = [
   { id: 'qualite', titre: 'Deux séances de qualité', texte: 'Au plus deux séances intenses par semaine, séparées par de la récupération, et une seule sortie longue plafonnée.', src: ['daniels', 'bosquet2007'] },
   { id: 'recup', titre: 'Récupération', texte: 'Les progrès se font au repos. Le sommeil et les jours faciles font partie du plan.', src: ['fullagar2015'] },
   { id: 'individu', titre: 'Individualisation', texte: 'Deux personnes ne réagissent pas pareil : le plan part de ton niveau, tes jours libres et tes réponses au bilan.', src: ['mujika2003'] },
-  { id: 'prudence', titre: 'Prudence', texte: 'Quand un signal de santé apparaît (douleur, fatigue anormale), Tempo allège d’abord et te laisse décider ensuite.', src: ['ostrc2020', 'parq'] },
+  { id: 'prudence', titre: 'Prudence', texte: 'Quand un signal de santé apparaît (douleur, fatigue anormale), Tempo raccourcit d’abord et te laisse décider ensuite.', src: ['ostrc2020', 'parq'] },
 ];

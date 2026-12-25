@@ -15,16 +15,16 @@
   // vraie semaine du plan (app/src/v2/vrai.ts) : fait, aujourd'hui, à venir, manqué
   const WK = V.semaine || [];
   const fr = (n) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n));
-  const done = WK.filter((d) => d[3] === 'done').reduce((s, d) => s + d[1], 0), tot = WK.reduce((s, d) => s + d[1], 0);
-  const nDone = WK.filter((d) => d[3] === 'done').length, nAll = WK.filter((d) => d[1]).length;
-  const anchor = $('#s-jour > .sec-h[data-show~="plan"]');
+  const SK = V.semaineKm || { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 }, r1 = (n) => Math.round(n * 10) / 10;
+  const done = r1(SK.fait), tot = r1(SK.prevu), nDone = SK.nFait, nAll = SK.nPrevu;
+  const anchor = $('#s-jour > .link-row[data-tab="plan"]'); // après la séance du jour et celle de demain : la séance d'abord
   if (anchor && WK.length) anchor.insertAdjacentHTML('beforebegin', `
     <section class="wk7" data-show="plan" aria-label="Ta semaine">
-      <div class="sec-h"><span class="mono">Ta semaine</span><span class="mono"><b class="ink">${fr(done)}</b> / ${fr(tot)} km · ${nDone} sur ${nAll} sorties</span></div>
+      <div class="sec-h"><span class="mono">Ta semaine</span><span class="mono"><b class="ink">${fr(done)}</b> / ${fr(tot)} km · ${nDone} / ${nAll} sorties</span></div>
       <button type="button" class="wk7-row" data-tab="plan" aria-label="Voir le plan de la semaine : ${fr(done)} sur ${fr(tot)} kilomètres">
         ${WK.map(([d, km, f, st]) => `<span class="wk7-d ${st} fam-${f}"><span class="wk7-c">${km ? `<i class="wk7-b" style="height:${Math.max(14, km / 18 * 100).toFixed(0)}%"></i>` : '<i class="wk7-r"></i>'}</span><b>${d}</b><small>${st === 'today' ? 'auj.' : km ? fr(km) : '—'}</small></span>`).join('')}
       </button>
-      <div class="wk7-p" aria-hidden="true"><i style="width:${(done / tot * 100).toFixed(1)}%"></i></div>
+      <div class="wk7-p" aria-hidden="true"><i style="width:${(tot ? Math.min(100, done / tot * 100) : 0).toFixed(1)}%"></i></div>
     </section>`);
 
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
@@ -80,15 +80,7 @@
     return `<div class="dt"><p class="dt-k mono">Le détail · <span translate="no">${esc(x.titre)}</span></p>${res}${tours}${km}${none}</div>`;
   };
   const DF = D;
-  const sheet = $('#sheet'), scrim = $('#scrim');
-  function openDetail(title, verdict, body) {
-    $('#sheet-k').textContent = title; $('#sheet-t').textContent = verdict; $('#sheet-b').innerHTML = body;
-    sheet.hidden = false; scrim.hidden = false;
-    A(scrim, [{ opacity: 0 }, { opacity: 1 }], { d: 400 });
-    A(sheet, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { d: 620, e: 'cubic-bezier(.2,.9,.25,1)' });
-    $$('#sheet-b > *').forEach((el, i) => A(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 180 + i * 70 }));
-    $('#sheet-close').focus({ preventScroll: true });
-  }
+  const openDetail = (k, t, body) => window.TempoFiche.ouvrir(k, t, body);
   document.addEventListener('click', (e) => {
     const c = e.target.closest('#debrief .dcard, #debrief-free .dcard'); if (!c) return;
     e.stopPropagation();
@@ -108,10 +100,12 @@
   function histo() {
     const TD = window.TempoDonnees, L = TD && TD.historique ? TD.historique() : [];
     if (!L.length) { openDetail('Tes séances', 'Aucune pour l’instant', '<p>Tes séances s’afficheront ici dès ta première synchro.</p>'); return; }
+    // nom automatique de la montre : le type retrouvé dans la séance dit plus que « Course à pied »
+    const TYPE = new Map((V.analyses || []).filter((x) => x.date).map((x) => [x.date, x.t]));
     let mois = '', h = '';
     L.forEach((r) => { const d = new Date(r.date), m = MOISL[d.getMonth()] + ' ' + d.getFullYear();
       if (m !== mois) { if (mois) h += '</div>'; mois = m; h += `<p class="hs-m mono">${m}</p><div class="hs-l">`; }
-      h += `<button type="button" class="hs-r" data-sd="${r.date}"><span class="mono">${JOURC[d.getDay()]} ${d.getDate()}</span><b translate="no">${esc(r.name)}</b><span>${String(Math.round(r.km * 10) / 10).replace('.', ',')} km${r.mov ? ' · ' + dureeC(r.mov) : ''}</span></button>`; });
+      h += `<button type="button" class="hs-r" data-sd="${r.date}"><span class="mono">${JOURC[d.getDay()]} ${d.getDate()}</span>${r.auto && TYPE.has(r.date) ? `<b>${esc(TYPE.get(r.date))}</b>` : `<b translate="no">${esc(r.name)}</b>`}<span>${String(Math.round(r.km * 10) / 10).replace('.', ',')} km${r.mov ? ' · ' + dureeC(r.mov) : ''}</span></button>`; });
     openDetail('Tes séances', `${L.length} séance${L.length > 1 ? 's' : ''}`, h + '</div>');
   }
   function uneSeance(date) {

@@ -1,6 +1,7 @@
 // Tempo V2 : ce que les écrans affichent, calculé sur les vraies données de la personne.
 // Remplace les « données d'exemple » du prototype (v2.js, jour.js, progres-data.js). Une donnée absente donne
 // un écran vide ou un « — », jamais un chiffre inventé. Calculs : core/analyse, core/accueil, core/dispo, core/qualite.
+import { nomAuto } from '../core/noms';
 import { refsDeclarees } from '../core/references.ts';
 import { lire as lireTest, pourMoteur as testPourMoteur, zones as zonesTest } from '../core/testeffort';
 import { recupComplete, quand } from '../core/recup';
@@ -176,9 +177,13 @@ export function construire(DATA: any, montre: any): any {
     const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
     V.semaine = V.plan.wk.days.map((x: any, i: number) => {
       const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
+      // prévu : le même total que « km » dans Plan (la course n'y compte pas) ; fait : toutes les sorties de la semaine
+      if (i === 0) V.semaineKm = { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 };
+      V.semaineKm.fait += fait; if (x.f !== 'race' || x.charge) V.semaineKm.prevu += x.cancel ? 0 : x.km || 0;
+      if (fait) V.semaineKm.nFait++; if (x.km > 0 && !x.cancel) V.semaineKm.nPrevu++;
       const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
-      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'rest' : 'missed') : 'plan';
-      return [L[i], Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
+      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'avant' : 'missed') : 'plan';
+      return [L[i], st === 'avant' ? 0 : Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
     });
   }
   const A = V.A;
@@ -188,7 +193,7 @@ export function construire(DATA: any, montre: any): any {
     const ETAT: Record<string, string> = { ok: 'ok', warn: 'mid', bad: 'bad', none: 'none' };
     V.cases = cases.map((c) => ({ id: c.id, t: c.titre, txt: c.valeur, v: parseFloat(String(c.valeur).replace(',', '.').replace('−', '-')) || 0, dec: /,\d/.test(c.valeur) ? (c.valeur.split(',')[1] || '').replace(/\D/g, '').length : 0,
       e: ETAT[c.etat] || 'none', w: c.etat === 'none' ? 'pas assez de données' : c.estime ? 'estimation' : c.etat === 'ok' ? 'bon' : c.etat === 'warn' ? 'à surveiller' : 'attention',
-      dit: c.dit, c: c.conseil, kv: [], ex: EXPLICATIONS[c.id], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
+      dit: c.dit, c: c.id === 'fraicheur' && c.etat === 'ok' && V.dispo && V.dispo.verdict !== 'pret' ? 'Aujourd’hui, suis plutôt la disponibilité du jour : elle regarde aussi ta charge, ton sommeil et ton cœur.' : c.conseil, kv: [], ex: EXPLICATIONS[c.id], src: c.estime ? 'Seuil de couleur estimé par Tempo (règle de terrain)' : 'Valeur publiée' }));
     // les sorties jugées sur ce qui a été couru (core/qualite) : la séance prévue ce jour-là n'aide qu'à reconnaître le type
     const ctxQ = { paces: A.paces, vdot: A.vdot, hrMax: A.hrMax, zoneBpm: A.zoneBpm, efNow: A.efNow, hist: runs } as any;
     const juger = (x: { sport: string; r: any }) => {
@@ -198,12 +203,12 @@ export function construire(DATA: any, montre: any): any {
       return { date: x.sport === 'run' ? x.r.date : null, d: JOURS_C[d.getDay()] + ' ' + d.getDate(), t: q.nom, v: x.sport === 'swim' ? Math.round(x.r.km * 1000) + ' m' : fr1(x.r.km) + ' km', f,
         vd: q.verdict === 'productive' ? 'prod' : q.verdict === 'correcte' ? 'part' : 'peu', w: q.verdict === 'productive' ? 'Productive' : q.verdict === 'correcte' ? 'Correcte' : 'Peu productive',
         r: (why.ok[0] || why.ko[0] || q.conseil || '').replace(/\.$/, '') + '.', conseil: q.conseil, plus: q.plus, moins: q.moins, info: q.info, limite: q.limite || '',
-        q, quand: x.r.date, sport: x.sport, nom: x.r.name || '', km: x.r.km, mov: x.r.mov, hr: x.r.hrAvg || null, dp: x.r.asc ?? x.r.elev ?? null, capteur: x.r.capteur || null };
+        q, quand: x.r.date, sport: x.sport, nom: nomAuto(x.r.name) ? '' : x.r.name || '', km: x.r.km, mov: x.r.mov, hr: x.r.hrAvg || null, dp: x.r.asc ?? x.r.elev ?? null, capteur: x.r.capteur || null };
     };
     const tous = [...runs.map((r: any) => ({ sport: 'run', r })), ...(DATA.other || []).map((o: any) => ({ sport: o.sport, r: o }))]
       .filter((x) => x.r.date <= today + DAY).sort((a, b) => b.r.date - a.r.date);
     V.debrief = tous.slice(0, 7).map(juger);
-    // écran Analyses (molette) : les sorties des 12 dernières semaines, au plus 60
+    // Progrès › Sorties : les sorties des 12 dernières semaines, au plus 60
     V.analyses = tous.filter((x) => x.r.date >= today - 84 * DAY).slice(0, 60).map((x, i) => (i < 7 ? V.debrief[i] : juger(x)));
     // répartition polarisée (core/polarise.ts) : sous SV1, entre SV1 et SV2, au-dessus ; course à pied seulement
     try {

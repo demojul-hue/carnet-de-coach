@@ -36,10 +36,10 @@
       </div>
       <p class="po-lec ${PO.lecture.ok ? 'ok' : 'ko'}">${esc(PO.lecture.txt)}</p>
       <p class="po-rep mono"><span>Repère : environ 80 % du temps sous SV1 chez les coureurs d’endurance (Seiler 2010).</span></p>
-      <div class="po-wk" aria-label="Semaine par semaine, 12 semaines">${PO.semaines.map((w) => { const t = w.t; const h = t ? (t.s1 + t.s2 + t.s3) / max * 100 : 0; const d = new Date(w.lundi);
-        return `<span class="po-w"><span class="po-c">${t ? `<span class="po-s" style="height:${h.toFixed(1)}%"><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i></span>` : ''}</span><small class="mono">${d.getDate()}/${d.getMonth() + 1}</small></span>`; }).join('')}</div>
+      <div class="po-wk" aria-label="Semaine par semaine, 12 semaines">${PO.semaines.map((w, k) => { const t = w.t; const h = t ? (t.s1 + t.s2 + t.s3) / max * 100 : 0; const d = new Date(w.lundi);
+        return `<span class="po-w"><span class="po-c">${t ? `<span class="po-s" style="height:${h.toFixed(1)}%"><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i></span>` : ''}</span><small class="mono">${(PO.semaines.length - 1 - k) % 2 ? '' : `${d.getDate()}/${d.getMonth() + 1}`}</small></span>`; }).join('')}</div>
       <p class="po-note"><span>${q.n} sorties : ${q.cardio} au cardio d’une ceinture, les autres à l’allure.</span> ${hr ? `<span>Au cardio :</span> ${hr}.` : ''} ${al ? `<span>À l’allure :</span> ${al}.` : ''} <span>Au kilomètre, une répétition courte se mélange à sa récupération : la part au-dessus de SV2 est alors sous-estimée.</span></p>
-      ${S.sourceHr !== 'test' ? '<button type="button" class="link-row" data-tab="progres"><span>Saisir mon test d’effort pour des seuils mesurés</span><span class="arr" aria-hidden="true">→</span></button>' : ''}
+      ${S.sourceHr !== 'test' ? '<button type="button" class="link-row" data-pg-va="allures"><span>Saisir mon test d’effort pour des seuils mesurés</span><span class="arr" aria-hidden="true">→</span></button>' : ''}
     </section>`;
   }
 
@@ -130,7 +130,7 @@
     const b = e.target.closest('[data-analyse]'); if (!b) return;
     e.stopPropagation(); const t = +b.dataset.analyse;
     const close = $('#sheet-close'); if (close) close.click();
-    const tab = $('#tabbar .tab[data-tab="analyses"]'); if (tab) tab.click();
+    window.TempoNav.go('analyses');
     const i = L.findIndex((x) => +x.date === t); if (i >= NB && i !== ext) { ext = i; rendre(); }
     setTimeout(() => { const d = $(`.an-s[data-date="${t}"]`, root); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, 450);
   }, true);

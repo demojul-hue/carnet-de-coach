@@ -1,28 +1,26 @@
-/* Molette de navigation : petite et discrète, style « Fil » (un arc fin et ses graduations) */
-.tabbar6.dial-on{opacity:0;pointer-events:none}
+/* Barre du bas : cinq rubriques toujours visibles sur l'arc gradué (dial.js) */
 .screen.has-nav{padding-bottom:100px}
-.dial{position:absolute;left:0;right:0;bottom:0;z-index:21;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding-bottom:6px}
-.dial::before{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(100% + 22px);background:linear-gradient(color-mix(in srgb,var(--paper) 0%,transparent),var(--paper) 45%);pointer-events:none}
-.dial.grab{cursor:grabbing}
-.dial svg{position:relative;display:block;width:100%;height:auto;overflow:visible}
-.dial .it text{font:600 8.5px var(--mono);letter-spacing:.9px}
-.dial .it .ic{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.dial .ptr{fill:var(--acc)}
-.dial .ptr-glow{fill:var(--acc);opacity:0}
-.dial .sheen,.dial .bezel,.dial .knurl,.dial .glass,.dial .ptr-glow,.dial-read{display:none}
-.dial .rim{fill:none}
-.dial-read{display:none;position:absolute;right:16px;bottom:8px;font-size:8.5px;letter-spacing:1px;color:var(--grey);pointer-events:none}
-.dial-hit{position:absolute;left:0;top:0;width:60px;height:44px;border:0;padding:0;background:none;border-radius:10px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.dial-hit:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
-
-/* 1 · Fil : pas de disque, juste un arc fin et ses graduations */
-.dial--fil .disc{fill:var(--paper)}
-.dial--fil .rim{stroke:var(--ink);stroke-width:1}
-.dial--fil .tk{stroke:color-mix(in srgb,var(--ink) 25%,transparent);stroke-width:.8}
-.dial--fil .tk-m{stroke:color-mix(in srgb,var(--ink) 45%,transparent);stroke-width:.9}
-.dial--fil .tk-M{stroke:var(--ink);stroke-width:1.4}
-.dial--fil .it text{fill:var(--grey)}
-.dial--fil .it .ic{stroke:var(--grey)}
-.dial--fil .it.sel text{fill:var(--ink)}
-.dial--fil .it.sel .ic{stroke:var(--acc)}
-
+.tabbar5{position:absolute;left:0;right:0;bottom:0;z-index:21;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:12px 4px calc(6px + var(--sab,0px));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.tabbar5::before{content:"";position:absolute;left:0;right:0;top:23px;bottom:0;background:var(--paper)}
+.tabbar5 .arc{position:absolute;left:0;top:0;width:100%;height:24px;pointer-events:none}
+.tabbar5 .arc .fond{fill:var(--paper)}
+.tabbar5 .arc .fil{fill:none;stroke:var(--ink);stroke-width:1;vector-effect:non-scaling-stroke}
+.tabbar5 .arc line{stroke:color-mix(in srgb,var(--ink) 28%,transparent);stroke-width:.8;vector-effect:non-scaling-stroke}
+.tabbar5 .arc line.g{stroke:var(--ink)}
+.tabbar5 .tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:58px;padding:0;border:0;border-radius:12px;background:none;color:var(--grey);font:500 .75rem/1.2 var(--sans);letter-spacing:-.1px;text-align:center;transform:translateY(var(--y,0));transition:color .25s}
+.tabbar5 .tab span{white-space:nowrap}
+.tabbar5 .tab svg{width:22px;height:22px;overflow:visible}
+.tabbar5 .tab path{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tabbar5 .tab.on{color:var(--ink);font-weight:700}
+.tabbar5 .tab.on path{stroke:var(--acc);stroke-width:2}
+.tabbar5 .tab:focus-visible{outline-offset:-3px}
+.tabbar5 .tab-bar{position:absolute;width:0;height:0;margin-left:-6px;border:6px solid transparent;border-top:8px solid var(--acc);border-bottom:0;background:none;transition:left .32s var(--out),top .32s var(--out),opacity .2s;pointer-events:none}
+.tabbar5.glisse .tab-bar{transition:none}
+/* téléphone couché : une ligne basse, sans icônes */
+@media (max-height:480px){
+  .tabbar5{padding-top:8px;padding-bottom:calc(2px + var(--sab,0px))}
+  .tabbar5 .tab{min-height:44px;transform:none}
+  .tabbar5 .tab svg{display:none}
+  .tabbar5 .arc{height:14px}.tabbar5::before{top:13px}
+  .viewport .screen.has-nav{padding-bottom:calc(66px + var(--sab,0px))}
+}
