@@ -19,7 +19,7 @@ function splitWords(el) { if (el.dataset.split) return; el.dataset.split = 1; el
 function splitChars(el) { if (el.dataset.split) return; el.dataset.split = 1; el.innerHTML = [...el.textContent.trim()].map((c) => `<span class="ch"><span>${c}</span></span>`).join(''); }
 const linesIn = (el, d = 0) => $$('.ln>span', el).forEach((s, i) => A(s, [{ transform: 'translateY(108%) rotate(2deg)' }, { transform: 'none' }], { d: 1000, delay: d + i * 95 }));
 const wordsIn = (el, d = 0) => $$('.w', el).forEach((s, i) => A(s, [{ opacity: 0, transform: 'translateY(.4em)', filter: 'blur(5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { d: 760, delay: d + i * 45 }));
-const vertIn = (el, d = 0) => $$('.ch>span', el).forEach((s, i) => A(s, [{ transform: 'translateX(-112%)' }, { transform: 'none' }], { d: 1100, delay: d + i * 110, e: 'cubic-bezier(.19,1,.22,1)' }));
+const vertIn = (el, d = 0) => $$('.ch>span', el).forEach((s, i) => A(s, [{ transform: 'translateY(108%)' }, { transform: 'none' }], { d: 1100, delay: d + i * 110, e: 'cubic-bezier(.19,1,.22,1)' }));
 function countTo(el, to, dec, delay, suf = '') {
   const t0 = performance.now() + delay * S, dur = 1300 * S;
   const fmt = (v) => v.toFixed(dec).replace('.', ',').replace('-', '−') + suf;
@@ -46,16 +46,24 @@ const DEBRIEF = V.debrief || []
 // Sans objectif : pas de consigne à comparer, mais Tempo juge ce que la séance a stimulé, d'après ses propres données
 const DEBRIEF_FREE = V.debrief || []
 const FICHES = {
-  dispo: () => (V.dispo ? { k: 'Disponibilité du jour', t: V.dispo.titre, b: `<div class="big">${V.dispo.score}<span style="font-size:24px;letter-spacing:0"> / 100</span></div><p>${V.dispo.phrase}</p><div class="kv">${V.dispo.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p>` } : { k: 'Disponibilité du jour', t: 'Pas assez de données', b: '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>' }),
+  dispo: () => (V.dispo ? { k: 'Disponibilité du jour', t: V.dispo.titre, b: `<div class="big">${V.dispo.score}<span style="font-size:1.5rem;letter-spacing:0"> / 100</span></div><p>${V.dispo.phrase}</p><div class="kv">${V.dispo.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p>` } : { k: 'Disponibilité du jour', t: 'Pas assez de données', b: '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>' }),
   renfo: () => { const P = window.TempoPlan, k = P && P.renfoKey ? P.renfoKey(P.NOW, P.TODAY) : null; return { k: 'Renfo dans le plan' + (k ? ' · ' + P.RF_MIN[k] + ' min' : ''), t: k ? P.RF_T[k] : 'Renfo', b: `<p>Les exercices, en images et expliqués, sont dans Muscu.</p><button type="button" class="pill" data-tab="muscu">Voir les exercices</button>` }; },
-  fit: () => ({ k: 'Séance structurée', t: 'Fichier pour la montre', b: `<p>La séance part sur ta montre avec ses étapes et ses allures. Elle te guide au poignet ; Tempo n'enregistre rien pendant la course.</p><div class="kv"><span>COROS</span><span>par l'appli COROS</span><span>Garmin</span><span>GARMIN / NewFiles</span><span>Format</span><span>.fit (workout)</span></div><p class="src">La séance faite revient ensuite par la synchronisation.</p>` }),
+  // la séance du jour, structurée : envoi direct au calendrier COROS (serveur, essai à blanc d'abord) ou fichier .fit pour Garmin
+  fit: () => { const M = V.montre, D = window.TempoDonnees || {}, O = (V.profil && V.profil.O) || {}, coros = O.brand === 'coros' && D.connecte && D.connecte();
+    if (!M) return { k: 'Vers la montre', t: 'Pas de séance', b: '<p>Aucune séance de course à envoyer aujourd’hui.</p>' };
+    return { k: 'Vers la montre', t: M.nom, b: `<p><span>La séance part avec ses étapes et ses allures : la montre t’annonce chaque bloc.</span></p>
+      ${coros ? '<button type="button" class="pill" data-montre="coros">Envoyer sur ma COROS</button><p class="src"><span>Elle arrive dans le calendrier de l’appli COROS. Synchronise ta montre avant de partir.</span></p>' : ''}
+      <button type="button" class="pill${coros ? ' ghost' : ''}" data-montre="fichier">Télécharger le fichier de la séance</button>
+      <p class="mt-msg" id="mt-msg" role="status" aria-live="polite"></p>
+      <p class="ex-h mono">Pour une montre Garmin</p>
+      <ol class="nl-note"><li><span>Branche la montre à un ordinateur avec son câble.</span></li><li><span>Copie le fichier dans le dossier GARMIN, puis NewFiles.</span></li><li><span>Débranche : la séance est dans Entraînement › Entraînements.</span></li></ol>` }; },
   noplan: () => ({ k: 'Ton plan', t: 'Pourquoi pas encore de plan ?', b: `<p>Un plan se construit à rebours depuis une course. Sans elle, Tempo devrait inventer une date, une distance et un chrono : il ne le fait pas.</p><div class="kv"><span>La date</span><span>nombre de semaines</span><span>La distance</span><span>séances clés</span><span>Le chrono visé</span><span>facultatif, estimé sinon</span><span>Le lieu</span><span>météo probable</span><span>Tes disponibilités</span><span>jours, piste, biquotidien</span></div><p class="serif">En attendant, chaque sortie compte : Tempo garde ton profil à jour.</p><p class="src">Le plan est ensuite revu chaque lundi d'après tes séances.</p>` }),
   seance: () => { const x = V.seance || {}; return { k: (x.jour ? x.jour.charAt(0).toUpperCase() + x.jour.slice(1) : '') + (x.semaine ? ' · semaine ' + x.semaine : ''), t: x.t || 'Séance', b: `<div class="kv"><span>Distance</span><span>${x.km != null ? String(x.km).replace('.', ',') + ' km' : '—'}</span><span>Durée</span><span>${x.min ? x.min + ' min' : '—'}</span><span>Zone</span><span>${x.zone || '—'}</span><span>Cardio</span><span>${x.hr || '—'}</span></div><button type="button" class="pill ghost" data-tab="plan">Voir dans le plan</button>` }; },
 };
 
 /* ================= Construction ================= */
 function buildProfile(el) { el.innerHTML = SEG.map((s) => `<span class="b ${s.k === 'w' ? 'w' : ''}" style="flex:${s.m};height:${s.k === 'w' ? 100 : s.k === 'e' ? 34 : 18}%"></span>`).join(''); }
-function spark(seed, up) { let d = ''; for (let i = 0; i <= 10; i++) { const y = 14 - (up ? i * 0.9 : 4) - Math.sin(i + seed) * 2 - rnd(seed + i) * 2; d += (i ? 'L' : 'M') + (i * 4.4).toFixed(1) + ' ' + y.toFixed(1); } return `<svg class="spark" viewBox="0 0 44 18" aria-hidden="true"><path d="${d}" fill="none" stroke="#111" stroke-width="1"/></svg>`; }
+function spark(seed, up) { let d = ''; for (let i = 0; i <= 10; i++) { const y = 14 - (up ? i * 0.9 : 4) - Math.sin(i + seed) * 2 - rnd(seed + i) * 2; d += (i ? 'L' : 'M') + (i * 4.4).toFixed(1) + ' ' + y.toFixed(1); } return `<svg class="spark" viewBox="0 0 44 18" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1"/></svg>`; }
 function build() {
   buildProfile($('#card-today .profile'));
   $('#etapes-today').innerHTML = SEG.map((s) => `<li class="${s.k}"><i></i><span><b>${s.t}</b> <span class="k">${s.m} min</span></span><span class="k">${s.s.replace(/^\d+ min /, '')}</span></li>`).join('');
@@ -70,6 +78,8 @@ function build() {
     if (e.target.closest('#mini-state')) { const o = ['plan', 'noobj', 'deb']; setJState(o[(o.indexOf(jstate) + 1) % 3]); return; }
     const ck = e.target.closest('.ck'); if (ck) { $$('.ck', ck.parentElement).forEach((b) => b.setAttribute('aria-checked', b === ck)); A(ck, [{ transform: 'scale(.96)' }, { transform: 'none' }], { d: 400, e: E.back }); return; }
     const gc = e.target.closest('.gchip'); if (gc) { const on = gc.getAttribute('aria-pressed') !== 'true'; $$('.gchip', gc.parentElement).forEach((b) => b.setAttribute('aria-pressed', on && b === gc)); return; }
+    const mt = e.target.closest('[data-montre]'); if (mt) { versMontre(mt); return; }
+    if (e.target.closest('[data-retour]')) { if (window.TempoRetour && TempoRetour.taille) TempoRetour.arriere(); else go('jour'); return; }
     const t = e.target.closest('[data-tab]'); if (t) { go(t.dataset.tab); return; }
     if (e.target.closest('#sheet-close') || e.target.closest('#scrim')) closeSheet();
   });
@@ -88,24 +98,60 @@ function build() {
     }
   });
 }
-const fmtCase = (x) => x.txt != null ? x.txt : (x.pre || '') + x.v.toFixed(x.dec).replace('.', ',') + (x.suf || '');
+const fmtCase = (x) => x.txt != null ? String(x.txt).replace(/^-/, '−') : (x.pre || '') + x.v.toFixed(x.dec).replace('.', ',') + (x.suf || '');
 
-/* ================= Fiche (feuille du bas) ================= */
-let lastFocus = null;
+async function versMontre(b) {
+  const D = window.TempoDonnees, m = $('#mt-msg'), dire = (t) => { if (m) m.textContent = t; };
+  if (b.dataset.montre === 'coros') {
+    b.disabled = true; dire('Envoi…');
+    const r = await D.envoyerCoros(); dire(r.ok ? 'Séance envoyée dans ton calendrier COROS.' : r.erreur); b.disabled = r.ok; return;
+  }
+  const f = D.fichierSeance(); if (!f) { dire('Pas de séance à enregistrer.'); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([f.octets], { type: 'application/octet-stream' })); a.download = f.nom;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 60000);
+  dire('Fichier enregistré dans tes téléchargements : ' + f.nom);
+}
+
+/* ================= Fiche (feuille du bas) =================
+   Une seule ouverture pour tous les écrans (window.TempoFiche). La croix reste en haut pendant le défilement ;
+   la poignée se tire vers le bas ; « retour » du téléphone referme (retour.js). */
+let lastFocus = null, jeton = null, fermeture = null;
 function openSheet(k, t, body) {
-  const sh = $('#sheet'), sc = $('#scrim');
+  const sh = $('#sheet'), sc = $('#scrim'), deja = !sh.hidden && !fermeture;
+  if (fermeture) { fermeture.onfinish = null; fermeture = null; sh.getAnimations({ subtree: true }).forEach((a) => a.cancel()); sc.getAnimations().forEach((a) => a.cancel()); }
   $('#sheet-k').textContent = k; $('#sheet-t').textContent = t; $('#sheet-b').innerHTML = body;
-  lastFocus = document.activeElement;
-  sh.hidden = false; sc.hidden = false;
-  A(sc, [{ opacity: 0 }, { opacity: 1 }], { d: 400 });
-  A(sh, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { d: 620, e: 'cubic-bezier(.2,.9,.25,1)' });
-  $$('#sheet-b > *', sh).forEach((el, i) => A(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 180 + i * 60 }));
+  if (!deja) lastFocus = document.activeElement;
+  sh.hidden = false; sc.hidden = false; sh.scrollTop = 0; sh.style.transform = '';
+  if (!jeton && window.TempoRetour) jeton = TempoRetour.ouvre(() => { jeton = null; closeSheet(); });
+  if (!deja) {
+    A(sc, [{ opacity: 0 }, { opacity: 1 }], { d: 300 });
+    A(sh, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { d: 480, e: 'cubic-bezier(.2,.9,.25,1)', fill: 'backwards' });
+  }
+  // les premiers blocs seulement : une longue liste n'attend pas son tour
+  $$('#sheet-b > *', sh).slice(0, 8).forEach((el, i) => A(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 500, delay: (deja ? 0 : 120) + i * 45 }));
   $('#sheet-close').focus({ preventScroll: true });
 }
 function closeSheet() {
-  const sh = $('#sheet'), sc = $('#scrim'); if (sh.hidden) return;
-  A(sc, [{ opacity: 1 }, { opacity: 0 }], { d: 300 });
-  A(sh, [{ transform: 'none' }, { transform: 'translateY(100%)' }], { d: 420, e: E.io }).onfinish = () => { sh.hidden = true; sc.hidden = true; sh.getAnimations({ subtree: true }).forEach((a) => a.cancel()); sc.getAnimations().forEach((a) => a.cancel()); lastFocus && lastFocus.focus && lastFocus.focus({ preventScroll: true }); };
+  const sh = $('#sheet'), sc = $('#scrim'); if (sh.hidden || fermeture) return;
+  if (jeton) { const j = jeton; jeton = null; TempoRetour.ferme(j); }
+  const de = sh.style.transform || 'none';
+  A(sc, [{ opacity: 1 }, { opacity: 0 }], { d: 260 });
+  fermeture = A(sh, [{ transform: de }, { transform: 'translateY(100%)' }], { d: 300, e: E.io });
+  fermeture.onfinish = () => { fermeture = null; sh.hidden = true; sc.hidden = true; sh.style.transform = ''; sh.getAnimations({ subtree: true }).forEach((a) => a.cancel()); sc.getAnimations().forEach((a) => a.cancel()); if (window.TempoRetour) TempoRetour.inertie(); if (lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
+}
+window.TempoFiche = { ouvrir: openSheet, fermer: closeSheet };
+{ // tirer la fiche vers le bas
+  const h = $('#sheet-h'), sh = $('#sheet'); let y0 = null, dy = 0;
+  h.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; h.setPointerCapture(e.pointerId); });
+  h.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  const fin = () => { if (y0 == null) return; y0 = null; if (dy > 80) closeSheet(); else { sh.style.transform = ''; if (dy) A(sh, [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { d: 250, fill: 'none' }); } };
+  h.addEventListener('pointerup', fin); h.addEventListener('pointercancel', fin);
+  // le focus tourne dans la fiche tant qu'elle est ouverte
+  sh.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return; const L = $$('button,a[href],input,select,summary,[tabindex="0"]', sh).filter((x) => !x.disabled && x.offsetParent); if (!L.length) return;
+    const p = L[0], d = L[L.length - 1];
+    if (e.shiftKey && document.activeElement === p) { e.preventDefault(); d.focus(); } else if (!e.shiftKey && document.activeElement === d) { e.preventDefault(); p.focus(); }
+  });
 }
 addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
 
@@ -122,7 +168,7 @@ function watchReveals(screen) {
     if (el.id === 'cases') $$('.case', el).forEach((c, i) => {
       const x = CASES[i], v = $('.cv', c);
       A(c, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 120 + i * 70 });
-      if (x.txt != null && !/^[−+-]?\d/.test(x.txt)) v.textContent = x.txt; else { setTimeout(() => countTo(v, Math.abs(x.v), x.dec, 0, x.suf || ''), (200 + i * 70) * S); setTimeout(() => { v.textContent = fmtCase(x); }, (1600 + i * 70) * S); }
+      if (x.txt != null && !/^[−+-]?\d/.test(x.txt)) v.textContent = x.txt; else { setTimeout(() => countTo(v, x.v, x.dec, 0, x.suf || ''), (200 + i * 70) * S); setTimeout(() => { v.textContent = fmtCase(x); }, (1600 + i * 70) * S); }
       const p = $('.spark path', c); const L = p.getTotalLength(); p.style.strokeDasharray = L; A(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1000, delay: 300 + i * 70 });
     });
     extraReveal(el);
@@ -321,10 +367,10 @@ function buildProgres() {
   const v = (T.env || []).slice(-12).map((x) => x.v);
   if (v.length >= 2) {
     const lo = Math.floor(Math.min(...v)) - 0.5, hi = Math.ceil(Math.max(...v)) + 0.5;
-    const X = (i) => 4 + i * (222 / (v.length - 1)), Y = (x) => 96 - (x - lo) / (hi - lo) * 86;
+    const X = (i) => 4 + i * (222 / (v.length - 1)), Y = (x) => 70 - (x - lo) / (hi - lo) * 60;
     const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('');
     const g = [Math.ceil(lo), Math.round((lo + hi) / 2), Math.floor(hi)];
-    $('#pg-chart').innerHTML = `<path d="${g.map((y) => `M0 ${Y(y).toFixed(1)}H230`).join('')}" stroke="#C9C6BC"/>${g.map((y) => `<text x="230" y="${(Y(y) - 3).toFixed(1)}" text-anchor="end" font-size="8" font-family="IBM Plex Mono" fill="#5E5E5A">${y}</text>`).join('')}<path class="dl" d="${d}" fill="none" stroke="#111" stroke-width="1.6"/><circle cx="${X(v.length - 1).toFixed(1)}" cy="${Y(v[v.length - 1]).toFixed(1)}" r="3.2" fill="#E8572F"/>`;
+    $('#pg-chart').innerHTML = `<path d="${g.map((y) => `M0 ${Y(y).toFixed(1)}H230`).join('')}" stroke="var(--line)"/>${g.map((y) => `<text x="230" y="${(Y(y) - 3).toFixed(1)}" text-anchor="end" font-size="9" font-family="IBM Plex Mono" fill="var(--grey)">${y}</text>`).join('')}<path class="dl" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${X(v.length - 1).toFixed(1)}" cy="${Y(v[v.length - 1]).toFixed(1)}" r="3.2" fill="var(--acc)"/>`;
   } else $('#pg-chart').innerHTML = '';
   // temps estimés : scénario « Réaliste » de core/analyse (Daniels jusqu'au semi, marathon corrigé par le volume)
   const H0 = ((T.proj || []).find((p) => p.name === 'Réaliste') || (T.proj || [])[0] || {}).h;
@@ -341,7 +387,8 @@ function buildMoi() {
   const mark = () => $$('[data-langue]').forEach((b) => b.setAttribute('aria-pressed', String(window.TempoLangue && b.dataset.langue === window.TempoLangue.lang)));
   mark(); document.addEventListener('click', (e) => { const b = e.target.closest('[data-langue]'); if (b && window.TempoLangue) { window.TempoLangue.choisir(b.dataset.langue); mark(); } });
   const S2 = V.services || [];
-  $('#services').innerHTML = S2.map(([n, s, on]) => `<li ${n === 'Nolio' ? 'data-nolio' : n === 'Strava' ? 'data-strava' : 'data-ob-goto="montre"'} style="cursor:pointer"><span><b translate="no">${n}</b><small>${s}</small></span><button type="button" class="sw-t" role="switch" aria-checked="${on}" aria-label="${n}"></button></li>`).join('');
+  // une ligne = un bouton qui dit ce qu'il fait (avant : un interrupteur qui ouvrait une page)
+  $('#services').innerHTML = S2.map(([n, s, on]) => `<li class="li-b"><button type="button" class="tg-b" ${n === 'Nolio' ? 'data-nolio' : n === 'Strava' ? 'data-strava' : 'data-ob-goto="montre"'}><span><b translate="no">${n}</b><small>${s}</small></span><span class="tg-a${on ? ' on' : ''}">${n === 'Strava' ? (on ? 'Réimporter' : 'Importer') : on ? 'Gérer' : 'Relier'}</span></button></li>`).join('');
   // groupes et défis : pas encore branchés dans la V2, la carte est masquée (app/src/v2/ecrans.ts)
 }
 FICHES.bilan = () => ({ k: 'Ton bilan', t: 'Chiffré sur ce téléphone', b: `<p>Ton bilan de santé est chiffré ici, avec ton code de secours. Le serveur ne garde qu'un bloc illisible.</p><div class="kv"><span>Blessures</span><span>aucune en cours</span><span>Sommeil</span><span>7 h</span><span>Temps disponible</span><span>6 h / sem.</span><span>Objectif poids</span><span>maintien</span></div><p class="serif">Tes réponses changent le plan : volume de départ, repos, renfo.</p><p class="src">Questions et effets : core/anamnese.ts.</p>` });
@@ -384,10 +431,8 @@ Object.assign(SCREENS, {
       vertIn($('.pg-n', el), d + 100);
       A($('.pg-t', el), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 700, delay: d + 500 });
       $$('#pg-chart .dl').forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; A(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1600, delay: d + 600, e: 'cubic-bezier(.45,0,.2,1)' }); });
-      mountGL($('#gl-progres'), 'footprint', { data: WEEKS16.flat(), onHover: fpHover2 });
       watchReveals(el);
-    },
-    leave() { unmountGL(); }
+    }
   },
   moi: {
     enter(el) {
@@ -412,17 +457,23 @@ const extraReveal = (el) => {
 buildPlan(); buildMuscu(); buildNutrition(); buildProgres(); buildMoi();
 
 /* ================= Navigation ================= */
-const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', analyses: 'Analyses', muscu: 'Muscu', nutrition: 'Nutrition', progres: 'Progrès', moi: 'Moi', coach: 'Le mot du coach', feedback: 'Feedback' };
+// cinq rubriques dans la barre du bas ; Moi, le mot du coach et Feedback s'ouvrent par-dessus la dernière rubrique vue
+const TABS = { jour: 'Aujourd\'hui', plan: 'Plan', progres: 'Progrès', muscu: 'Muscu', nutrition: 'Nutrition', moi: 'Moi', coach: 'Le mot du coach', feedback: 'Feedback' };
+const PAR_DESSUS = { moi: 1, coach: 1, feedback: 1 };
+let rubrique = 'jour';
+/** « retour » du téléphone : page ouverte par-dessus › rubrique › Aujourd'hui › sortie de l'appli. */
+function chemin(id) {
+  if (!window.TempoRetour) return;
+  const L = []; if (!PAR_DESSUS[id]) rubrique = id;
+  if (rubrique !== 'jour') L.push(() => go('jour'));
+  if (PAR_DESSUS[id]) { const r = rubrique; L.push(() => go(r)); if (id === 'feedback') L.push(() => go('moi')); }
+  TempoRetour.rubriques(L);
+}
 let cur = null, busy = false, pending = null;
 function show(id) { const el = $('#s-' + id); el.classList.add('active'); el.scrollTop = 0; SCREENS[id] && SCREENS[id].enter(el); if (!SCREENS[id]) { A($('.ph-t', el), [{ transform: 'translateY(40px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { d: 900, delay: enterDelay }); } }
 function clean(el) { el.classList.remove('active'); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); $$('.reveal', el).forEach((r) => { r.style.opacity = ''; }); }
 function tabBar(id) {
-  $$('#tabbar .tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.setAttribute('aria-current', on ? 'page' : 'false'); });
-  const on = $(`#tabbar .tab[data-tab="${id}"]`), ind = $('#tab-bar');
-  const x = on.offsetLeft - 14, w = on.offsetWidth;
-  const from = ind._x ?? x, fw = ind._w ?? w;
-  A(ind, [{ transform: `translateX(${from}px)`, width: fw + 'px' }, { transform: `translateX(${(from + x) / 2}px)`, width: (Math.abs(x - from) * 0.6 + w) + 'px', offset: .45 }, { transform: `translateX(${x}px)`, width: w + 'px' }], { d: 700, e: E.io });
-  ind._x = x; ind._w = w;
+  $$('#tabbar .tab').forEach((t) => { const on = t.dataset.tab === (id === 'coach' ? 'jour' : id); t.classList.toggle('on', on); t.setAttribute('aria-current', on ? 'page' : 'false'); });
 }
 async function curtain(word, mid) {
   const c = $('#curtain'), w = $('#curtain-word'); w.textContent = word; c.style.display = 'flex';
@@ -455,17 +506,20 @@ function slide(fromId, toId) {
   return new Promise((res) => { const f = (now) => { const t = Math.min(1, (now - t0) / dur); follow(a + (b - a) * ease(t)); if (t < 1) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
 }
 window.TempoPager = { follow, end: pagerEnd };
+window.TempoNav = { go: (id, instant) => go(id, instant) };
 async function go(id, instant) {
+  // Analyses est une page de Progrès (« Sorties ») ; les anciens liens y mènent
+  if (id === 'analyses' || id === 'niveau') { if (window.TempoProgres) window.TempoProgres.page(id === 'niveau' ? 'forme' : 'sorties'); id = 'progres'; }
   if (busy) { if (id !== cur) pending = id; return; } // un appui pendant une transition n'est plus perdu : il est joué juste après
   if (id === cur || !$('#s-' + id)) return;
   busy = true; closeSheet();
   const prev = cur ? $('#s-' + cur) : null, prevId = cur; cur = id;
-  tabBar(id); panels(id);
+  tabBar(id); panels(id); chemin(id);
   if (prevId && SCREENS[prevId] && SCREENS[prevId].leave) SCREENS[prevId].leave();
   if (!prev || instant || RM) { enterDelay = 0; if (prev) clean(prev); show(id); pagerEnd(); }
   else { enterDelay = 0; try { if (!pagerOn) await slide(prevId, id); calmeJusqua = performance.now() + 700; clean(prev); show(id); pagerEnd(); } catch (e) { /* animation annulée : on n'en reste pas bloqué */ const c = $('#curtain'); if (c) c.style.display = 'none'; if (!$('#s-' + id).classList.contains('active')) { clean(prev); show(id); } } }
   busy = false;
-  if (pending) { const p = pending; pending = null; go(p); }
+  if (pending) { const p = pending; pending = null; if (p !== cur) go(p); }
 }
 
 /* ================= Panneaux ================= */

@@ -51,7 +51,7 @@ await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await 
 await p.evaluate(() => document.querySelector('#ob-see').click()); await p.waitForTimeout(1500); await p.waitForLoadState('load'); await p.waitForTimeout(6000); await prendre();
 // chaque écran : chaque bouton, puis on referme ce qui s'ouvre
 for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach', 'feedback']) {
-  await p.evaluate((t) => document.querySelector(`#tabbar .tab[data-tab="${t}"]`).click(), t); await p.waitForTimeout(3500); await prendre();
+  await p.evaluate((t) => window.TempoNav.go(t), t); await p.waitForTimeout(3500); await prendre();
   if (process.env.SHOTS) for (let k = 0; k < 4; k++) { await p.screenshot({ path: `${process.env.SHOTS}/${t}-${k}.png` }); await p.evaluate(() => document.querySelector('.screen.active').scrollBy(0, 640)); await p.waitForTimeout(500); }
   await p.evaluate(() => document.querySelector('.screen.active').scrollTo(0, 0));
   for (let pass = 0; pass < 2; pass++) {
@@ -60,7 +60,7 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
       await p.evaluate((i) => { const el = [...document.querySelectorAll('.screen.active button:not([data-tab]):not([data-langue]):not(.bg-sw):not([data-ob-goto]):not([data-goal-open]), .screen.active summary')][i]; if (el && el.offsetParent) el.click(); }, i);
       await p.waitForTimeout(150); await prendre();
       await p.evaluate(() => { const c = document.querySelector('#sheet:not([hidden]) #sheet-close'); if (c) c.click(); document.querySelectorAll('.nu-ov [data-r="close"], .mu-ov .x, .mu-ov [data-x], [data-c="x"]').forEach((x) => x.click()); });
-      if ((await p.evaluate(() => document.querySelector('.screen.active')?.id)) !== 's-' + t) { await p.evaluate((t) => document.querySelector(`#tabbar .tab[data-tab="${t}"]`).click(), t); await p.waitForTimeout(2500); }
+      if ((await p.evaluate(() => document.querySelector('.screen.active')?.id)) !== 's-' + t) { await p.evaluate((t) => window.TempoNav.go(t), t); await p.waitForTimeout(2500); }
     }
   }
 }

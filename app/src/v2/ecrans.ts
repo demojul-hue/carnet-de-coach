@@ -1,6 +1,7 @@
 // Tempo V2 : les textes et chiffres fixes des écrans du prototype, remplacés par ceux de la personne.
 // Exécuté avant les scripts des écrans (index.html les charge après TempoDonnees.pret()).
 // Règle : une donnée absente ne s'affiche pas (élément masqué ou « — »), jamais un exemple.
+import { versEtapes } from '../core/versmontre';
 import { DAY } from '../core/util';
 import { annulerJour } from '../core/seancedujour.ts';
 
@@ -46,11 +47,13 @@ export function etapes(day: any, P: any): { m: number; k: string; t: string; s: 
 }
 
 export function remplir(V: any): void {
-  const now = new Date(); const P = V.profil?.EP?.paces || null;
+  const now = new Date();
+  // allures de la semaine en cours quand le moteur les donne (les mêmes que dans Plan), sinon celles du plan
+  const P0 = V.profil?.EP?.paces || null, P = P0 ? { ...P0, ...(V.plan?.wk?.paces || {}) } : null;
   // en-tête et prénom
   txt('#s-jour .top .mono', now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()));
   const nom = V.prenom || '';
-  const hello = $('#s-jour .hello'); if (hello) hello.innerHTML = `${now.getHours() < 5 ? 'Bonne nuit' : now.getHours() < 12 ? 'Bonjour' : now.getHours() < 18 ? 'Bon après-midi' : 'Bonsoir'}<br>${nom ? esc(nom) + '.' : 'à toi.'}`;
+  const hello = $('#s-jour .hello'); if (hello) hello.innerHTML = `${now.getHours() < 5 ? 'Bonne nuit' : now.getHours() < 12 ? 'Bonjour' : now.getHours() < 18 ? 'Bon après-midi' : 'Bonsoir'} <span class="hi-n">${nom ? esc(nom) + '.' : 'à toi.'}</span>`;
   $$('.avatar, .me-av').forEach((a) => { a.textContent = nom ? nom[0].toUpperCase() : '·'; });
   const mn = $('#s-moi .me-n'); if (mn) mn.textContent = nom || 'Toi';
 
@@ -68,8 +71,8 @@ export function remplir(V: any): void {
       const bt = $('#s-jour .batt'); if (bt) bt.dataset.v = V.dispo.verdict;
       // moment où la récupération sera complète, sous la batterie
       let rc = $('#s-jour .dispo-recup') as HTMLElement | null;
-      if (!rc && bt) { rc = document.createElement('span'); rc.className = 'dispo-recup mono'; bt.after(rc); }
-      if (rc) { rc.textContent = V.dispo.recup || ''; rc.hidden = !V.dispo.recup; }
+      if (!rc && bt) { rc = document.createElement('span'); rc.className = 'dispo-recup mono'; (bt.closest('.dispo-pied') || bt).after(rc); }
+      if (rc) { const dit = V.dispo.recup && !/c’est fait/.test(V.dispo.recup); rc.textContent = dit ? V.dispo.recup : ''; rc.hidden = !dit; }
       const bf = $('#s-jour .batt-fill') as HTMLElement | null; if (bf) bf.style.width = Math.max(0, Math.min(100, V.dispo.score)) + '%';
     }
   }
@@ -112,11 +115,14 @@ export function remplir(V: any): void {
           $('#card-today .adapt-j-undo')?.addEventListener('click', (e) => {
             e.stopPropagation();
             try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2 && j.EP && annulerJour(j.EP, Date.now())) localStorage.setItem('tempo-profil', JSON.stringify(j)); } catch { /* */ }
-            try { sessionStorage.setItem('tempo-onglet', 'jour'); } catch { /* */ } location.reload();
+            try { sessionStorage.setItem('tempo-onglet', 'jour'); } catch { /* */ } (window as any).TempoRetour.recharge();
           });
         }
       }
       V.seg = P ? etapes(d, P) : [];
+      // « Vers la montre » : la même séance en étapes structurées (core/versmontre.ts), en fichier .fit ou vers le calendrier COROS
+      const vm = P && d.f !== 'r' ? versEtapes(d.spec, P) : [];
+      V.montre = vm.length ? { nom: String(d.t), etapes: vm, km: d.km, min: Math.round((d.sec || 0) / 60) } : null;
       V.seance = { t: d.t, f: fam, km: d.km, min: Math.round((d.sec || 0) / 60), hr: d.spec?.hr || '', zone: d.spec?.zone || '', jour: JOURS[pl.jour], semaine: pl.semaine };
     }
     const mc = $('#s-jour .mini-card');
@@ -151,6 +157,7 @@ export function remplir(V: any): void {
     else {
       const env = (T.env || []).slice(-12); const first = env[0]?.v;
       txt('#s-progres .pg-n', fr(T.vdot, 1)); $('#s-progres .pg-n')?.setAttribute('aria-label', 'VDOT ' + fr(T.vdot, 1));
+      txt('#s-progres .pg-side > .mono', T.vdotSrc === 'plan' ? 'Niveau de ton plan · VDOT' : 'Ton niveau · VDOT');
       // tendance lue sur la courbe des séances (premier et dernier point), pas sur le chiffre, qui peut venir du plan
       const fin = env.length ? env[env.length - 1].v : null, dv = first != null && fin != null ? fin - first : 0;
       txt('#s-progres .pg-t', env.length < 2 ? '' : Math.abs(dv) < 0.5 ? 'Stable' : dv > 0 ? 'En progrès' : 'En baisse');
@@ -164,12 +171,16 @@ export function remplir(V: any): void {
   const g = O.g || {};
   const sous = $('#s-moi .me .body-s');
   if (sous) sous.textContent = [g.type === 'course' ? ({ '5k': '5 km', '10k': '10 km', semi: 'Semi-marathon', mara: 'Marathon', trail: 'Trail' } as any)[g.dist] || 'Course' : g.type ? 'Sans course' : '', g.sessions ? `${g.sessions} sorties par semaine` : '', O.brand === 'coros' ? 'montre COROS' : O.brand === 'garmin' ? 'montre Garmin' : ''].filter(Boolean).join(' · ');
+  // Plan › « Jours de sortie » : les vrais jours de l'objectif
+  const JC: [string, string][] = [['lu', 'lun'], ['ma', 'mar'], ['me', 'mer'], ['je', 'jeu'], ['ve', 'ven'], ['sa', 'sam'], ['di', 'dim']];
+  const jrs = JC.filter(([k]) => (g.days || []).includes(k)).map(([, l]) => l);
+  if (jrs.length) txt('#jours-txt', jrs.join(' · ') + (g.sessions ? ` · ${g.sessions} sorties par semaine` : ''));
   // bilan chiffré et groupes : pas encore dans la V2 → masqués plutôt qu'un exemple
   $$('#s-moi .card.bilan, #s-moi .card.defi').forEach((c) => { c.style.display = 'none'; const h = c.previousElementSibling as HTMLElement | null; if (h && h.classList.contains('sec-h')) h.style.display = 'none'; });
   txt('#s-moi .top .r', '');
   V.services = [['COROS', V.connecte && O.brand === 'coros' ? 'reliée' + (V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') : 'non reliée', !!(V.connecte && O.brand === 'coros')],
     ['Garmin', V.connecte && O.brand === 'garmin' ? 'reliée' : 'non reliée', !!(V.connecte && O.brand === 'garmin')],
-    ['Strava', V.strava ? (V.strava.at ? `archive importée le ${new Date(V.strava.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}${V.strava.n != null ? ` · ${V.strava.n} courses, ${V.strava.ajoutees} nouvelles` : ''}` : 'archive importée') : 'archive non importée · toucher pour importer', !!V.strava],
+    ['Strava', V.strava ? (V.strava.at ? `archive importée le ${new Date(V.strava.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}${V.strava.n != null ? ` · ${V.strava.n} courses, ${V.strava.ajoutees} nouvelles` : ''}` : 'archive importée') : 'archive non importée', !!V.strava],
     ['Nolio', V.planNolio ? 'reliée · plan de ton coach affiché' : (() => { try { return JSON.parse(localStorage.getItem('coach-nolio-on') || 'false'); } catch { return false; } })() ? 'reliée · aucune séance prévue' : 'non reliée · plan de ton coach', !!V.planNolio]];
   void hms; void DAY;
 }

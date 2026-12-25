@@ -19,6 +19,8 @@ import { niveauDepuis, preuves } from './niveau.ts';
 import { bilan as bilanCore } from '../core/bilan.ts';
 import { vitesseCritique } from '../core/niveausources.ts';
 import { exporter } from '../core/sauvegarde';
+import { nomFichier, workoutFit } from '../core/fitwkt';
+import { nomAuto, nomSortie } from '../core/noms';
 
 type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
   /** dernière synchro réussie des séances (moteur adaptatif : un jour vide avant elle est une séance manquée, après elle une séance pas encore arrivée) */ syncAt?: number; montre?: boolean };
@@ -330,7 +332,8 @@ export async function seanceTours(date: number) {
   return seance(date);
 }
 /** Toutes les séances de course, de la plus récente à la plus ancienne (200 au plus), pour la liste et le détail. */
-export const historique = () => (DATA?.runs || []).slice(-200).reverse().map((r) => ({ date: r.date, name: String(r.name || 'Course à pied'), km: r.km, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1 }));
+const langue = () => (window as any).TempoLangue?.lang || 'fr';
+export const historique = () => (DATA?.runs || []).slice(-200).reverse().map((r) => ({ date: r.date, name: nomSortie(r.name, langue()), auto: !r.name || !!nomAuto(r.name), km: r.km, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1 }));
 export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
 
 /** Archive Strava importée : date, courses lues, nouvelles séances (null si jamais importée). */
@@ -340,6 +343,26 @@ export function stravaImport(): { at: number | null; n: number | null; ajoutees:
 }
 export const etat = () => ({ connecte: connecte(), sorties: DATA?.runs.length || 0, strava: !!stravaImport(), derniere: cfg().last || null });
 
+/** Séance du jour en fichier .fit (« workout ») : à copier dans GARMIN/NewFiles, ou à ouvrir dans une appli qui lit ce format. */
+export function fichierSeance(): { nom: string; octets: Uint8Array } | null {
+  const m = (window as any).TempoVrai?.montre; if (!m || !m.etapes.length) return null;
+  return { nom: nomFichier(iso(Date.now()), m.nom), octets: workoutFit(m.nom, 'run', m.etapes) };
+}
+/** Séance du jour dans le calendrier COROS : essai à blanc d'abord (le serveur vérifie chaque champ), puis envoi réel. */
+export async function envoyerCoros(): Promise<{ ok: boolean; erreur?: string }> {
+  const m = (window as any).TempoVrai?.montre; if (!m) return { ok: false, erreur: 'Pas de séance à envoyer aujourd’hui.' };
+  const sessions = [{ date: iso(Date.now()), name: m.nom, description: `Tempo · ${m.km} km`, steps: m.etapes }];
+  const appel = async (dryRun: boolean): Promise<string> => {
+    const r = await fetch(base() + '/coros/workouts', { method: 'POST', headers: H({ 'Content-Type': 'application/json' }), body: JSON.stringify({ sessions, dryRun }) });
+    if (r.status === 401 || r.status === 409) return 'Ta montre n’est plus reliée : relie-la dans Moi, puis recommence.';
+    if (r.status === 501) return 'Ton compte COROS n’accepte pas encore les séances de Tempo : télécharge le fichier.';
+    const j = await r.json().catch(() => null);
+    return r.ok && j && j.results && j.results[0] && j.results[0].ok ? '' : 'COROS n’a pas accepté la séance : rien n’a été envoyé.';
+  };
+  try { const erreur = (await appel(true)) || (await appel(false)); return erreur ? { ok: false, erreur } : { ok: true }; }
+  catch { return { ok: false, erreur: 'Pas de connexion : réessaie plus tard.' }; }
+}
+
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, etat, connecte };
+(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterCoros, retourCoros, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, fichierSeance, envoyerCoros, etat, connecte };

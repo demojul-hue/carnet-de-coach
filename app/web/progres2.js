@@ -48,7 +48,7 @@
     const R = D.vdotRun;
     if (D.vdotSrc === 'plan') {
       const sv = D.vdotSeances && D.vdotSeances.vdot;
-      return `<span>C’est le niveau de ton plan : le même que dans Plan et Allures.</span>${D.vdotPlan ? ` <span>Base retenue :</span> <b>${esc(D.vdotPlan)}</b>.` : ''}${D.vdotPlanAt ? ` <span>Calculé le ${jour(D.vdotPlanAt)}, il change quand ton plan est refait (Moi › Modifier mes réponses).</span>` : ''}${fs()}${sv && Math.abs(sv - D.vdot) >= 1 ? ` <span>Tes séances seules donneraient ${fr(sv, 1)} : c’est ce que montre la courbe.</span>` : ''}`;
+      return `<span>C’est le niveau de ton plan : le même que dans Plan et Allures.</span>${D.vdotPlan ? ` <span>Base retenue :</span> <b>${esc(D.vdotPlan)}</b>.` : ''}${D.vdotPlanAt ? ` <span>Calculé le ${jour(D.vdotPlanAt)}, il change quand ton plan est refait (Plan › Modifier l’objectif).</span>` : ''}${fs()}${sv && Math.abs(sv - D.vdot) >= 1 ? ` <span>Tes séances seules donneraient ${fr(sv, 1)} : c’est ce que montre la courbe.</span>` : ''}`;
     }
     if (D.vdotSrc === 'perf' && R) return `<span>Ta meilleure performance des 12 derniers mois :</span> <b>${R.manual ? 'chrono saisi' : R.name ? `<span translate="no">${esc(R.name)}</span>` : 'une séance'}, le ${jour(R.date)}</b>${R.d && R.mov ? ` <span>(${distL(R.d)} en ${hms(R.mov)}).</span>` : '.'}${D.vdotDecote > 0.005 ? ` <span>Décote de ${fr(D.vdotDecote * 100, 1)} % : elle date et ta charge d’entraînement a baissé depuis.</span>` : ''}`;
     if (D.vdotSrc === 'cardio') return `<span>Aucune course ni sortie à fond récente : niveau estimé par ton cardio à l’entraînement${D.vdotCardioN ? ` sur ${D.vdotCardioN} sorties` : ''} (rapport allure / fréquence cardiaque, Swain 1997).</span>`;
@@ -62,16 +62,18 @@
   const more = (t, body) => `<details class="pr-more"><summary><span>${t}</span><i>+</i></summary><div>${body}</div></details>`;
 
   /* ═════ Mise en place : la page Forme reste telle quelle ═════ */
-  const seg = $('.seg', root), forme = $$(':scope > :not(header):not(.seg)', root);
+  const seg = $('.seg', root), sorties = $('#pg-sorties', root), forme = $$(':scope > :not(header):not(.seg):not(#pg-sorties)', root);
   forme.forEach((n) => n.classList.add('pr-forme'));
   const box = document.createElement('div'); box.className = 'pr'; box.hidden = true; root.appendChild(box);
-  let page = 'forme', sub = 'proj', scen = 1;
-  const PAGES = ['forme', 'evolution', 'allures', 'plus'];
-  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; page = PAGES[$$('button', seg).indexOf(b)]; show(); });
+  // les sorties d'abord (analyses.js, bilan.js), puis le niveau, l'évolution, les allures et le reste
+  let page = 'sorties', sub = 'proj', scen = 1;
+  seg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; page = b.dataset.pg; show(); });
+  const ouvrir = (p) => { const b = $(`button[data-pg="${p}"]`, seg); if (b && page !== p) b.click(); };
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-pg-va]'); if (b) { ouvrir(b.dataset.pgVa); root.scrollTop = 0; } });
   function show() {
-    const f = page === 'forme'; forme.forEach((n) => { n.hidden = !f; }); box.hidden = f;
-    $('.top .r', root).textContent = { forme: '12 dernières semaines', evolution: 'depuis ta première sortie', allures: `issues du VDOT ${vTxt()}`, plus: 'tout le détail' }[page];
-    if (f) return; box.innerHTML = page === 'evolution' ? evolution() : page === 'allures' ? allures() : plus();
+    const f = page === 'forme'; forme.forEach((n) => { n.hidden = !f; }); if (sorties) sorties.hidden = page !== 'sorties'; box.hidden = f || page === 'sorties';
+    $('.top .r', root).textContent = { sorties: '12 dernières semaines', forme: '12 dernières semaines', evolution: 'depuis ta première sortie', allures: `issues du VDOT ${vTxt()}`, plus: 'tout le détail' }[page];
+    if (box.hidden) { root.scrollTop = 0; return; } box.innerHTML = page === 'evolution' ? evolution() : page === 'allures' ? allures() : plus();
     root.scrollTop = 0;
     $$('.pr-in', box).forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 60 + i * 60 }));
     $$('.pr-draw', box).forEach((p) => { const L = p.getTotalLength ? p.getTotalLength() : 0; if (!L) return; p.style.strokeDasharray = L; anim(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1400, delay: 300, e: 'cubic-bezier(.45,0,.2,1)' }); });
@@ -80,12 +82,12 @@
 
   /* ═════ Petits graphiques SVG ═════ */
   function line(series, o) {
-    const W = 320, H = o.h || 150, L = 30, R = 10, T = 10, B = 22;
+    const tx = (v) => String(o.fmt ? o.fmt(v) : v), W = 320, H = o.h || 150, L = Math.max(30, 8 + 7.3 * Math.max(0, ...(o.ticks || []).map((v) => tx(v).length))), R = 10, T = 10, B = 22;
     const all = series.flatMap((s) => s.pts), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
     const x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs), y0 = o.y0 ?? Math.min(...ys), y1 = o.y1 ?? Math.max(...ys);
     const X = (x) => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = (y) => T + (o.inv ? (y - y0) : (y1 - y)) / (y1 - y0 || 1) * (H - T - B);
-    let g = (o.ticks || []).map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" class="tl">${o.fmt ? o.fmt(v) : v}</text>`).join('');
-    g += (o.xt || []).map(([x, l]) => `<text x="${X(x)}" y="${H - 6}" text-anchor="middle" class="tl">${l}</text>`).join('');
+    let g = (o.ticks || []).map((v) => `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" class="gr"/><text x="${L - 4}" y="${Y(v) + 3}" text-anchor="end" class="tl">${tx(v)}</text>`).join('');
+    g += (o.xt || []).map(([x, l]) => `<text x="${X(x) > W - 30 ? W : X(x)}" y="${H - 6}" text-anchor="${X(x) > W - 30 ? 'end' : 'middle'}" class="tl">${l}</text>`).join('');
     if (o.ref != null) g += `<line x1="${L}" x2="${W - R}" y1="${Y(o.ref)}" y2="${Y(o.ref)}" class="rf"/>`;
     g += series.map((s) => s.dots ? s.pts.map((p) => `<circle cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.6" class="${s.c}"/>`).join('') : `<path d="${s.pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)} ${Y(p[1]).toFixed(1)}`).join('')}" class="${s.c} ${s.dash ? 'ds' : 'pr-draw'}"/>`).join('');
     return `<svg class="pr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${o.label}">${g}</svg>`;
@@ -143,7 +145,7 @@
         <dl class="rc">${['5 km', '10 km', 'Semi'].map((ev) => { const r = rec(ev, y.y); return `<div><dt>${ev}</dt><dd>${r ? hms(r.t) : '—'}</dd></div>`; }).join('')}<div><dt>Marathon</dt><dd>—</dd></div></dl></article>`).join('')}</div>
       ${Y.length && Y[0].n < 8 ? `<p class="pr-n pr-in">${Y[0].y} ne compte que ${Y[0].n} sortie${Y[0].n > 1 ? 's' : ''} : ses moyennes sont peu parlantes.</p>` : ''}
       <div class="sec-h pr-in"><span class="mono">Efficacité aérobie</span><span class="mono">vitesse ÷ fréquence cardiaque</span></div>
-      <div class="pr-card pr-in">${ef}${D.ef.length >= 2 ? `<p class="pr-n0">De ${fr(D.ef[0].ef, 2)} à ${fr(D.ef[D.ef.length - 1].ef, 2)} : à cœur égal, tu cours ${D.ef[D.ef.length - 1].ef > D.ef[0].ef * 1.01 ? 'plus vite' : D.ef[D.ef.length - 1].ef < D.ef[0].ef * 0.99 ? 'moins vite' : 'aussi vite'} qu’au début. Mesuré sur tes footings, à plat.</p>` : ''}</div>
+      <div class="pr-card pr-in">${D.ef.length >= 2 ? ef : '<p class="pr-n0">Pas encore assez de sorties avec cardio : il en faut sur deux mois différents.</p>'}${D.ef.length >= 2 ? `<p class="pr-n0">De ${fr(D.ef[0].ef, 2)} à ${fr(D.ef[D.ef.length - 1].ef, 2)} : à cœur égal, tu cours ${D.ef[D.ef.length - 1].ef > D.ef[0].ef * 1.01 ? 'plus vite' : D.ef[D.ef.length - 1].ef < D.ef[0].ef * 0.99 ? 'moins vite' : 'aussi vite'} qu’au début. Mesuré sur tes footings, à plat.</p>` : ''}</div>
       ${src('daniels', 'vickers')}`;
   }
 
@@ -219,7 +221,7 @@
         <li>Prudent : tu ne changes rien. Réaliste : tu appliques les priorités de « Progresser ». Ambitieux : tu appliques tout, sans pépin.</li>
         <li>Ces temps supposent un parcours plat, peu de vent et une température fraîche.</li></ul></div>
       <div class="pr-seg pr-in" role="radiogroup">${D.proj.map((p, i) => `<button type="button" role="radio" data-sc="${i}" aria-checked="${scen === i}"><b>${p.name}</b><small class="mono">+${fr(p.rate * 12, 1)} VDOT/an</small></button>`).join('')}</div>
-      <table class="pr-t big pr-in"><thead><tr><th></th><th>VDOT</th><th>10 km</th><th>Semi</th><th>Marathon</th></tr></thead><tbody>${S.h.map((h) => `<tr><td>${h.m ? add(h.m).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : 'Aujourd’hui'}</td><td>${fr(h.v, 1)}</td><td>${hms(h.t10)}</td><td>${hms(h.semi)}</td><td>${hms(h.mar)}</td></tr>`).join('')}</tbody></table>
+      <table class="pr-t big pr-in"><thead><tr><th><span class="sr">Date</span></th><th>VDOT</th><th>10 km</th><th>Semi</th><th>Marathon</th></tr></thead><tbody>${S.h.map((h) => `<tr><td>${h.m ? add(h.m).toLocaleDateString('fr-FR', { month: 'short', year: 'numeric' }) : 'Aujourd’hui'}</td><td>${fr(h.v, 1)}</td><td>${hms(h.t10)}</td><td>${hms(h.semi)}</td><td>${hms(h.mar)}</td></tr>`).join('')}</tbody></table>
       <div class="sec-h pr-in"><span class="mono">Semi projeté</span><span class="mono">${recSemi ? '- - ton record ' + hms(recSemi.t) : ''}</span></div>
       <div class="pr-card pr-in">${semiC}<p class="pr-leg mono"><i class="k g"></i>prudent · <i class="k"></i>réaliste · <i class="k acc"></i>ambitieux</p></div>
       <div class="sec-h pr-in"><span class="mono">Marathon projeté</span><span class="mono">corrigé par ton volume</span></div>
@@ -327,7 +329,11 @@
     const ligne = (x) => `<tr class="${vue(x) ? '' : 'off'}"><td><b>${esc(x.label)}</b><br><small><span>${esc(x.detail)}</span> <span>· ${age(x.date)}</span>${x.pause.inconnue ? ` <span>· ${x.pause.jours} jours sans sortie enregistrée, montre pas portée : pas de baisse, plus d’incertitude</span>` : ''}${x.pause.f < 1 ? ` <span>· −${fr((1 - x.pause.f) * 100, 1)} % pour ${x.pause.jours} jours sans courir${x.pause.reprise ? `, réduite par ${x.pause.reprise} jours de reprise` : ''}${x.pause.croise ? ' (avec sport croisé)' : ''}</span>` : ''}${x.raison ? ` <span>· ${esc(x.raison)}</span>` : ''}</small></td><td>${fr(x.vdot, 1)}</td><td>±${fr(x.sigma, 1)}</td><td>${poids(x)}</td></tr>`;
     const plan = EP && EP.vdot > 0 ? EP.vdot : null, C = N.confiance, V = N.vitesse, E = N.endurance;
     const CONF = { bonne: 'bonne', moyenne: 'moyenne', faible: 'faible' };
-    slot.innerHTML = `<div class="sec-h pr-in"><span class="mono">Les sources de ton niveau</span><span class="mono">${N.vdot ? `VDOT ${fr(N.vdot, 1)} · ${fr(N.bas, 1)}–${fr(N.haut, 1)}` : 'aucune source'}</span></div>
+    // l'essentiel d'abord : trois niveaux, une phrase chacun ; les sources et les données reçues sont repliées dessous
+    const nR = N.recu.filter((r) => r.ok).length;
+    const tri = (l, v, x) => `<li><span><b>${l}</b><small>${x}</small></span><strong>${v}</strong></li>`;
+    const trio = N.vdot ? `<ul class="pg-trio pr-in">${tri('Aujourd’hui', fr(N.vdot, 1), `<span>Ce que tu peux courir maintenant, entre ${fr(N.bas, 1)} et ${fr(N.haut, 1)}.</span>${C ? ` <span>Confiance ${CONF[C.niveau]}.</span>` : ''}`)}${plan ? tri('Ton plan', fr(plan, 1), `<span>${plan < N.vdot - 0.15 ? 'Un peu en dessous, par prudence : il règle les allures de tes séances.' : 'Il règle les allures de tes séances.'}</span>`) : ''}${N.fond ? tri('De fond', fr(N.fond.vdot, 1), '<span>Prouvé en course, en chrono ou en test, sans les séances.</span>') : ''}</ul>` : '';
+    const detail = `<div class="sec-h pr-in"><span class="mono">Les sources de ton niveau</span><span class="mono">${N.vdot ? `VDOT ${fr(N.vdot, 1)} · ${fr(N.bas, 1)}–${fr(N.haut, 1)}` : 'aucune source'}</span></div>
       ${N.vdot ? `<p class="pr-n pr-in"><span>VDOT actuel : <b>${fr(N.vdot, 1)}</b>, entre ${fr(N.bas, 1)} et ${fr(N.haut, 1)}.</span>${C ? ` <span>Confiance : <b>${CONF[C.niveau]}</b>.</span>${C.raisons.map((r) => ` <span>${esc(r[0].toUpperCase() + r.slice(1))}.</span>`).join('')}` : ''}</p>
       ${V && E && Math.abs(V.vdot - E.vdot) >= 1 ? `<p class="pr-n pr-in"><span>Endurance : <b>${fr(E.vdot, 1)}</b> (footings, allure marathon, seuil).</span> <span>Vitesse : <b>${fr(V.vdot, 1)}</b> (VMA, répétitions).</span> <span>Ton profil n’est pas pris pour une erreur : chaque allure part du bon niveau.</span></p>` : ''}
       ${N.fond ? `<p class="pr-n pr-in"><span>VDOT de fond : <b>${fr(N.fond.vdot, 1)}</b> (${fr(N.fond.bas, 1)}–${fr(N.fond.haut, 1)}).</span> <span>Ton niveau établi : courses, chronos et tests seulement, sans baisse de pause.</span> <span>VDOT actuel : <b>${fr(N.vdot, 1)}</b>, ce que tu peux courir maintenant : toutes les sources, le plan part de lui.</span></p>` : ''}
@@ -348,12 +354,13 @@
         <li><b>Vitesse et endurance</b> : <span>le niveau est calculé deux fois, jusqu’au 5 km et dès 3 000 m ; un écart entre les deux est ton profil, pas une erreur.</span></li>
         <li><b>Le cardio est contrôlé avant d’être utilisé</b> : <span>sortie écartée s’il colle à la cadence, saute, manque ou dépasse ta FC max.</span> <span>Il faut au moins 4 sorties propres en 6 semaines.</span></li></ol>
         <p class="pr-src mono" style="margin:8px 0 0">Daniels 2014 · Smyth & Muniz-Pumares 2020, Med Sci Sports Exerc 52:2637 · Jones et al. 2019, Physiol Rep 7:e14098 · Molina-Garcia et al. 2022, Sports Med 52:1577 · Swain & Leutholtz 1997, Med Sci Sports Exerc 29:410 · Daniels 2018 (pauses) · Huber 1964, Ann Math Stat 35:73 · Aitken 1935 (moindres carrés généralisés).</p>`)}`;
+    slot.innerHTML = trio + more(`Sources et données reçues · ${nR} sur ${N.recu.length}`, detail);
   })();
 
   /* ═════ Forme : volume des 16 dernières semaines (remplace la vue 3D, illisible) ═════ */
   (() => {
     const slot = $('#gl-progres'); if (!slot) return;
-    const head = slot.previousElementSibling; if (head) head.innerHTML = '<span class="mono">Volume des 16 dernières semaines</span><span class="mono">touche une colonne</span>';
+    const head = slot.previousElementSibling; if (head) head.innerHTML = '<span class="mono">Volume · 16 semaines</span><span class="mono">touche une colonne</span>';
     slot.hidden = true; slot.style.display = 'none';
     const td = new Date(), lun = Date.UTC(td.getFullYear(), td.getMonth(), td.getDate() - (td.getDay() + 6) % 7), mon0 = lun - 15 * 7 * 864e5, today = Date.now();
     const W = Array.from({ length: 16 }, (_, k) => ({ t: mon0 + k * 7 * 864e5, km: 0, hard: 0, n: 0, long: 0 }));
@@ -363,7 +370,7 @@
     const dfmt = (t) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
     const el = document.createElement('div'); el.className = 'pr-vol reveal';
     el.innerHTML = `<svg class="pr-svg" viewBox="0 0 320 ${H}" role="img" aria-label="Kilomètres par semaine sur 16 semaines">
-      ${W.map((w, k) => { const x = L + k * bw + bw * 0.14, wd = bw * 0.72, e = w.km - w.hard; return `<g class="pv-b${k === 15 ? ' cur' : ''}" data-k="${k}"><rect x="${x - bw * 0.14}" y="0" width="${bw}" height="${H - B}" fill="transparent"/><rect class="ez" x="${x.toFixed(1)}" y="${(y(w.km) + w.hard / mx * (H - T - B)).toFixed(1)}" width="${wd.toFixed(1)}" height="${(e / mx * (H - T - B)).toFixed(1)}" rx="2"/><rect class="hd" x="${x.toFixed(1)}" y="${y(w.km).toFixed(1)}" width="${wd.toFixed(1)}" height="${(w.hard / mx * (H - T - B)).toFixed(1)}" rx="2"/>${k % 4 === 0 || k === 15 ? `<text x="${x + wd / 2}" y="${H - 6}" text-anchor="middle" class="tl">${k === 15 ? 'cette sem.' : dfmt(w.t)}</text>` : ''}</g>`; }).join('')}
+      ${W.map((w, k) => { const x = L + k * bw + bw * 0.14, wd = bw * 0.72, e = w.km - w.hard; return `<g class="pv-b${k === 15 ? ' cur' : ''}" data-k="${k}"><rect x="${x - bw * 0.14}" y="0" width="${bw}" height="${H - B}" fill="transparent"/><rect class="ez" x="${x.toFixed(1)}" y="${(y(w.km) + w.hard / mx * (H - T - B)).toFixed(1)}" width="${wd.toFixed(1)}" height="${(e / mx * (H - T - B)).toFixed(1)}" rx="2"/><rect class="hd" x="${x.toFixed(1)}" y="${y(w.km).toFixed(1)}" width="${wd.toFixed(1)}" height="${(w.hard / mx * (H - T - B)).toFixed(1)}" rx="2"/>${(k % 4 === 0 && k < 12) || k === 15 ? `<text x="${k === 15 ? 320 : x + wd / 2}" y="${H - 6}" text-anchor="${k === 15 ? 'end' : k ? 'middle' : 'start'}" class="tl">${k === 15 ? 'cette sem.' : dfmt(w.t)}</text>` : ''}</g>`; }).join('')}
       <line x1="${L}" x2="320" y1="${y(avg)}" y2="${y(avg)}" class="rf"/></svg>
       <p class="pr-leg mono"><i class="k"></i>facile · <i class="k acc"></i>allure soutenue (Z3 à Z5) · - - moyenne ${Math.round(avg)} km · dernière colonne en cours</p>
       <p class="pv-d" aria-live="polite"></p>`;
@@ -375,5 +382,5 @@
     new MutationObserver(() => { const on = root.classList.contains('active'); if (on && !was) $$('.pv-b rect.ez, .pv-b rect.hd', el).forEach((r, i) => anim(r, [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { d: 700, delay: 300 + Math.floor(i / 2) * 35 })); was = on; }).observe(root, { attributes: true, attributeFilter: ['class'] });
   })();
   show();
-  window.TempoProgres = { show, tD };
+  window.TempoProgres = { show, tD, page: ouvrir };
 })();

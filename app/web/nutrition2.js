@@ -144,7 +144,7 @@
 
   function render() {
     const W = week();
-    const top = $('#s-nutrition .top .r'); const dp0 = plan(day); if (top) top.innerHTML = `${JOURS[day]} · ${LOAD[dp0.needs.load].toLowerCase()}<br>${W[day].k === 'X' ? 'pas de course' : `${W[day].title.toLowerCase()} · ${W[day].min} min`}`;
+    const top = $('#s-nutrition .top .r'); const dp0 = plan(day); if (top) top.innerHTML = `${JOURS[day]} · ${LOAD[dp0.needs.load].toLowerCase()}`;
     let h = tabs;
     if (view === 'jour') h += vJour(); else if (view === 'semaine') h += vSemaine(); else if (view === 'recettes') h += vRecettes(); else if (view === 'eau') h += vEau(); else if (view === 'course') h += vCourse(); else if (view === 'poids') h += vPoids(); else h += vRegime();
     view0.innerHTML = h;

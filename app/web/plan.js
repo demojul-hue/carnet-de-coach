@@ -13,15 +13,7 @@
   // initiales des jours dans la langue choisie (une lettre seule ne passe pas par la traduction)
   const jl = () => JLx[(window.TempoLangue || {}).lang] || JLx.fr;
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
-  const openSheet = (k, t, body) => {
-    const sh = $('#sheet'), sc = $('#scrim');
-    $('#sheet-k').textContent = k; $('#sheet-t').textContent = t; $('#sheet-b').innerHTML = body;
-    sh.hidden = false; sc.hidden = false;
-    anim(sc, [{ opacity: 0 }, { opacity: 1 }], { d: 400 });
-    anim(sh, [{ transform: 'translateY(100%)' }, { transform: 'none' }], { d: 620, e: 'cubic-bezier(.2,.9,.25,1)' });
-    $$('#sheet-b > *').forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 180 + i * 60 }));
-    $('#sheet-close').focus({ preventScroll: true });
-  };
+  const openSheet = (k, t, body) => window.TempoFiche.ouvrir(k, t, body);
 
   const SRC = {
     seiler: 'Seiler 2010, Int J Sports Physiol Perform 5:276-291',
@@ -232,7 +224,7 @@
       if (gap && w < 25) { const k = days.findIndex((s) => /Endurance fondamentale/.test(s.t)); if (k > -1) days[k] = S_.footing(Math.max(4, days[k].km + gap), { title: 'Endurance fondamentale' }); }
       days.forEach((x, i) => {
         if (w < NOW) {
-          if (x.f === 'r') { x.st = x.renfo ? 'rok' : ''; x.d = x.renfo ? 'renfo 20 min fait' : ''; return; }
+          if (x.f === 'r') { x.st = x.renfo ? 'rok' : ''; x.d = x.renfo ? 'renfo fait' : ''; return; }
           const miss = (w === 3 && i === 4), mid = (w === 2 && i === 3) || (w === 4 && i === 5);
           x.st = miss ? 'miss' : mid ? 'mid' : 'ok';
           x.d = miss ? '' : mid ? (x.f === 'e' ? '4:24/km, trop vite' : 'dernier bloc 8 s trop lent') : x.f === 'q' || x.f === 'v' ? 'répétitions à ±4 s' : PICK(['4:49/km', '4:55/km', '4:51/km', '5:01/km'], w + i);
@@ -317,6 +309,7 @@
     if (s.st === 'miss') return 'manqué';
     if (isPastS(s)) return s.d ? (s.st === 'rok' ? s.d : 'fait · ' + s.d) : '';
     if (s.cancel) return 'pas rattrapée';
+    if (s.f !== 'r' && s.d && !s.st) return s.d; // jour d'avant la création du plan
     if (s.f === 'r') return s.adapted ? 'pas de course' : s.autre ? 'vélo ou natation faciles possibles' : '';
     return (today ? 'aujourd’hui · ' : '') + brief(s);
   };
@@ -344,12 +337,13 @@
   };
   // allures de qualité de la semaine : elles glissent du niveau actuel vers celui de l'objectif (core/engine.ts, wk.paces)
   const paceWeek = (w) => { const p = ENGINE && ENGINE.weeks && ENGINE.weeks[w - 1] && ENGINE.weeks[w - 1].paces; if (p) Object.assign(PACE, { M: Math.round(p.M), T: Math.round(p.T), I: Math.round(p.I), R: Math.round(p.R) }, derivees(p)); };
+  const SK = window.TempoVrai && window.TempoVrai.semaineKm; // km faits cette semaine : le même chiffre que dans Aujourd'hui
   const render = (dir, changed = []) => {
     const w = cur, D = W[w].days;
     paceWeek(w);
     const m = monday(w), e = dayDate(w, 6);
-    $('#wk-k').textContent = `Semaine ${w} sur ${TOTAL} · ${m.getDate()} ${m.getMonth() === e.getMonth() ? '' : MOIS[m.getMonth()] + ' '}– ${e.getDate()} ${MOIS[e.getMonth()]}` + (w === NOW ? ' · cette semaine' : w < NOW ? ' · faite' : '');
-    $('#wk-km').textContent = w === 25 ? `${fr(weekKm(w))} km + la course` : `${fr(weekKm(w))} km · ${runs(w)} sorties`;
+    $('#wk-k').textContent = `${w === NOW ? 'Cette semaine' : `Semaine ${w} sur ${TOTAL}`} · ${m.getDate()} ${m.getMonth() === e.getMonth() ? '' : MOIS[m.getMonth()] + ' '}– ${e.getDate()} ${MOIS[e.getMonth()]}` + (w === NOW ? '' : w < NOW ? ' · faite' : '');
+    $('#wk-km').textContent = w === 25 ? `${fr(weekKm(w))} km + la course` : `${w === NOW && ENGINE && SK ? `${fr(SK.fait)} / ` : ''}${fr(weekKm(w))} km · ${runs(w)} sorties`;
     const tb = $(`.tl-ch button[data-w="${w}"]`, tl); if (tb) { const og = $('.sg', tb); if (og) og.outerHTML = segs(w); else tb.insertAdjacentHTML('afterbegin', segs(w)); }
     $('#days').innerHTML = D.map((s, i) => card(s, i, w)).join('');
     const co = $('.coach', plan); if (co) co.textContent = COACH(w);
@@ -718,7 +712,7 @@
       if (a === 'flip') return flip(li, false);
       if (a === 'move') { const k = +act.dataset.k; if (k === i || !movable(i) || !movable(k)) return; flip(li, false); setTimeout(() => echanger(i, k), 620); return; }
       if (a === 'watch') { toast(`« ${s.t} » envoyée sur ta montre COROS, avec ses étapes et ses allures.`); return; }
-      if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; document.querySelector('#tabbar .tab[data-tab="muscu"]').click(); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
+      if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; window.TempoNav.go('muscu'); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
       if (a === 'skip') return skip(i);
       if (a === 'alt') {
         const k = +act.dataset.k, nv = s.alt && s.alt[k]; if (!nv) return;
@@ -837,14 +831,14 @@
       <p class="mode-x"></p>`;
     tog.prepend(li);
     const X = {
-      dynamique: '<b>Dynamique</b> — Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité raccourcie, footings réduits si plusieurs séances sautent). Chaque lundi, Tempo fait le bilan de la semaine passée et adapte la semaine qui commence, sans refaire le plan. Il allège les jours suivants seulement si plusieurs signaux de récupération vont dans le même sens. Jamais de séance ajoutée ni de hausse : les garde-fous ne changent jamais.',
-      statique: '<b>Statique</b> — Le plan reste celui du départ, semaine après semaine. Seuls tes échanges de jours le modifient. Une séance pas faite est notée, mais rien n’est recalculé pour les semaines suivantes.'
+      dynamique: '<b>Dynamique</b> <span>Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité raccourcie, footings réduits si plusieurs séances sautent). Chaque lundi, Tempo fait le bilan de la semaine passée et adapte la semaine qui commence, sans refaire le plan. Il raccourcit les séances des jours suivants seulement si plusieurs signaux de récupération vont dans le même sens. Jamais de séance ajoutée ni de hausse : les garde-fous ne changent jamais.</span>',
+      statique: '<b>Statique</b> <span>Le plan reste celui du départ, semaine après semaine. Seuls tes échanges de jours le modifient. Une séance pas faite est notée, mais rien n’est recalculé pour les semaines suivantes.</span>'
     };
     const set = (m, a) => {
       mode = m; if (a) { try { localStorage.setItem('coach-mode', m); } catch (e) {} } // lu par le moteur adaptatif (v2/vrai.ts)
       $$('.seg button', li).forEach((b) => b.setAttribute('aria-checked', b.dataset.m === m));
       $('.mode-x', li).innerHTML = X[m];
-      const r = $('.top .r', plan); if (r) r.innerHTML = m === 'dynamique' ? 'Plan dynamique · revu chaque lundi<br>d’après tes séances' : 'Plan statique<br>fixé au départ';
+      const r = $('.top .r', plan); if (r) r.innerHTML = m === 'dynamique' ? 'Plan dynamique<br>revu chaque lundi' : 'Plan statique<br>fixé au départ';
       if (a) anim($('.mode-x', li), [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
     };
     li.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) set(b.dataset.m, true); });
@@ -905,7 +899,13 @@
     const enS = (x) => { const p = String(x || '').split(':').map(Number); return p.length && !p.some(isNaN) ? p.reduce((a, b) => a * 60 + b, 0) || null : null; };
     const tg = gA ? (pl.targetAsked || enS(window.TempoOnboarding && window.TempoOnboarding.state && (window.TempoOnboarding.state().g || {}).target)) : pl.target;
     EST = gM && pr && pl.vdot ? { actuel, vdot: actuel ? vA : pl.vdot, goalM: gM, pred: pr, kmNow: pl.kmNow || 0, target: tg || null, src: pl.src } : null;
-    if (EST) { const dd = $$('.goal-kv dd', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(prPlan); }
+    if (EST) { const dd = $$('.goal-kv .v', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(prPlan); }
+    // le temps à viser part du niveau du plan, l'estimation du niveau d'aujourd'hui : quand ils diffèrent, on le dit
+    const ec = $('.goal-ec', plan); if (ec) ec.remove();
+    if (EST && EST.actuel && !EST.target && goalKv && Math.abs(vA - pl.vdot) >= 0.5) {
+      const v = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
+      goalKv.insertAdjacentHTML('afterend', `<p class="goal-ec body-s"><span>Ton plan part d’un VDOT de ${v(pl.vdot)}, tu es à ${v(vA)} aujourd’hui.</span> <span>${vA > pl.vdot ? 'Il montera quand tes séances de qualité le confirmeront.' : 'Refais-le depuis « Modifier l’objectif » pour partir de ce niveau.'}</span></p>`);
+    }
     // trail : une allure au km n'a pas de sens avec du dénivelé ; durée estimée sur le km-effort, effort au ressenti
     RACE_TXT = pl.trail ? `durée estimée ${hmsT(pl.target || pl.pred)} · effort au ressenti` : pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
     const TXT = { Base: ['Monter le volume facile par paliers et habituer tendons et muscles.', 'Footings, sortie longue, lignes droites, côtes courtes.', ['seiler', 'terrain']], Développement: ['Relever le seuil et la VO2 max, sur une base facile qui continue de grandir.', 'Seuil en blocs, VMA, côtes.', ['jones', 'billat']], Spécifique: ['Rendre l’allure de course facile à tenir. Le volume atteint son pic.', 'Séances à l’allure de course, seuil, sortie longue.', ['daniels', 'maunder']], Affûtage: ['Faire disparaître la fatigue sans perdre la forme : volume réduit, intensité gardée.', 'Séances courtes à l’allure de course.', ['bosquet']], 'Plan du coach': ['Le plan de ton coach, lu sur Nolio et affiché tel quel. Tempo ne le modifie pas.', 'Les séances prévues par ton coach.', []] };
@@ -937,6 +937,8 @@
     tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
     const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.statut === 'conditions' ? 'réalisable sous conditions' : pl.statut === 'finir' ? 'réalisable pour finir' : pl.statut === 'non' ? 'objectif non réalisable' : pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
     goalExtras(pl);
+    // Aujourd'hui : durée du renfo du jour, la même que dans Plan et Muscu
+    const rl = $('#card-today .renfo-line'), rk = renfoKey(NOW, TODAY); if (rl) { if (rk) $('b', rl).textContent = `Renfo · ${RF_MIN[rk]} min`; else rl.style.display = 'none'; }
     cur = NOW; render(0);
   }
   // sous l'objectif : les autres courses, « Modifier l'objectif », et la mise à jour d'un plan fait par un ancien moteur
@@ -985,6 +987,6 @@
     if (!li.classList.contains('flipped')) flip(li, true);
     setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
   };
-  document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; const t = $('#tabbar .tab[data-tab="plan"]'); if (t) t.click(); setTimeout(ressenti, 450); });
+  document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; window.TempoNav.go('plan'); setTimeout(ressenti, 450); });
   window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOn, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };
 })();

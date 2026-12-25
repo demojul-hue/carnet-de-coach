@@ -34,8 +34,8 @@ const VERSION = '3.0.0';
 
 function page(msg, ok = true, back) {
   return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tempo</title>
-<body style="font-family:system-ui,sans-serif;background:#0E1B2C;color:#EAF0F8;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px;text-align:center">
-<div><div style="font-size:52px;line-height:1">${ok ? '✓' : '✕'}</div><h1 style="font-size:22px;font-weight:600">${msg}</h1><p style="color:#9FB0C6">Reviens dans l’appli : elle se met à jour toute seule.</p>${back ? `<p><a href="${back}" style="display:inline-block;margin-top:8px;padding:12px 22px;border-radius:999px;background:#3B6CF6;color:#fff;text-decoration:none;font-weight:600">Retour à l’appli</a></p>` : ''}</div>`,
+<meta name="theme-color" content="#EFEDE6"><style>body{font:16px/1.45 'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif;background:#EFEDE6;color:#111;margin:0;padding:24px 20px;min-height:90vh;display:flex;flex-direction:column;justify-content:center;box-sizing:border-box}main{width:100%;max-width:420px;margin:0 auto}b.m{font-size:19px;letter-spacing:-.4px}b.m i{color:#D23A14;font-style:normal}h1{font-size:40px;line-height:1;letter-spacing:-1.8px;margin:18px 0 12px;padding-top:18px;border-top:1px solid #111}p{margin:0 0 22px;color:#5E5E5A}a{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 22px;border-radius:999px;background:#111;color:#EFEDE6;text-decoration:none;font-weight:700}@media(prefers-color-scheme:dark){body{background:#0E1118;color:#ECEAE3}h1{border-color:#ECEAE3}p{color:#A1A7B3}a{background:#ECEAE3;color:#0E1118}}</style>
+<body><main><b class="m">Tempo<i>.</i></b><h1>${msg}</h1><p>${ok ? 'Reviens dans l’appli : elle se met à jour toute seule.' : 'Reviens dans l’appli et réessaie.'}</p>${back ? `<a href="${back}"><span>Retour à l’appli</span><span aria-hidden="true">→</span></a>` : ''}</main>`,
     { status: ok ? 200 : 400, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 

@@ -94,7 +94,8 @@ const finirOnboarding = async (p) => {
   }
   return vus;
 };
-const onglet = async (p, t) => { await p.evaluate((t) => document.querySelector(`#tabbar .tab[data-tab="${t}"]`).click(), t); await p.waitForTimeout(3500); };
+// barre à 5 rubriques ; Moi, Feedback et Le mot du coach s'ouvrent par des boutons, Progrès s'ouvre ici sur « Niveau », Analyses est sa page « Sorties »
+const onglet = async (p, t) => { await p.evaluate((t) => window.TempoNav.go(t === 'progres' ? 'niveau' : t), t); await p.waitForTimeout(3500); };
 const actif = (p) => p.evaluate(() => [...document.querySelectorAll('.screen.active')].map((s) => s.id).join());
 // la page ne défile pas de côté (les écrans coupent ce qui déborde : overflow-x hidden)
 const deborde = (p) => p.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
@@ -102,7 +103,7 @@ const deborde = (p) => p.evaluate(() => document.documentElement.scrollWidth > d
 // Progrès : chaque page et chaque sous-page s'affichent sans erreur (données parfois clairsemées)
 const toutProgres = async (p, nom) => {
   await onglet(p, 'progres'); const avant = errs.length;
-  for (let i = 0; i < 4; i++) { await p.evaluate((i) => document.querySelectorAll('#s-progres .seg button')[i]?.click(), i); await p.waitForTimeout(600); }
+  for (let i = 0; i < 5; i++) { await p.evaluate((i) => document.querySelectorAll('#s-progres .seg button')[i]?.click(), i); await p.waitForTimeout(600); }
   for (const k of ['proj', 'stats', 'prog', 'labo']) { await p.evaluate((k) => document.querySelector(`#s-progres [data-sub="${k}"]`)?.click(), k); await p.waitForTimeout(500); }
   const nan = await p.evaluate(() => /NaN|undefined/.test(document.querySelector('#s-progres').innerText));
   ok(errs.length === avant && !nan, `${nom} : Progrès, toutes les pages sans erreur ni « NaN »`);
@@ -276,10 +277,10 @@ await marquer(p); await p.reload(); await pret(p); await onglet(p, 'progres');
 {
   const f = await p.evaluate(() => { const d = document.querySelector('#pg-how details'); if (d) d.open = true; return { how: d ? d.textContent : '', allures: !!document.querySelector('#s-progres #paces'), vis: d ? d.getBoundingClientRect().height > 0 : false }; });
   await p.evaluate(() => document.querySelector('#pg-how').scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot(p, 'progres-forme-explication');
-  const nv = await p.evaluate(() => ({ pg: document.querySelector('#s-progres .pg-n').textContent.trim(), cas: ((window.TempoVrai.cases || []).find((c) => c.id === 'niveau') || {}).txt, onglet: document.querySelector('#s-progres .seg button').textContent.trim() }));
+  const nv = await p.evaluate(() => ({ pg: document.querySelector('#s-progres .pg-n').textContent.trim(), cas: ((window.TempoVrai.cases || []).find((c) => c.id === 'niveau') || {}).txt, onglet: document.querySelector('#s-progres .seg [aria-pressed="true"], #s-progres .seg [aria-selected="true"], #s-progres .seg .on').textContent.trim() }));
   ok(nv.pg === nv.cas && nv.onglet === 'Niveau', `Progrès › Niveau et case Niveau d’Aujourd’hui : même VDOT (${nv.pg} / ${nv.cas})`);
   ok(f.vis && /D’où il vient/.test(f.how) && /VDOT/.test(f.how) && !f.allures && !(await deborde(p)), 'Progrès › Forme : « Comment ce chiffre est construit » affiché, plus d’allures en double');
-  await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[3].click()); await p.waitForTimeout(800);
+  await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="plus"]').click()); await p.waitForTimeout(800);
   await p.evaluate(() => document.querySelector('#s-progres [data-sub="proj"]').click()); await p.waitForTimeout(800);
   const pr = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-rec > div')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return el ? el.textContent : ''; });
   await p.waitForTimeout(400); await shot(p, 'progres-projections-records');
@@ -288,7 +289,7 @@ await marquer(p); await p.reload(); await pret(p); await onglet(p, 'progres');
   const st = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-best article')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return { b: el ? el.textContent : '', eq: document.querySelector('#s-progres .pr-eq')?.textContent || '' }; });
   await p.waitForTimeout(400); await shot(p, 'progres-stats-meilleurs');
   ok(/2025 · ta référence|202537:00ta référence/.test(st.b) && /37:00/.test(st.b) && !/^62/.test(st.eq.trim()), `Progrès › Statistiques : meilleurs temps avec leur source, charge réelle (${st.b.replace(/\s+/g, ' ').trim()} | ${st.eq.replace(/\s+/g, ' ').trim()})`);
-  await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[0].click()); await p.waitForTimeout(400);
+  await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="forme"]').click()); await p.waitForTimeout(400);
 }
 await onglet(p, 'plan');
 const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
@@ -343,7 +344,7 @@ await onglet(p, 'plan');
 // test d'effort saisi dans Progrès › Allures : zones bornées par SV1 et SV2, gardées après relance
 await onglet(p, 'progres');
 {
-  const allures = async () => { await p.evaluate(() => document.querySelectorAll('#s-progres .seg button')[2].click()); await p.waitForTimeout(800); };
+  const allures = async () => { await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="allures"]').click()); await p.waitForTimeout(800); };
   await allures();
   await p.evaluate(() => document.querySelector('[data-test="ouvrir"]').click()); await p.waitForTimeout(900);
   const remplir = { hrMax: '192', hrRest: '48', vt1: '152', paceVt1: '5:00', vt2: '174', paceVt2: '4:05', vma: '17,5' };
@@ -439,6 +440,26 @@ await onglet(p, 'coach');
 const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-list .mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
 ok(mot.ar.length > 5 && mot.arMin >= 5 && mot.arH >= 5, `article de la semaine : « ${mot.ar} », ${mot.arMin} min de lecture`);
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
+// retour du téléphone : ferme la fiche, puis revient à l'écran d'avant, sans quitter l'appli
+{
+  await onglet(p, 'jour'); const ou = () => p.evaluate(() => [document.querySelector('.screen.active').id, document.querySelector('#sheet').hidden ? '' : 'fiche'].join(' ').trim());
+  const recule = async () => { await p.evaluate(() => history.back()); await p.waitForTimeout(1500); return ou(); };
+  await p.click('#tabbar .tab[data-tab="plan"]'); await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('#s-plan .goal-est').click()); await p.waitForTimeout(1000);
+  const v = [await ou(), await recule(), await recule()];
+  ok(v.join() === 's-plan fiche,s-plan,s-jour', `retour du téléphone : ${v.join(' › ')}`);
+}
+// vers la montre : la séance part dans le calendrier COROS, et le fichier .fit se télécharge
+{
+  const m = await p.evaluate(() => { const V = window.TempoVrai; V.montre = V.montre || { nom: 'Footing', km: 6, min: 36, etapes: [{ kind: 'active', label: 'Facile', distanceM: 6000, paceLow: 330, paceHigh: 370 }] }; const b = document.createElement('button'); b.dataset.fiche = 'fit'; document.body.appendChild(b); b.click(); b.remove(); return V.montre; });
+  await p.waitForTimeout(1000); await shot(p, 'vers-la-montre');
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 10000 }).catch(() => null), p.evaluate(() => document.querySelector('[data-montre="fichier"]')?.click())]);
+  ok(!!dl && /\.fit$/.test(dl.suggestedFilename()), `Vers la montre : fichier ${dl ? dl.suggestedFilename() : 'absent'} (${m.etapes.length} étapes)`);
+  await p.evaluate(() => document.querySelector('[data-montre="coros"]')?.click()); await p.waitForTimeout(3000);
+  const envoi = await p.evaluate(() => document.querySelector('#mt-msg')?.textContent || ''), recu = await (await fetch('http://127.0.0.1:8790/_created')).text();
+  ok(recu.includes(m.nom), `Vers la montre : séance reçue par COROS (${envoi})`);
+  await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
+}
 // toutes les séances : la liste, puis le détail d'une séance
 await onglet(p, 'jour');
 await p.evaluate(() => document.querySelector('#s-jour [data-histo]').click()); await p.waitForTimeout(1500);
@@ -449,11 +470,12 @@ ok(hs >= 10 && hd >= 4, `toutes tes séances : ${hs} dans la liste, détail ouve
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
 // Aujourd'hui : moment où la récupération sera complète, sous la batterie
 const rcp = await p.evaluate(() => document.querySelector('#s-jour .dispo-recup')?.textContent || '');
-ok(/Récupération complète/.test(rcp), `Aujourd’hui : « ${rcp} »`);
+const rcFaite = await p.evaluate(() => /c’est fait/.test(window.TempoVrai.dispo.recup || ''));
+ok(rcFaite ? !rcp : /Récupération complète/.test(rcp), `Aujourd’hui : ${rcp ? `« ${rcp} »` : 'récupération déjà complète, rien à dire'}`);
 // Plan : toucher « Estimé aujourd'hui » montre les vraies données du plan (plus la fiche d'exemple du prototype)
 await onglet(p, 'plan');
 await p.evaluate(() => document.querySelector('#s-plan .goal-est')?.click()); await p.waitForTimeout(1200);
-const fsh = await p.evaluate(() => ({ t: document.querySelector('#sheet-b')?.closest('[role="dialog"], .sheet')?.textContent || document.body.textContent, h: (document.querySelector('#s-plan .goal-kv dd:nth-of-type(2)') || document.querySelectorAll('#s-plan .goal-kv dd')[1])?.textContent || '' }));
+const fsh = await p.evaluate(() => ({ t: document.querySelector('#sheet-b')?.closest('[role="dialog"], .sheet')?.textContent || document.body.textContent, h: (document.querySelector('#s-plan .goal-kv > div:nth-of-type(2) .v') || document.querySelectorAll('#s-plan .goal-kv .v')[1])?.textContent || '' }));
 ok(!/11 avril|54,8|3:10 – 3:20/.test(fsh.t) && /VDOT actuel/.test(fsh.t), 'fourchette du chrono : vraies données du plan, plus l’exemple du prototype');
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
 await onglet(p, 'jour');
@@ -523,18 +545,18 @@ await p.evaluate(() => document.querySelector('#services [data-nolio]').click())
 await p.evaluate(() => document.querySelector('[data-nl="off"]').click()); await pret(p);
 ok(await p.evaluate(() => !window.TempoVrai.planNolio && !/coach/.test(document.querySelector('#s-plan .goal-l > .mono')?.textContent || '')), 'Nolio déconnecté : le plan de Tempo revient');
 await fetch('http://127.0.0.1:8790/_nolio/plan', { method: 'POST', body: '0' });
-// la molette fait glisser les écrans (plus de rideau) : pendant qu'on la tourne, deux écrans sont visibles côte à côte
+// le doigt qui glisse sur la barre du bas fait glisser les écrans : pendant le geste, deux écrans sont visibles côte à côte
 await onglet(p, 'jour');
-const db = await p.evaluate(() => { const r = document.querySelector('.dial').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height * 0.55]; });
-await p.mouse.move(db[0], db[1]); await p.mouse.down(); for (let k = 1; k <= 6; k++) { await p.mouse.move(db[0] - k * 4, db[1]); await p.waitForTimeout(40); }
+const db = await p.evaluate(() => { const r = document.querySelector('#tabbar').getBoundingClientRect(); return [r.x + r.width * 0.1, r.y + r.height * 0.6, r.width / 5]; });
+await p.mouse.move(db[0], db[1]); await p.mouse.down(); for (let k = 1; k <= 6; k++) { await p.mouse.move(db[0] + k * db[2] / 10, db[1]); await p.waitForTimeout(40); }
 const glisse = await p.evaluate(() => [...document.querySelectorAll('.screen.peek')].map((x) => x.id));
 await p.mouse.up();
-ok(glisse.includes('s-jour') && glisse.includes('s-plan'), `molette : l’écran suivant glisse avec elle (${glisse.join(', ')})`);
+ok(glisse.includes('s-jour') && glisse.includes('s-plan'), `barre du bas : l’écran suivant glisse avec le doigt (${glisse.join(', ')})`);
 await p.waitForFunction(() => !document.querySelector('.screen.peek'), null, { timeout: 30000 }).catch(() => {});
 ok(await p.evaluate(() => getComputedStyle(document.querySelector('#curtain')).display === 'none'), 'plus de page de transition entre les écrans');
-// molette tournée de plus d'un cran : seuls les deux écrans voisins de la molette sont visibles, l'écran de départ est caché
+// barre parcourue de plus d'une rubrique : seuls les deux écrans voisins du doigt sont visibles, l'écran de départ est caché
 const vis = await p.evaluate(async () => { window.TempoPager.follow(2.5); for (let k = 0; k < 3; k++) await new Promise((r) => requestAnimationFrame(r)); const v = [...document.querySelectorAll('.screen')].filter((x) => getComputedStyle(x).display !== 'none' && getComputedStyle(x).visibility !== 'hidden').map((x) => x.id + '[' + x.className.replace('screen has-nav','').trim() + ']'); window.TempoPager.end(); return v; });
-ok(vis.length === 2, `molette à 2 crans et demi : deux écrans visibles seulement (${vis.join(', ')})`);
+ok(vis.length === 2, `barre à 2 rubriques et demie : deux écrans visibles seulement (${vis.join(', ')})`);
 await toutProgres(p, 'montre');
 // langue : anglais puis portugais depuis Moi, retour au français
 await onglet(p, 'moi');
@@ -554,7 +576,7 @@ await onglet(p, 'progres');
   await p.waitForTimeout(400); await shot(p, 'progres-niveau-sources');
   ok(/Les sources de ton niveau/.test(ns) && /Ce que Tempo a reçu/.test(ns) && /Sorties de la montre/.test(ns) && !(await deborde(p)), 'Progrès › Niveau : sources du niveau et données reçues affichées');
 }
-// Moi › Refaire l'onboarding : deux touches, tout repart de zéro, séances comprises
+// Moi › Tout effacer et refaire l'onboarding : une confirmation, tout repart de zéro, séances comprises
 await onglet(p, 'moi');
 {
   // Moi › Exporter mes données : un fichier avec séances et profil, sans les accès (demande de judo, 19 déc. 2026)
@@ -566,9 +588,9 @@ await onglet(p, 'moi');
 }
 {
   const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
-  await p.click('#s-moi [data-ob-reset]'); await p.waitForTimeout(300);
-  ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil') && /Touche encore/.test(document.querySelector('#s-moi [data-ob-reset]').textContent)), 'Moi › Refaire l’onboarding : une première touche demande de confirmer');
-  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => null), p.click('#s-moi [data-ob-reset]')]);
+  await p.click('#s-moi [data-ob-reset]'); await p.waitForTimeout(800);
+  ok(await p.evaluate(() => !!localStorage.getItem('tempo-profil') && !!document.querySelector('#sheet:not([hidden]) [data-ob-effacer]')), 'Moi › Tout effacer : une fiche dit ce qui part et demande de confirmer');
+  await Promise.all([p.waitForNavigation({ waitUntil: 'domcontentloaded' }).catch(() => null), p.click('#sheet [data-ob-effacer]')]);
   await p.waitForTimeout(4000);
   ok(await waitStep(p, 'langue', 20000) && await p.evaluate(() => !localStorage.getItem('tempo-profil')), 'Moi › Refaire l’onboarding : réponses et plan effacés, l’onboarding repart du début');
   ok(n0 > 0 && (await p.evaluate(() => window.TempoDonnees.etat().sorties)) === 0, `Refaire l’onboarding : séances effacées aussi (${n0} → 0, choix de judo)`);

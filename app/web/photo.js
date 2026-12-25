@@ -1,11 +1,11 @@
 /* Photo de profil : touche le rond de Moi pour choisir une photo. Elle est réduite à 256 px (JPEG) et gardée sur ce
-   téléphone seulement (clé tempo-photo) : elle n'est envoyée à aucun serveur. Elle s'affiche aussi dans le rond d'Aujourd'hui. */
+   téléphone seulement (clé tempo-photo) : elle n'est envoyée à aucun serveur. Elle s'affiche aussi dans le rond en haut des écrans. */
 (function () {
   const KEY = 'tempo-photo';
   const lire = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
   const appliquer = () => {
     const url = lire();
-    document.querySelectorAll('#s-moi .me-av, #s-jour .avatar').forEach((el) => {
+    document.querySelectorAll('#s-moi .me-av, .top .avatar').forEach((el) => {
       el.classList.toggle('photo', !!url);
       el.style.backgroundImage = url ? `url("${url}")` : '';
     });
@@ -25,7 +25,7 @@
 
   const av = document.querySelector('#s-moi .me-av'); if (!av) return;
   const input = document.createElement('input');
-  input.type = 'file'; input.accept = 'image/*'; input.className = 'sr'; input.id = 'me-photo'; input.tabIndex = -1;
+  input.type = 'file'; input.accept = 'image/*'; input.className = 'sr'; input.id = 'me-photo'; input.tabIndex = -1; input.setAttribute('aria-label', 'Choisir une photo');
   av.after(input);
   av.setAttribute('role', 'button'); av.tabIndex = 0; av.removeAttribute('aria-hidden');
   av.setAttribute('aria-label', 'Ta photo : touche pour la changer');

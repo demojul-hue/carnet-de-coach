@@ -14,7 +14,7 @@
     }
     openSheet('Nolio', 'Le plan de ton coach', `<p><span>Ton coach prépare ton plan sur Nolio ?</span> <span>Relie ton compte : Tempo affichera ses séances à leur date, telles quelles.</span></p>${NOTE}<label class="nl-lab" for="nl-key">Ta clé Nolio</label><input class="nl-inp" id="nl-key" type="password" autocomplete="off" spellcheck="false" placeholder="nolio_sk_…">${err ? `<p class="nl-err" role="alert">${esc(err)}</p>` : ''}<div class="ph-act"><button type="button" class="pill" data-nl="on">Relier Nolio</button></div>`);
   }
-  const recharger = () => { try { sessionStorage.setItem('tempo-onglet', 'plan'); } catch (e) { /* */ } location.reload(); };
+  const recharger = () => { try { sessionStorage.setItem('tempo-onglet', 'plan'); } catch (e) { /* */ } TempoRetour.recharge(); };
   document.addEventListener('click', async (e) => {
     if (e.target.closest('[data-nolio]')) { e.preventDefault(); ouvrir(); return; }
     const b = e.target.closest('[data-nl]'); if (!b || b.disabled) return;
