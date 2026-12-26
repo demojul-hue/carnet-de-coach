@@ -5,6 +5,8 @@
 - **Moi** s’ouvre par le rond en haut à droite : montres, données, fond, langue, « Écrire à l’équipe de Tempo ».
 - **Le mot du coach** est en bas d’Aujourd’hui.
 - **Bouton retour du téléphone** : il ferme la fiche ouverte, puis revient à l’écran d’avant.
+- **Sans montre** : *Ajouter une sortie* (Aujourd’hui, ou *Toutes tes séances*) note la durée, la distance si tu la connais et ton ressenti. Elle compte dans ta semaine et ton plan, pas dans ton niveau.
+- **Santé** : un avis médical attendu s’affiche en haut d’Aujourd’hui. L’accord du médecin se confirme en deux touches et se retire dans Plan.
 - **Vers la montre** (carte du jour) : envoie la séance dans le calendrier COROS, ou télécharge un fichier .fit à copier dans le dossier `GARMIN/NewFiles` de la montre.
 - **Objectif** : 5 km, 10 km, semi, marathon… ou « Autre distance » en km (15, 20…), ou un **trail** (découverte, court, trail, long, ultra, ou sur mesure : distance et dénivelé). Le plan d’un trail se calcule sur le km-effort (km + D+/100, règle de l’ITRA) et ajoute côtes, sorties longues avec du dénivelé et descentes ; l’effort se règle au ressenti.
 

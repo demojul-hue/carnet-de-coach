@@ -97,10 +97,11 @@
             <div class="checkin reveal" data-show="deb">
               <span class="mono">Comment te sens-tu ce matin ?</span>
               <div class="ck-row" role="radiogroup" aria-label="Ressenti du jour">
-                <button type="button" class="ck" role="radio" aria-checked="false"><b>Fatigué</b><small>jambes lourdes</small></button>
-                <button type="button" class="ck" role="radio" aria-checked="true"><b>Normal</b><small>comme d'habitude</small></button>
-                <button type="button" class="ck" role="radio" aria-checked="false"><b>En forme</b><small>envie de courir</small></button>
+                <button type="button" class="ck" role="radio" aria-checked="false" data-ck="fatigue"><b>Fatigué</b><small>jambes lourdes</small></button>
+                <button type="button" class="ck" role="radio" aria-checked="false" data-ck="normal"><b>Normal</b><small>comme d'habitude</small></button>
+                <button type="button" class="ck" role="radio" aria-checked="false" data-ck="forme"><b>En forme</b><small>envie de courir</small></button>
               </div>
+              <p class="ck-dit" id="ck-dit" role="status"></p>
               <p class="body-s grey">Sans montre, Tempo ne mesure pas ta récupération. Il n'affiche donc pas de score : il se fie à ce que tu ressens.</p>
             </div>
 
@@ -158,18 +159,20 @@
 
             <!-- Les dernières séances jugées sont dans la rubrique Analyses (analyses.js), retirées d'ici le 20 déc. 2026 (demande de judo) -->
             <button type="button" class="link-row" data-show="plan noobj" data-histo><span>Toutes tes séances</span><span class="arr" aria-hidden="true">→</span></button>
+            <button type="button" class="link-row" id="sm-plan" data-show="plan noobj" data-sortie><span>Ajouter une sortie sans montre</span><span class="arr" aria-hidden="true">→</span></button>
 
             <!-- Débutant : premières sorties et suite facultative -->
-            <div class="sec-h reveal" data-show="deb"><span class="mono">Tes sorties</span><span class="mono">aucune pour l'instant</span></div>
+            <div class="sec-h reveal" data-show="deb"><span class="mono">Tes sorties</span><span class="mono" id="deb-n">aucune pour l'instant</span></div>
             <div class="empty-card reveal" data-show="deb">
-              <p>Après avoir couru, note ta sortie : la durée, ton ressenti, et la distance si tu la connais.</p>
-              <button type="button" class="pill ghost">Ajouter une sortie</button>
+              <p id="deb-p">Après avoir couru, note ta sortie : la durée, ton ressenti, et la distance si tu la connais.</p>
+              <ul id="deb-l" class="deb-l" hidden></ul>
+              <button type="button" class="pill ghost" data-sortie>Ajouter une sortie</button>
             </div>
             <div class="sec-h reveal" data-show="deb"><span class="mono">Aller plus loin</span><span class="mono">facultatif</span></div>
             <ul class="toggles2 reveal" data-show="deb">
-              <li><span><b>Relier une montre</b><small>Garmin, COROS, Polar ou Suunto · ajoute la disponibilité du jour</small></span><span class="arr" aria-hidden="true">→</span></li>
-              <li><span><b>Importer ton historique Strava</b><small>archive .zip · Tempo estime ton niveau</small></span><span class="arr" aria-hidden="true">→</span></li>
-              <li><span><b>Compléter ton profil</b><small>3 étapes passées à l'installation</small></span><span class="arr" aria-hidden="true">→</span></li>
+              <li class="li-b"><button type="button" class="tg-b" data-ob-goto="montre"><span><b>Relier une montre</b><small>Garmin, COROS, Polar ou Suunto · ajoute la disponibilité du jour</small></span><span class="arr" aria-hidden="true">→</span></button></li>
+              <li class="li-b"><button type="button" class="tg-b" data-strava><span><b>Importer ton historique Strava</b><small>archive .zip · Tempo estime ton niveau</small></span><span class="arr" aria-hidden="true">→</span></button></li>
+              <li class="li-b" id="deb-profil" hidden><button type="button" class="tg-b" data-ob-goto="profil"><span><b>Compléter ton profil</b><small></small></span><span class="arr" aria-hidden="true">→</span></button></li>
             </ul>
             <!-- Le mot du coach : le mot du jour, la page entière au toucher (coach.js) -->
             <button type="button" class="mc-jour reveal" id="mc-jour" data-tab="coach" hidden></button>
@@ -284,10 +287,10 @@
             <!-- Sorties : le bilan complet et chaque sortie jugée (bilan.js, analyses.js) -->
             <div id="pg-sorties"><div id="an-bilan"></div><div id="an"></div></div>
             <div class="pg-hero">
-              <div class="vnum k-vert pg-n" aria-label="VDOT 54,8">54,8</div>
+              <div class="vnum k-vert pg-n"></div>
               <div class="pg-side">
                 <span class="mono">Niveau · VDOT de Daniels</span>
-                <span class="pg-t">En progrès</span>
+                <span class="pg-t"></span>
                 <span class="body-s grey"></span>
               </div>
               <svg class="pg-chart" id="pg-chart" viewBox="0 0 230 80" aria-hidden="true"></svg>
@@ -413,7 +416,7 @@
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "fichiers.js", "sync.js", "dial.js"], i = 0;
+  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "sorties.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "fichiers.js", "sync.js", "dial.js"], i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();

@@ -56,3 +56,32 @@ export function texteApres(v: Verdict): { titre: string; phrase: string } {
     : v === 'doucement' ? { titre: 'Séance faite', phrase: 'Ta sortie a laissé de la fatigue : récupère bien, mange et dors.' }
     : { titre: 'Séance faite', phrase: 'Sortie du jour comptée. Récupère : la suite se joue demain.' };
 }
+
+/** Ce que la fraîcheur ne voit pas : elle monte quand on ne court plus, et ignore une douleur ou un avis médical attendu. */
+export interface Contexte {
+  /** avis médical attendu (core/sante.ts) */ medical?: boolean;
+  /** raison d'une séance adaptée aujourd'hui dans Plan (« Douleur au genou à 7/10 : … »), et si la course est retirée */
+  raison?: string | null; sansCourse?: boolean;
+  /** reprise ou arrêt en cours (core/reprise.ts › etatReprise sur les jours de course) */
+  reprise?: { mode: string; pause: number; semaine: number; semaines: number; enCours: boolean } | null;
+}
+export interface Plafond { score: number; verdict: Verdict; titre: string; phrase: string }
+/** Plafonds de la disponibilité (30, 60 et 65) : règle de terrain de Tempo, pas une valeur publiée. L'arrêt de 14 jours et la
+ *  durée de la reprise viennent de core/reprise.ts (Mujika 2000 : la forme baisse nettement dès 2 à 4 semaines d'arrêt). */
+export function plafonner(score: number, c: Contexte): Plafond | null {
+  if (c.medical) return { score: Math.min(score, 30), verdict: 'repos', titre: 'Avis médical d’abord', phrase: 'Tes réponses santé demandent l’avis d’un médecin avant de courir.' };
+  const r = c.raison || '';
+  if (/^(Douleur|Blessure|Malade|Rhume)/.test(r)) {
+    const quoi = /^Douleur/.test(r) ? 'une douleur' : /^Blessure/.test(r) ? 'une blessure' : /^Malade/.test(r) ? 'des symptômes de maladie' : 'un rhume';
+    return c.sansCourse ? { score: Math.min(score, 30), verdict: 'repos', titre: 'Pas de course', phrase: `Tu as signalé ${quoi} : pas de course aujourd’hui.` }
+      : { score: Math.min(score, 60), verdict: 'doucement', titre: 'Va doucement', phrase: `Tu as signalé ${quoi} : reste en facile et arrête si ça s’aggrave.` };
+  }
+  const R = c.reprise;
+  if (R && R.mode === 'reprise') {
+    const n = Math.round(R.pause);
+    return { score: Math.min(score, 65), verdict: score < 40 ? 'repos' : 'doucement', titre: 'Reprends en douceur',
+      phrase: R.enCours ? `Aucune course enregistrée depuis ${n} jours : tu es reposé, mais tes muscles et tes tendons ont perdu l’habitude. Commence court et facile.`
+        : `Reprise après ${n} jours sans course, semaine ${R.semaine + 1} sur ${R.semaines} : court et facile.` };
+  }
+  return null;
+}

@@ -451,3 +451,15 @@
 /* « Plus » reste assez large pour le doigt */
 #s-progres .seg button{min-width:44px;min-height:44px}
 #s-coach .top .r{flex:1;text-align:right;text-wrap:balance}
+/* sans montre : sorties notées à la main (sorties.js) */
+.checkin .ck-dit{margin:0;font-size:.9375rem;font-weight:600;line-height:1.4}.ck-dit:empty{display:none}
+.deb-l{list-style:none;margin:0;padding:0;width:100%}
+.deb-l li{display:grid;grid-template-columns:5em 1fr auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.875rem;align-items:baseline}
+.deb-l[hidden],#deb-p[hidden],.toggles2 li[hidden]{display:none}
+.sm-f{display:grid;gap:10px}
+.sm-f label{display:grid;grid-template-columns:1fr 9.5em;align-items:center;gap:10px;font-size:.875rem}
+.sm-f input{min-width:0;width:100%;min-height:44px;padding:0 12px;border:1px solid var(--grey);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:1rem}
+.sm-f .pill{justify-self:start}.sm-f .nl-err:empty{display:none}
+/* Progrès sans donnée : l'en-tête disparaît vraiment (la grille annulait hidden) */
+#s-progres > [hidden]{display:none!important}
+#s-progres > .empty-card{margin-top:20px}

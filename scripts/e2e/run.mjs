@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { crc32 } from 'node:zlib';
 import { mkdirSync } from 'node:fs';
+import { sansMontre } from './sans-montre.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const APP = process.env.APP_URL || 'http://localhost:8787/';
 const SHOTS = process.argv[2]; if (SHOTS) mkdirSync(SHOTS, { recursive: true });
@@ -644,6 +645,10 @@ const old = await newPhone(() => {
 await old.goto(APP, { waitUntil: 'domcontentloaded' }); await old.waitForTimeout(2000); await old.reload({ waitUntil: 'domcontentloaded' }); await old.waitForTimeout(4000);
 ok(await waitStep(old, 'langue', 20000), 'ancien utilisateur : l’onboarding est refait d’office');
 ok((await old.evaluate(() => window.TempoDonnees.etat().sorties)) === 1, 'ancien utilisateur : ses séances sont conservées');
+
+await old.context().close();
+// 6. sans montre et sécurité (audit par profils)
+await sansMontre({ newPhone, ok, APP, shot });
 
 ok(errs.length === 0, 'aucune erreur JavaScript' + (errs.length ? ' : ' + errs.slice(0, 3).join(' | ') : ''));
 await b.close();
