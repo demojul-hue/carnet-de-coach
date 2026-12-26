@@ -415,7 +415,9 @@ test('Moteur : allures variées (choix de Julien, déc. 2026) : pyramide et éch
   assert.ok(Math.abs((pacesOf(60) as any).K5 * 5 - timeOf(60, 5000)) < 1 && Math.abs((pacesOf(60) as any).K3 * 3 - timeOf(60, 3000)) < 1);
   const kinds = new Set<string>(), longs: string[] = [];
   for (const dist of ['5k', '10k', 'semi']) {
-    const input: any = { year: 2026, declared: { kmv: 90, refs: { semi: { s: 4440, year: 2026 } } }, goal: { type: 'course', dist, weeks: 14, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
+    // 55 ans : pas « confirmé » au sens du moteur, donc les formes de seuil de Daniels (le confirmé fait du seuil fractionné
+    // à la norvégienne depuis le 26 déc. 2026)
+    const input: any = { year: 2026, declared: { age: 55, kmv: 90, refs: { semi: { s: 4440, year: 2026 } } }, goal: { type: 'course', dist, weeks: 14, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 120 } };
     const plan: any = buildPlan(input);
     assert.deepEqual(check(plan, input), []);
     for (const wk of plan.weeks) for (const s of wk.days) {
@@ -442,4 +444,20 @@ test('jour de piste gardé avant une course posée en semaine', () => {
     .filter(({ s, g }: any) => s.f !== 'race' && !flat.slice(Math.max(0, g - 4), g).some((x: any) => x.f === 'race'))
     .filter(({ s }: any) => !(s.spec && s.spec.piste)).map(({ s }: any) => s.t);
   assert.deepEqual(hors, []);
+});
+
+test('Seuil à la norvégienne (choix de judo, 26 déc. 2026) : le confirmé du 10 km fait 2 séances de seuil fractionné par semaine en développement', () => {
+  const input: any = { year: 2026, declared: { age: 32, kmv: 70, refs: { '10k': { s: 2160, year: 2026 } } }, goal: { type: 'course', dist: '10k', weeks: 14, sessions: 6, days: ['lu', 'ma', 'me', 'je', 've', 'sa', 'di'], long: 'di', dur: 90, durWe: 120 } };
+  const plan: any = buildPlan(input);
+  assert.deepEqual(check(plan, input), []);
+  const dev = plan.weeks.filter((w: any) => w.ph === 1 && !w.light);
+  assert.ok(dev.length >= 2);
+  for (const w of dev) {
+    const tn = w.days.filter((s: any) => /^Seuil fractionné/.test(s.t));
+    assert.equal(tn.length, 2, `S${w.w} : ${w.days.map((s: any) => s.t).join(' | ')}`);
+    // jamais la veille ni le lendemain de la sortie longue, jamais deux jours de suite
+    const idx = w.days.map((s: any, i: number) => /^Seuil fractionné/.test(s.t) ? i : -1).filter((i: number) => i >= 0);
+    assert.ok(idx.every((i: number) => i !== 5 && i !== 0) && idx[1] - idx[0] >= 2, idx.join(','));
+    for (const s of tn) assert.ok(s.spec.seq.filter((g: any) => g.k === 'rep').every((g: any) => g.p === 'T'));
+  }
 });

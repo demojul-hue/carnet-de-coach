@@ -9125,5 +9125,12 @@
 "Aujourd’hui, suis plutôt la disponibilité du jour : elle regarde aussi ta charge, ton sommeil et ton cœur.": "Today, follow your daily readiness instead: it also looks at your load, sleep and heart.",
 "Ce que tu peux viser": "What you can aim for",
 "Volume · {0} semaines": "Volume · {0} weeks",
-"Toutes les séances": "All sessions"
+"Toutes les séances": "All sessions",
+"Seuil fractionné {0} × {1} m · récup. {2} s": "Split threshold {0} × {1} m · {2} s recovery",
+"Seuil fractionné {0} × {1} min · récup. {2} min": "Split threshold {0} × {1} min · {2} min recovery",
+"Seuil fractionné {0} × {1} m · récup. {2} min": "Split threshold {0} × {1} m · {2} min recovery",
+"Seuil fractionné {0} × {1} m": "Split threshold {0} × {1} m",
+"Seuil fractionné {0} × {1} min": "Split threshold {0} × {1} min",
+"récup. {0} s": "{0} s recovery",
+"récup. {0} min": "{0} min recovery"
 }

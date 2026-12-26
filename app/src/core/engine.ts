@@ -296,7 +296,7 @@ export function kit(P: Paces, hr: { vt1: number; vt2: number; z?: number[] } | n
         hillL: [3, (n: any) => `Côtes longues ${n} × 2 min · effort seuil`, 'q', { t: 120, p: 'hill', rec: { how: 'descente' } }],
         fart: [6, (n: any) => `Footing et ${n} × 1 min allègres`, 'e', { t: 60, p: 'fart', rec: { t: 60, how: 'trot' } }],
       };
-      const b = B[kind] || B.fart; const [n0, title, f, g0] = b;
+      const b = B[kind === 'TN' ? 'T' : kind] || B.fart; const [n0, title, f, g0] = b;
       let kmW = Math.round(300 / paceMid('E') * 10) / 10, kmC = Math.round(300 / P.REC * 10) / 10;
       const g: any = { k: 'rep', n: n0 + (o.plus ? 1 : 0), ...g0 };
       const zo = kind === 'hillL' ? { zone: ZONE.T, hr: HR.T } : { zone: ZONE[g.p] || ZONE.fart, hr: HR[g.p] || HR.fart };
@@ -712,7 +712,7 @@ function core(input: any): any {
     // pyramide et échelle : l'allure suit la longueur, comme sur une piste (Daniels : l'allure I se court entre
     // l'allure du 3 km et celle du 5 km) ; 400 m et moins à l'allure 3 km, 1 000 m et plus à l'allure 5 km.
     const pIv = (d: number) => d <= 400 ? 'K3' : d >= 1000 ? 'K5' : 'I';
-    const NV: Record<string, number> = { strides: 1, hill: 2, fart: 2, I: 3, R: 3, T: 3, M: 2, SEMI: 2 };
+    const NV: Record<string, number> = { strides: 1, hill: 2, fart: 2, I: 3, R: 3, T: 3, TN: 3, M: 2, SEMI: 2 };
     const mkPiste = (kind: any, km: number, v: number) => {
       const opts = { piste: true }, I = KT.paceMid('I'), T = KT.paceMid('T');
       if (kind === 'strides') return trackStrides(km);
@@ -768,7 +768,7 @@ function core(input: any): any {
       // footing progressif : facile, puis allure marathon, puis seuil (base qui travaille, demande de judo, 8 déc. 2026)
       if (kind === 'PROG' && !isTrack(slot)) return S.progressif(Math.max(km, 7));
       // trail : des côtes ne se courent pas sur la piste, elles restent dehors même un jour de piste collé à la sortie longue
-      if (isTrack(slot) && !(TR && kind === 'hill' && adj(qDays[slot], longDay))) return mkPiste(kind === 'MT' ? 'M' : kind === 'PROG' ? 'T' : kind, km, pick(NV[kind] || 1));
+      if (isTrack(slot) && !(TR && kind === 'hill' && adj(qDays[slot], longDay))) return mkPiste(kind === 'MT' ? 'M' : kind === 'PROG' || kind === 'TN' ? 'T' : kind, km, pick(NV[kind] || 1));
       const I = KT.paceMid('I'), T = KT.paceMid('T');
       if (kind === 'strides') return S.footing(km, { strides: 6, title: 'Footing et lignes droites' });
       if (kind === 'hill') {
@@ -811,6 +811,17 @@ function core(input: any): any {
         if (v === 3) { const n = clamp(Math.round(V / 12), 4, 8); return S.blocs(Math.max(km, n * 4 * 60 / T + 4), `Changements d’allure ${n} × (2 min vite, 2 min facile)`, 'q', [{ n, t: 120, p: 'T', rec: { t: 120, how: 'footing' } }], { ...zo, jeu: 'changements' }); }
         if (v === 4 && km >= 7) return S.progressif(km);
         const tot = clamp(capT * T / 60, 12, 60); const blk = tot >= 40 ? 10 : tot >= 24 ? 8 : 6; const reps = clamp(Math.floor(tot / blk), 2, 6); return S.seuil(Math.max(km, reps * blk * 60 / T + 4), reps, blk);
+      }
+      // seuil fractionné « à la norvégienne » (choix de judo, 26 déc. 2026, audit de pointe des 500 plans) : beaucoup de temps
+      // au seuil en répétitions courtes et récupérations brèves, pour rester juste sous le seuil sans s'épuiser ; 2 séances
+      // par semaine pour le confirmé du 10 km au marathon (cite('haugen2022') : 2 à 3 séances au seuil par semaine chez les
+      // coureurs de classe mondiale ; volumes adaptés aux amateurs : 6 × 1 000 m ou 14 × 400 m). Chaque séance reste dans la
+      // limite de Daniels pour le seuil (capT, 10 % de la semaine) ; formes et nombres = règles de terrain.
+      if (kind === 'TN') {
+        const v = pick(3), zo = { zone: KT.ZONE.T, hr: KT.HR.T };
+        if (v === 1) { const n = clamp(Math.floor(capT * 0.9 / 0.4), 10, 25); return S.blocs(Math.max(km, n * 0.4 + n * 30 / KT.paceMid('REC') + 4), `Seuil fractionné ${n} × 400 m · récup. 30 s`, 'q', [{ n, d: 400, p: 'T', rec: { t: 30, how: 'trot' } }], zo); }
+        if (v === 2) { const n = clamp(Math.round(capT * T / 60 * 0.9 / 6), 3, 6); return S.blocs(Math.max(km, n * 6 * 60 / T + 4), `Seuil fractionné ${n} × 6 min · récup. 1 min`, 'q', [{ n, t: 360, p: 'T', rec: { t: 60, how: 'trot' } }], zo); }
+        const n = clamp(Math.floor(capT * 0.9), 5, 10); return S.blocs(Math.max(km, n * 1.2 + 4), `Seuil fractionné ${n} × 1000 m · récup. 1 min`, 'q', [{ n, d: 1000, p: 'T', rec: { t: 60, how: 'trot' } }], zo);
       }
       if (kind === 'M' || kind === 'SEMI') {
         const p = kind === 'M' ? 'M' : 'T', lab = kind === 'M' ? 'marathon' : 'semi'; const tot = kind === 'M' ? clamp(capM * 0.5, 4, 16) : clamp(capT, 4, 12);
@@ -864,8 +875,12 @@ function core(input: any): any {
       if (ph === 0) return confirme ? [w % 2 ? 'hill' : 'fart', w % 2 ? 'PROG' : 'T', w % 2 ? 'fart' : 'hill'] : nQual >= 2 ? [w % 2 ? 'hill' : 'fart', w % 2 ? 'PROG' : 'T'] : [w % 2 ? 'hill' : 'fart', 'strides'];
       // revue coach des 1000 plans (25 déc. 2026) : VMA une semaine sur deux en développement trail (aucune dans les 70 plans de
       // trail ; Koop 2016) ; 10 km : vitesse courte (allure R) une semaine sur deux en spécifique pour le confirmé (Daniels)
-      if (confirme && ph === 1) return M42 ? ['I', 'MT', t3] : TR ? [w % 2 ? 'hill' : 'I', 'T', 'fart'] : goalM <= 5000 ? ['I', 'R', 'T'] : ['I', 'T', t3];
-      if (confirme && ph === 2) return M42 ? ['T', 'MT', t3] : TR ? ['hillL', w % 2 === 0 ? 'desc' : 'T', 'fart'] : goalM >= 21000 ? ['T', 'SEMI', t3] : goalM >= 10000 ? ['I', 'T', w % 2 ? t3 : 'R'] : ['I', 'R', 'T'];
+      // confirmé du 10 km au marathon (choix de judo, 26 déc. 2026) : 2 séances de seuil fractionné par semaine (TN) au lieu
+      // d'une VMA et d'un seuil ; la VMA revient une semaine sur deux en spécifique 10 km, l'allure semi et le tempo marathon
+      // restent la 2e séance en spécifique semi ; en marathon, le tempo à l'allure marathon du jeudi reste chaque semaine (choix
+      // de judo du 9 déc.) et compte comme 2e séance proche du seuil
+      if (confirme && ph === 1) return M42 ? ['TN', 'MT', t3] : TR ? [w % 2 ? 'hill' : 'I', 'T', 'fart'] : goalM <= 5000 ? ['I', 'R', 'T'] : ['TN', 'TN', t3];
+      if (confirme && ph === 2) return M42 ? ['TN', 'MT', t3] : TR ? ['hillL', w % 2 === 0 ? 'desc' : 'T', 'fart'] : goalM >= 21000 ? ['TN', 'SEMI', t3] : goalM >= 10000 ? [w % 2 ? 'I' : 'TN', 'TN', t3] : ['I', 'R', 'T'];
       // trail : côtes à chaque phase, descentes une semaine sur deux en spécifique, pas d'allure marathon
       if (TR) return ph === 1 ? [w % 2 ? 'hill' : 'I', 'T'] : ph === 2 ? ['hillL', w % 2 === 0 ? 'desc' : 'T'] : ['T'];
       // 1 500 m et 3 000 m : la vitesse (R, allure du mile) une semaine sur deux en tête, même avec une seule séance de qualité
@@ -892,7 +907,11 @@ function core(input: any): any {
     const speVeille = toutColle && course && !input.noRace && !TR && goalM < 42000 && !beginner && !light && !stop && !pregnant && !(injured && w <= 3) && !(reprise && w <= 2) && ph >= 1 && ph <= 2 && w % 2 === 0 && maxQ >= 1 && plan0b.some((k: any) => k && k !== 'strides');
     const speK = goalM <= 3000 ? 'R' : goalM <= 5000 ? 'I' : goalM <= 10000 ? (Math.floor(w / 2) % 2 ? 'T' : 'I') : 'SEMI';
     let speI = -1;
-    const plan = plan0b.map((k: any, i: number) => {
+    // la séance modérée (côtes, fartlek) va au jour collé à la sortie longue, la séance dure à un jour libre : l'ordre des jours
+    // de séance ne suit pas la semaine (26 déc. 2026 : le seuil fractionné tombait la veille de la longue et devenait des côtes)
+    const p0 = plan0b.slice(), modere = (k: any) => ['hill', 'fart', 'strides'].includes(k);
+    qDays.forEach((d: any, i: number) => { if (!adj(d, longDay) || !p0[i] || modere(p0[i])) return; const j = qDays.findIndex((e: any, k: number) => k !== i && !adj(e, longDay) && p0[k] && modere(p0[k]) && p0[k] !== 'strides'); if (j >= 0) [p0[i], p0[j]] = [p0[j], p0[i]]; });
+    const plan = p0.map((k: any, i: number) => {
       if (speVeille && speI < 0 && k && k !== 'strides' && qDays[i] && adj(qDays[i], longDay)) { speI = i; return speK; }
       if (!k || !qDays[i] || !adj(qDays[i], longDay) || k === 'strides') return k;
       if (TR) return 'hill';
