@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tempo</title>
-<script>/* ancienne interface choisie dans Moi (le temps de la bêta) : on y va avant d'afficher quoi que ce soit, avec l'adresse complète (retour de la page COROS) */
-try{if(localStorage.getItem('tempo-version')==='classique'&&!/\/classique(\.html)?$/.test(location.pathname))location.replace('./classique.html'+location.search+location.hash)}catch(e){}</script>
+<script>/* version simplifiée : seulement si elle a été choisie dans Moi (judo, 26 déc. 2026) ; sinon la version de base */
+try{if(localStorage.getItem('tempo-version')!=='simple')location.replace('./'+location.search+location.hash)}catch(e){location.replace('./')}</script>
 <meta name="theme-color" content="#EFEDE6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -241,9 +241,9 @@ try{if(localStorage.getItem('tempo-version')==='classique'&&!/\/classique(\.html
             <div class="row-l"><b>Langue</b><span class="lang-pick" role="group" aria-label="Langue" translate="no"><button type="button" data-langue="fr">FR</button><button type="button" data-langue="en">EN</button><button type="button" data-langue="pt">PT</button></span></div>
             <button type="button" class="row-l row-1" data-export><b>Exporter mes données</b><span class="arr" aria-hidden="true">›</span></button>
             <p class="moi-n" data-export-msg hidden aria-live="polite"><span></span></p>
-            <h2 class="pr-h3"><span>Tempo bêta</span></h2>
+            <h2 class="pr-h3"><span>Tempo</span></h2>
             <button type="button" class="row-l row-1" data-tab="feedback"><b>Donner mon avis</b><span class="arr" aria-hidden="true">›</span></button>
-            <button type="button" class="row-l row-1" id="ancienne"><b>Revenir à l’ancienne version</b><span class="arr" aria-hidden="true">›</span></button>
+            <button type="button" class="row-l row-1" id="vers-base"><b>Revenir à la version de base</b><span class="arr" aria-hidden="true">›</span></button>
             <button type="button" class="row-l row-1" id="moi-admin" data-fb="admin" hidden><b>Lire les retours</b><span class="arr" aria-hidden="true">›</span></button>
             <button type="button" class="lien moi-reset" data-ob-reset data-ob-edit>Tout effacer et recommencer</button>
           </section>

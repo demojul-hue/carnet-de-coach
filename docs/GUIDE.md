@@ -1,7 +1,7 @@
 ## Navigation (décembre 2026)
 
 - **Barre du bas, 5 rubriques** : Aujourd’hui, Plan, Progrès, Muscu, Nutrition. Touche une rubrique, ou glisse le doigt sur la barre.
-- **Version bêta** : l’interface épurée est proposée à tout le monde. *Moi › Revenir à l’ancienne version* rouvre l’ancienne, avec les mêmes séances et le même plan ; *Moi › Essayer la nouvelle version* y ramène. Le choix est gardé sur le téléphone.
+- **Version simplifiée (option)** : *Moi › Passer à la version simplifiée* ouvre une interface plus courte, avec les mêmes séances et le même plan ; *Moi › Revenir à la version de base* ramène à celle que tout le monde a par défaut. Le choix est gardé sur le téléphone.
 - **Aujourd’hui** : touche la disponibilité pour voir les six indicateurs, touche la séance pour son détail (réussite, étapes, pourquoi).
 - **Plan** : les réglages (objectif, type de plan, jours, renfo, piste) sont derrière l’icône en haut. Touche un jour pour sa séance.
 - **Progrès** tient sur une page. Touche ton niveau pour ses sources et les données reçues. Dessous : Toutes les sorties, Mes allures et mes zones, Records et projections, Bilan complet.

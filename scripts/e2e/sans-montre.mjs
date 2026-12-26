@@ -49,13 +49,12 @@ export async function sansMontre({ newPhone, ok, APP, shot = async () => {} }) {
 
   // 2. avec un plan : séance faite, puis douleur, sans recharger
   p = await ouvre(profil([], objectif())); await planFait(p);
-  const pl = await p.evaluate(() => { const P = window.TempoPlan, d = P.W[P.NOW].days[P.TODAY]; return { f: d.f, km: d.km, c: '' }; });
-  await va(p, 'plan'); await clic(p, '#wk-plus', 900); pl.c = await p.evaluate(() => document.querySelector('#sheet-b').innerText.replace(/\s+/g, ' ').replace(/^.*?sorties? /, '')); await clic(p, '#sheet-close');
+  const pl = await p.evaluate(() => { const P = window.TempoPlan, d = P.W[P.NOW].days[P.TODAY]; return { f: d.f, km: d.km, c: document.querySelector('#s-plan p.coach')?.textContent || '' }; });
   ok(pl.f !== 'r' && !/VO2|marathon/i.test(pl.c) && pl.c.length > 20, `phrase du coach écrite d’après la semaine (${pl.c.slice(0, 60)}…)`);
   const li = `#days > li:nth-child(${(new Date().getDay() + 6) % 7 + 1})`;
   await va(p, 'plan'); await clic(p, li + ' .dc', 900); await clic(p, li + ' [data-act=done]', 1200); await va(p, 'jour');
   const k = await p.evaluate(() => window.TempoVrai.semaineKm);
-  ok(k.nFait === 1 && Math.abs(k.fait - pl.km) < 0.05 && /faite/i.test(await jour(p)), `« Séance faite » : ${k.fait} km comptés, Aujourd’hui à jour sans recharger`);
+  ok(k.nFait === 1 && Math.abs(k.fait - pl.km) < 0.05 && /Aujourd’hui · faite/.test(await jour(p)), `« Séance faite » : ${k.fait} km comptés, Aujourd’hui à jour sans recharger`);
   await va(p, 'plan'); await clic(p, li + ' .dc', 900); await clic(p, li + ' [data-act=undo]', 1200);
   await clic(p, li + ' .dc', 900); await clic(p, li + ' [data-act=sig][data-v=pain]', 200);
   await p.evaluate((s) => { document.querySelector(s + ' .pain-r').value = 7; }, li); await clic(p, li + ' [data-act=save]', 1200); await va(p, 'jour');
