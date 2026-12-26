@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tempo</title>
-<script>/* ancienne interface, le temps de la bêta : seulement si elle a été choisie dans Moi */
-try{if(localStorage.getItem('tempo-version')!=='classique')location.replace('./'+location.search+location.hash)}catch(e){location.replace('./')}</script>
+<script>/* version simplifiée choisie dans Moi : on y va avant d'afficher quoi que ce soit, avec l'adresse complète (retour de la page COROS) */
+try{if(localStorage.getItem('tempo-version')==='simple'&&!/\/simple(\.html)?$/.test(location.pathname))location.replace('./simple.html'+location.search+location.hash)}catch(e){}</script>
 <meta name="theme-color" content="#EFEDE6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -317,7 +317,7 @@ try{if(localStorage.getItem('tempo-version')!=='classique')location.replace('./'
               <span class="me-av" aria-hidden="true">J</span>
               <div><h2 class="me-n" translate="no">Julien</h2><span class="body-s grey">Marathon · 5 sorties par semaine · montre COROS</span></div>
             </div>
-            <button type="button" class="link-row" id="vers-beta"><span>Essayer la nouvelle version (bêta)</span><span class="arr" aria-hidden="true">→</span></button>
+            <button type="button" class="link-row" id="vers-simple"><span>Passer à la version simplifiée</span><span class="arr" aria-hidden="true">→</span></button>
             <div class="sec-h"><span class="mono">Ton bilan</span><span class="mono">chiffré sur ce téléphone</span></div>
             <button type="button" class="card bilan" data-fiche="bilan">
               <i class="card-band" aria-hidden="true"></i>
@@ -426,10 +426,10 @@ try{if(localStorage.getItem('tempo-version')!=='classique')location.replace('./'
 </script>
 <script type="module" src="gl.js"></script>
 <script>
-/* retour à la nouvelle interface : les données sont les mêmes des deux côtés */
-document.getElementById('vers-beta').addEventListener('click', function () {
-  try { localStorage.removeItem('tempo-version'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (e) { /* */ }
-  TempoRetour.recharge(); // la page rechargée renvoie vers la nouvelle interface (script en haut)
+/* version simplifiée, en option : les données sont les mêmes des deux côtés */
+document.getElementById('vers-simple').addEventListener('click', function () {
+  try { localStorage.setItem('tempo-version', 'simple'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (e) { /* */ }
+  TempoRetour.recharge(); // la page rechargée renvoie vers la version simplifiée (script en haut)
 });
 </script>
 <script>

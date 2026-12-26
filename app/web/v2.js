@@ -210,9 +210,8 @@ function buildMoi() {
   const ligne = ([n, s, on]) => `<button type="button" class="row-l row-1 serv" ${n === 'Nolio' ? 'data-nolio' : n === 'Strava' ? 'data-strava' : n === 'Fichiers .fit' ? 'data-fichiers' : 'data-ob-goto="montre"'}><span><b translate="no">${n}</b>${s ? `<small>${s}</small>` : ''}</span><span class="row-v"><span class="grey">${n === 'Fichiers .fit' ? 'Ajouter' : n === 'Strava' ? (on ? 'Réimporter' : 'Importer') : on ? 'Gérer' : 'Relier'}</span> <span class="arr" aria-hidden="true">›</span></span></button>`;
   $('#services').innerHTML = S2.filter((x) => x[2]).map(ligne).join('');
   $('#serv-plus').addEventListener('click', () => openSheet('Moi', 'Ajouter un service', S2.filter((x) => !x[2]).map(ligne).join('')));
-  // ancienne interface, le temps de la bêta : mêmes données, et un bouton pour revenir (app/classique)
-  $('#ancienne').addEventListener('click', () => openSheet('Tempo bêta', 'Revenir à l’ancienne version ?', '<p><span>Tes séances, ton plan et tes réglages restent les mêmes.</span> <span>Pour retrouver cette version : Moi, puis « Essayer la nouvelle version ».</span></p><button type="button" class="pill pleine" data-ancienne>Revenir à l’ancienne version</button><button type="button" class="lien" data-tab="feedback">Dire ce qui ne va pas</button>'));
-  document.addEventListener('click', (e) => { if (!e.target.closest('[data-ancienne]')) return; try { localStorage.setItem('tempo-version', 'classique'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (x) { return; } closeSheet(); TempoRetour.recharge(); });
+  // version simplifiée = option : retour à la version de base (app/classique), mêmes données
+  $('#vers-base').addEventListener('click', () => { try { localStorage.removeItem('tempo-version'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (x) { return; } TempoRetour.recharge(); });
 }
 
 Object.assign(SCREENS, {

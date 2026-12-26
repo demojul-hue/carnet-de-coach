@@ -21,6 +21,7 @@ const tout = async (sel) => { // clique chaque option d'une étape pour révéle
   const n = await p.evaluate((s) => document.querySelectorAll(s).length, sel);
   for (let i = 0; i < n; i++) { await p.evaluate(([s, i]) => document.querySelectorAll(s)[i]?.click(), [sel, i]); await p.waitForTimeout(120); await prendre(); }
 };
+if (process.env.E2E === 'simple') await p.addInitScript(() => localStorage.setItem('tempo-version', 'simple')); // E2E=simple : textes de la version simplifiée, sinon ceux de la version de base
 await p.goto(APP); await p.waitForTimeout(2500); await prendre();
 await act('lang', 'en'); await act('next');
 await p.fill('#ob-prenom', 'Julien'); await act('next');
