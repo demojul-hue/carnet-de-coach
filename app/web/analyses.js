@@ -27,7 +27,7 @@
     const hr = S.hr ? `<span>SV1 ${S.hr[0]} bpm</span> · <span>SV2 ${S.hr[1]} bpm</span> <span>${S.sourceHr === 'test' ? '(ton test d’effort)' : '(estimés : 82 et 87 % de ta FC max)'}</span>` : '';
     const al = S.pace ? `<span>SV1 ${fP(S.pace[0])}/km</span> · <span>SV2 ${fP(S.pace[1])}/km</span> <span>${S.sourcePace === 'test' ? '(ton test d’effort)' : '(estimées d’après ton allure marathon et ton seuil)'}</span>` : '';
     return `<section class="po" aria-label="Répartition de l’intensité">
-      <h3 class="pr-h3"><span>Intensité, 4 dernières semaines</span></h3>
+      <div class="sec-h"><span class="mono">Répartition de l’intensité</span><span class="mono">4 dernières semaines</span></div>
       ${barre3(q, 'po-big')}
       <div class="po-leg">
         <p><b>${pc(q.p1)}</b><span class="mono"><i class="fam-facile"></i><span>sous SV1</span></span></p>
@@ -35,9 +35,11 @@
         <p><b>${pc(q.p3)}</b><span class="mono"><i class="fam-vo2"></i><span>au-dessus de SV2</span></span></p>
       </div>
       <p class="po-lec ${PO.lecture.ok ? 'ok' : 'ko'}">${esc(PO.lecture.txt)}</p>
+      <p class="po-rep mono"><span>Repère : environ 80 % du temps sous SV1 chez les coureurs d’endurance (Seiler 2010).</span></p>
       <div class="po-wk" aria-label="Semaine par semaine, 12 semaines">${PO.semaines.map((w, k) => { const t = w.t; const h = t ? (t.s1 + t.s2 + t.s3) / max * 100 : 0; const d = new Date(w.lundi);
         return `<span class="po-w"><span class="po-c">${t ? `<span class="po-s" style="height:${h.toFixed(1)}%"><i class="fam-vo2" style="flex-grow:${Math.round(t.p3 * 1000)}"></i><i class="fam-seuil" style="flex-grow:${Math.round(t.p2 * 1000)}"></i><i class="fam-facile" style="flex-grow:${Math.round(t.p1 * 1000)}"></i></span>` : ''}</span><small class="mono">${(PO.semaines.length - 1 - k) % 2 ? '' : `${d.getDate()}/${d.getMonth() + 1}`}</small></span>`; }).join('')}</div>
-      <details class="pr-more"><summary><span>Comment c’est compté</span><i>+</i></summary><div><p class="pr-n0"><span>${q.n} sorties : ${q.cardio} au cardio d’une ceinture, les autres à l’allure.</span> ${hr ? `<span>Au cardio :</span> ${hr}.` : ''} ${al ? `<span>À l’allure :</span> ${al}.` : ''} <span>Au kilomètre, une répétition courte se mélange à sa récupération : la part au-dessus de SV2 est alors sous-estimée.</span></p>${window.TempoSources('Repère : environ 80 % du temps sous SV1 chez les coureurs d’endurance (Seiler 2010).')}</div></details>
+      <p class="po-note"><span>${q.n} sorties : ${q.cardio} au cardio d’une ceinture, les autres à l’allure.</span> ${hr ? `<span>Au cardio :</span> ${hr}.` : ''} ${al ? `<span>À l’allure :</span> ${al}.` : ''} <span>Au kilomètre, une répétition courte se mélange à sa récupération : la part au-dessus de SV2 est alors sous-estimée.</span></p>
+      ${S.sourceHr !== 'test' ? '<button type="button" class="link-row" data-pg-va="allures"><span>Saisir mon test d’effort pour des seuils mesurés</span><span class="arr" aria-hidden="true">→</span></button>' : ''}
     </section>`;
   }
 
@@ -81,7 +83,7 @@
       ${rep.length ? `<p class="an-h mono">Repères</p><ul class="an-l">${liste(rep, 'in', '·')}</ul>` : ''}
       ${x.conseil ? `<div class="an-c"><span class="mono">Le conseil du coach</span><p class="serif">${esc(x.conseil)}</p></div>` : ''}
       ${x.limite ? `<p class="an-lim">${esc(x.limite)}</p>` : ''}
-      ${q.src && q.src.length ? window.TempoSources(`<span translate="no">${q.src.map((s) => SRC[s] || s).join(' ; ')}</span> · <span>écarts d’allure et de durée : règles de terrain</span>`) : ''}
+      ${q.src && q.src.length ? `<p class="an-src mono"><span>Sources</span> · <span translate="no">${q.src.map((s) => SRC[s] || s).join(' ; ')}</span> · <span>écarts d’allure et de durée : règles de terrain</span></p>` : ''}
     </div>`;
   }
   function ligne(x, i) {
@@ -110,16 +112,17 @@
     const liste = L.map((x, i) => [x, i]).filter(([, i]) => i < NB || i === ext);
     let mois = '', h = '';
     liste.forEach(([x, i]) => { const d = new Date(x.quand || 0); const m = x.quand ? `${['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'][d.getMonth()]} ${d.getFullYear()}` : ''; if (m && m !== mois) { mois = m; h += `<p class="an-m mono">${m}</p>`; } h += ligne(x, i); });
-    // les sorties d'abord ; ce qu'elles donnent ensemble dessous (audit de design : l'essentiel sans défiler)
-    root.innerHTML = `<div class="an-list">${h}</div>
+    root.innerHTML = `
       <section class="an-sum" aria-label="Bilan des sorties">
-        <h3 class="pr-h3"><span>${tot} sorties en 12 semaines</span></h3>
+        <p class="an-big"><b>${tot}</b><span>sorties analysées</span></p>
         <div class="an-bar" aria-hidden="true"><i class="v-prod" style="flex-grow:${P}"></i><i class="v-part" style="flex-grow:${C}"></i><i class="v-peu" style="flex-grow:${K}"></i></div>
-        <p class="an-cnt"><span class="verdict-w v-prod"><i></i><span>${P} productives</span></span><span class="verdict-w v-part"><i></i><span>${C} correctes</span></span><span class="verdict-w v-peu"><i></i><span>${K} peu productives</span></span></p>
+        <p class="an-cnt mono"><span class="verdict-w v-prod"><i></i><span>${P} productives</span></span><span class="verdict-w v-part"><i></i><span>${C} correctes</span></span><span class="verdict-w v-peu"><i></i><span>${K} peu productives</span></span></p>
         ${verdicts()}
       </section>
       ${polarHTML()}
-      <details class="pr-more an-meth"><summary><span>Comment une sortie est jugée</span><i>+</i></summary><div><p class="pr-n0">Chaque sortie est jugée sur ce que tu as couru : Tempo retrouve l’échauffement, les blocs et les récupérations dans les tours de ta montre (sinon dans les temps au kilomètre), compare l’allure des blocs à tes allures de référence et, avec une ceinture cardio, ton cardio. Le plan sert seulement à reconnaître le type de séance quand les données ne suffisent pas.</p></div></details>`;
+      <div class="sec-h an-lh"><span class="mono">Dernières sorties</span><span class="mono">${Math.min(NB, tot)} sur ${tot}</span></div>
+      <div class="an-list">${h}</div>
+      <p class="an-meth">Chaque sortie est jugée sur ce que tu as couru : Tempo retrouve l’échauffement, les blocs et les récupérations dans les tours de ta montre (sinon dans les temps au kilomètre), compare l’allure des blocs à tes allures de référence et, avec une ceinture cardio, ton cardio. Le plan sert seulement à reconnaître le type de séance quand les données ne suffisent pas.</p>`;
   }
   rendre();
   // ouvrir l'analyse d'une sortie depuis une autre page (fiche « Tes dernières séances »)

@@ -1,4 +1,4 @@
-// Version de base, celle que tout le monde voit ; la version simplifiée (option de Moi) est testée par run-simple.mjs.
+// Version de base, celle que tout le monde voit ; la version débutant est testée par run-debutant.mjs.
 // Test de bout en bout de Tempo V2 : serveur réel (wrangler dev) qui sert l'appli, contre de fausses montres (mock-upstream).
 // Le plus simple : bash scripts/e2e/all.sh [dossier-captures] (lance tout).
 // Contrôles : onboarding avec COROS (page COROS simulée, retour, synchro), avec Garmin (clé), avec l'archive Strava,
@@ -586,16 +586,14 @@ await onglet(p, 'progres');
   await p.waitForTimeout(400); await shot(p, 'progres-niveau-sources');
   ok(/Les sources de ton niveau/.test(ns) && /Ce que Tempo a reçu/.test(ns) && /Sorties de la montre/.test(ns) && !(await deborde(p)), 'Progrès › Niveau : sources du niveau et données reçues affichées');
 }
-// version simplifiée : en option dans Moi, jamais ouverte d'office, y compris après la journée de bêta du 26 déc. 2026
+// version de base ouverte par défaut, y compris après la journée du 26 déc. 2026 (bêta, puis version simplifiée) ; version débutant depuis Moi
 {
-  const ou = () => p.evaluate(() => (document.querySelector('#vers-simple') ? 'base' : document.querySelector('#vers-base') ? 'simple' : '?'));
-  ok((await ou()) === 'base' && await p.evaluate(() => location.pathname === '/' && !localStorage.getItem('tempo-version')), 'Version de base ouverte par défaut');
-  await p.evaluate(() => localStorage.setItem('tempo-version', 'classique')); await marquer(p); await p.goto(APP + 'classique'); await pret(p);
-  ok((await ou()) === 'base' && await p.evaluate(() => location.pathname === '/'), 'Ancienne adresse de la bêta : renvoie à la version de base');
-  await onglet(p, 'moi'); await shot(p, 'moi-version-simplifiee'); await marquer(p); await p.evaluate(() => document.querySelector('#vers-simple').click()); await pret(p);
-  ok((await ou()) === 'simple', 'Moi › Passer à la version simplifiée : elle s’ouvre'); await shot(p, 'version-simplifiee');
-  await onglet(p, 'moi'); await marquer(p); await p.evaluate(() => document.querySelector('#vers-base').click()); await pret(p);
-  ok((await ou()) === 'base', 'Moi › Revenir à la version de base');
+  const base = () => p.evaluate(() => location.pathname === '/' && !!document.querySelector('#s-moi [data-debutant]'));
+  ok((await base()) && await p.evaluate(() => !localStorage.getItem('tempo-version')), 'Version de base ouverte par défaut');
+  for (const v of ['classique', 'simple']) { await p.evaluate((x) => localStorage.setItem('tempo-version', x), v); await marquer(p); await p.goto(APP + v); await pret(p); ok(await base(), `Ancienne adresse /${v} : renvoie à la version de base`); }
+  await onglet(p, 'moi'); await shot(p, 'moi-version-debutant'); await p.evaluate(() => document.querySelector('#s-moi [data-debutant]').click()); await p.waitForURL(/debutant/); await p.waitForSelector('[data-a="complete"], [data-a="q-suite"]');
+  ok(await p.evaluate(() => localStorage.getItem('tempo-version') === 'debutant' && !!localStorage.getItem('tempo-profil')), 'Moi › Version débutant : elle s’ouvre, le profil de la version de base reste');
+  await p.evaluate(() => localStorage.removeItem('tempo-version')); await marquer(p); await p.goto(APP); await pret(p); ok(await base(), 'Retour à la version de base');
 }
 // Moi › Tout effacer et refaire l'onboarding : une confirmation, tout repart de zéro, séances comprises
 await onglet(p, 'moi');

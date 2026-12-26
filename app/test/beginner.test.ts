@@ -6,7 +6,7 @@ const lundi = '2026-11-02'; // un lundi
 const P = (o: Partial<Pref> = {}): Pref => ({ kind: '30min', niveau: 0, parSemaine: 3, debut: lundi, ...o });
 
 test('Débutant : étage de départ selon ce que tu sais courir sans t’arrêter', () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map((n) => etageDepart(n as 0)), [0, 2, 3, 5, 7]);
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => etageDepart(n as 0)), [0, 1, 3, 5, 7]);
 });
 
 test('Débutant : l’échelle va de la course-marche à la course continue, de plus en plus dure', () => {

@@ -8,7 +8,7 @@ html,body{height:100%;margin:0;background:var(--paper)}
 @media (min-width:521px){body{background:#151515}}
 /* choix de la langue dans Moi */
 .lang-pick{display:flex;gap:6px}
-.lang-pick button{min-width:44px;min-height:44px;border:1px solid var(--ink);border-radius:999px;background:none;font:500 .875rem var(--mono);color:var(--ink)}
+.lang-pick button{min-width:44px;min-height:44px;border:1px solid var(--ink);border-radius:999px;background:none;font:500 0.75rem var(--mono);color:var(--ink)}
 .lang-pick button[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 /* glissement entre écrans (v2.js › TempoPager) : les voisins s'affichent pendant que la molette tourne */
 .screen.peek{display:block;will-change:transform}
@@ -19,7 +19,7 @@ html,body{height:100%;margin:0;background:var(--paper)}
    et sous la barre d'accueil. Les écrans commencent sous la barre d'état, la barre et les boutons du bas
    restent au-dessus de la barre d'accueil. --sat/--sab : réglables dans les tests (Chromium n'a pas d'encoche). */
 :root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
-.viewport .screen,.viewport .mu-ov,.viewport .curtain{top:var(--sat)}
+.viewport .screen,.viewport .mu-ov,.viewport .curtain,.viewport .countdown{top:var(--sat)}
 .viewport .ob-scr{top:var(--sat)}
 /* plein écran jusqu'en bas (rien ne doit apparaître dessous), contenu qui s'arrête au-dessus de la barre d'accueil */
 .viewport .ob,.viewport .mu-ov{background:var(--paper)}
