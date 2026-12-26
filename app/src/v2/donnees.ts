@@ -12,8 +12,10 @@ import { toAutre, mergeAutres, sameAutre } from '../core/autres';
 import { seanceDeFit } from '../core/fichiers';
 import { resumer, type Resume } from '../core/resume';
 import { analyse } from '../core/analyse';
-import { construire, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
-import { remplir } from './ecrans';
+import { construire, duPlan, fcMaxSaisie, lireProfil, profilAnalyse } from './vrai';
+import { remplir, remplirJour } from './ecrans';
+import { lireSaisie, sansDoublon, type Saisie, type SortieManuelle } from '../core/manuel.ts';
+import { phraseSemaine } from '../core/phrasesemaine.ts';
 import { detailSeance } from '../core/detail';
 import { nolioVersPlan } from './nolio.ts';
 import { niveauDepuis, preuves } from './niveau.ts';
@@ -23,7 +25,7 @@ import { exporter } from '../core/sauvegarde';
 import { nomFichier, workoutFit } from '../core/fitwkt';
 import { nomAuto, nomSortie } from '../core/noms';
 
-type Data = { runs: any[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
+type Data = { runs: any[]; /** sorties notées à la main, à part des sorties mesurées (core/manuel.ts) */ manuel?: SortieManuelle[]; other?: any[]; wellness?: any[]; lastDate: number; streamed?: number; cutoff?: number; watchProfile?: any; montreNiveau?: any;
   /** dernière synchro réussie des séances (moteur adaptatif : un jour vide avant elle est une séance manquée, après elle une séance pas encore arrivée) */ syncAt?: number; montre?: boolean };
 type Msg = (texte: string, part?: number) => void;
 
@@ -382,8 +384,28 @@ export async function seanceTours(date: number) {
 }
 /** Toutes les séances de course, de la plus récente à la plus ancienne (200 au plus), pour la liste et le détail. */
 const langue = () => (window as any).TempoLangue?.lang || 'fr';
-export const historique = () => (DATA?.runs || []).slice(-200).reverse().map((r) => ({ date: r.date, name: nomSortie(r.name, langue()), auto: !r.name || !!nomAuto(r.name), km: r.km, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1 }));
-export const sorties = () => (DATA?.runs || []).map((r) => ({ date: r.date, km: r.km }));
+export const historique = () => [...(DATA?.runs || []).slice(-200).map((r) => ({ date: r.date, name: nomSortie(r.name, langue()), auto: !r.name || !!nomAuto(r.name), km: r.km as number | null, mov: r.mov || null, tours: Array.isArray(r.laps) && r.laps.length > 1, manuel: '' })),
+  ...manuelles().map((m) => ({ date: m.date, name: 'Notée à la main', auto: false, km: m.km, mov: m.min * 60, tours: false, manuel: m.id }))].sort((a, b) => b.date - a.date);
+export const sorties = () => [...(DATA?.runs || []).map((r) => ({ date: r.date, km: r.km, min: (r.mov || 0) / 60 })), ...manuelles().map((m) => ({ date: m.date, km: m.km || 0, min: m.min }))];
+
+/** Sorties notées à la main, sans celles qu'une montre a mesurées depuis. */
+export const manuelles = (): SortieManuelle[] => sansDoublon(DATA?.manuel, DATA?.runs || []);
+export async function ajouterSortie(x: Saisie): Promise<{ erreur?: string }> {
+  await charger(); const r = lireSaisie(x, Date.now()); if ('erreur' in r) return r;
+  DATA!.manuel = [...(DATA!.manuel || []), r.sortie]; await sauver(); return {};
+}
+export async function retirerSortie(id: string): Promise<void> {
+  await charger(); DATA!.manuel = (DATA!.manuel || []).filter((m) => m.id !== id); await sauver();
+}
+
+/** Plan changé à l'écran (séance faite, douleur, échange…) : Aujourd'hui repart du plan enregistré, sans recharger la page. */
+export function majPlan(): void {
+  const V = (window as any).TempoVrai; if (!V || V.planNolio) return;
+  V.profil = lireProfil(); if (!V.profil?.EP) return;
+  duPlan(V, DATA, V.profil.EP, false);
+  try { remplirJour(V); } catch (e) { console.error('écrans', e); }
+  document.dispatchEvent(new Event('tempo-plan-maj'));
+}
 
 /** Archive Strava importée : date, courses lues, nouvelles séances (null si jamais importée). */
 export function stravaImport(): { at: number | null; n: number | null; ajoutees: number | null } | null {
@@ -414,4 +436,4 @@ export async function envoyerCoros(): Promise<{ ok: boolean; erreur?: string }> 
 
 (window as any).TempoTest = TestEffort;
 (window as any).TempoFcMax = { choisirFcMax, fcMaxVue };
-(window as any).TempoDonnees = { pret, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterMontre, retourMontre, montres, importerFichiers, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, fichierSeance, envoyerCoros, etat, connecte };
+(window as any).TempoDonnees = { pret, majPlan, manuelles, ajouterSortie, retirerSortie, phraseSemaine, synchroAuto, sorties, historique, stravaImport, seance, seanceTours, connecterNolio, deconnecterNolio, chargerPlanNolio, nolioConnecte, planNolioEP, charger, connecterMontre, retourMontre, montres, importerFichiers, connecterGarmin, deconnecter, synchroniser, importerStrava, resume, progres, niveau, bilanComplet, effacerSeances, exporterDonnees, fichierSeance, envoyerCoros, etat, connecte };
