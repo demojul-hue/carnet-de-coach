@@ -8,7 +8,10 @@ import { recupComplete, quand } from '../core/recup';
 import { analyse } from '../core/analyse';
 import { casesAccueil, entreesAccueil, EXPLICATIONS } from '../core/accueil';
 import { nolioVersPlan } from './nolio.ts';
-import { dispo, VERDICT_TXT, sortieDuJour, texteApres } from '../core/dispo';
+import { dispo, VERDICT_TXT, sortieDuJour, texteApres, plafonner } from '../core/dispo';
+import { evaluerSante } from '../core/sante.ts';
+import { etatReprise } from '../core/reprise.ts';
+import { sansDoublon } from '../core/manuel.ts';
 import { readinessFrom } from '../core/adapt';
 import { qualite, qualiteAutre, pourquoi } from '../core/qualite';
 import { seuils as seuilsSV, repartition, total as totalSV, lecture as lectureSV } from '../core/polarise';
@@ -91,6 +94,59 @@ export function dansLePlan(EP: any, now = Date.now()) {
   return { fini: false, avant: false, semaine: idx + 1, total: n, jour: dow, wk, phase: (EP.phases || []).find((p: any) => idx + 1 >= p.a && idx + 1 <= p.b)?.n || '' };
 }
 
+/** Sorties mesurées et notées à la main, pour savoir ce qui a été fait. Sans distance : estimée à l'allure facile du plan. */
+function avecManuel(runs: any[], manuel: any[], EP: any): any[] {
+  if (!manuel.length) return runs;
+  const E = EP?.paces?.E ? (EP.paces.E[0] + EP.paces.E[1]) / 2 : 400;
+  return [...runs, ...manuel.map((m) => ({ id: m.id, date: m.date, km: m.km || Math.round((m.min * 60 / E) * 10) / 10, mov: m.min * 60, src: 'manuel' }))].sort((a, b) => a.date - b.date);
+}
+
+/** Tout ce qu'Aujourd'hui lit dans le plan : la semaine, la séance du jour, son adaptation, et la disponibilité quand une douleur,
+ *  un avis médical ou un arrêt la contredit. Rappelé après chaque changement dans Plan (donnees.ts › majPlan). */
+export function duPlan(V: any, DATA: any, EPu: any, nolio: boolean): void {
+  const today = new Date(new Date().toDateString()).getTime(), runs = DATA?.runs || [], manuel: any[] = V.manuel || [];
+  V.adaptJour = EPu && !nolio && V.profil?.EP ? adaptationDuJour(EPu, Date.now()) : null;
+  V.plan = V.profil ? dansLePlan(EPu) : null;
+  const j = V.plan?.wk?.days?.[V.plan.jour] || null;
+  // la phrase de la disponibilité dit ce qui arrive à la séance du jour (gardée malgré la fatigue du bloc, raccourcie, reportée)
+  if (V.dispo) {
+    V.dispoBase = V.dispoBase || { ...V.dispo };
+    V.dispo = { ...V.dispoBase, kv: [...V.dispoBase.kv] };
+    if (!V.dispo.apres) {
+      const ph = V.adaptJour?.phrase || (V.jourDecision?.titre === 'Séance gardée' ? V.jourDecision.phrase : ''); if (ph) V.dispo.phrase = ph;
+      const cochees: number[] = []; // séances cochées « faite » dans Plan : des jours de course, eux aussi
+      if (EPu?.debut && !nolio) for (const s of EPu.weeks) s.days.forEach((d: any, i: number) => { if (d.manual && d.f !== 'r') { const t = jourDuPlan(EPu.debut, s.w, i); if (t <= today) cochees.push(t + DAY / 2); } });
+      const dates = [...runs.map((r: any) => r.date), ...manuel.map((m) => m.date), ...cochees];
+      const R = etatReprise(dates, Date.now()), dern = dates.length ? Math.max(...dates.filter((t) => t < today + DAY)) : 0;
+      const n = dern ? Math.round((today - new Date(new Date(dern).toDateString()).getTime()) / DAY) : 0;
+      const C = plafonner(V.dispo.score, { medical: !!V.sante?.bloque, raison: j?.adapted ? String(j.adapted) : null, sansCourse: j?.f === 'r', reprise: { ...R, enCours: n >= 14 } });
+      if (C) Object.assign(V.dispo, C, C.verdict === 'repos' ? { recup: null } : {});
+      if (n >= 7) V.dispo.kv.push(['Dernière course', `il y a ${n} jours`]);
+    }
+  }
+  // la semaine du plan : prévu, fait (une sortie ce jour-là, ou une séance cochée « faite »), à venir
+  V.semaine = null; V.semaineKm = null;
+  if (V.plan && V.plan.wk) {
+    const d0 = new Date(), lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour);
+    const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+    const K = { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 };
+    V.semaine = V.plan.wk.days.map((x: any, i: number) => {
+      const t0 = new Date(lundi.getFullYear(), lundi.getMonth(), lundi.getDate() + i).getTime();
+      const dedans = (r: any) => r.date >= t0 && r.date < t0 + DAY;
+      const S = [...runs.filter(dedans), ...manuel.filter(dedans)], coche = !!x.manual && !x.skipped && x.f !== 'r' && !x.cancel;
+      const vu = S.length > 0 || coche;
+      const fait = S.length ? S.reduce((a: number, r: any) => a + (r.km || 0), 0) : coche ? x.km || 0 : 0;
+      // prévu : le même total que « km » dans Plan (la course n'y compte pas) ; fait : toutes les sorties de la semaine
+      K.fait += fait; if (x.f !== 'race' || x.charge) K.prevu += x.cancel ? 0 : x.km || 0;
+      if (vu) K.nFait++; if (x.km > 0 && !x.cancel) K.nPrevu++;
+      const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
+      const st = vu ? 'done' : x.f === 'r' || x.cancel ? 'rest' : x.skipped ? 'missed' : i === V.plan.jour ? 'today' : i < V.plan.jour ? (t0 < cree ? 'avant' : 'missed') : 'plan';
+      return [L[i], st === 'avant' || st === 'rest' ? 0 : Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
+    });
+    V.semaineKm = K;
+  }
+}
+
 export function construire(DATA: any, montre: any): any {
   const P = lireProfil(); const V: any = { profil: P, prenom: P?.O?.prenom?.trim() || '', A: null };
   const today = new Date(new Date().toDateString()).getTime();
@@ -112,6 +168,10 @@ export function construire(DATA: any, montre: any): any {
     } catch (e) { console.error('vdotSeances', e); }
   }
   const runs = DATA?.runs || [];
+  // sorties notées à la main (core/manuel.ts) : comptées dans la semaine et le plan, jamais dans le niveau ni la fraîcheur
+  V.manuel = sansDoublon(DATA?.manuel, runs);
+  // avis médical attendu (core/sante.ts) : visible sur Aujourd'hui, avec ou sans plan
+  V.sante = evaluerSante(P?.O?.sante, P?.O?.santeAccord);
   // niveau, allures et analyse : calculés avant le moteur adaptatif, qui s'en sert pour reconnaître le type d'une séance
   if (P && runs.length) {
     try { V.A = analyse(DATA, profilAnalyse(P.O, montre, P.EP)); /* même niveau que Progrès et le plan */ V.A.today = today; } catch (e) { console.error('analyse', e); V.A = null; }
@@ -124,12 +184,12 @@ export function construire(DATA: any, montre: any): any {
       const A0 = V.A;
       const typeDeduit = A0 ? (s: any) => { const t = qualite(s.brut, { paces: A0.paces, vdot: A0.vdot, hrMax: A0.hrMax, zoneBpm: A0.zoneBpm, efNow: A0.efNow } as any).type;
         return t === 'fractionne' || t === 'seuil' ? 'qualite' : t === 'longue' ? 'longue' : t === 'course' ? 'course' : 'facile'; } : undefined;
-      const res = coachQuotidien(P.EP, { runs, wellness: DATA?.wellness || [], syncAt: DATA?.syncAt ?? null, montre: !!DATA?.montre }, Date.now(), { typeDeduit: typeDeduit as any });
+      const res = coachQuotidien(P.EP, { runs: avecManuel(runs, V.manuel, P.EP), wellness: DATA?.wellness || [], syncAt: DATA?.syncAt ?? null, montre: !!DATA?.montre }, Date.now(), { typeDeduit: typeDeduit as any });
       if (res.modifie) { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (j && j.v === 2) { j.EP = P.EP; localStorage.setItem('tempo-profil', JSON.stringify(j)); } } catch { /* stockage plein : refait à la prochaine ouverture */ } }
       V.coach = res.decision ? { niveau: res.decision.niveau, explication: res.decision.explication, confiance: res.decision.confiance } : null;
     } catch (e) { console.error('coach', e); }
   }
-  V.faite = sortieDuJour(runs, today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
+  V.faite = sortieDuJour([...runs, ...V.manuel.map((m: any) => ({ date: m.date, km: m.km || 0, mov: m.min * 60 }))], today); // sortie déjà faite aujourd'hui : la séance du jour et la disponibilité en tiennent compte
   // disponibilité du jour (core/dispo.ts) : calculée avant la séance du jour, qu'elle peut alléger ou reporter
   if (V.A) {
     const A = V.A;
@@ -167,25 +227,7 @@ export function construire(DATA: any, montre: any): any {
       } catch (e) { console.error('seanceDuJour', e); }
     }
   }
-  if (P?.EP && !EPn) V.adaptJour = adaptationDuJour(P.EP, Date.now());
-  // la phrase de la disponibilité dit ce qui arrive à la séance du jour (gardée malgré la fatigue du bloc, allégée, reportée)
-  if (V.dispo && !V.dispo.apres) { const ph = V.adaptJour?.phrase || (V.jourDecision?.titre === 'Séance gardée' ? V.jourDecision.phrase : ''); if (ph) V.dispo.phrase = ph; }
-  V.plan = P ? dansLePlan(EPu) : null;
-  // la semaine du plan : prévu, fait (une sortie ce jour-là), à venir
-  if (V.plan && V.plan.wk) {
-    const d0 = new Date(); const lundi = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - V.plan.jour).getTime();
-    const L = ({ en: ['M', 'T', 'W', 'T', 'F', 'S', 'S'], pt: ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'] } as Record<string, string[]>)[(window as any).TempoLangue?.lang] || ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
-    V.semaine = V.plan.wk.days.map((x: any, i: number) => {
-      const t0 = lundi + i * DAY, fait = runs.filter((r: any) => r.date >= t0 && r.date < t0 + DAY).reduce((a: number, r: any) => a + r.km, 0);
-      // prévu : le même total que « km » dans Plan (la course n'y compte pas) ; fait : toutes les sorties de la semaine
-      if (i === 0) V.semaineKm = { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 };
-      V.semaineKm.fait += fait; if (x.f !== 'race' || x.charge) V.semaineKm.prevu += x.cancel ? 0 : x.km || 0;
-      if (fait) V.semaineKm.nFait++; if (x.km > 0 && !x.cancel) V.semaineKm.nPrevu++;
-      const cree = EPu?.cree ? new Date(new Date(EPu.cree).toDateString()).getTime() : 0;
-      const st = x.f === 'r' ? (fait ? 'done' : 'rest') : i === V.plan.jour ? (fait ? 'done' : 'today') : i < V.plan.jour ? (fait ? 'done' : t0 < cree ? 'avant' : 'missed') : 'plan';
-      return [L[i], st === 'avant' ? 0 : Math.round(fait || x.km || 0), FAMC[x.f] || 'facile', st];
-    });
-  }
+  duPlan(V, DATA, EPu, !!EPn);
   const A = V.A;
   if (A) {
     const E = V.E || entreesAccueil({ vdot: A.vdot, tsb: A.tsb, ctl: A.ctl, ctlPeak: A.ctlPeak, hrRest: A.hrRest, lv: A.lv, lab: A.lab, pmc: A.pmc }, readinessFrom(A.pmc, vfc(DATA.wellness || [], today)));

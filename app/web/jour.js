@@ -13,12 +13,14 @@
   // 2. Ta semaine, d'un coup d'œil
   const V = window.TempoVrai || {};
   // vraie semaine du plan (app/src/v2/vrai.ts) : fait, aujourd'hui, à venir, manqué
-  const WK = V.semaine || [];
   const fr = (n) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n));
-  const SK = V.semaineKm || { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 }, r1 = (n) => Math.round(n * 10) / 10;
-  const done = r1(SK.fait), tot = r1(SK.prevu), nDone = SK.nFait, nAll = SK.nPrevu;
   const anchor = $('#s-jour > .link-row[data-tab="plan"]'); // après la séance du jour et celle de demain : la séance d'abord
-  if (anchor && WK.length) anchor.insertAdjacentHTML('beforebegin', `
+  const semaine = () => {
+    const old = $('.wk7', jour); if (old) old.remove();
+    const WK = V.semaine || [];
+    const SK = V.semaineKm || { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 }, r1 = (n) => Math.round(n * 10) / 10;
+    const done = r1(SK.fait), tot = r1(SK.prevu), nDone = SK.nFait, nAll = SK.nPrevu;
+    if (anchor && WK.length) anchor.insertAdjacentHTML('beforebegin', `
     <section class="wk7" data-show="plan" aria-label="Ta semaine">
       <div class="sec-h"><span class="mono">Ta semaine</span><span class="mono"><b class="ink">${fr(done)}</b> / ${fr(tot)} km · ${nDone} / ${nAll} sorties</span></div>
       <button type="button" class="wk7-row" data-tab="plan" aria-label="Voir le plan de la semaine : ${fr(done)} sur ${fr(tot)} kilomètres">
@@ -26,24 +28,31 @@
       </button>
       <div class="wk7-p" aria-hidden="true"><i style="width:${(tot ? Math.min(100, done / tot * 100) : 0).toFixed(1)}%"></i></div>
     </section>`);
+  };
 
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
+  const pourquoi = () => {
+  const old = $('#card-today .why-box'); if (old) old.remove();
   const kv = $('#card-today .card-kv');
   const x = V.seance, P = (V.plan && V.plan.wk && V.plan.wk.paces) || (V.profil && V.profil.EP && V.profil.EP.paces); // allures de la semaine en cours
   const mm = (v) => { v = Math.round(v); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
   const WHY = {
-    facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km` : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
+    facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? (x && x.rec && P.REC ? `${mm(P.REC)}/km ou plus lent` : `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km`) : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
     longue: ['La sortie longue développe l’endurance musculaire et l’économie de course.', ['Départ lent, allure facile tout du long', x && x.hr ? x.hr : 'Cardio stable', 'Tu finis sans avoir puisé dans tes réserves']],
     seuil: ['Courir autour du seuil le fait reculer : tu tiendras une allure plus rapide plus longtemps.', [P ? `Blocs entre ${mm(P.T * 0.985)} et ${mm(P.T * 1.015)}/km` : 'Blocs réguliers', x && x.hr ? x.hr : 'Cardio stable sur les blocs', 'Le dernier bloc n’est pas plus rapide']],
     vo2: ['Des répétitions près de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', [P ? `Répétitions entre ${mm(P.I * 0.98)} et ${mm(P.I * 1.02)}/km` : 'Répétitions régulières', 'Récupérations respectées', 'Tu pourrais en faire une de plus']],
     course: ['Le jour J : tout ce qui a été construit.', ['Départ à l’allure prévue, pas plus vite', 'Ravitaillement testé à l’entraînement']]
   };
   const wy = x && WHY[x.f];
-  if (kv && wy && !V.faite) kv.insertAdjacentHTML('afterend', `
+  const dj = V.plan && V.plan.wk && V.plan.wk.days[V.plan.jour]; // séance cochée faite, pas faite ou annulée : plus de « réussie si »
+  if (kv && wy && !V.faite && !(dj && (dj.manual || dj.skipped || dj.cancel))) ($('#card-today .adapt-j') || kv).insertAdjacentHTML('afterend', `
     <div class="why-box">
       <div class="why-k"><span class="mono">Pourquoi</span><p>${wy[0]}</p></div>
       <div class="why-k"><span class="mono">Réussie si</span><ul>${wy[1].map((t) => `<li>${t}</li>`).join('')}</ul></div>
     </div>`);
+  };
+  semaine(); pourquoi();
+  document.addEventListener('tempo-plan-maj', () => { semaine(); pourquoi(); }); // plan changé : ces deux blocs suivent
 
   // 4. La voix du coach, signée
   $$('#s-jour > p.coach').forEach((p) => {
@@ -97,16 +106,17 @@
   const MOISL = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   const JOURC = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
   const dureeC = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`; };
+  const AJOUT = '<button type="button" class="pill ghost" data-sortie>Ajouter une sortie</button>';
   function histo() {
     const TD = window.TempoDonnees, L = TD && TD.historique ? TD.historique() : [];
-    if (!L.length) { openDetail('Tes séances', 'Aucune pour l’instant', '<p>Tes séances s’afficheront ici dès ta première synchro.</p>'); return; }
+    if (!L.length) { openDetail('Tes séances', 'Aucune pour l’instant', '<p><span>Tes séances s’affichent ici dès ta première synchro.</span> <span>Sans montre, note-les à la main.</span></p>' + AJOUT); return; }
     // nom automatique de la montre : le type retrouvé dans la séance dit plus que « Course à pied »
     const TYPE = new Map((V.analyses || []).filter((x) => x.date).map((x) => [x.date, x.t]));
     let mois = '', h = '';
     L.forEach((r) => { const d = new Date(r.date), m = MOISL[d.getMonth()] + ' ' + d.getFullYear();
       if (m !== mois) { if (mois) h += '</div>'; mois = m; h += `<p class="hs-m mono">${m}</p><div class="hs-l">`; }
-      h += `<button type="button" class="hs-r" data-sd="${r.date}"><span class="mono">${JOURC[d.getDay()]} ${d.getDate()}</span>${r.auto && TYPE.has(r.date) ? `<b>${esc(TYPE.get(r.date))}</b>` : `<b translate="no">${esc(r.name)}</b>`}<span>${String(Math.round(r.km * 10) / 10).replace('.', ',')} km${r.mov ? ' · ' + dureeC(r.mov) : ''}</span></button>`; });
-    openDetail('Tes séances', `${L.length} séance${L.length > 1 ? 's' : ''}`, h + '</div>');
+      h += `<button type="button" class="hs-r" ${r.manuel ? `data-sm="${r.manuel}"` : `data-sd="${r.date}"`}><span class="mono">${JOURC[d.getDay()]} ${d.getDate()}</span>${r.auto && TYPE.has(r.date) ? `<b>${esc(TYPE.get(r.date))}</b>` : r.manuel ? `<b>${r.name}</b>` : `<b translate="no">${esc(r.name)}</b>`}<span>${[r.km ? String(Math.round(r.km * 10) / 10).replace('.', ',') + ' km' : '', r.mov ? dureeC(r.mov) : ''].filter(Boolean).join(' · ')}</span></button>`; });
+    openDetail('Tes séances', `${L.length} séance${L.length > 1 ? 's' : ''}`, AJOUT + h + '</div>');
   }
   function uneSeance(date) {
     const TD = window.TempoDonnees, det = TD && TD.seance ? TD.seance(date) : null; if (!det) return;

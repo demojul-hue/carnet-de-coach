@@ -38,7 +38,7 @@ const unmountGL = () => { glPending = null; window.TempoGL && window.TempoGL.unm
 /* ================= Données d'exemple (mêmes notions que l'appli) ================= */
 const V = window.TempoVrai || {};
 // vraies données (app/src/v2) : séance du jour, six cases, dernières séances ; rien d'inventé quand elles manquent
-const SEG = V.seg || [];
+const SEG = () => V.seg || [];
 // Les six indicateurs de l'accueil actuel (core/accueil.ts) : Fraîcheur, Forme de fond, Hausse de charge, Cœur au repos, Jambes, Niveau
 const CASES = V.cases || []
 // Carte « Tes dernières séances » (ui/debrief.ts) : 7 séances jugées sur leur qualité, avec la raison
@@ -62,11 +62,15 @@ const FICHES = {
 };
 
 /* ================= Construction ================= */
-function buildProfile(el) { el.innerHTML = SEG.map((s) => `<span class="b ${s.k === 'w' ? 'w' : ''}" style="flex:${s.m};height:${s.k === 'w' ? 100 : s.k === 'e' ? 34 : 18}%"></span>`).join(''); }
+function buildProfile(el) { el.innerHTML = SEG().map((s) => `<span class="b ${s.k === 'w' ? 'w' : ''}" style="flex:${s.m};height:${s.k === 'w' ? 100 : s.k === 'e' ? 34 : 18}%"></span>`).join(''); }
 function spark(seed, up) { let d = ''; for (let i = 0; i <= 10; i++) { const y = 14 - (up ? i * 0.9 : 4) - Math.sin(i + seed) * 2 - rnd(seed + i) * 2; d += (i ? 'L' : 'M') + (i * 4.4).toFixed(1) + ' ' + y.toFixed(1); } return `<svg class="spark" viewBox="0 0 44 18" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1"/></svg>`; }
-function build() {
+function buildSeance() {
   buildProfile($('#card-today .profile'));
-  $('#etapes-today').innerHTML = SEG.map((s) => `<li class="${s.k}"><i></i><span><b>${s.t}</b> <span class="k">${s.m} min</span></span><span class="k">${s.s.replace(/^\d+ min /, '')}</span></li>`).join('');
+  $('#etapes-today').innerHTML = SEG().map((s) => `<li class="${s.k}"><i></i><span><b>${s.t}</b> <span class="k">${s.m} min</span></span><span class="k">${s.s.replace(/^\d+ min /, '')}</span></li>`).join('');
+}
+document.addEventListener('tempo-plan-maj', buildSeance); // séance du jour changée dans Plan
+function build() {
+  buildSeance();
   $('#cases').innerHTML = CASES.map((c, i) => `<button type="button" class="case" data-case="${i}"><span class="cv" data-i="${i}">0</span><span class="ct">${c.t}</span><span class="ce"><i class="${c.e}"></i>${c.w}</span>${spark(i * 5, i % 2 === 0)}</button>`).join('');
   if ($('#debrief')) $('#debrief').innerHTML = DEBRIEF.map((x) => `<button type="button" class="dcard fam-${x.f}" role="listitem"><i class="card-band"></i><span class="din"><span class="dk">${x.d}</span><span class="dt">${x.t}</span><span class="dv">${x.v}</span><span class="verdict-w v-${x.vd}"><i></i>${x.w}</span><span class="dr">${x.r}</span></span></button>`).join('');
   if ($('#debrief-free')) $('#debrief-free').innerHTML = DEBRIEF_FREE.map((x) => `<button type="button" class="dcard fam-${x.f}" role="listitem"><i class="card-band"></i><span class="din"><span class="dk">${x.d}</span><span class="dt">${x.t}</span><span class="dv">${x.v}</span><span class="verdict-w v-${x.vd}"><i></i>${x.w}</span><span class="dr">${x.r}</span></span></button>`).join('');
@@ -76,7 +80,6 @@ function build() {
     const c = e.target.closest('.case'); if (c) { const x = CASES[+c.dataset.case]; openSheet(x.t, x.w.charAt(0).toUpperCase() + x.w.slice(1), `<div class="big">${fmtCase(x)}</div><p>${x.dit}</p><div class="kv">${x.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="serif">${x.c}</p>${x.ex ? `<div class="ex"><p class="ex-h mono">C’est quoi ?</p><p>${x.ex.quoi}</p><p class="ex-h mono">Comment lire le chiffre</p><ul>${x.ex.lire.map((l) => `<li>${l}</li>`).join('')}</ul><p class="ex-h mono">Pourquoi ça compte</p><p>${x.ex.pourquoi}</p></div>` : ''}<p class="src">${x.src}</p>`); return; }
     const js = e.target.closest('[data-jstate]'); if (js) { setJState(js.dataset.jstate); return; }
     if (e.target.closest('#mini-state')) { const o = ['plan', 'noobj', 'deb']; setJState(o[(o.indexOf(jstate) + 1) % 3]); return; }
-    const ck = e.target.closest('.ck'); if (ck) { $$('.ck', ck.parentElement).forEach((b) => b.setAttribute('aria-checked', b === ck)); A(ck, [{ transform: 'scale(.96)' }, { transform: 'none' }], { d: 400, e: E.back }); return; }
     const gc = e.target.closest('.gchip'); if (gc) { const on = gc.getAttribute('aria-pressed') !== 'true'; $$('.gchip', gc.parentElement).forEach((b) => b.setAttribute('aria-pressed', on && b === gc)); return; }
     const mt = e.target.closest('[data-montre]'); if (mt) { versMontre(mt); return; }
     if (e.target.closest('[data-retour]')) { if (window.TempoRetour && TempoRetour.taille) TempoRetour.arriere(); else go('jour'); return; }
@@ -360,7 +363,7 @@ function buildProgres() {
   if (!T) {
     $$('#s-progres > :not(header):not(.seg)').forEach((n) => { n.hidden = true; });
     $('#s-progres .seg').hidden = true;
-    $('#s-progres').insertAdjacentHTML('beforeend', '<div class="empty-card"><p>Tes progrès apparaissent dès tes premières sorties : connecte ta montre ou importe ton archive Strava depuis Moi.</p></div>');
+    $('#s-progres').insertAdjacentHTML('beforeend', '<div class="empty-card"><p><span>Ton niveau et tes progrès se calculent sur des sorties mesurées : montre, fichier .fit ou archive Strava.</span> <span>Les sorties notées à la main restent dans ta liste, sans niveau inventé.</span></p><button type="button" class="pill" data-ob-goto="montre">Relier une montre</button><button type="button" class="pill ghost" data-strava>Importer Strava</button><button type="button" class="pill ghost" data-histo>Toutes tes séances</button></div>');
     return;
   }
   // niveau (VDOT) des 12 derniers mois : enveloppe des meilleures séances, core/analyse

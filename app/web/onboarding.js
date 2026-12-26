@@ -1013,7 +1013,6 @@
     if (dts[0]) dts[0].textContent = g.target ? 'Visé' : 'À viser · Tempo';
     if (dds[1]) dds[1].textContent = p ? hms(p.t * 0.975) + ' – ' + hms(p.t * 1.025) : 'après 2–3 semaines';
     const lab = $('#s-plan .goal-l > .mono'); if (lab) lab.textContent = course ? 'Objectif principal' : 'Ton objectif';
-    const sh = $('#s-jour > .sec-h[data-show~="plan"]'); if (sh && sh.lastElementChild) sh.lastElementChild.textContent = 'Semaine 1 sur ' + weeks + ' · ' + (course ? 'base' : 'mise en route');
     const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine';
     const now = $('#s-plan .ph-now'); if (now) now.style.left = '1%';
     setNoPlan(false);
@@ -1063,7 +1062,30 @@
   }
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
-  function accordMedical() { O.santeAccord = Date.now(); return majPlan(); }
+  // (retire = true : l'accord est retiré, la course est de nouveau suspendue)
+  function accordMedical(retire) {
+    O.santeAccord = retire ? null : Date.now();
+    if (O.g && O.g.type) {
+      if (majPlan()) return true;
+      if (!retire) { O.santeAccord = null; return false; } // plan impossible à refaire : l'accord n'est pas gardé
+    }
+    // retrait : gardé même si le plan ne peut pas être refait ; pas encore d'objectif : la réponse est gardée, le plan en tiendra compte
+    try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); if (!j || j.v !== 2) return false; j.O.santeAccord = O.santeAccord; localStorage.setItem('tempo-profil', JSON.stringify(j)); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (e) { return false; }
+    TempoRetour.recharge(); return true;
+  }
+  // l'accord rend la course et l'intensité : jamais en une seule touche
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-sante-ouvre]')) {
+      openSheet('Santé', 'Ton médecin est d’accord ?', `<p><span>Confirme seulement si un médecin t’a examiné et t’autorise la course, y compris les efforts intenses.</span> <span>Tempo ne vérifie rien : c’est ta réponse qui rend le plan complet.</span></p>
+        <div class="ph-act"><button type="button" class="pill danger" data-sante-ok>Oui, un médecin m’a donné son accord</button><button type="button" class="pill ghost" data-sante-non>Pas encore</button></div><p class="body-s">Tu pourras retirer cet accord dans Plan.</p><p class="mt-msg" id="sa-msg" role="status"></p>`);
+      return;
+    }
+    if (e.target.closest('[data-sante-non]')) { closeSheet(); return; }
+    const ok = e.target.closest('[data-sante-ok]'), re = e.target.closest('[data-sante-retire]'); if (!ok && !re) return;
+    if (accordMedical(!!re)) return;
+    const t = 'Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.';
+    const m = $('#sa-msg'); if (ok && m) m.textContent = t; else openSheet('Santé', 'Plan pas mis à jour', `<p>${t}</p>`);
+  });
   // course non réalisable : la distance plus courte proposée par Tempo, à la même date (Plan › « Passer à … ») ; le chrono visé
   // valait pour l'ancienne distance et part
   function prendreDistance(d) { if (!O.g || !['5k', '10k', 'semi', 'mara'].includes(d)) return false; O.g.dist = d; O.g.target = ''; return majPlan(); }
@@ -1152,6 +1174,7 @@
     let j = null; try { j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); } catch (e) {}
     if (!j || j.v !== 2) return false;
     O = Object.assign(fresh(), j.O); personalize();
+    document.dispatchEvent(new Event('tempo-profil-lu'));
     if (O.g && O.g.type) { try { applyPlan(); } catch (e) { console.error(e); } }
     // Nolio connecté avec des séances prévues : le plan affiché est celui du coach, à la place de celui de Tempo
     let N = null; try { N = window.TempoDonnees && window.TempoDonnees.nolioConnecte && window.TempoDonnees.nolioConnecte() ? window.TempoDonnees.planNolioEP() : null; } catch (e) { N = null; }
@@ -1346,7 +1369,7 @@
     try { sessionStorage.setItem('tempo-onglet', 'moi'); } catch (e) {}
     D().synchroAuto(true).then(() => TempoRetour.recharge());
   }
-  window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, prendreDistance, PLAN_V, state: () => O, engineInput };
+  window.TempoOnboarding = { start, openGoal, majPlan, accordMedical, prendreDistance, PLAN_V, state: () => O, engineInput, manque: () => CORE.filter(([k]) => !DONE[k]()) };
   (async () => {
     try { await D().charger(); } catch (e) {}
     // tous les écrans chargés (index.html envoie tempo-pret) avant de remettre le plan en place

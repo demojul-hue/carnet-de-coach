@@ -56,3 +56,6 @@
 .adapt-j p{margin:0;line-height:1.4}
 .adapt-j b{margin-right:4px;color:var(--acc)}
 .adapt-j-undo{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;font-size:0.75rem;letter-spacing:.04em;cursor:pointer}
+/* avis médical attendu, avant tout le reste */
+.sante-j{margin:14px 20px 0;padding:12px 14px;border:1px solid var(--acc);border-radius:14px}
+.sante-j p{margin:0 0 10px;font-size:.9375rem;line-height:1.4}

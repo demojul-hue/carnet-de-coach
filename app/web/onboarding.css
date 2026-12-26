@@ -255,3 +255,4 @@ input[type="date"].ob-inp{font-size:1.25rem;letter-spacing:-.3px}
 /* « Aucun de ces cas » respire, et le chronomètre des références passe derrière le titre */
 .ob-rien{margin-top:12px}
 .ob-scr[data-step="refs"] .ob-bg{opacity:.35}
+.ob-lab .w[hidden]{display:none}
