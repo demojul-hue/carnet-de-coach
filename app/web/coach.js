@@ -43,7 +43,7 @@
     $('#mc-date').textContent = auj.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
     const avant = Array.from({ length: 6 }, (_, i) => { const d = new Date(auj.getTime() - (i + 1) * 864e5); return { d, m: note(n - i - 1) }; });
     const bas = $('#mc-jour'); // le mot du jour, en bas d'Aujourd'hui
-    if (bas) { bas.hidden = false; bas.innerHTML = `<span class="mono">Le mot du coach</span><b translate="no">${esc(t.t)}</b><span class="mc-e" translate="no">${esc(t.x)}</span><span class="mc-l"><span>Lire la suite</span> <span class="arr" aria-hidden="true">→</span></span>`; }
+    if (bas) { bas.hidden = false; bas.innerHTML = '<b>Le mot du coach</b><span class="arr" aria-hidden="true">›</span>'; }
     root.innerHTML = `
       <article class="mc">
         <span class="mc-cat mono"><i></i><span>${CAT[m.c] || ''}</span></span>

@@ -124,8 +124,6 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-of
 .btn-ink.wide{width:100%;justify-content:space-between}
 .dot-live{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ink);margin-right:6px;vertical-align:1px;animation:pulse calc(1.6s*var(--s)) infinite}
 @keyframes pulse{50%{opacity:.25}}
-.gl-slot{position:relative;overflow:hidden;touch-action:pan-y}
-.gl-slot.full{position:absolute;inset:0}
 .gl-canvas{position:absolute;inset:0;display:block}
 
 /* 00 ouverture */
@@ -182,7 +180,6 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
 .home-hero{display:grid;grid-template-columns:120px 1fr;padding:0 20px;margin-top:6px;height:430px}
 #home-km{font-size:10.5rem;letter-spacing:-10px;margin-left:-12px;padding-top:4px}
 .home-obj{position:relative;margin-right:-20px}
-.home-obj .gl-slot{position:absolute;inset:0}
 .callout{position:absolute;display:flex;align-items:flex-start;gap:6px;pointer-events:none}
 .callout i{display:block;width:34px;height:1px;background:var(--ink);margin-top:7px;transform-origin:left}
 .callout.c1{top:34px;right:22px;flex-direction:row-reverse;text-align:right}
@@ -336,8 +333,6 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
 /* 08 progrès */
 .pred-hero{padding:0 20px;margin-top:18px}
 .pred-big{font-weight:800;font-size:6rem;line-height:.86;letter-spacing:-5px;margin:4px 0 8px;color:var(--acc)}
-.gl-slot.fp{height:300px;margin:0 -20px;cursor:grab}
-.gl-slot.fp:active{cursor:grabbing}
 .fp-tip{position:absolute;z-index:2;background:var(--ink);color:var(--paper);padding:6px 9px;border-radius:8px;pointer-events:none;opacity:0;transform:translate(-50%,-130%);transition:opacity .15s;white-space:nowrap}
 .fp-legend{margin-top:2px}
 .fp-legend .lg{display:inline-block;width:8px;height:8px;margin-right:5px;vertical-align:-1px}

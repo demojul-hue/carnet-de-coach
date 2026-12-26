@@ -60,15 +60,15 @@ export function remplirJour(V: any): void {
   // disponibilité du jour
   const dp = $('#s-jour .dispo');
   if (dp) {
-    if (!V.dispo) { dp.dataset.show = ''; dp.hidden = true; }
+    // pas de score mais des mesures : la fiche (six cases) reste ouverte à la lecture
+    dp.classList.toggle('sans', !V.dispo);
+    if (!V.dispo && !V.cases?.length) { dp.dataset.show = ''; dp.hidden = true; }
+    else if (!V.dispo) { txt('#s-jour .dispo-num', ''); txt('#s-jour .dispo-etat', 'Pas assez de données'); }
     else {
-      txt('#s-jour .dispo-num', String(V.dispo.score)); txt('#s-jour .dispo-etat', V.dispo.titre); txt('#s-jour .dispo-side > .body-s', V.dispo.phrase);
-      const bt = $('#s-jour .batt'); if (bt) bt.dataset.v = V.dispo.verdict;
-      // moment où la récupération sera complète, sous la batterie
-      let rc = $('#s-jour .dispo-recup') as HTMLElement | null;
-      if (!rc && bt) { rc = document.createElement('span'); rc.className = 'dispo-recup mono'; (bt.closest('.dispo-pied') || bt).after(rc); }
-      if (rc) { const dit = V.dispo.recup && !/c’est fait/.test(V.dispo.recup); rc.textContent = dit ? V.dispo.recup : ''; rc.hidden = !dit; }
-      const bf = $('#s-jour .batt-fill') as HTMLElement | null; if (bf) bf.style.width = Math.max(0, Math.min(100, V.dispo.score)) + '%';
+      const D = V.dispo;
+      txt('#s-jour .dispo-num', String(D.score)); txt('#s-jour .dispo-etat', D.titre);
+      const bt = $('#s-jour .batt'); if (bt) bt.dataset.v = D.verdict;
+      const bf = $('#s-jour .batt-fill'); if (bf) bf.style.width = Math.max(0, Math.min(100, D.score)) + '%';
     }
   }
 
@@ -84,33 +84,32 @@ export function remplirJour(V: any): void {
   const pl = V.plan;
   if (pl && pl.wk) {
     const d = pl.wk.days[pl.jour], dm = pl.jour < 6 ? pl.wk.days[pl.jour + 1] : null;
-    txt('#s-jour .sec-h[data-show="plan"] .mono:last-child', `Semaine ${pl.semaine} sur ${pl.total}${pl.phase ? ' · ' + pl.phase.toLowerCase() : ''}`);
     const card = $('#card-today');
     if (card && d) {
-      $$('#card-today .card-more, #card-today .profile, #card-today .etapes, #card-today .card-actions, #card-today .card-actions [data-fiche], #card-today .renfo-line').forEach((e) => { e.style.display = ''; });
+      $$('#card-today .profile, #card-today .card-actions, #card-today .renfo-line').forEach((e) => { e.style.display = ''; });
       $$('#card-today .fait-v, #card-today .adapt-p').forEach((e) => e.remove()); card.classList.remove('faite');
-      const lab0 = $('#card-today .row-between .mono'); if (lab0) lab0.textContent = 'Aujourd’hui';
+      txt('#card-today .card-st', '');
       const fam = FAMC[d.f] || 'facile';
       card.className = card.className.replace(/fam-\S+/, 'fam-' + fam);
-      txt('#card-today .fam-tag', ''); const ft = $('#card-today .fam-tag'); if (ft) ft.innerHTML = `<i aria-hidden="true"></i>${FAMT[fam]}`;
+      txt('#card-today .fam-tag', d.f === 'r' ? 'Aujourd’hui' : FAMT[fam]);
       const ct = $('#card-today .card-t'); if (ct) { const parts = String(d.t).split(/\s(?=\d)/); ct.innerHTML = esc(parts[0]) + (parts[1] ? '<br>' + esc(parts.slice(1).join(' ')) : ''); }
       const E0 = P?.E ? (P.E[0] + P.E[1]) / 2 : 0;
       // séance adaptée dans Plan : sans durée enregistrée, elle est estimée à l'allure facile
       const mins = Math.round((d.sec || (d.km || 0) * E0) / 60);
       const main = d.spec?.seq?.find((g: any) => g.k === 'rep') || d.spec?.seq?.find((g: any) => g.k === 'run');
       const kv = $('#card-today .card-kv');
-      if (kv) kv.innerHTML = d.cancel ? '' : d.f === 'r' ? '<div><dt class="mono">Aujourd’hui</dt><dd>repos</dd></div>'
+      if (kv) kv.innerHTML = d.cancel ? '' : d.f === 'r' ? ''
         : `<div><dt class="mono">Distance</dt><dd>${fr(d.km)} km</dd></div><div><dt class="mono">Durée</dt><dd>${mins ? mins + ' min' : '—'}</dd></div><div><dt class="mono">Allure</dt><dd>${main && P ? (main.p === 'hill' || main.p === 'fart' ? 'au ressenti' : allure(P, main.p || 'E')) : '—'}</dd></div>`;
       const rl = $('#card-today .renfo-line'); if (rl && !d.renfo) rl.style.display = 'none';
-      if (d.f === 'r' || d.cancel) { $$('#card-today .card-more, #card-today .profile, #card-today .card-actions, #card-today .etapes').forEach((e) => { e.style.display = 'none'; }); }
+      if (d.f === 'r' || d.cancel) { $$('#card-today .profile, #card-today .card-actions').forEach((e) => { e.style.display = 'none'; }); }
       // séance déjà faite aujourd'hui : la carte le dit, avec ce qui a été couru et le verdict, plus d'envoi vers la montre
       const F = V.faite;
       if (F) {
         card.classList.add('faite');
-        const lab = $('#card-today .row-between .mono'); if (lab) lab.innerHTML = '<span>Aujourd’hui</span> · <span>faite</span>';
+        txt('#card-today .card-st', 'faite');
         if (kv) kv.innerHTML = (d.f === 'r' ? '<div><dt class="mono">Prévu</dt><dd>repos</dd></div>' : `<div><dt class="mono">Prévu</dt><dd>${fr(d.km)} km</dd></div>`)
           + `<div><dt class="mono">Fait</dt><dd>${F.km ? fr(F.km, 1) + ' km' : '—'}</dd></div><div><dt class="mono">Durée</dt><dd>${F.min ? F.min + ' min' : '—'}</dd></div>`;
-        $$('#card-today .card-more, #card-today .profile, #card-today .etapes, #card-today .card-actions [data-fiche="fit"]').forEach((e) => { e.style.display = 'none'; });
+        $$('#card-today .profile, #card-today .card-actions').forEach((e) => { e.style.display = 'none'; });
         const j0 = new Date(new Date().toDateString()).getTime();
         const q = (V.debrief || []).find((x: any) => x.date != null && x.date >= j0 && x.date < j0 + DAY);
         if (q && kv) kv.insertAdjacentHTML('afterend', `<p class="fait-v body-s"><b class="vd-${q.vd}">${esc(q.w)}</b> <span>${esc(q.r)}</span></p>`);
@@ -118,8 +117,8 @@ export function remplirJour(V: any): void {
       // séance cochée « faite » ou « pas faite » dans Plan, sans sortie enregistrée
       if (!F && (d.manual || d.skipped) && d.f !== 'r') {
         if (d.manual) card.classList.add('faite');
-        const lab = $('#card-today .row-between .mono'); if (lab) lab.innerHTML = `<span>Aujourd’hui</span> · <span>${d.manual ? 'faite' : 'pas faite'}</span>`;
-        $$('#card-today .card-more, #card-today .profile, #card-today .etapes, #card-today .card-actions [data-fiche="fit"]').forEach((e) => { e.style.display = 'none'; });
+        txt('#card-today .card-st', d.manual ? 'faite' : 'pas faite');
+        $$('#card-today .profile, #card-today .card-actions').forEach((e) => { e.style.display = 'none'; });
       }
       // séance adaptée dans Plan (douleur, maladie, fatigue, manque de temps) : la raison est dite ici aussi
       if (d.adapted && !F && !d.manual && !V.adaptJour) kv?.insertAdjacentHTML('afterend', `<div class="adapt-j adapt-p"><p class="body-s"><b>Séance adaptée</b> <span>${esc(d.adapted)}</span></p></div>`);
@@ -136,24 +135,17 @@ export function remplirJour(V: any): void {
           });
         }
       }
+      // sans montre reliée, rien à envoyer : le bouton note la sortie
+      const go = $('#card-go');
+      if (go) { const sm = V.connecte === false && !MARQUES[V.profil?.O?.brand]; go.textContent = sm ? 'Noter ma sortie' : 'Envoyer à la montre'; if (sm) { delete go.dataset.fiche; go.dataset.sortie = ''; } else { delete go.dataset.sortie; go.dataset.fiche = 'fit'; } }
       V.seg = P ? etapes(d, P) : [];
       // « Vers la montre » : la même séance en étapes structurées (core/versmontre.ts), en fichier .fit ou vers le calendrier COROS
       const vm = P && d.f !== 'r' ? versEtapes(d.spec, P) : [];
       V.montre = vm.length ? { nom: String(d.t), etapes: vm, km: d.km, min: Math.round((d.sec || 0) / 60) } : null;
       V.seance = { t: d.t, f: fam, km: d.km, rec: main?.p === 'REC', min: mins, hr: d.spec?.hr || '', zone: d.spec?.zone || '', jour: JOURS[pl.jour], semaine: pl.semaine };
     }
-    const mc = $('#s-jour .mini-card');
-    if (mc) {
-      mc.hidden = !dm;
-      if (!dm) { /* dimanche : rien à montrer */ }
-      else {
-        const fam = FAMC[dm.f] || 'facile'; mc.className = mc.className.replace(/fam-\S+/, 'fam-' + fam);
-        txt('#s-jour .mini-card .mono', `Demain · ${JOURS[pl.jour + 1]}`);
-        const t = $('#s-jour .mini-card .fam-tag'); if (t) t.innerHTML = `<i aria-hidden="true"></i>${FAMT[fam]}`;
-        txt('#s-jour .mini-t', dm.t); txt('#s-jour .mini-v', dm.f === 'r' ? '' : fr(dm.km) + ' km');
-        txt('#s-jour .mini-card .body-s', dm.spec?.hr ? `${dm.spec.zone || ''} · ${dm.spec.hr}` : '');
-      }
-    }
+    const mc = $('#demain');
+    if (mc) { mc.hidden = !dm; /* dimanche : rien à montrer */ txt('#demain span > b', dm ? dm.t : ''); txt('#demain .row-v', dm && dm.f !== 'r' && dm.km ? fr(dm.km) + ' km' : ''); }
   }
 
   sansMontre(V);
@@ -173,27 +165,14 @@ function sansMontre(V: any): void {
 export function remplir(V: any): void {
   const now = new Date();
   // en-tête et prénom
-  txt('#s-jour .top .mono', now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()));
+  txt('#s-jour .top .jour-d', now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase()));
   const nom = V.prenom || '';
-  const hello = $('#s-jour .hello'); if (hello) hello.innerHTML = `${now.getHours() < 5 ? 'Bonne nuit' : now.getHours() < 12 ? 'Bonjour' : now.getHours() < 18 ? 'Bon après-midi' : 'Bonsoir'} <span class="hi-n">${nom ? esc(nom) + '.' : 'à toi.'}</span>`;
   $$('.avatar, .me-av').forEach((a) => { a.textContent = nom ? nom[0].toUpperCase() : '·'; });
   const mn = $('#s-moi .me-n'); if (mn) mn.textContent = nom || 'Toi';
   remplirJour(V);
-  // la phrase du coach : seulement si les séances la justifient
-  const coach = $('#s-jour p.coach[data-show="plan"]');
-  if (coach) {
-    const dbf = V.debrief || []; const q = dbf.filter((x: any) => x.f !== 'facile').slice(0, 2);
-    // rien à commenter sans séance mesurée, ni quand la dernière date de plus de 14 jours
-    const vieux = !dbf.length || Date.now() - (dbf[0].quand || 0) > 14 * DAY; if (vieux) coach.remove();
-    else coach.textContent = q.length && q.every((x: any) => x.vd === 'prod') ? 'Tes deux dernières séances de qualité ont fait leur travail. Garde la même retenue.' : dbf[0].conseil || '';
-  }
-  // sans données de la montre : pas de titre au-dessus d'une liste vide
-  if (!V.cases?.length) { const c = $('#cases'), h = c?.previousElementSibling; if (h?.classList.contains('sec-h')) h.remove(); c?.setAttribute('data-show', ''); }
-  const n = (V.debrief || []).length;
-  txt('#s-jour .sec-h[data-show="plan"] + .debrief', ''); // (liste remplie par v2.js)
-  $$('#s-jour .sec-h').forEach((h) => { const a = h.querySelector('.mono'), b = h.querySelectorAll('.mono')[1]; if (!a || !b) return;
-    if (/dernières séances|dernières sorties/.test(a.textContent || '')) b.textContent = n ? `${n} jugée${n > 1 ? 's' : ''}` : 'aucune pour l’instant'; });
-
+  // la phrase du coach, lue dans le détail de la séance : seulement si une séance mesurée de moins de 14 jours la justifie
+  const dbf = V.debrief || [], q = dbf.filter((x: any) => x.f !== 'facile').slice(0, 2);
+  V.phraseCoach = !dbf.length || Date.now() - (dbf[0].quand || 0) > 14 * DAY ? '' : q.length && q.every((x: any) => x.vd === 'prod') ? 'Tes deux dernières séances de qualité ont fait leur travail. Garde la même retenue.' : dbf[0].conseil || '';
   // Progrès : niveau, temps estimés, allures (données de core/analyse)
   const T = (window as any).TEMPO_A;
   const pg = $('#s-progres');

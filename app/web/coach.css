@@ -39,8 +39,3 @@
 .ar-prec > .mono{font-size:0.75rem;color:var(--grey);text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}
 
 /* Aujourd'hui : le mot du jour, en bas de l'écran */
-.mc-jour{display:flex;flex-direction:column;gap:6px;width:calc(100% - 40px);margin:28px 20px 0;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:0 16px 16px 0;background:none;text-align:left}
-.mc-jour[hidden]{display:none}
-.mc-jour b{font-size:1.25rem;line-height:1.15;letter-spacing:-.03em}
-.mc-jour .mc-e{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9375rem;line-height:1.45;color:var(--grey)}
-.mc-jour .mc-l{font-size:.875rem;font-weight:600}

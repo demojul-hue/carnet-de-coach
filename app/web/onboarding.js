@@ -1002,19 +1002,20 @@
     const g = O.g, d = GDIST.find((x) => x[0] === g.dist);
     const course = g.type === 'course', weeks = course ? Math.max(1, gWeeks()) : 12;
     const name = d ? (g.dist === 'trail' ? 'Trail ' + g.km + ' km' : g.dist === 'autre' ? 'Course de ' + g.km + ' km' : d[1] === 'Semi' ? 'Semi-marathon' : d[1]) : '';
-    const sub = course ? new Date(g.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }) : g.type === 'progres' ? 'cycle de 12 semaines' : 'sans date';
+    const sub = course ? new Date(g.date + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) : g.type === 'progres' ? 'cycle de 12 semaines' : 'sans date';
     const title = g.type === 'regulier' ? 'Régularité' : g.type === 'reprise' ? 'Reprise' : g.type === 'progres' ? 'Progresser · ' + name : (g.name.trim() || name);
     const subFull = course ? [g.name.trim() ? name : '', g.lieu.trim(), sub].filter(Boolean).join(' · ') : sub;
-    const gt = $('#s-plan .goal-t'); if (gt) gt.innerHTML = esc(title) + '<br><span class="grey">' + esc(subFull) + '</span>';
-    const gn = $('#s-plan .goal-n'); if (gn) { gn.textContent = weeks; gn.setAttribute('aria-label', 'Dans ' + weeks + ' semaines'); }
+    const gt = $('#s-plan .goal-t'); if (gt) gt.textContent = title;
+    // la date et ce qui reste, sur une ligne : « 20 mars · dans 12 semaines »
+    const jr = course ? Math.round((new Date(g.date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5) : null;
+    const reste = jr == null || jr < 0 ? '' : jr === 0 ? 'aujourd’hui' : jr === 1 ? 'demain' : jr < 14 ? 'dans ' + jr + ' jours' : 'dans ' + Math.round(jr / 7) + ' semaines';
+    const gd = $('#s-plan .goal-d'); if (gd) gd.innerHTML = [...(course ? [g.name.trim() ? name : '', g.lieu.trim(), sub] : [sub]).filter(Boolean).map(esc), reste].filter(Boolean).map((x) => '<span>' + x + '</span>').join(' · ');
     const dds = $$('#s-plan .goal-kv .v'); const p = d ? predict() : null;
     const dts = $$('#s-plan .goal-kv .n');
     if (dds[0]) dds[0].textContent = g.target || (p ? '≈ ' + hms(p.t) : 'à venir');
-    if (dts[0]) dts[0].textContent = g.target ? 'Visé' : 'À viser · Tempo';
+    if (dts[0]) { dts[0].textContent = g.target ? 'Visé' : 'À viser · Tempo'; dts[0].parentElement.hidden = !g.target; } // sans temps choisi, l'estimation suffit
     if (dds[1]) dds[1].textContent = p ? hms(p.t * 0.975) + ' – ' + hms(p.t * 1.025) : 'après 2–3 semaines';
     const lab = $('#s-plan .goal-l > .mono'); if (lab) lab.textContent = course ? 'Objectif principal' : 'Ton objectif';
-    const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine';
-    const now = $('#s-plan .ph-now'); if (now) now.style.left = '1%';
     setNoPlan(false);
   }
   function planSteps() {
@@ -1125,7 +1126,6 @@
       if (EP && window.TempoPlan && window.TempoPlan.load) window.TempoPlan.load(EP);
       persist(EP, 'plan');
       window.TempoNav.go('plan');
-      setTimeout(() => { const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine'; }, 80);
       root.classList.add('out'); setTimeout(cleanup, 480 * sp);
     });
     requestAnimationFrame(frame);
@@ -1134,8 +1134,6 @@
   /* ---------- sortie vers l'appli ---------- */
   function personalize() {
     const name = O.prenom.trim();
-    const hello = $('#s-jour .hello .hi-n');
-    if (hello) hello.textContent = name ? name + '.' : 'à toi.';
     const av = $('#s-jour .avatar'); if (av) av.textContent = name ? name[0].toUpperCase() : '·';
     const mn = $('#s-moi .me-n'); if (mn) mn.textContent = name || 'Toi';
     const ma = $('#s-moi .me-av'); if (ma) ma.textContent = name ? name[0].toUpperCase() : '·';

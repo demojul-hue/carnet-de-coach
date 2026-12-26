@@ -29,12 +29,7 @@
 <link rel="stylesheet" href="prod.css">
 <link rel="stylesheet" href="coach.css">
 <link rel="stylesheet" href="analyses.css">
-<script type="importmap">
-{ "imports": {
-  "three": "./vendor/three/three.module.js",
-  "three/addons/": "./vendor/three/addons/"
-} }
-</script>
+<link rel="stylesheet" href="epure.css">
 </head>
 <body>
 <div class="stage">
@@ -74,22 +69,17 @@
           <!-- 01 AUJOURD'HUI -->
           <section class="screen has-nav" id="s-jour" aria-label="Aujourd'hui" data-state="plan">
             <header class="top">
-              <span class="mono ink">Samedi 28 novembre</span>
+              <span class="jour-d"></span>
               <button type="button" class="avatar" data-tab="moi" aria-label="Moi">·</button>
             </header>
-            <div class="hello-row"><h1 class="hello k-lines">Bonjour</h1><span class="hello-obj" aria-hidden="true"><span class="gl-slot" id="gl-jour"></span></span></div>
+            <div class="hello-row"><h1 class="sr">Aujourd’hui</h1></div>
 
-            <!-- Disponibilité -->
+            <!-- Disponibilité : le chiffre, le mot, la jauge ; tout le reste (pourquoi, récupération, six cases) dans la fiche -->
             <button type="button" class="dispo" data-show="plan noobj" data-fiche="dispo" aria-label="Disponibilité du jour : pourquoi ?">
-              <span class="dispo-num k-vert">78</span>
+              <span class="dispo-num k-vert"></span>
               <span class="dispo-side">
-                <span class="mono">Disponibilité du jour</span>
-                <span class="dispo-etat">Prêt</span>
-                <span class="body-s grey">Bien récupéré, charge en hausse modérée.</span>
-                <span class="dispo-pied"><span class="batt" aria-hidden="true" data-v="pret">
-                  <span class="batt-body"><span class="batt-fill" style="width:78%"></span></span><span class="batt-cap"></span>
-                </span>
-                <span class="why mono ink">Pourquoi ? <span class="arr">→</span></span></span>
+                <span class="dispo-etat"></span>
+                <span class="batt" aria-hidden="true" data-v="pret"><span class="batt-body"><span class="batt-fill" style="width:0"></span></span><span class="batt-cap"></span></span>
               </span>
             </button>
 
@@ -106,60 +96,27 @@
             </div>
 
             <!-- Pas d'objectif : la carte qui mène au plan -->
-            <div class="sec-h" data-show="noobj deb"><span class="mono">Ton plan</span><span class="mono">pas encore d'objectif</span></div>
             <button type="button" class="goal-btn" data-show="noobj deb" data-goal-open>
               <span>Définir un objectif</span><span class="arr" aria-hidden="true">→</span>
             </button>
-            <p class="serif coach reveal k-words" data-show="noobj">En attendant, cours comme d'habitude : chaque sortie affine ton profil.</p>
 
-            <!-- Séance du jour : la carte -->
-            <div class="sec-h" data-show="plan"><span class="mono">Ta séance</span><span class="mono">Semaine 6 sur 25 · développement</span></div>
-            <article class="card fam-seuil" id="card-today" data-show="plan">
-              <i class="card-band" aria-hidden="true"></i>
+            <!-- Séance du jour : toucher la carte ouvre le détail (pourquoi, étapes, repères) -->
+            <article class="card fam-facile" id="card-today" data-show="plan">
               <div class="card-in">
-                <div class="row-between"><span class="mono ink">Aujourd'hui</span><span class="fam-tag"><i aria-hidden="true"></i>Seuil</span></div>
-                <h2 class="card-t">Seuil<br>3 × 10 min</h2>
-                <dl class="card-kv">
-                  <div><dt class="mono">Distance</dt><dd>13,2 km</dd></div>
-                  <div><dt class="mono">Durée</dt><dd>64 min</dd></div>
-                  <div><dt class="mono">Allure</dt><dd>3:55</dd></div>
-                </dl>
+                <div class="row-between"><span class="fam-tag"></span><span class="card-st"></span></div>
+                <h2 class="card-t"></h2>
+                <dl class="card-kv"></dl>
                 <div class="profile" data-profile="1" aria-hidden="true"></div>
-                <button type="button" class="card-more" aria-expanded="false" aria-controls="etapes-today"><span>Les étapes</span><i aria-hidden="true"></i></button>
-                <ol class="etapes" id="etapes-today" hidden></ol>
-                <button type="button" class="renfo-line" data-fiche="renfo">
-                  <span class="plus" aria-hidden="true">+</span>
-                  <span><b>Renfo</b><span class="grey">gainage, mollets, hanches</span></span>
-                  <span class="arr" aria-hidden="true">→</span>
-                </button>
-                <div class="card-actions">
-                  <button type="button" class="pill" data-fiche="fit">Vers la montre</button>
-                  <button type="button" class="pill ghost" data-fiche="seance">Détail</button>
-                </div>
-                <button type="button" class="feel-link" data-ressenti><span><b>Ton ressenti</b><span class="grey">fatigue, douleur, pas le temps, malade, blessé</span></span><span class="arr" aria-hidden="true">→</span></button>
+                <button type="button" class="renfo-line" data-fiche="renfo"><b>Renfo</b><span class="arr" aria-hidden="true">›</span></button>
+                <div class="card-actions"><button type="button" class="pill" id="card-go" data-fiche="fit">Envoyer à la montre</button></div>
+                <button type="button" class="feel-link" data-ressenti>Je ne me sens pas bien</button>
               </div>
             </article>
 
-            <article class="card mini-card fam-longue" data-show="plan">
-              <i class="card-band" aria-hidden="true"></i>
-              <div class="card-in">
-                <div class="row-between"><span class="mono">Demain · dimanche</span><span class="fam-tag"><i aria-hidden="true"></i>Longue</span></div>
-                <div class="row-between baseline"><span class="mini-t">Sortie longue</span><span class="mini-v">18 km</span></div>
-                <span class="body-s grey">à 4:31–5:03/km, les 3 derniers km à l'allure marathon.</span>
-              </div>
-            </article>
-            <button type="button" class="link-row" data-show="plan" data-tab="plan"><span>Voir le plan de la semaine</span><span class="arr" aria-hidden="true">→</span></button>
-
-            <!-- Six indicateurs -->
-            <div class="sec-h reveal" data-show="plan noobj"><span class="mono">Ton corps aujourd'hui</span><span class="mono">touche une case</span></div>
-            <div class="cases reveal" id="cases" data-show="plan noobj"></div>
-
-            <!-- Coach -->
-            <p class="serif coach reveal k-words" data-show="plan">Tes deux dernières séances de qualité sont dans la cible. Garde la même retenue sur le premier bloc.</p>
-
-            <!-- Les dernières séances jugées sont dans la rubrique Analyses (analyses.js), retirées d'ici le 20 déc. 2026 (demande de judo) -->
-            <button type="button" class="link-row" data-show="plan noobj" data-histo><span>Toutes tes séances</span><span class="arr" aria-hidden="true">→</span></button>
-            <button type="button" class="link-row" id="sm-plan" data-show="plan noobj" data-sortie><span>Ajouter une sortie sans montre</span><span class="arr" aria-hidden="true">→</span></button>
+            <!-- Demain, puis la semaine (jour.js) -->
+            <button type="button" class="row-l" id="demain" data-show="plan" data-tab="plan"><span><small>Demain</small><b></b></span><b class="row-v"></b></button>
+            <button type="button" class="row-l row-1" data-show="noobj" data-histo><b>Toutes tes séances</b><span class="arr" aria-hidden="true">›</span></button>
+            <button type="button" class="row-l row-1" id="sm-plan" data-show="noobj" data-sortie><b>Ajouter une sortie sans montre</b><span class="arr" aria-hidden="true">›</span></button>
 
             <!-- Débutant : premières sorties et suite facultative -->
             <div class="sec-h reveal" data-show="deb"><span class="mono">Tes sorties</span><span class="mono" id="deb-n">aucune pour l'instant</span></div>
@@ -175,49 +132,46 @@
               <li class="li-b" id="deb-profil" hidden><button type="button" class="tg-b" data-ob-goto="profil"><span><b>Compléter ton profil</b><small></small></span><span class="arr" aria-hidden="true">→</span></button></li>
             </ul>
             <!-- Le mot du coach : le mot du jour, la page entière au toucher (coach.js) -->
-            <button type="button" class="mc-jour reveal" id="mc-jour" data-tab="coach" hidden></button>
+            <button type="button" class="row-l row-1" id="mc-jour" data-tab="coach" hidden></button>
           </section>
 
           <!-- 02 PLAN -->
           <section class="screen has-nav" id="s-plan" aria-label="Plan">
             <header class="top">
               <span class="wordmark">Plan</span>
-              <span class="mono r">Plan dynamique · revu chaque lundi<br>d'après tes séances</span>
+              <button type="button" class="ico-b" id="pl-regl-b" aria-label="Réglages du plan"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 7h2.5M10.500 7H19M3 15h8.500M16.500 15H19"/><circle cx="8" cy="7" r="2.500"/><circle cx="14" cy="15" r="2.500"/></svg></button>
               <button type="button" class="avatar" data-tab="moi" aria-label="Moi">·</button>
             </header>
             <article class="goal">
               <div class="goal-l">
                 <span class="mono">Objectif principal</span>
-                <h2 class="goal-t k-lines">Ton objectif</h2>
+                <h2 class="goal-t"></h2>
+                <p class="goal-d"></p>
                 <div class="goal-kv">
-                  <div><span class="mono n">Visé</span> <span class="v">—</span></div>
-                  <div><span class="mono n">Estimé aujourd'hui</span> <span class="v acc">—</span></div>
+                  <div hidden><span class="n">Visé</span> <span class="v">—</span></div>
+                  <div><span class="n">Estimé aujourd’hui</span> <span class="v">—</span></div>
                 </div>
               </div>
-              <div class="goal-n k-vert"></div>
-              <span class="goal-u mono">semaines</span>
             </article>
-            <div class="phases" role="img" aria-label="Phases du plan : base, développement en cours, spécifique, affûtage">
-              <div class="ph-b" style="flex:5"><i></i><span>Base</span></div>
-              <div class="ph-b on" style="flex:7"><i></i><span>Développement</span></div>
-              <div class="ph-b" style="flex:10"><i></i><span>Spécifique</span></div>
-              <div class="ph-b" style="flex:3"><i></i><span>Affûtage</span></div>
-              <b class="ph-now" style="left:22%"></b>
-            </div>
+            <!-- ici : les semaines du plan (plan.js) -->
             <div class="wk-head">
-              <button type="button" class="wk-arrow" id="wk-prev" aria-label="Semaine précédente">←</button>
-              <div class="wk-title"><span class="mono" id="wk-k">Semaine 6 sur 25 · cette semaine</span><span class="wk-km" id="wk-km">68,5 km · 6 sorties</span></div>
-              <button type="button" class="wk-arrow" id="wk-next" aria-label="Semaine suivante">→</button>
+              <h3 id="wk-k"></h3>
+              <button type="button" class="wk-arrow" id="wk-prev" aria-label="Semaine précédente">‹</button>
+              <button type="button" class="wk-arrow" id="wk-next" aria-label="Semaine suivante">›</button>
+              <span class="wk-km" id="wk-km"></span>
             </div>
-            <div class="wk-bar" id="wk-bar" aria-hidden="true"></div>
             <ol class="days" id="days"></ol>
-            <p class="serif coach reveal k-words">Cette semaine, on allonge le travail au seuil de cinq minutes. La sortie longue reste facile : c'est elle qui construit l'endurance du marathon.</p>
-            <div class="sec-h reveal"><span class="mono">Réglages du plan</span><span class="mono">appliqués lundi</span></div>
-            <ul class="toggles2 reveal">
-              <li><span><b>Renfo dans le plan</b><small>20 à 40 min selon la période</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Renfo dans le plan"></button></li>
-              <li><span><b>Accès à une piste</b><small>répétitions courtes au temps sinon</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Accès à une piste"></button></li>
-              <li class="li-b"><button type="button" class="tg-b" data-jours><span><b>Jours de sortie</b><small id="jours-txt">à choisir dans ton objectif</small></span><span class="arr" aria-hidden="true">→</span></button></li>
-            </ul>
+            <button type="button" class="row-l row-1" id="wk-plus"><b>Le détail de la semaine</b><span class="arr" aria-hidden="true">›</span></button>
+            <!-- Réglages : rangés derrière l'icône du haut, ouverts dans la fiche (plan.js) -->
+            <div id="pl-regl" hidden>
+              <button type="button" class="row-l row-1 goal-edit" data-goal-open><b>Modifier l’objectif ou ajouter une course</b><span class="arr" aria-hidden="true">›</span></button>
+              <ul class="toggles2">
+                <li class="li-b"><button type="button" class="tg-b" data-jours><span><b>Jours de sortie</b><small id="jours-txt">à choisir dans ton objectif</small></span><span class="arr" aria-hidden="true">›</span></button></li>
+                <li><span><b>Renfo dans le plan</b><small>20 à 40 min selon la période</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Renfo dans le plan"></button></li>
+                <li><span><b>Accès à une piste</b><small>répétitions courtes au temps sinon</small></span><button type="button" class="sw-t" role="switch" aria-checked="true" aria-label="Accès à une piste"></button></li>
+              </ul>
+              <div id="pl-regl-x"></div>
+            </div>
           </section>
 
           <!-- 04 MUSCU -->
@@ -285,7 +239,7 @@
               <button type="button" role="tab" data-pg="plus" aria-selected="false">Plus</button>
             </div>
             <!-- Sorties : le bilan complet et chaque sortie jugée (bilan.js, analyses.js) -->
-            <div id="pg-sorties"><div id="an-bilan"></div><div id="an"></div></div>
+            <div id="pg-sorties"><div id="an-bilan"></div><div id="an"></div><button type="button" class="link-row" data-histo><span>Toutes tes séances</span><span class="arr" aria-hidden="true">→</span></button></div>
             <div class="pg-hero">
               <div class="vnum k-vert pg-n"></div>
               <div class="pg-side">
@@ -421,7 +375,6 @@
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();
 </script>
-<script type="module" src="gl.js"></script>
 <script>
 /* Mise à jour : la nouvelle version (service worker) prend la main en arrière-plan ; on recharge alors la page une fois,
    sinon l'appli rouverte depuis les applis récentes garde l'ancien code. Recherche d'une mise à jour à chaque retour au premier plan. */

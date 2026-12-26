@@ -29,12 +29,6 @@ function countTo(el, to, dec, delay, suf = '') {
   requestAnimationFrame(step);
 }
 
-/* GL : la Foulée, petite, liée à la disponibilité */
-let glPending = null;
-function mountGL(slot, kind, opts) { if (window.TempoGL && window.TempoGL.ready) window.TempoGL.mount(slot, kind, opts); else glPending = { slot, kind, opts }; }
-addEventListener('tempo-gl-ready', () => { window.TempoGL.setSpeed(S); if (glPending && glPending.slot.closest('.screen.active')) window.TempoGL.mount(glPending.slot, glPending.kind, glPending.opts); glPending = null; });
-const unmountGL = () => { glPending = null; window.TempoGL && window.TempoGL.unmount(); };
-
 /* ================= Données d'exemple (mêmes notions que l'appli) ================= */
 const V = window.TempoVrai || {};
 // vraies données (app/src/v2) : séance du jour, six cases, dernières séances ; rien d'inventé quand elles manquent
@@ -46,7 +40,11 @@ const DEBRIEF = V.debrief || []
 // Sans objectif : pas de consigne à comparer, mais Tempo juge ce que la séance a stimulé, d'après ses propres données
 const DEBRIEF_FREE = V.debrief || []
 const FICHES = {
-  dispo: () => (V.dispo ? { k: 'Disponibilité du jour', t: V.dispo.titre, b: `<div class="big">${V.dispo.score}<span style="font-size:1.5rem;letter-spacing:0"> / 100</span></div><p>${V.dispo.phrase}</p><div class="kv">${V.dispo.kv.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p>` } : { k: 'Disponibilité du jour', t: 'Pas assez de données', b: '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>' }),
+  // tout ce que l'écran ne dit plus : le pourquoi, la récupération, les six cases, puis les mesures qui n'y sont pas
+  dispo: () => { const D = V.dispo, plus = D ? D.kv.filter(([a]) => /VFC|Sommeil|Stress/.test(a)) : [];
+    return { k: 'Disponibilité du jour', t: D ? D.titre : 'Pas assez de données', b: `${D ? `<div class="big">${D.score}<span style="font-size:1.5rem;letter-spacing:0"> / 100</span></div><p>${D.phrase}</p>${D.recup ? `<p class="dispo-recup">${D.recup}</p>` : ''}` : '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>'}
+      ${casesHTML()}${plus.length ? `<div class="kv">${plus.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>` : ''}
+      <details class="plus-d"><summary>D’où vient ce chiffre</summary><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p></details>` }; },
   renfo: () => { const P = window.TempoPlan, k = P && P.renfoKey ? P.renfoKey(P.NOW, P.TODAY) : null; return { k: 'Renfo dans le plan' + (k ? ' · ' + P.RF_MIN[k] + ' min' : ''), t: k ? P.RF_T[k] : 'Renfo', b: `<p>Les exercices, en images et expliqués, sont dans Muscu.</p><button type="button" class="pill" data-tab="muscu">Voir les exercices</button>` }; },
   // la séance du jour, structurée : envoi direct au calendrier COROS (serveur, essai à blanc d'abord) ou fichier .fit pour Garmin
   fit: () => { const M = V.montre, D = window.TempoDonnees || {}, O = (V.profil && V.profil.O) || {}, coros = D.connecte && D.connecte() && (O.brand === 'coros' || (V.reliees || []).includes('coros'));
@@ -58,20 +56,24 @@ const FICHES = {
       <p class="ex-h mono">Pour une montre Garmin</p>
       <ol class="nl-note"><li><span>Branche la montre à un ordinateur avec son câble.</span></li><li><span>Copie le fichier dans le dossier GARMIN, puis NewFiles.</span></li><li><span>Débranche : la séance est dans Entraînement › Entraînements.</span></li></ol>` }; },
   noplan: () => ({ k: 'Ton plan', t: 'Pourquoi pas encore de plan ?', b: `<p>Un plan se construit à rebours depuis une course. Sans elle, Tempo devrait inventer une date, une distance et un chrono : il ne le fait pas.</p><div class="kv"><span>La date</span><span>nombre de semaines</span><span>La distance</span><span>séances clés</span><span>Le chrono visé</span><span>facultatif, estimé sinon</span><span>Le lieu</span><span>météo probable</span><span>Tes disponibilités</span><span>jours, piste, biquotidien</span></div><p class="serif">En attendant, chaque sortie compte : Tempo garde ton profil à jour.</p><p class="src">Le plan est ensuite revu chaque lundi d'après tes séances.</p>` }),
-  seance: () => { const x = V.seance || {}; return { k: (x.jour ? x.jour.charAt(0).toUpperCase() + x.jour.slice(1) : '') + (x.semaine ? ' · semaine ' + x.semaine : ''), t: x.t || 'Séance', b: `<div class="kv"><span>Distance</span><span>${x.km != null ? String(x.km).replace('.', ',') + ' km' : '—'}</span><span>Durée</span><span>${x.min ? x.min + ' min' : '—'}</span><span>Zone</span><span>${x.zone || '—'}</span><span>Cardio</span><span>${x.hr || '—'}</span></div><button type="button" class="pill ghost" data-tab="plan">Voir dans le plan</button>` }; },
+  // la séance en entier : ce qui la rend réussie, les étapes, le pourquoi ; l'écran n'en garde que l'essentiel
+  seance: () => { const x = V.seance || {}, J = window.TempoJour ? window.TempoJour.pourquoi() : null, S = SEG();
+    return { k: (x.jour ? x.jour.charAt(0).toUpperCase() + x.jour.slice(1) : '') + (x.semaine ? ' · semaine ' + x.semaine : ''), t: x.t || 'Séance', b: `<div class="kv"><span>Distance</span><span>${x.km ? String(x.km).replace('.', ',') + ' km' : '—'}</span><span>Durée</span><span>${x.min ? x.min + ' min' : '—'}</span><span>Zone</span><span>${x.zone || '—'}</span><span>Cardio</span><span>${x.hr || '—'}</span></div>
+      ${J ? `<h3 class="f-h">Réussie si</h3><ul class="f-l">${J.reussie.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
+      ${S.length > 1 ? `<h3 class="f-h">Les étapes</h3><ol class="etapes" id="etapes-today">${S.map((s) => `<li class="${s.k}"><i></i><span><b>${s.t}</b> <span class="k">${s.m} min</span></span><span class="k">${s.s.replace(/^\d+ min /, '')}</span></li>`).join('')}</ol>` : ''}
+      ${J ? `<h3 class="f-h">Pourquoi</h3><p>${J.pourquoi}</p>` : ''}${V.phraseCoach ? `<p class="serif">${V.phraseCoach}</p>` : ''}
+      <button type="button" class="pill ghost" data-tab="plan">Voir dans le plan</button>` }; },
 };
 
 /* ================= Construction ================= */
 function buildProfile(el) { el.innerHTML = SEG().map((s) => `<span class="b ${s.k === 'w' ? 'w' : ''}" style="flex:${s.m};height:${s.k === 'w' ? 100 : s.k === 'e' ? 34 : 18}%"></span>`).join(''); }
-function spark(seed, up) { let d = ''; for (let i = 0; i <= 10; i++) { const y = 14 - (up ? i * 0.9 : 4) - Math.sin(i + seed) * 2 - rnd(seed + i) * 2; d += (i ? 'L' : 'M') + (i * 4.4).toFixed(1) + ' ' + y.toFixed(1); } return `<svg class="spark" viewBox="0 0 44 18" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1"/></svg>`; }
+const casesHTML = () => (CASES.length ? `<div class="cases" id="cases">${CASES.map((c, i) => `<button type="button" class="case" data-case="${i}"><span class="ct">${c.t}</span><span class="ce"><i class="${c.e}"></i>${c.w}</span><span class="cv">${fmtCase(c)}</span></button>`).join('')}</div>` : '');
 function buildSeance() {
   buildProfile($('#card-today .profile'));
-  $('#etapes-today').innerHTML = SEG().map((s) => `<li class="${s.k}"><i></i><span><b>${s.t}</b> <span class="k">${s.m} min</span></span><span class="k">${s.s.replace(/^\d+ min /, '')}</span></li>`).join('');
 }
 document.addEventListener('tempo-plan-maj', buildSeance); // séance du jour changée dans Plan
 function build() {
   buildSeance();
-  $('#cases').innerHTML = CASES.map((c, i) => `<button type="button" class="case" data-case="${i}"><span class="cv" data-i="${i}">0</span><span class="ct">${c.t}</span><span class="ce"><i class="${c.e}"></i>${c.w}</span>${spark(i * 5, i % 2 === 0)}</button>`).join('');
   if ($('#debrief')) $('#debrief').innerHTML = DEBRIEF.map((x) => `<button type="button" class="dcard fam-${x.f}" role="listitem"><i class="card-band"></i><span class="din"><span class="dk">${x.d}</span><span class="dt">${x.t}</span><span class="dv">${x.v}</span><span class="verdict-w v-${x.vd}"><i></i>${x.w}</span><span class="dr">${x.r}</span></span></button>`).join('');
   if ($('#debrief-free')) $('#debrief-free').innerHTML = DEBRIEF_FREE.map((x) => `<button type="button" class="dcard fam-${x.f}" role="listitem"><i class="card-band"></i><span class="din"><span class="dk">${x.d}</span><span class="dt">${x.t}</span><span class="dv">${x.v}</span><span class="verdict-w v-${x.vd}"><i></i>${x.w}</span><span class="dr">${x.r}</span></span></button>`).join('');
   // fiches
@@ -86,20 +88,8 @@ function build() {
     const t = e.target.closest('[data-tab]'); if (t) { go(t.dataset.tab); return; }
     if (e.target.closest('#sheet-close') || e.target.closest('#scrim')) closeSheet();
   });
-  // étapes : la carte s'ouvre
-  const more = $('#card-today .card-more'), list = $('#etapes-today');
-  more.addEventListener('click', () => {
-    const open = more.getAttribute('aria-expanded') !== 'true';
-    more.setAttribute('aria-expanded', open);
-    if (open) {
-      list.hidden = false; const h = list.scrollHeight;
-      A(list, [{ height: '0px' }, { height: h + 'px' }], { d: 600, e: E.io, fill: 'none' });
-      $$('li', list).forEach((li, i) => A(li, [{ opacity: 0, transform: 'translateX(-14px)' }, { opacity: 1, transform: 'none' }], { d: 500, delay: 120 + i * 50 }));
-    } else {
-      const h = list.offsetHeight;
-      A(list, [{ height: h + 'px' }, { height: '0px' }], { d: 450, e: E.io, fill: 'none' }).onfinish = () => { list.hidden = true; };
-    }
-  });
+  // la carte entière ouvre le détail de la séance ; ses boutons gardent leur rôle
+  $('#card-today').addEventListener('click', (e) => { if (e.target.closest('button,a')) return; const F = FICHES.seance(); openSheet(F.k, F.t, F.b); });
 }
 const fmtCase = (x) => x.txt != null ? String(x.txt).replace(/^-/, '−') : (x.pre || '') + x.v.toFixed(x.dec).replace('.', ',') + (x.suf || '');
 
@@ -142,7 +132,7 @@ function closeSheet() {
   fermeture = A(sh, [{ transform: de }, { transform: 'translateY(100%)' }], { d: 300, e: E.io });
   fermeture.onfinish = () => { fermeture = null; sh.hidden = true; sc.hidden = true; sh.style.transform = ''; sh.getAnimations({ subtree: true }).forEach((a) => a.cancel()); sc.getAnimations().forEach((a) => a.cancel()); if (window.TempoRetour) TempoRetour.inertie(); if (lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus({ preventScroll: true }); };
 }
-window.TempoFiche = { ouvrir: openSheet, fermer: closeSheet };
+window.TempoFiche = { ouvrir: openSheet, fermer: closeSheet, fiche: (id) => { const F = FICHES[id](); openSheet(F.k, F.t, F.b); } };
 { // tirer la fiche vers le bas
   const h = $('#sheet-h'), sh = $('#sheet'); let y0 = null, dy = 0;
   h.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; dy = 0; h.setPointerCapture(e.pointerId); });
@@ -168,12 +158,6 @@ function watchReveals(screen) {
     seen.add(en.target); const el = en.target;
     A(el, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { d: 900 });
     if (el.classList.contains('k-words')) wordsIn(el, 120);
-    if (el.id === 'cases') $$('.case', el).forEach((c, i) => {
-      const x = CASES[i], v = $('.cv', c);
-      A(c, [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 120 + i * 70 });
-      if (x.txt != null && !/^[−+-]?\d/.test(x.txt)) v.textContent = x.txt; else { setTimeout(() => countTo(v, x.v, x.dec, 0, x.suf || ''), (200 + i * 70) * S); setTimeout(() => { v.textContent = fmtCase(x); }, (1600 + i * 70) * S); }
-      const p = $('.spark path', c); const L = p.getTotalLength(); p.style.strokeDasharray = L; A(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1000, delay: 300 + i * 70 });
-    });
     extraReveal(el);
     if (el.classList.contains('debrief')) $$('.dcard', el).forEach((c, i) => A(c, [{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { d: 800, delay: 100 + i * 70 }));
   }), { root: screen, threshold: 0.15 });
@@ -184,92 +168,27 @@ const SCREENS = {
     enter(el) {
       const d = enterDelay;
       A($('.top', el), [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d });
-      linesIn($('.hello', el), d + 50);
       vertIn($('.dispo-num', el), d + 350);
       A($('.dispo-etat', el), [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 700, delay: d + 650 });
-      $$('.dispo-side > .mono, .dispo-side > .body-s, .why', el).forEach((x, i) => A(x, [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d + 700 + i * 80 }));
       // la batterie se remplit jusqu'au vrai score
       const sc = Math.max(0, Math.min(100, parseFloat($('.dispo-num', el)?.textContent) || 0));
       A($('.batt-fill', el), [{ width: '0%' }, { width: sc + '%' }], { d: 1400, delay: d + 800, e: E.io });
-      mountGL($('#gl-jour'), 'stride', { tension: jstate === 'deb' ? 0.5 : 0.78 });
       $$('.goal-btn', el).forEach((c) => A(c, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { d: 900, delay: d + 500 }));
       const card = $('#card-today');
       A(card, [{ opacity: 0, transform: 'translateY(40px) scale(.98)' }, { opacity: 1, transform: 'none' }], { d: 1000, delay: d + 900 });
-      A($('.card-band', card), [{ transform: 'scaleX(0)' }, { transform: 'none' }], { d: 900, delay: d + 1100, e: E.io });
       A($('.card-t', card), [{ clipPath: 'inset(0 0 100% 0)', transform: 'translateY(10px)' }, { clipPath: 'inset(0 0 0 0)', transform: 'none' }], { d: 900, delay: d + 1200 });
       $$('.profile .b', card).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: d + 1400 + i * 60, e: E.back }));
       A($('.renfo-line', card), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 700, delay: d + 1600 });
-      A($('.mini-card', el), [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { d: 900, delay: d + 1300 });
-      $$('.sec-h:not(.reveal), .link-row', el).forEach((x, i) => A(x, [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d + 850 + i * 200 }));
+      $$('.sec-h:not(.reveal), .row-l', el).forEach((x, i) => A(x, [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d + 850 + i * 120 }));
       watchReveals(el);
-    },
-    leave() { unmountGL(); }
+    }
   }
 };
 
 /* ================= Écrans 02 à 07 ================= */
 const fr1 = (n, d = 0) => n.toFixed(d).replace('.', ',');
 const famOf = { e: 'facile', q: 'seuil', v: 'vo2', l: 'longue', r: 'repos' };
-const WEEKS_PLAN = {
-  5: { km: '54 km · 5 sorties', days: [
-    ['L', 16, 'Footing', 'fait · 5:24/km', 8, 'e', 'ok', 'Dans la cible', ''],
-    ['M', 17, 'VMA 10 × 400 m', 'fait · 4:58/km de moyenne', 10.2, 'v', 'ok', 'Dans la cible', 'Renfo'],
-    ['M', 18, 'Repos', '', 0, 'r', '', '', 'Renfo'],
-    ['J', 19, 'Tempo 2 × 15 min', 'fait · 4:31/km', 14.1, 'q', 'ok', 'Dans la cible', ''],
-    ['V', 20, 'Footing', 'manqué', 0, 'e', 'mid', 'Manquée', ''],
-    ['S', 21, 'Repos', '', 0, 'r', '', '', ''],
-    ['D', 22, 'Sortie longue progressive', 'fait · 5:02/km', 24, 'l', 'ok', 'Dans la cible', '']] },
-  6: { km: '68,5 km · 6 sorties', days: [
-    ['L', 23, 'Endurance et lignes droites', 'fait · 5:02/km, trop vite', 8, 'e', 'mid', 'À côté', '', 'Le but était de rester à 5:20 : la vitesse sert aux lignes droites, pas au footing.'],
-    ['M', 24, 'Fractionné 6 × 1000 m', 'fait · répétitions à ±3 s', 12, 'v', 'ok', 'Dans la cible', 'Renfo', 'Développe la VO2 max ; les 1000 m à 3:34 sont ton allure I (VDOT 54,8).'],
-    ['M', 25, 'Repos', 'renfo 20 min fait', 0, 'r', '', '', 'Renfo', 'Une journée sans course après le fractionné : la fatigue récente redescend.'],
-    ['J', 26, 'Endurance fondamentale', 'fait · 5:12/km', 10, 'e', 'ok', 'Dans la cible', '', 'Du volume facile : il construit l\'endurance sans ajouter de fatigue.'],
-    ['V', 27, 'Footing récupération', 'fait · 5:31/km', 7.3, 'e', 'ok', 'Dans la cible', '', 'Délier les jambes avant le seuil de samedi.'],
-    ['S', 28, 'Seuil 3 × 10 min', 'aujourd\'hui · 3:55/km', 13.2, 'q', 'today', 'Prévu', 'Renfo', 'On passe de 25 à 30 min au seuil : c\'est l\'allure qui porte le marathon.'],
-    ['D', 29, 'Sortie longue', 'prévue · 5:15/km, fin à l\'allure marathon', 18, 'l', 'p', 'Prévu', '', 'L\'endurance du marathon. Les 3 derniers km à 4:37 habituent les jambes à l\'allure visée.']] },
-  7: { km: '73 km · 6 sorties', days: [
-    ['L', 30, 'Footing', 'prévu · 5:25/km', 8, 'e', 'p', 'Prévu', ''],
-    ['M', 1, 'Seuil 4 × 8 min', 'prévu · 3:55/km', 13, 'q', 'p', 'Prévu', 'Renfo'],
-    ['M', 2, 'Repos', '', 0, 'r', '', '', 'Renfo'],
-    ['J', 3, 'Endurance fondamentale', 'prévu · 5:15/km', 12, 'e', 'p', 'Prévu', ''],
-    ['V', 4, 'Footing récupération', 'prévu · 5:30/km', 7, 'e', 'p', 'Prévu', ''],
-    ['S', 5, 'Côtes 8 × 1 min', 'prévu', 11, 'v', 'p', 'Prévu', ''],
-    ['D', 6, 'Sortie longue', 'prévu · 22 km à 5:15/km', 22, 'l', 'p', 'Prévu', '']] }
-};
-let curWeek = 6;
-function renderWeek(dir) {
-  return; // semaine d'exemple du prototype : l'écran Plan est rendu par plan.js avec le vrai plan
-  const W = WEEKS_PLAN[curWeek];
-  $('#wk-k').textContent = `Semaine ${curWeek} sur 25` + (curWeek === 6 ? ' · cette semaine' : curWeek < 6 ? ' · passée' : ' · à venir');
-  $('#wk-km').textContent = W.km;
-  const max = 24;
-  $('#wk-bar').innerHTML = W.days.map((d) => `<i class="${d[5] === 'q' || d[5] === 'v' ? 'q' : ''} ${d[6] === 'p' || d[6] === 'today' ? 'p' : ''}" style="height:${d[4] ? Math.max(8, d[4] / max * 100) : 3}%"></i>`).join('');
-  $('#days').innerHTML = W.days.map((d, i) => {
-    const [dl, dn, t, s, km, f, st, w, renfo, why] = d;
-    const rep = f === 'r';
-    const stC = st === 'ok' ? 'ok' : st === 'mid' ? 'mid' : 'p';
-    return `<li><button type="button" class="dc fam-${famOf[f]} ${rep ? 'repos' : ''} ${st === 'today' ? 'today' : ''}" aria-expanded="false" data-i="${i}">
-      <span class="dd">${dl}<b>${dn}</b></span>
-      <span><span class="dt2">${t}</span>${s ? `<span class="ds">${s}</span>` : ''}${renfo ? `<span class="chips2"><span class="chip2 r">+ Renfo 20 min</span></span>` : ''}</span>
-      <span class="dk2">${km ? `<span class="km2">${fr1(km, km % 1 ? 1 : 0)} km</span>` : ''}${w ? `<span class="st2"><i class="${stC}"></i>${w}</span>` : ''}</span>
-      ${why ? `<span class="why2" hidden><b>Pourquoi</b> — ${why}</span>` : ''}
-    </button></li>`;
-  }).join('');
-  const dx = dir ? dir * 40 : 0;
-  $$('#days li').forEach((li, i) => A(li, [{ opacity: 0, transform: `translateX(${dx}px) translateY(${dir ? 0 : 18}px)` }, { opacity: 1, transform: 'none' }], { d: 650, delay: 80 + i * 55 }));
-  $$('#wk-bar i').forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: i * 50, e: E.back }));
-  A($('.wk-km'), [{ opacity: 0, transform: `translateX(${dx * 0.5}px)` }, { opacity: 1, transform: 'none' }], { d: 500 });
-}
 function buildPlan() {
-  $('#wk-prev').addEventListener('click', () => { if (curWeek > 5) { curWeek--; renderWeek(-1); } });
-  $('#wk-next').addEventListener('click', () => { if (curWeek < 7) { curWeek++; renderWeek(1); } });
-  $('#days').addEventListener('click', (e) => {
-    const b = e.target.closest('.dc'); if (!b) return;
-    const w = $('.why2', b); if (!w) return;
-    const open = b.getAttribute('aria-expanded') !== 'true';
-    b.setAttribute('aria-expanded', open); w.hidden = !open;
-    if (open) A(w, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { d: 450 });
-  });
   document.addEventListener('click', (e) => { const s = e.target.closest('.sw-t'); if (s) s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true'); });
 }
 
@@ -401,11 +320,7 @@ Object.assign(SCREENS, {
   plan: {
     enter(el) {
       const d = enterDelay;
-      linesIn($('.goal-t', el), d + 100);
-      vertIn($('.goal-n', el), d + 250);
       $$('.goal-kv > div', el).forEach((x, i) => A(x, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: d + 500 + i * 100 }));
-      $$('.ph-b i', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)', transformOrigin: 'left' }, { transform: 'none', transformOrigin: 'left' }], { d: 700, delay: d + 500 + i * 120, e: E.io }));
-      A($('.ph-now', el), [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: d + 1100 });
       watchReveals(el);
     }
   },
@@ -567,7 +482,7 @@ function panels(id) {
   $('#mini-state').textContent = 'État : ' + JLABEL[jstate];
 }
 $('#steps').innerHTML = STEPS.map(([n, t, id, d]) => `<li data-id="${id}"><span class="n">${n}</span><button type="button" class="steplink" data-tab="${id}">${t}</button><span class="st">à valider</span><small>${d}</small></li>`).join('');
-function setSlow(on) { S = on ? 3 : 1; document.documentElement.style.setProperty('--s', S); ['#slowmo', '#mini-slow'].forEach((s) => $(s).setAttribute('aria-pressed', on)); window.TempoGL && window.TempoGL.setSpeed(S); }
+function setSlow(on) { S = on ? 3 : 1; document.documentElement.style.setProperty('--s', S); ['#slowmo', '#mini-slow'].forEach((s) => $(s).setAttribute('aria-pressed', on)); }
 $('#slowmo').addEventListener('click', () => setSlow(S === 1));
 $('#mini-slow').addEventListener('click', () => setSlow(S === 1));
 $('#replay').addEventListener('click', replayCur);
