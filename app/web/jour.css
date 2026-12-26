@@ -1,33 +1,32 @@
 /* Aujourd'hui · v3 */
-.cmp3{display:grid;grid-template-columns:1.3fr 1fr 1fr;border-top:1px solid var(--ink);margin:2px 0 14px}
-.cmp3 span{padding:9px 0;border-bottom:1px solid var(--line);font-size:0.875rem}
-.cmp3 span.h{font:0.75rem var(--mono);color:var(--grey);padding:6px 0}
+.cmp3{display:grid;grid-template-columns:1.3fr 1fr 1fr;border-top:0;margin:2px 0 14px}
+.cmp3 span{padding:9px 0;border-bottom:1px solid var(--line);font-size:.875rem}
+.cmp3 span.h{font:.875rem var(--mono);color:var(--grey);padding:6px 0}
 .cmp3 span:nth-child(3n+2),.cmp3 span:nth-child(3n){text-align:right;font-variant-numeric:tabular-nums}
 .cmp3 .ok{font-weight:700}
-.cmp3 .off{font-weight:700;color:var(--acc)}
-.cmp3 .off::after{content:" ✕";font-size:0.75rem}
-.cmp3 .ok::after{content:" ✓";font-size:0.75rem;color:var(--grey)}
-.sheet .sci{border-left:2px solid var(--acc);padding:2px 0 2px 12px;margin:4px 0 12px}
-.sheet .sci p{font-family:var(--serif);font-style:italic;font-size:1.1875rem;line-height:1.22;margin:4px 0 0}
-.sheet .note-np{font-size:0.875rem;color:var(--grey)}
+.cmp3 .off{font-weight:700;color:var(--ink)}
+.cmp3 .off::after{content:" ✕";font-size:.875rem}
+.cmp3 .ok::after{content:" ✓";font-size:.875rem;color:var(--grey)}
+.sheet .sci{border-left:2px solid var(--ink);padding:2px 0 2px 12px;margin:4px 0 12px}
+.sheet .sci p{font-size:1rem;line-height:1.45;margin:4px 0 0}
+.sheet .note-np{font-size:.875rem;color:var(--grey)}
 .dcard{cursor:pointer;transition:transform .3s var(--out)}
 .dcard:hover{transform:translateY(-3px)}
 
 /* Sans plan : verdict de productivité */
 .v-prod i{background:var(--ink)}
-.v-part i{background:none;border:1.5px solid var(--acc)}
-.v-peu i{background:var(--acc)}
+.v-part i{background:none;border:1.5px solid var(--ink)}
+.v-peu i{background:var(--ink)}
 
 /* Séance du jour déjà faite : verdict sous les chiffres */
 #card-today.faite .card-kv dd:nth-of-type(1){color:var(--grey)}
 .fait-v{margin:12px 0 0;line-height:1.4}
 .fait-v b{margin-right:4px}
-.fait-v .vd-peu{color:var(--acc)}
 /* séance du jour allégée ou reportée par la disponibilité (core/seancedujour.ts) */
 .adapt-j{margin:12px 0 0;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .adapt-j p{margin:0;line-height:1.4}
-.adapt-j b{margin-right:4px;color:var(--acc)}
-.adapt-j-undo{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:22px;background:none;color:inherit;font-size:0.75rem;letter-spacing:.04em;cursor:pointer}
+.adapt-j b{margin-right:4px;color:var(--ink)}
+.adapt-j-undo{min-height:44px;padding:0 14px;border:1px solid currentColor;border-radius:20px;background:none;color:inherit;font-size:.875rem;letter-spacing:.04em;cursor:pointer}
 /* avis médical attendu, avant tout le reste */
-.sante-j{margin:14px 20px 0;padding:12px 14px;border:1px solid var(--acc);border-radius:14px}
-.sante-j p{margin:0 0 10px;font-size:.9375rem;line-height:1.4}
+.sante-j{margin:14px 20px 0;padding:12px 14px;border:1px solid var(--ink);border-radius:20px}
+.sante-j p{margin:0 0 10px;font-size:1rem;line-height:1.4}

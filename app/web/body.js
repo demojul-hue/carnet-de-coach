@@ -81,7 +81,7 @@ window.TempoBody = (() => {
     'prévention': [['Ce qui travaille', 'Des structures peu sollicitées par la course (muscles des tibias, capteurs d’équilibre de la cheville) qui encaissent pourtant chaque appui.'], ['Pour la course', 'Renforcer les maillons faibles répartit mieux les contraintes. Les preuves sont plus solides pour le renforcement en général que pour chaque exercice pris isolément.']],
     'mobilité': [['Ce qui travaille', 'L’amplitude des articulations (cheville, hanche) et les petits muscles du pied, qui règlent la façon dont chaque appui se pose.'], ['Pour la course', 'Quelques minutes de mobilité dynamique préparent aux séances rapides. Les étirements tenus longtemps juste avant l’effort n’apportent rien de plus.']]
   };
-  const html = (b, cls = 'bd') => `<details class="${cls}"><summary><span class="mono">Dans ton corps</span><b>${b.t}</b><i>+</i></summary><ol>${b.steps.map(([h, p]) => `<li><b>${h}</b><p>${p}</p></li>`).join('')}</ol><p class="bd-src mono">Sources : ${b.s.map((k) => S[k]).join(' · ')}.</p></details>`;
+  const html = (b, cls = 'bd') => `<details class="${cls}"><summary><b>${b.t}</b><i>+</i></summary><ol>${b.steps.map(([h, p]) => `<li><b>${h}</b><p>${p}</p></li>`).join('')}</ol>${window.TempoSources(b.s.map((k) => S[k]).join(' · ') + '.')}</details>`;
   const keyOf = (s) => {
     if (!s || s.f === 'race') return null;
     if (s.f === 'r') return 'repos';

@@ -45,7 +45,7 @@
     pfitzinger: 'Pfitzinger et Douglas, Advanced Marathoning, 3e éd. 2019',
     mujika: 'Mujika et Padilla 2003, Med Sci Sports Exerc 35:1182-1187 (affûtage)'
   };
-  const src = (ks) => `<p class="src mono">Source${ks.length > 1 ? 's' : ''} : ${[...new Set(ks)].map((k) => SRC[k]).join(' · ')}</p>`;
+  const src = (ks) => window.TempoSources([...new Set(ks)].map((k) => SRC[k]).join(' · '));
 
   /* ═════════ Allures et cardio (VDOT 54,8 · FC max 195 · seuils 160 et 170–179) ═════════ */
   const PACE = { E: [271, 303], REC: 312, M: 277, T: 235, I: 214, R: 200, K3: 207, K5: 216, K10: 227 }; // remplacées par celles du moteur quand un plan est créé
@@ -936,7 +936,7 @@ const un = (l) => `<details class="a-it"><summary><b>${l.title}</b><small>${l.ch
     // course non réalisable : ce qui tiendrait, proposé d'office ; « Garder ma course » le range (choix de judo, 25 déc. 2026)
     const A = pl.statut === 'non' && pl.alternative, garde = (() => { try { return localStorage.getItem('tempo-alt-garde') === String(pl.cree || ''); } catch (e) { return false; } })();
 const options = A ? `<p><span>Tu peux aussi garder ta course : le plan la prépare au mieux.</span></p>${A.dist ? `<button type="button" class="pill" data-alt-dist="${esc(A.dist)}">Passer à ${esc(A.nom)}</button>` : ''}${A.weeks ? '<button type="button" class="pill" data-goal-open>Choisir une course plus tard</button>' : ''}<button type="button" class="pill ghost" data-alt-garde>Garder ma course</button>` : '';
-    const alt = A && !garde && !nolio ? `<div class="goal-maj goal-alt"><p><b>Ce qui tiendrait.</b> ${A.dist ? `<span>${esc(A.nom)} à la même date.</span> ` : ''}${A.weeks ? `<span>Ta course dans ${A.weeks} semaines.</span>` : ''}</p><button type="button" class="pill" data-alt-voir>Choisir</button></div>` : '';
+    const alt = A && !garde && !nolio ? `<div class="goal-maj goal-alt"><p><b>Ce qui tiendrait :</b> ${A.dist ? `<span>${esc(A.nom)} à la même date.</span> ` : ''}${A.weeks ? `<span>Ta course dans ${A.weeks} semaines.</span>` : ''}</p><button type="button" class="pill" data-alt-voir>Choisir</button></div>` : '';
     anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${[sa, alt, maj].filter(Boolean).slice(0, 2).join('')}</div>`);
     fiches = { options, nouveau };
   }

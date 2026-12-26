@@ -76,7 +76,7 @@ export function remplirJour(V: any): void {
   $('#s-jour .sante-j')?.remove();
   if (V.sante?.bloque) {
     const el = document.createElement('div'); el.className = 'sante-j'; el.setAttribute('role', 'note');
-    el.innerHTML = `<p><b>Avis médical attendu.</b> ${V.sante.niveau >= 4 ? '<span>Tu as signalé une douleur à la poitrine ou un malaise.</span> <span>Consulte un médecin avant de courir.</span> <span>Si elle est là maintenant, appelle le 112.</span>' : '<span>Tu as signalé un problème cardiaque, de l’hypertension ou une activité encadrée.</span> <span>Vois ton médecin avant tout effort intense.</span>'}</p><button type="button" class="pill" data-sante-ouvre>J’ai vu mon médecin</button>`;
+    el.innerHTML = `<p><b>Avis médical attendu.</b> ${V.sante.niveau >= 4 ? '<span>Tu as signalé une douleur à la poitrine ou un malaise.</span> <span>Consulte un médecin avant de courir.</span> <span>Si elle est là maintenant, appelle le 112.</span>' : '<span>Tu as signalé un problème cardiaque, de l’hypertension ou une activité encadrée.</span> <span>Vois ton médecin avant tout effort intense.</span>'}</p><button type="button" class="pill ghost" data-sante-ouvre>J’ai vu mon médecin</button>`;
     $('#s-jour .hello-row')?.after(el);
   }
 
@@ -173,23 +173,6 @@ export function remplir(V: any): void {
   // la phrase du coach, lue dans le détail de la séance : seulement si une séance mesurée de moins de 14 jours la justifie
   const dbf = V.debrief || [], q = dbf.filter((x: any) => x.f !== 'facile').slice(0, 2);
   V.phraseCoach = !dbf.length || Date.now() - (dbf[0].quand || 0) > 14 * DAY ? '' : q.length && q.every((x: any) => x.vd === 'prod') ? 'Tes deux dernières séances de qualité ont fait leur travail. Garde la même retenue.' : dbf[0].conseil || '';
-  // Progrès : niveau, temps estimés, allures (données de core/analyse)
-  const T = (window as any).TEMPO_A;
-  const pg = $('#s-progres');
-  if (pg) {
-    if (!T) { pg.dataset.vide = '1'; ['.pg-n', '.pg-t'].forEach((c) => txt('#s-progres ' + c, '')); $('#s-progres .pg-n')?.removeAttribute('aria-label'); }
-    else {
-      const env = (T.env || []).slice(-12); const first = env[0]?.v;
-      txt('#s-progres .pg-n', fr(T.vdot, 1)); $('#s-progres .pg-n')?.setAttribute('aria-label', 'VDOT ' + fr(T.vdot, 1));
-      txt('#s-progres .pg-side > .mono', T.vdotSrc === 'plan' ? 'Niveau de ton plan · VDOT' : 'Ton niveau · VDOT');
-      // tendance lue sur la courbe des séances (premier et dernier point), pas sur le chiffre, qui peut venir du plan
-      const fin = env.length ? env[env.length - 1].v : null, dv = first != null && fin != null ? fin - first : 0;
-      txt('#s-progres .pg-t', env.length < 2 ? '' : Math.abs(dv) < 0.5 ? 'Stable' : dv > 0 ? 'En progrès' : 'En baisse');
-      txt('#s-progres .pg-side .body-s', env.length >= 2 ? `${dv >= 0 ? '+' : '−'}${fr(Math.abs(dv), 1)} en ${env.length} mois sur la courbe de tes séances.` : '');
-      $$('#s-progres .sec-h .mono').forEach((m) => { if (/^issues du VDOT/.test(m.textContent || '')) m.textContent = 'issues du VDOT ' + fr(T.vdot, 1); });
-    }
-  }
-
   // Moi : ce qui est vraiment relié, rien d'inventé
   const O = V.profil?.O || {};
   const g = O.g || {};
@@ -199,14 +182,11 @@ export function remplir(V: any): void {
   const JC: [string, string][] = [['lu', 'lun'], ['ma', 'mar'], ['me', 'mer'], ['je', 'jeu'], ['ve', 'ven'], ['sa', 'sam'], ['di', 'dim']];
   const jrs = JC.filter(([k]) => (g.days || []).includes(k)).map(([, l]) => l);
   if (jrs.length) txt('#jours-txt', jrs.join(' · ') + (g.sessions ? ` · ${g.sessions} sorties par semaine` : ''));
-  // bilan chiffré et groupes : pas encore dans la V2 → masqués plutôt qu'un exemple
-  $$('#s-moi .card.bilan, #s-moi .card.defi').forEach((c) => { c.style.display = 'none'; const h = c.previousElementSibling as HTMLElement | null; if (h && h.classList.contains('sec-h')) h.style.display = 'none'; });
-  txt('#s-moi .top .r', '');
   const reliees: string[] = V.reliees || [];
   const synchro = V.derniere ? ' · synchro ' + new Date(V.derniere).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  V.services = [...Object.entries(MARQUES).map(([k, nom]) => { const on = !!V.connecte && (reliees.includes(k) || (O.brand === k && (k === 'coros' || k === 'garmin'))); return [nom, on ? 'reliée' + synchro : 'non reliée', on]; }),
-    ['Fichiers .fit', 'ajouter des séances exportées de ta montre', false],
-    ['Strava', V.strava ? (V.strava.at ? `archive importée le ${new Date(V.strava.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}${V.strava.n != null ? ` · ${V.strava.n} courses, ${V.strava.ajoutees} nouvelles` : ''}` : 'archive importée') : 'archive non importée', !!V.strava],
-    ['Nolio', V.planNolio ? 'reliée · plan de ton coach affiché' : (() => { try { return JSON.parse(localStorage.getItem('coach-nolio-on') || 'false'); } catch { return false; } })() ? 'reliée · aucune séance prévue' : 'non reliée · plan de ton coach', !!V.planNolio]];
+  V.services = [...Object.entries(MARQUES).map(([k, nom]) => { const on = !!V.connecte && (reliees.includes(k) || (O.brand === k && (k === 'coros' || k === 'garmin'))); return [nom, on ? 'reliée' + synchro : '', on]; }),
+    ['Fichiers .fit', 'séances exportées de ta montre', false],
+    ['Strava', V.strava ? (V.strava.at ? `archive importée le ${new Date(V.strava.at).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}${V.strava.n != null ? ` · ${V.strava.n} courses, ${V.strava.ajoutees} nouvelles` : ''}` : 'archive importée') : 'ton historique', !!V.strava],
+    ['Nolio', V.planNolio ? 'reliée · plan de ton coach affiché' : (() => { try { return JSON.parse(localStorage.getItem('coach-nolio-on') || 'false'); } catch { return false; } })() ? 'reliée · aucune séance prévue' : 'plan de ton coach', !!V.planNolio]];
   void hms; void DAY;
 }

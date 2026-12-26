@@ -1,13 +1,12 @@
-/* Fond de l'appli : six thèmes, changement en cercle depuis la pastille touchée */
+/* Fond de l'appli : Auto, Clair ou Nuit (audit de design, 26 déc. 2026 ; les anciens fonds clairs deviennent « Clair ») */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const BG = [['auto', 'Auto', 'linear-gradient(90deg,#EFEDE6 50%,#0E1118 50%)'], ['papier', 'Papier', '#EFEDE6'], ['craie', 'Craie', '#F7F6F2'], ['sable', 'Sable', '#E9E1D3'], ['beton', 'Béton', '#E3E4E1'], ['sauge', 'Sauge', '#E1E7DE'], ['nuit', 'Nuit', '#0E1118']];
+  const BG = [['auto', 'Auto', 'linear-gradient(90deg,#EFEDE6 50%,#0E1118 50%)'], ['papier', 'Clair', '#EFEDE6'], ['nuit', 'Nuit', '#0E1118']];
   const vp = $('.viewport');
-  const html = BG.map(([k, n, c]) => `<button type="button" class="bg-sw" data-bg="${k}" aria-pressed="false" aria-label="Fond ${n}"><i style="background:${c}"></i><span>${n}</span></button>`).join('');
+  const html = BG.map(([k, n]) => `<button type="button" class="bg-sw" data-bg="${k}" aria-pressed="false">${n}</button>`).join('');
   ['#bg-pick-panel', '#bg-pick-moi'].forEach((s) => { const el = $(s); if (el) el.innerHTML = html; });
   function mark(k) {
     $$('.bg-sw').forEach((b) => b.setAttribute('aria-pressed', b.dataset.bg === k));
-    const n = $('#bg-name-moi'); if (n) n.textContent = k === 'auto' ? 'comme le téléphone' : BG.find((x) => x[0] === k)[1].toLowerCase();
   }
   // autour de l'appli (sous la barre d'accueil de l'iPhone, derrière la barre d'état) : la même couleur que le fond choisi.
   // Sinon une bande claire restait visible en bas de l'écran avec le fond Nuit (retour de judo, 12 déc.)
@@ -35,6 +34,7 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('.bg-sw'); if (b) apply(b.dataset.bg, b); });
   let start = 'auto';
   try { start = localStorage.getItem('tempo-bg') || 'auto'; } catch (e) { /* */ }
+  if (['craie', 'sable', 'beton', 'sauge'].includes(start)) start = 'papier';
   if (!BG.some((x) => x[0] === start)) start = 'auto';
   apply(start);
   window.TempoTheme = { apply };

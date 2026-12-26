@@ -42,9 +42,9 @@ const DEBRIEF_FREE = V.debrief || []
 const FICHES = {
   // tout ce que l'écran ne dit plus : le pourquoi, la récupération, les six cases, puis les mesures qui n'y sont pas
   dispo: () => { const D = V.dispo, plus = D ? D.kv.filter(([a]) => /VFC|Sommeil|Stress/.test(a)) : [];
-    return { k: 'Disponibilité du jour', t: D ? D.titre : 'Pas assez de données', b: `${D ? `<div class="big">${D.score}<span style="font-size:1.5rem;letter-spacing:0"> / 100</span></div><p>${D.phrase}</p>${D.recup ? `<p class="dispo-recup">${D.recup}</p>` : ''}` : '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>'}
+    return { k: 'Disponibilité du jour', t: D ? D.titre : 'Pas assez de données', b: `${D ? `<div class="big">${D.score}<span style="font-size:1.25rem;letter-spacing:0"> / 100</span></div><p>${D.phrase}</p>${D.recup ? `<p class="dispo-recup">${D.recup}</p>` : ''}` : '<p>Il faut quelques semaines de sorties pour estimer ta fraîcheur.</p>'}
       ${casesHTML()}${plus.length ? `<div class="kv">${plus.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>` : ''}
-      <details class="plus-d"><summary>D’où vient ce chiffre</summary><p class="src">Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.</p></details>` }; },
+      ${TempoSources('Fraîcheur : modèle forme-fatigue (Banister 1975). Hausse de charge : 7 j / 28 j (Gabbett 2016, règle de terrain). VFC : Plews 2013, Vesterinen 2016.')}` }; },
   renfo: () => { const P = window.TempoPlan, k = P && P.renfoKey ? P.renfoKey(P.NOW, P.TODAY) : null; return { k: 'Renfo dans le plan' + (k ? ' · ' + P.RF_MIN[k] + ' min' : ''), t: k ? P.RF_T[k] : 'Renfo', b: `<p>Les exercices, en images et expliqués, sont dans Muscu.</p><button type="button" class="pill" data-tab="muscu">Voir les exercices</button>` }; },
   // la séance du jour, structurée : envoi direct au calendrier COROS (serveur, essai à blanc d'abord) ou fichier .fit pour Garmin
   fit: () => { const M = V.montre, D = window.TempoDonnees || {}, O = (V.profil && V.profil.O) || {}, coros = D.connecte && D.connecte() && (O.brand === 'coros' || (V.reliees || []).includes('coros'));
@@ -109,6 +109,8 @@ async function versMontre(b) {
    Une seule ouverture pour tous les écrans (window.TempoFiche). La croix reste en haut pendant le défilement ;
    la poignée se tire vers le bas ; « retour » du téléphone referme (retour.js). */
 let lastFocus = null, jeton = null, fermeture = null;
+// références d'un calcul : toujours derrière un lien « Sources » (règle de l'audit de design)
+window.TempoSources = (t) => `<details class="srcs"><summary>Sources</summary><p>${t}</p></details>`;
 function openSheet(k, t, body) {
   const sh = $('#sheet'), sc = $('#scrim'), deja = !sh.hidden && !fermeture;
   if (fermeture) { fermeture.onfinish = null; fermeture = null; sh.getAnimations({ subtree: true }).forEach((a) => a.cancel()); sc.getAnimations().forEach((a) => a.cancel()); }
@@ -158,7 +160,6 @@ function watchReveals(screen) {
     seen.add(en.target); const el = en.target;
     A(el, [{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { d: 900 });
     if (el.classList.contains('k-words')) wordsIn(el, 120);
-    extraReveal(el);
     if (el.classList.contains('debrief')) $$('.dcard', el).forEach((c, i) => A(c, [{ opacity: 0, transform: 'translateX(40px)' }, { opacity: 1, transform: 'none' }], { d: 800, delay: 100 + i * 70 }));
   }), { root: screen, threshold: 0.15 });
   $$('.reveal', screen).forEach((el) => { seen.delete(el); el.style.opacity = 0; io.observe(el); });
@@ -192,115 +193,11 @@ function buildPlan() {
   document.addEventListener('click', (e) => { const s = e.target.closest('.sw-t'); if (s) s.setAttribute('aria-checked', s.getAttribute('aria-checked') !== 'true'); });
 }
 
-// Muscu
-const EXOS = [
-  ['Squat goblet', 'haltère contre la poitrine', '4 × 6', '24 kg', '+2'],
-  ['Fente bulgare', 'pied arrière sur un banc', '3 × 8', '2 × 10 kg', ''],
-  ['Soulevé de terre roumain', 'barre, dos neutre', '3 × 8', '50 kg', '+2,5'],
-  ['Mollet à une jambe', 'sur une marche, lent', '3 × 12', '+10 kg', ''],
-  ['Planche latérale', 'chaque côté', '3 × 40 s', '', '']
-];
-function buildMuscu() {
-  $('#exos').innerHTML = EXOS.map(([n, s, sr, ch, up], i) => `<li><span class="n">${i + 1}</span><span><b>${n}</b><small>${s}</small></span><span class="ser">${sr}${ch ? ` · ${ch}` : ''}${up ? ` <em>${up}</em>` : ''}</span></li>`).join('');
-  const V = [['Quadriceps', 9, 8, 10], ['Ischios', 6, 6, 8], ['Fessiers', 8, 6, 10], ['Mollets', 6, 6, 9], ['Tronc', 9, 6, 10]];
-  $('#vol').innerHTML = V.map(([n, v, lo, hi]) => `<div class="vr"><span>${n}</span><span class="vt"><i style="width:${v * 8}%"></i><b style="left:${lo * 8}%"></b><b style="left:${hi * 8}%"></b></span><span class="vv">${v}</span></div>`).join('') + '<p class="mono" style="margin:0">Traits rouges : la fourchette visée pour un coureur (règle de terrain).</p>';
-  const R = [['Squat goblet', 29, 'kg', '+2 kg ce mois', 1], ['Soulevé roumain', 63, 'kg', '+3 kg ce mois', 1], ['Fente bulgare', 25, 'kg', 'stable', 0], ['Hip thrust', 92, 'kg', '+5 kg ce mois', 1]];
-  $('#recs').innerHTML = R.map(([n, v, u, d, up]) => `<div><div class="rv"><span class="cnt2" data-to="${v}">0</span><small>${u}</small></div><div class="rl">${n}</div><div class="rd ${up ? 'up' : ''}">${d}</div></div>`).join('');
-  const B = [['Sem. 1', 70], ['Sem. 2', 80], ['Sem. 3 · ici', 90, 'now'], ['Décharge', 55, 'dl']];
-  $('#bloc').innerHTML = B.map(([l, h, c]) => `<div class="bw ${c || ''}"><i style="height:${h}%"></i><span>${l}</span></div>`).join('');
-}
-
-// Nutrition
-const MEALS = [
-  ['Avant la séance · 06:45', ['Tartines, confiture', 'Banane, compote'], [55, 6, 3]],
-  ['Après la séance · 09:00', ['Skyr, granola, fruits rouges', 'Omelette, pain complet'], [60, 32, 10]],
-  ['Déjeuner · 12:30', ['Riz, poulet, courgettes', 'Quinoa, pois chiches, feta'], [95, 38, 18]],
-  ['Collation · 16:30', ['Pain d\'épices, yaourt', 'Fruits secs, fromage blanc'], [45, 12, 6]],
-  ['Dîner · 19:30', ['Pâtes complètes, saumon, épinards', 'Patate douce, lentilles corail'], [110, 36, 22]]
-];
-function buildNutrition() {
-  const M = [
-    ['Glucides', 340, 476, 'g', 3, 10, 'g/kg', '5 – 7 g/kg · journée modérée', [3, 5, 7, 10]],
-    ['Protéines', 82, 136, 'g', 1, 2.5, 'g/kg', '1,2 – 2,0 g/kg · 4 prises', [1, 1.2, 2, 2.5]]
-  ];
-  $('#macros').innerHTML = M.map(([t, lo, hi, u, a, b, uu, note, ticks]) => {
-    const pos = (v) => ((v - a) / (b - a)) * 100;
-    const loK = lo / 68, hiK = hi / 68;
-    return `<div class="mac"><div class="mh"><span class="mt">${t}</span><span class="mv">${lo}–${hi}<small>${u}</small></span></div>
-      <div class="mr"><span class="band ${t === 'Glucides' ? 'acc2' : ''}" style="left:${pos(loK)}%;width:${pos(hiK) - pos(loK)}%"></span>${ticks.map((k) => `<i class="tk" style="left:${pos(k)}%"></i>`).join('')}</div>
-      <div class="mm">${note}</div></div>`;
-  }).join('');
-  $('#meals').innerHTML = MEALS.map(([k, ideas, [g, p, l]], i) => {
-    const tot = g + p + l;
-    return `<div class="meal" role="listitem" data-i="${i}" data-alt="0"><span class="mk">${k}</span><span class="mtt">${ideas[0]}</span>
-      <span class="mb"><i class="g" style="width:${g / tot * 100}%"></i><i class="p" style="width:${p / tot * 100}%"></i><i class="l" style="width:${l / tot * 100}%"></i></span>
-      <span class="mx"><span>G ${g} g</span><span>P ${p} g</span><span>L ${l} g</span></span>
-      <button type="button" class="other"><i aria-hidden="true">↻</i>Autre idée</button></div>`;
-  }).join('');
-  $('#meals').addEventListener('click', (e) => {
-    const b = e.target.closest('.other'); if (!b) return;
-    const m = b.closest('.meal'), i = +m.dataset.i, alt = 1 - +m.dataset.alt;
-    m.dataset.alt = alt;
-    const t = $('.mtt', m);
-    A(t, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-10px)' }], { d: 250, fill: 'none' }).onfinish = () => { t.textContent = MEALS[i][1][alt]; A(t, [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 450 }); };
-  });
-  const ev = [[0, 'eau', 'w'], [20, 'eau', 'w'], [45, 'gel 25 g', ''], [60, 'eau', 'w'], [75, 'gel 25 g', ''], [90, 'eau', 'w']];
-  let f = '<span class="ax"></span>';
-  for (let m = 0; m <= 95; m += 15) f += `<span class="tick" style="left:${m / 95 * 100}%"></span><span class="tl" style="left:${m / 95 * 100}%">${m}′</span>`;
-  f += ev.map(([m, t, w]) => `<span class="ev" style="left:${Math.max(4, m / 95 * 100)}%"><span>${t}</span><i class="${w}"></i></span>`).join('');
-  $('#fuel').innerHTML = f;
-  const W7 = [['S', 6, 'modérée'], ['D', 8, 'élevée'], ['L', 4, 'légère'], ['M', 6, 'modérée'], ['M', 4, 'légère'], ['J', 5, 'modérée'], ['V', 4, 'légère']];
-  $('#week7').innerHTML = W7.map(([d, g, c], i) => `<div class="d7 ${g >= 7 ? 'hi' : ''}"><span class="c"><i style="height:${g / 10 * 100}%"></i></span><b>${g}</b><span>${d}</span></div>`).join('') + '';
-}
-
-// Progrès
-const WEEKS16 = [];
-for (let w = 0; w < 16; w++) {
-  const days = [];
-  for (let d = 0; d < 7; d++) {
-    const r = rnd(w * 7 + d);
-    let km = 0, q = false;
-    if (d === 2 || (d === 4 && r < 0.35)) km = 0;
-    else if (d === 6) km = Math.min(30, 12 + w * 0.9);
-    else if (d === 1 || (d === 5 && w > 3)) { km = 9 + r * 4; q = true; }
-    else km = 6 + r * 5;
-    if (w === 15 && d > 4) km = 0;
-    days.push({ w, d, km: Math.round(km * 10) / 10, q });
-  }
-  WEEKS16.push(days);
-}
-const DAYN = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
-function fpHover2(c, e) {
-  const tip = $('#fp-tip2'), slot = $('#gl-progres');
-  if (!c) { tip.style.opacity = 0; return; }
-  const r = slot.getBoundingClientRect(), k = r.width / slot.clientWidth || 1;
-  tip.textContent = `S${33 + c.w} · ${DAYN[c.d]} · ${c.km ? fr1(c.km, 1) + ' km' : 'repos'}${c.q && c.km ? ' · qualité' : ''}`;
-  tip.style.left = (e.clientX - r.left) / k + 'px'; tip.style.top = (e.clientY - r.top) / k + 'px'; tip.style.opacity = 1;
-}
+// Progrès : tout est dans progres2.js ; sans sortie mesurée, l'écran le dit
 function buildProgres() {
-  const T = window.TEMPO_A;
-  if (!T) {
-    $$('#s-progres > :not(header):not(.seg)').forEach((n) => { n.hidden = true; });
-    $('#s-progres .seg').hidden = true;
-    $('#s-progres').insertAdjacentHTML('beforeend', '<div class="empty-card"><p><span>Ton niveau et tes progrès se calculent sur des sorties mesurées : montre, fichier .fit ou archive Strava.</span> <span>Les sorties notées à la main restent dans ta liste, sans niveau inventé.</span></p><button type="button" class="pill" data-ob-goto="montre">Relier une montre</button><button type="button" class="pill ghost" data-strava>Importer Strava</button><button type="button" class="pill ghost" data-histo>Toutes tes séances</button></div>');
-    return;
-  }
-  // niveau (VDOT) des 12 derniers mois : enveloppe des meilleures séances, core/analyse
-  const v = (T.env || []).slice(-12).map((x) => x.v);
-  if (v.length >= 2) {
-    const lo = Math.floor(Math.min(...v)) - 0.5, hi = Math.ceil(Math.max(...v)) + 0.5;
-    const X = (i) => 4 + i * (222 / (v.length - 1)), Y = (x) => 70 - (x - lo) / (hi - lo) * 60;
-    const d = v.map((x, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(x).toFixed(1)).join('');
-    const g = [Math.ceil(lo), Math.round((lo + hi) / 2), Math.floor(hi)];
-    $('#pg-chart').innerHTML = `<path d="${g.map((y) => `M0 ${Y(y).toFixed(1)}H230`).join('')}" stroke="var(--line)"/>${g.map((y) => `<text x="230" y="${(Y(y) - 3).toFixed(1)}" text-anchor="end" font-size="9" font-family="IBM Plex Mono" fill="var(--grey)">${y}</text>`).join('')}<path class="dl" d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.6"/><circle cx="${X(v.length - 1).toFixed(1)}" cy="${Y(v[v.length - 1]).toFixed(1)}" r="3.2" fill="var(--acc)"/>`;
-  } else $('#pg-chart').innerHTML = '';
-  // temps estimés : scénario « Réaliste » de core/analyse (Daniels jusqu'au semi, marathon corrigé par le volume)
-  const H0 = ((T.proj || []).find((p) => p.name === 'Réaliste') || (T.proj || [])[0] || {}).h;
-  const h0 = H0 ? H0[0] : null;
-  const hms = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
-  const E2 = h0 ? [['5 km', h0.t5], ['10 km', h0.t10], ['Semi', h0.semi], ['Marathon', h0.mar]].filter(([, s]) => s > 0).map(([l, s]) => [l, hms(s), s, s * 0.975, s * 1.025]) : [];
-  $('#est').innerHTML = E2.map(([l, t, s, lo, hi, g]) => { const sp = s * 0.06, sc = (x) => ((x - (s - sp)) / (2 * sp)) * 100; return `<div class="er ${g ? 'gl' : ''}"><span class="el">${l}</span><span class="rg"><i style="left:${sc(lo).toFixed(1)}%;width:${(sc(hi) - sc(lo)).toFixed(1)}%"></i><b style="left:50%"></b></span><span class="et">${t}</span></div>`; }).join('');
-  $('#s-progres .seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; $$('#s-progres .seg button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); }); });
+  if (window.TEMPO_A) return;
+  $$('#s-progres > :not(header)').forEach((n) => { n.hidden = true; });
+  $('#s-progres').insertAdjacentHTML('beforeend', '<div class="empty-card"><p><span>Ton niveau et tes progrès se calculent sur des sorties mesurées : montre, fichier .fit ou archive Strava.</span> <span>Les sorties notées à la main restent dans ta liste, sans niveau inventé.</span></p><button type="button" class="pill" data-ob-goto="montre">Relier une montre</button></div><button type="button" class="row-l" data-strava><b>Importer Strava</b><span class="arr" aria-hidden="true">›</span></button><button type="button" class="row-l row-1" data-histo><b>Toutes tes séances</b><span class="arr" aria-hidden="true">›</span></button>');
 }
 
 // Moi
@@ -308,14 +205,16 @@ function buildMoi() {
   // langue de l'appli (app/src/v2/langue.ts, clé coach-lang)
   const mark = () => $$('[data-langue]').forEach((b) => b.setAttribute('aria-pressed', String(window.TempoLangue && b.dataset.langue === window.TempoLangue.lang)));
   mark(); document.addEventListener('click', (e) => { const b = e.target.closest('[data-langue]'); if (b && window.TempoLangue) { window.TempoLangue.choisir(b.dataset.langue); mark(); } });
+  // ce qui est relié d'abord ; le reste derrière « Ajouter un service »
   const S2 = V.services || [];
-  // une ligne = un bouton qui dit ce qu'il fait (avant : un interrupteur qui ouvrait une page)
-  $('#services').innerHTML = S2.map(([n, s, on]) => `<li class="li-b"><button type="button" class="tg-b" ${n === 'Nolio' ? 'data-nolio' : n === 'Strava' ? 'data-strava' : n === 'Fichiers .fit' ? 'data-fichiers' : 'data-ob-goto="montre"'}><span><b translate="no">${n}</b><small>${s}</small></span><span class="tg-a${on ? ' on' : ''}">${n === 'Fichiers .fit' ? 'Ajouter' : n === 'Strava' ? (on ? 'Réimporter' : 'Importer') : on ? 'Gérer' : 'Relier'}</span></button></li>`).join('');
-  // groupes et défis : pas encore branchés dans la V2, la carte est masquée (app/src/v2/ecrans.ts)
+  const ligne = ([n, s, on]) => `<button type="button" class="row-l row-1 serv" ${n === 'Nolio' ? 'data-nolio' : n === 'Strava' ? 'data-strava' : n === 'Fichiers .fit' ? 'data-fichiers' : 'data-ob-goto="montre"'}><span><b translate="no">${n}</b>${s ? `<small>${s}</small>` : ''}</span><span class="row-v"><span class="grey">${n === 'Fichiers .fit' ? 'Ajouter' : n === 'Strava' ? (on ? 'Réimporter' : 'Importer') : on ? 'Gérer' : 'Relier'}</span> <span class="arr" aria-hidden="true">›</span></span></button>`;
+  $('#services').innerHTML = S2.filter((x) => x[2]).map(ligne).join('');
+  $('#serv-plus').addEventListener('click', () => openSheet('Moi', 'Ajouter un service', S2.filter((x) => !x[2]).map(ligne).join('')));
+  // ancienne interface, le temps de la bêta : mêmes données, et un bouton pour revenir (app/classique)
+  $('#ancienne').addEventListener('click', () => openSheet('Tempo bêta', 'Revenir à l’ancienne version ?', '<p><span>Tes séances, ton plan et tes réglages restent les mêmes.</span> <span>Pour retrouver cette version : Moi, puis « Essayer la nouvelle version ».</span></p><button type="button" class="pill pleine" data-ancienne>Revenir à l’ancienne version</button><button type="button" class="lien" data-tab="feedback">Dire ce qui ne va pas</button>'));
+  document.addEventListener('click', (e) => { if (!e.target.closest('[data-ancienne]')) return; try { localStorage.setItem('tempo-version', 'classique'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (x) { return; } closeSheet(); TempoRetour.recharge(); });
 }
-FICHES.bilan = () => ({ k: 'Ton bilan', t: 'Chiffré sur ce téléphone', b: `<p>Ton bilan de santé est chiffré ici, avec ton code de secours. Le serveur ne garde qu'un bloc illisible.</p><div class="kv"><span>Blessures</span><span>aucune en cours</span><span>Sommeil</span><span>7 h</span><span>Temps disponible</span><span>6 h / sem.</span><span>Objectif poids</span><span>maintien</span></div><p class="serif">Tes réponses changent le plan : volume de départ, repos, renfo.</p><p class="src">Questions et effets : core/anamnese.ts.</p>` });
 
-const countIn = (root, delay) => $$('.cnt2', root).forEach((el, i) => countTo(el, +el.dataset.to, 0, delay + i * 80));
 Object.assign(SCREENS, {
   plan: {
     enter(el) {
@@ -324,55 +223,16 @@ Object.assign(SCREENS, {
       watchReveals(el);
     }
   },
-  muscu: {
-    enter(el) {
-      const d = enterDelay;
-      linesIn($('.hello', el), d + 50);
-      A($('#muscu-card'), [{ opacity: 0, transform: 'translateY(40px)' }, { opacity: 1, transform: 'none' }], { d: 900, delay: d + 300 });
-      $$('#exos li').forEach((li, i) => A(li, [{ opacity: 0, transform: 'translateX(-16px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: d + 650 + i * 70 }));
-      watchReveals(el);
-    }
-  },
-  nutrition: {
-    enter(el) {
-      const d = enterDelay;
-      linesIn($('.hello', el), d + 50);
-      $$('.mac .band', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { d: 900, delay: d + 500 + i * 150, e: E.io }));
-      $$('.mac', el).forEach((m, i) => A(m, [{ opacity: 0 }, { opacity: 1 }], { d: 600, delay: d + 350 + i * 120 }));
-      $$('.meal', el).forEach((m, i) => A(m, [{ opacity: 0, transform: 'translateX(50px)' }, { opacity: 1, transform: 'none' }], { d: 800, delay: d + 700 + i * 80 }));
-      watchReveals(el);
-    }
-  },
-  progres: {
-    enter(el) {
-      const d = enterDelay;
-      vertIn($('.pg-n', el), d + 100);
-      A($('.pg-t', el), [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { d: 700, delay: d + 500 });
-      $$('#pg-chart .dl').forEach((p) => { const L = p.getTotalLength(); p.style.strokeDasharray = L; A(p, [{ strokeDashoffset: L }, { strokeDashoffset: 0 }], { d: 1600, delay: d + 600, e: 'cubic-bezier(.45,0,.2,1)' }); });
-      watchReveals(el);
-    }
-  },
   moi: {
     enter(el) {
       const d = enterDelay;
       A($('.me-av', el), [{ transform: 'scale(0)' }, { transform: 'none' }], { d: 800, delay: d + 100, e: E.back });
       A($('.me-n', el), [{ opacity: 0, transform: 'translateX(-20px)' }, { opacity: 1, transform: 'none' }], { d: 800, delay: d + 250 });
-      A($('.bilan', el), [{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { d: 900, delay: d + 450 });
       watchReveals(el);
     }
   }
 });
-// révélations propres à ces écrans
-const extraReveal = (el) => {
-  if (el.id === 'vol') $$('.vt i', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { d: 900, delay: 150 + i * 90, e: E.io }));
-  if (el.id === 'recs') countIn(el, 150);
-  if (el.id === 'bloc') $$('.bw i', el).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 800, delay: 150 + i * 120, e: E.back }));
-  if (el.id === 'fuel') $$('.ev', el).forEach((x, i) => A(x, [{ opacity: 0, transform: 'translate(-50%,-12px)' }, { opacity: 1, transform: 'translate(-50%,0)' }], { d: 600, delay: 200 + i * 110, e: E.back }));
-  if (el.id === 'week7') $$('.c i', el).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: 150 + i * 70, e: E.back }));
-  if (el.id === 'est') $$('.rg i', el).forEach((b, i) => A(b, [{ transform: 'scaleX(0)' }, { transform: 'none' }], { d: 900, delay: 150 + i * 100 }));
-  if (el.classList.contains('defi')) $$('.podium i', el).forEach((b, i) => A(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 800, delay: 200 + i * 70, e: E.back }));
-};
-buildPlan(); buildMuscu(); buildNutrition(); buildProgres(); buildMoi();
+buildPlan(); buildProgres(); buildMoi();
 
 /* ================= Navigation ================= */
 // cinq rubriques dans la barre du bas ; Moi, le mot du coach et Feedback s'ouvrent par-dessus la dernière rubrique vue
@@ -427,7 +287,8 @@ window.TempoPager = { follow, end: pagerEnd };
 window.TempoNav = { go: (id, instant) => go(id, instant) };
 async function go(id, instant) {
   // Analyses est une page de Progrès (« Sorties ») ; les anciens liens y mènent
-  if (id === 'analyses' || id === 'niveau') { if (window.TempoProgres) window.TempoProgres.page(id === 'niveau' ? 'forme' : 'sorties'); id = 'progres'; }
+  if (id === 'analyses' || id === 'niveau') { if (window.TempoProgres) window.TempoProgres.page(id === 'niveau' ? 'niveau' : 'sorties'); id = 'progres'; }
+  else if (id === 'progres' && cur === 'progres' && window.TempoProgres) window.TempoProgres.accueil(); // rubrique touchée depuis une page de détail
   if (busy) { if (id !== cur) pending = id; return; } // un appui pendant une transition n'est plus perdu : il est joué juste après
   if (id === cur || !$('#s-' + id)) return;
   busy = true; closeSheet();
