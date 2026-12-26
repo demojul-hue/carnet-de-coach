@@ -1,5 +1,5 @@
 /* Plan · v6 : séances détaillées (échauffement, gammes, blocs, récupérations, retour au calme, temps au tour sur piste,
-   zone et cardio, durée), plan complet (semaines 1 à 25), une seule ligne de temps, cartes qui se retournent,
+   zone et cardio, durée), plan complet, une barre par semaine, une ligne par séance qui se retourne,
    ressenti qui adapte la semaine, « Séance faite », échange de jours par appui long, plan statique ou dynamique.
    Allures : moteur de l'ancienne appli (analyse.ts) pour un VDOT de 54,8 ; allure marathon = temps visé 3:15:00. */
 (() => {
@@ -45,7 +45,7 @@
     pfitzinger: 'Pfitzinger et Douglas, Advanced Marathoning, 3e éd. 2019',
     mujika: 'Mujika et Padilla 2003, Med Sci Sports Exerc 35:1182-1187 (affûtage)'
   };
-  const src = (ks) => `<p class="src mono">Source${ks.length > 1 ? 's' : ''} : ${[...new Set(ks)].map((k) => SRC[k]).join(' · ')}</p>`;
+  const src = (ks) => window.TempoSources([...new Set(ks)].map((k) => SRC[k]).join(' · '));
 
   /* ═════════ Allures et cardio (VDOT 54,8 · FC max 195 · seuils 160 et 170–179) ═════════ */
   const PACE = { E: [271, 303], REC: 312, M: 277, T: 235, I: 214, R: 200, K3: 207, K5: 216, K10: 227 }; // remplacées par celles du moteur quand un plan est créé
@@ -156,21 +156,10 @@
       return '';
     }).join('');
     const fuel = sp.fuel ? li('Boire et manger', s.km >= 30 ? '60 à 90 g de glucides par heure, boire 400 à 800 ml par heure' : '30 à 60 g de glucides par heure dès la 1re heure, boire régulièrement') : '';
-    return `<div class="bk-kv"><span><b>${dur(specSec(sp))}</b><small>durée</small></span><span><b>${fr(s.km)} km</b><small>distance</small></span><span><b>${sp.zone}</b><small>zone</small></span></div>
+    return `<div class="bk-kv"><span><b>${dur(s.sec || specSec(sp))}</b><small>durée</small></span><span><b>${fr(s.km)} km</b><small>distance</small></span><span><b>${sp.zone}</b><small>zone</small></span></div>
       <p class="bk-h mono">Déroulé${sp.piste ? ' · sur piste' : ''}</p><ol class="steps3">${rows}${fuel}</ol>${sp.seq.some((g) => g.k === 'rep' && BAND[g.p]) ? '<p class="bk-p small mono">Fourchette : ±1,5 % autour de l’allure de Daniels au seuil et à l’allure marathon, ±2 % en VMA et en vitesse (règle de terrain).</p>' : ''}${sp.piste && !pisteOn ? '<p class="bk-p small">Sans piste : fais les répétitions au temps, sur une route plate (même allure, même récupération).</p>' : ''}`;
   };
   // Profil de la séance : largeur = durée, hauteur = intensité
-  const H_ = { E: 0.32, REC: 0.22, M: 0.55, T: 0.72, I: 0.9, R: 1, hill: 0.95, fart: 0.6, rec: 0.16 };
-  const shape = (s) => {
-    const sp = s.spec; if (!sp) return '';
-    const parts = []; sp.seq.forEach((g) => {
-      if (g.k === 'rep') for (let i = 0; i < g.n; i++) { parts.push([g.t || (g.d / 1000 * paceMid(g.p)), g.p, 1]); if (i < g.n - 1 && g.rec) parts.push([recSec(g), 'rec', 0]); }
-      else if (g.k === 'strides') parts.push([g.n * 60, 'E', 0]);
-      else if (g.k !== 'drills') parts.push([segSec(g), g.p || 'E', 0]);
-    });
-    const tot = parts.reduce((a, p) => a + p[0], 0); let x = 0;
-    return `<svg class="shp" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">${parts.map(([t, p, hard]) => { const w = t / tot * 100, h = (H_[p] || .3) * 16; const r = `<rect x="${x.toFixed(2)}" y="${(16 - h).toFixed(2)}" width="${Math.max(0.4, w - 0.3).toFixed(2)}" height="${h.toFixed(2)}" class="${hard ? 'hd' : ''}"/>`; x += w; return r; }).join('')}</svg>`;
-  };
 
   /* ═════════ Le plan complet : 25 semaines ═════════ */
   let PH = [
@@ -236,68 +225,31 @@
     W[w] = { days };
   }
 
-  /* ═════════ Une seule ligne de temps (sans le grand « 19 ») ═════════ */
-  $$('.goal-n, .goal-u', plan).forEach((n) => { n.hidden = true; });
-  const oldPh = $('.phases', plan); if (oldPh) oldPh.hidden = true;
+  /* ═════════ Les semaines du plan : une barre pleine par semaine ═════════ */
   const goalKv = $('.goal-kv', plan);
   let EST = null;
-  if (goalKv && !$('.goal-st', plan)) goalKv.insertAdjacentHTML('afterend', '<p class="goal-st mono"><i></i>temps visé réaliste · plan de 25 semaines · 52 → 86 km/sem</p>');
+  if (goalKv && !$('.goal-st', plan)) goalKv.insertAdjacentHTML('afterend', '<p class="goal-st" hidden></p>');
+  // noir = passé, rouge = cette semaine, gris = à venir (choix de judo, 26 déc. 2026 : maquette épurée, plus de barres découpées en sorties)
   let MAX = 86, RACEW = new Set();
-  // chaque barre de semaine est découpée en ses sorties (de bas en haut, du lundi au dimanche) :
-  // rouge = qualité (seuil, VMA, course), noir = facile et sortie longue ; pleine = faite, contour = à venir
-  const segs = (w) => {
-    const D = (W[w] && W[w].days) || [];
-    const R = D.filter((x) => x.km > 0 && !x.cancel && !x.skipped);
-    if (!R.length) return '';
-    return `<span class="sg">${R.map((x) => { const q = ['q', 'v'].includes(x.f), race = x.f === 'race', past = ['ok', 'mid', 'rok'].includes(x.st) || x.manual, miss = x.st === 'miss';
-      return `<i class="${q ? 'q' : ''}${race ? ' rc' : ''}${past ? ' f' : ''}${miss ? ' m' : ''}" style="flex:${x.km}"></i>`; }).join('')}</span>`;
-  };
   const tl = document.createElement('section');
-  tl.className = 'tl';
-  const tlHTML = () => `<div class="sec-h"><span class="mono">Ton plan en ${TOTAL} semaine${TOTAL > 1 ? 's' : ''}</span></div>
-    <div class="tl-ch">${PH.map((p) => `<div class="pg" style="flex:${p.b - p.a + 1}">${Array.from({ length: p.b - p.a + 1 }, (_, k) => { const w = p.a + k, v = VOL[w - 1];
-      const cl = [w < NOW ? 'done' : w === NOW ? 'now' : 'next', LIGHT.has(w) ? 'light' : '', (w === TOTAL && RACE_TXT) || RACEW.has(w) ? 'race' : ''].join(' ');
-      return `<button type="button" class="${cl}" data-w="${w}" style="height:${Math.max(6, v / MAX * 100)}%" aria-label="Semaine ${w}, ${fr(v)} km">${segs(w)}${(() => { const pk = v === MAX && !VOL.slice(0, w - 1).includes(MAX); /* semaine en cours = semaine du pic : une seule étiquette (elles se chevauchaient) */ return w === NOW ? `<b class="mono">auj.${pk ? ' · ' + Math.round(MAX) + ' km' : ''}</b>` : pk ? `<b class="mono pk">${Math.round(MAX)} km</b>` : ''; })()}</button>`; }).join('')}</div>`).join('')}
-    </div>
-    <div class="tl-ph">${PH.map((p, i) => `<button type="button" class="tl-p" style="flex:${p.b - p.a + 1}" aria-pressed="false" data-p="${i}"><i></i><span>${p.c}</span></button>`).join('')}</div>
-    <div class="ph-info wk-back" aria-live="polite" hidden></div>`;
+  tl.className = 'tl'; tl.setAttribute('aria-label', 'Les semaines du plan');
+  const tlHTML = () => `<div class="tl-ch${TOTAL > 26 ? ' serre' : ''}">${VOL.map((v, k) => { const w = k + 1; return `<button type="button" class="${w < NOW ? 'done' : w === NOW ? 'now' : 'next'}" data-w="${w}" aria-label="Semaine ${w}, ${fr(v)} km"><i style="height:${Math.max(6, v / MAX * 100)}%"></i></button>`; }).join('')}</div>`;
   tl.innerHTML = tlHTML();
-  ($('.goal', plan) || oldPh).after(tl);
-  const info = $('.ph-info', tl);
-  const showPh = (i) => {
-    $$('.tl-p', tl).forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-    $$('.tl-ch .pg', tl).forEach((g, k) => g.classList.toggle('dim', k !== i));
+  $('.goal', plan).after(tl);
+  tl.addEventListener('click', (e) => { const b = e.target.closest('.tl-ch button'); if (b && +b.dataset.w !== cur) go(+b.dataset.w, Math.sign(+b.dataset.w - cur)); });
+  // tout ce que l'écran ne dit plus de la semaine : la phrase du coach, la phase, les garde-fous
+  const detailSemaine = () => {
+    const p = PH[phaseOf(cur)] || PH[0], m = monday(cur), e = dayDate(cur, 6), ph = COACH(cur);
+    openSheet(`Semaine ${cur} sur ${TOTAL}`, `${m.getDate()} ${MOIS[m.getMonth()]} – ${e.getDate()} ${MOIS[e.getMonth()]}`,
+      `<p><b>${fr(weekKm(cur))} km · ${runs(cur)} sorties</b></p>${ph ? `<p>${ph}</p>` : ''}<h3 class="f-h">${p.n}</h3><p>${p.but}</p><p><b>Séances clés</b> — ${p.cle}</p>${p.s.length ? src(p.s) : ''}${guardHTML()}`);
   };
-  // Le dos de la barre : la phase et les garde-fous de la semaine touchée (cachés tant qu'on ne touche pas)
-  let backOpen = false;
-  const fillBack = () => {
-    const p = PH[phaseOf(cur)], m = monday(cur), e = dayDate(cur, 6);
-    info.innerHTML = `<div class="wb-top"><p class="mono ph-k">Semaine ${cur} · ${m.getDate()} ${MOIS[m.getMonth()]} – ${e.getDate()} ${MOIS[e.getMonth()]}${cur === NOW ? ' · tu es ici' : ''}</p><button type="button" class="wb-x" aria-label="Fermer">×</button></div>
-      <p class="mono wb-ph">${p.n} · sem. ${p.a} – ${p.b}</p><p class="ph-but">${p.but}</p><p class="ph-cle"><b>Séances clés</b> — ${p.cle}</p>${src(p.s)}`;
-    info.appendChild(guard); renderGuard(false);
-  };
-  const openBack = (w) => {
-    const same = backOpen && w === cur; go(w, Math.sign(w - cur)); showPh(phaseOf(w));
-    $$('.tl-ch button', tl).forEach((b) => b.classList.toggle('open', !same && +b.dataset.w === w));
-    if (same) return closeBack();
-    backOpen = true; fillBack(); info.hidden = false;
-    anim(info, [{ opacity: 0, transform: 'perspective(800px) rotateX(-70deg)', transformOrigin: 'top' }, { opacity: 1, transform: 'none', transformOrigin: 'top' }], { d: 550, e: 'cubic-bezier(.2,.9,.3,1.1)' });
-    $$('.guard li', info).forEach((li, k) => anim(li, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { d: 450, delay: 250 + k * 70 }));
-  };
-  const closeBack = () => { backOpen = false; $$('.tl-ch button', tl).forEach((b) => b.classList.remove('open')); anim(info, [{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { d: 250 }).onfinish = () => { info.hidden = true; }; };
-  tl.addEventListener('click', (e) => {
-    if (e.target.closest('.wb-x')) return closeBack();
-    const b = e.target.closest('.tl-p'); if (b) showPh(+b.dataset.p);
-    const wb = e.target.closest('.tl-ch button'); if (wb) openBack(+wb.dataset.w);
-  });
-  showPh(phaseOf(NOW));
+  $('#wk-plus').addEventListener('click', detailSemaine);
 
   /* ═════════ Rendu d'une semaine ═════════ */
   let cur = NOW, pisteOn = true, ours = false, ENGINE = null;
   ['wk-prev', 'wk-next'].forEach((id) => { const o = document.getElementById(id), n = o.cloneNode(true); o.replaceWith(n); });
   $('#wk-prev').addEventListener('click', () => { if (cur > 1) go(cur - 1, -1); });
   $('#wk-next').addEventListener('click', () => { if (cur < TOTAL) go(cur + 1, 1); });
-  $('#wk-bar').hidden = true; // un seul graphique : les sorties sont dans les barres des semaines
   const FAMC = { e: 'facile', q: 'seuil', v: 'vo2', l: 'longue', r: 'repos', race: 'longue' };
   const isPastS = (s) => ['ok', 'mid', 'miss', 'rok'].includes(s.st);
   const isHard = (s) => ['q', 'v', 'l', 'race'].includes(s.f) && !s.cancel;
@@ -316,15 +268,13 @@
   };
   const weekKm = (w) => W[w].days.filter((s) => s.f !== 'race' || s.charge).reduce((a, s) => a + (s.cancel ? 0 : s.km), 0);
   const runs = (w) => W[w].days.filter((s) => s.km > 0 && !s.cancel).length;
+  // une ligne par séance : le jour, la séance, les km ; les jours de repos ne s'affichent pas (sauf aujourd'hui, ou un repos décidé après coup)
+  const visible = (s, i, w) => (w === NOW && i === TODAY) || s.f !== 'r' || !!s.adapted || !/^Repos$/.test(s.t);
   const card = (s, i, w) => {
-    const today = w === NOW && i === TODAY, d = dayDate(w, i), stt = status(s);
-    const cls = ['dc', 'fam-' + FAMC[s.f], s.f === 'r' ? 'repos' : '', today ? 'today' : '', s.manual ? 'manual' : '', s.adapted ? 'adapted' : '', s.cancel ? 'cancel' : ''].join(' ');
-    const chips = [s.spec && s.spec.piste && !s.cancel ? `<span class="chip2 pst">${pisteOn ? 'Piste' : 'Sur route'}</span>` : '', renfoKey(w, i) ? `<span class="chip2 r">+ Renfo ${RF_MIN[renfoKey(w, i)]} min</span>` : ''].join('');
-    return `<li class="v6"><button type="button" class="${cls}" data-i="${i}">
-      <span class="dd">${jl()[i]}<b>${d.getDate()}</b></span>
-      <span><span class="dt2">${s.t}</span>${subText(s, today) ? `<span class="ds">${subText(s, today)}</span>` : ''}${s.spec && !s.cancel && !isPastS(s) ? shape(s) : ''}${chips ? `<span class="chips2">${chips}</span>` : ''}</span>
-      <span class="dk2">${s.km && !s.cancel ? `<span class="km2">${fr(s.km)} km</span>` : ''}${s.spec && !s.cancel ? `<span class="zn mono">${s.spec.zone}</span>` : ''}${stt ? `<span class="st2"><i class="${stt[0]}"></i>${stt[1]}</span>` : ''}</span>
-    </button></li>`;
+    const today = w === NOW && i === TODAY, d = dayDate(w, i), fini = isPastS(s) || s.manual || s.vu, km = s.km ? `${fr(s.km)} km` : '';
+    const cls = ['dc', today ? 'today' : '', fini || s.skipped || s.cancel ? 'fini' : '', s.manual ? 'manual' : '', s.adapted ? 'adapted' : '', s.cancel ? 'cancel' : ''].join(' ');
+    const etat = s.cancel ? '' : s.skipped ? '<span>pas faite</span>' : s.st === 'miss' ? '<span>manquée</span>' : fini && s.f !== 'r' ? `<span>${km}</span> <i class="ok" role="img" aria-label="faite">✓</i>` : `<span>${km}</span>`;
+    return `<li class="v6"${visible(s, i, w) ? '' : ' hidden'}><button type="button" class="${cls}" data-i="${i}"><span class="dd"><span>${JOURS[i].slice(0, 3)}</span> ${d.getDate()}</span><span class="dn"><span class="dt2">${s.t}</span>${s.adapted && !s.cancel ? '<small>adaptée</small>' : ''}</span><span class="km2">${etat}</span></button></li>`;
   };
   // phrase du coach : écrite d'après les séances de la semaine affichée (core/phrasesemaine.ts)
   const COACH = (w) => {
@@ -333,22 +283,22 @@
   };
   // allures de qualité de la semaine : elles glissent du niveau actuel vers celui de l'objectif (core/engine.ts, wk.paces)
   const paceWeek = (w) => { const p = ENGINE && ENGINE.weeks && ENGINE.weeks[w - 1] && ENGINE.weeks[w - 1].paces; if (p) Object.assign(PACE, { M: Math.round(p.M), T: Math.round(p.T), I: Math.round(p.I), R: Math.round(p.R) }, derivees(p)); };
+  // km de la semaine affichée ; semaine en cours : faits / prévus, le même chiffre que dans Aujourd'hui
+  const kmTxt = () => { const SK = window.TempoVrai && window.TempoVrai.semaineKm;
+    return `${cur === NOW && ENGINE && SK ? `${fr(SK.fait)} / ` : ''}${fr(weekKm(cur))} km${RACEW.has(cur) && cur === TOTAL ? ' + la course' : ''}`; };
   const render = (dir, changed = []) => {
-    const w = cur, D = W[w].days, SK = window.TempoVrai && window.TempoVrai.semaineKm; // km faits cette semaine : le même chiffre que dans Aujourd'hui
+    const w = cur, D = W[w].days;
     paceWeek(w);
     const m = monday(w), e = dayDate(w, 6);
-    $('#wk-k').textContent = `${w === NOW ? 'Cette semaine' : `Semaine ${w} sur ${TOTAL}`} · ${m.getDate()} ${m.getMonth() === e.getMonth() ? '' : MOIS[m.getMonth()] + ' '}– ${e.getDate()} ${MOIS[e.getMonth()]}` + (w === NOW ? '' : w < NOW ? ' · faite' : '');
-    $('#wk-km').textContent = w === 25 ? `${fr(weekKm(w))} km + la course` : `${w === NOW && ENGINE && SK ? `${fr(SK.fait)} / ` : ''}${fr(weekKm(w))} km · ${runs(w)} sorties`;
-    const tb = $(`.tl-ch button[data-w="${w}"]`, tl); if (tb) { const og = $('.sg', tb); if (og) og.outerHTML = segs(w); else tb.insertAdjacentHTML('afterbegin', segs(w)); }
+    $('#wk-k').innerHTML = w === NOW ? '<span>Cette semaine</span>' : `<span>Semaine ${w}</span> <small>${m.getDate()}${m.getMonth() === e.getMonth() ? '' : ' ' + MOIS[m.getMonth()]} – ${e.getDate()} ${MOIS[e.getMonth()]}</small>`;
+    $('#wk-km').textContent = kmTxt();
     $('#days').innerHTML = D.map((s, i) => card(s, i, w)).join('');
-    const co = $('.coach', plan); if (co) co.textContent = COACH(w);
     $('#wk-prev').disabled = w === 1; $('#wk-next').disabled = w === TOTAL;
     $$('.tl-ch button', tl).forEach((b) => b.classList.toggle('sel', +b.dataset.w === w));
-    if (backOpen) fillBack(); renderLog();
+    renderLog();
     const dx = dir ? dir * 40 : 0;
     if (changed.length) changed.forEach((i) => { const li = $$('#days > li')[i]; if (li) anim(li, [{ transform: 'scale(.97)' }, { transform: 'none' }], { d: 520, delay: 80 }); });
     else $$('#days li').forEach((li, i) => anim(li, [{ opacity: 0, transform: `translateX(${dx}px) translateY(${dir ? 0 : 18}px)` }, { opacity: 1, transform: 'none' }], { d: 600, delay: 60 + i * 45 }));
-    if (tb) $$('.sg i', tb).forEach((b, i) => anim(b, [{ opacity: 0 }, { opacity: 1 }], { d: 400, delay: i * 50 }));
   };
   const go = (w, dir) => { cur = w; render(dir); };
 
@@ -367,8 +317,6 @@
     if (totS) rows.push(['Temps facile', `≈ ${Math.round((1 - hardS / totS) * 100)} % (repère : ≥ 80 %)`, 1 - hardS / totS >= 0.78 ? 1 : 0]);
     return rows;
   };
-  const guard = document.createElement('div');
-  guard.className = 'guard';
   // km soutenus d'une sortie longue : à l'allure marathon ou au seuil (une sortie longue avec 6 km au seuil est une séance
   // dure, comme pour le moteur ; avant, seule l'allure marathon comptait)
   const amKm = (s) => s.spec ? s.spec.seq.filter((g) => g.k === 'rep' && (g.p === 'M' || g.p === 'T')).reduce((a, g) => a + g.n * (g.d || 0) / 1000, 0) : 0;
@@ -383,17 +331,16 @@
     return out.filter((x, n) => out.findIndex((y) => y[0] === x[0]) === n);
   };
   const hardPairs = () => { const D = W[cur].days, out = []; D.forEach((s, i) => { if (D[i + 1] && isHardPair(s) && isHardPair(D[i + 1]) && !isPastS(s)) out.push(i); }); return out; };
-  function renderGuard(animate) {
+  function guardHTML() {
     const rows = guardRows(cur), hp = hardPairs();
     // garde-fous du moteur déclenchés cette semaine (règle, valeur observée, limite) : jamais cachés (audit du 18 déc. 2026)
     const GF = { 'séances': 'Nombre de séances', jours: 'Jours disponibles', hausse: 'Hausse du volume', longue: 'Sortie longue', 'part-longue': 'Part de la sortie longue', 'longue-35': 'Sortie longue', 'durée': 'Durée de séance', 'durée-semaine': 'Temps disponible', 'dur-dur': 'Deux séances dures d’affilée', '80/20': 'Part d’intensité', 'séances-total': 'Nombre de séances', matin: 'Footing du matin', baisse: 'Volume de départ', 'après-course': 'Après la course', allures: 'Allures', 'charge-intense': 'Minutes intenses', 'charge-dures': 'Séances dures', 'charge-meca': 'Charge mécanique', 'allégée': 'Semaine légère', multisport: 'Autres sports' };
     const wNum = cur;
     ((ENGINE && ENGINE.gardeFous) || []).filter((g) => g.w === wNum || (g.w <= 1 && wNum === 1)).forEach((g) => rows.push([`<span>Contrôle du moteur</span> · <span>${GF[g.rule] || g.rule}</span>`, `<span>${g.msg}</span>`, 0]));
     if (cur >= NOW) rows.push(hp.length ? ['Deux séances dures d’affilée', `${JOURS[hp[0]].toLowerCase()} et ${JOURS[hp[0] + 1].toLowerCase()} : garde un jour facile entre les deux`, 0] : ['Récupération entre séances dures', 'au moins un jour facile entre deux', 1]);
-    guard.innerHTML = `<p class="mono g-k">Garde-fous de la semaine</p><ul>${rows.map(([a, b, ok]) => `<li class="${ok ? '' : 'warn'}"><i class="${ok ? 'ok' : 'off'}" aria-hidden="true">${ok ? '✓' : '!'}</i><span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ul><button type="button" class="g-why mono">D’où viennent ces repères ? →</button>`;
-    if (animate) $$('li', guard).forEach((li, k) => anim(li, [{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { d: 450, delay: 120 + k * 70 }));
+    return `<h3 class="f-h">Garde-fous</h3><div class="guard"><ul>${rows.map(([a, b, ok]) => `<li class="${ok ? '' : 'warn'}"><i class="${ok ? 'ok' : 'off'}" aria-hidden="true">${ok ? '✓' : '!'}</i><span><b>${a}</b><small>${b}</small></span></li>`).join('')}</ul><button type="button" class="g-why">D’où viennent ces repères ? ›</button></div>`;
   }
-  guard.addEventListener('click', (e) => {
+  document.addEventListener('click', (e) => {
     if (!e.target.closest('.g-why')) return;
     openSheet('Garde-fous', 'D’où viennent ces repères', `<p><b>Plus longue sortie</b> — Une sortie qui dépasse de plus de 10 % la plus longue des 30 derniers jours augmente le risque de blessure, d’après le suivi de 5 205 coureurs et 588 071 séances.</p>${src(['frandsen'])}<p><b>Hausse du volume</b> — +7 % par semaine au plus et une semaine légère sur quatre : ce n’est pas un seuil prouvé, c’est une règle prudente de Tempo.</p>${src(['terrain'])}<p><b>Temps facile</b> — Les meilleurs coureurs d’endurance passent environ 80 % de leur temps sous le premier seuil.</p>${src(['seiler'])}<p><b>Séances dures</b> — Un jour facile entre deux séances dures laisse le temps de récupérer. C’est une pratique d’entraîneurs, pas un seuil mesuré.</p>${src(['h48', 'meeusen'])}`);
   });
@@ -415,7 +362,7 @@
       const why = long ? '<p><b>Pourquoi une fourchette</b> — <span>Au-delà du semi, le niveau seul surestime quand le volume est faible : Tempo allonge le temps de Daniels jusqu’à 9 % sous 60 km par semaine (règle de terrain), et garde ± 2,5 % de marge.</span></p>'
         : '<p><b>Pourquoi une fourchette</b> — <span>Temps de Daniels pour ton niveau, avec ± 2,5 % de marge : forme du jour, parcours, météo.</span></p>';
       const vis = pl.target ? `<p class="note-np">${pl.target < lo ? `Le temps visé (${hmsT(pl.target)}) est plus rapide que la fourchette : ambitieux, les allures du plan partent de ton niveau actuel.` : pl.target > hi ? `Le temps visé (${hmsT(pl.target)}) est plus lent que la fourchette : prudent.` : `Le temps visé (${hmsT(pl.target)}) est dans la fourchette : objectif réaliste.`}</p>` : '';
-      openSheet(tt.trim(), `Estimé ${hmsT(lo)} – ${hmsT(hi)}`, kv + (pl.actuel ? '<p><span>L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.</span></p>' : '') + why + src(['daniels']) + vis);
+      openSheet(tt.trim(), `Estimé ${hmsT(lo)} – ${hmsT(hi)}`, kv + (pl.ecart || '') + (pl.actuel ? '<p><span>L’estimation suit ton VDOT actuel : elle change avec tes séances et tes courses.</span></p>' : '') + why + src(['daniels']) + vis);
     });
   }
 
@@ -461,49 +408,54 @@
     race: (s) => ({ why: s.prio === 'B' ? 'Course de préparation : un test grandeur nature de ton allure, de ton échauffement et de ton ravitaillement.' : 'Le jour J.', ok: 'Allure régulière : écart sous 2 % entre la première et la seconde moitié.' })
   };
   // déplacer la séance : un jour de la semaine au choix, échangé avec ce qui y est prévu (jours passés et course exclus)
-  const moveHTML = (i, w) => `<div class="bk-mv"><p class="bk-h mono">Déplacer à un autre jour</p><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${jl().map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
+  const moveHTML = (i, w) => `<div class="bk-mv"><div class="mv-days" role="group" aria-label="Déplacer à un autre jour">${jl().map((l, k) => { const d = dayDate(w, k), o = W[w].days[k], ok = k !== i && movable(k);
     const risque = ok && pairesDures(w, i, k).length > pairesDures(w, i, i).length;
     return `<button type="button" class="mv-d${k === i ? ' cur' : ''}${risque ? ' risque' : ''}" data-act="move" data-k="${k}" ${ok ? '' : 'disabled'} aria-label="${JOURS[k]} ${d.getDate()}${o && o.f !== 'r' && o.km ? ' : ' + o.t : ' : repos'}"><b>${l}</b><span>${d.getDate()}</span><i class="${o && o.f === 'r' ? 'r' : o && ['q', 'v'].includes(o.f) ? 'q' : 'e'}"></i>${risque ? '<em aria-hidden="true">!</em>' : ''}</button>`; }).join('')}</div><p class="bk-p small"><span>La séance prévue ce jour-là prend sa place.</span></p>${jl().some((_, k) => k !== i && movable(k) && pairesDures(w, i, k).length > pairesDures(w, i, i).length) ? '<p class="bk-p small mv-warn"><b aria-hidden="true">!</b> <span>Deux séances dures se suivraient : garde un jour facile entre les deux.</span></p>' : ''}</div>`;
   const backHTML = (s, i, w) => {
     const x = Object.assign({}, (GEN[s.f] || GEN.e)(s), DET[s.det] && !s.adapted && !ENGINE ? DET[s.det] : {}), f = FAM[s.f] || FAM.e;
     const past = isPastS(s), today = w === NOW && i === TODAY, stt = status(s), d = dayDate(w, i);
+    // en vue : le déroulé, à quoi on la reconnaît réussie, ce qu'on peut faire ; le reste plié, une ligne par sujet
+    const pli = (id, t, h) => (h ? `<details class="bk-pli" data-pli="${id}"><summary>${t}</summary><div>${h}</div></details>` : '');
     let body = '';
     if (x.rows && past) body += `<div class="cmp3"><span class="h">Mesure</span><span class="h">Prévu</span><span class="h">Fait</span>${x.rows.map(([a, p, fa, ok]) => `<span>${a}</span><span>${p}</span><span class="${ok ? 'ok' : 'off'}">${fa}</span>`).join('')}</div>`;
-    if (past && !x.rows && s.f !== 'r') body += `<p class="bk-h mono">Fait</p><p class="bk-p">${subText(s, false) || 'Pas de données.'}</p>`;
-    if (s.spec && !s.cancel) body += (past ? '<details class="bk-prev"><summary class="mono">Ce qui était prévu</summary>' + stepsHTML(s) + '</details>' : stepsHTML(s));
-    if (s.adapted) body += `<p class="bk-h mono">Adaptée</p><p class="bk-p">${s.adapted}</p>`;
-    body += `<p class="bk-h mono">Pourquoi cette séance</p><p class="bk-p">${s.why || x.why}</p>`;
-    if (x.ok && !past && !s.cancel) body += `<p class="bk-h mono">Réussie si</p><p class="bk-p">${x.ok}</p>`;
-    if (window.TempoBody && !s.cancel) body += window.TempoBody.forSession(s);
+    if (past && !x.rows && s.f !== 'r') body += `<p class="bk-p">${subText(s, false) || 'Pas de données.'}</p>`;
+    if (s.adapted) body += `<p class="bk-p"><b>Adaptée.</b> ${s.adapted}</p>`;
+    if (s.spec && !s.cancel && !past) body += stepsHTML(s);
+    if (x.ok && !past && !s.cancel) body += `<p class="bk-h">Réussie si</p><p class="bk-p">${x.ok}</p>`;
     const rk = renfoKey(w, i), RC = window.TempoRenfoCore;
+    let rf = '';
     if (rk && RC) {
       let eqP = 1; try { eqP = JSON.parse(localStorage.getItem('tempo-renfo-eq') || '1'); } catch {}
       const ro = renfoOpts(w, eqP), rs = RC.buildSession(rk, eqP, ro.level, [], ro.opts);
-      body += `<div class="bk-rf"><p class="bk-h mono">Renfo ${past ? 'fait' : 'prévu'} après la course</p><button type="button" class="bk-rf-h" data-act="renfo" data-k="${rk}"><b>${rs.title}</b><span class="mono">${rs.minutes} min · ${rs.items.length} exercices</span><i>→</i></button>
+      rf = pli('renfo', `Renfo ${past ? 'fait' : 'prévu'} après la course`, `<div class="bk-rf"><button type="button" class="bk-rf-h" data-act="renfo" data-k="${rk}"><b>${rs.title}</b><span class="mono">${rs.minutes} min · ${rs.items.length} exercices</span><i>→</i></button>
         <ol>${rs.items.map((it) => `<li><button type="button" data-act="renfo" data-k="${rk}" data-ex="${it.ex.id}"><span class="rf-mini">${RC.figureSvg(it.ex, 44, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></button></li>`).join('')}</ol>
-        <p class="bk-p small">${rs.load} Touche un exercice pour le voir bouger et comprendre ce qu’il fait.</p></div>`;
+        <p class="bk-p small">${rs.load} Touche un exercice pour le voir bouger et comprendre ce qu’il fait.</p></div>`);
     }
     // mobilité (cahier du coach, lot 4) : 5 min avant les séances dures et la sortie longue, 10 min deux jours faciles par semaine
     const MB = RC && RC.joursMobilite && W[w] && !s.cancel ? RC.joursMobilite(W[w].days) : null;
     const mk = MB ? (MB.avant.includes(i) ? 'avant' : MB.pieds.includes(i) ? 'pieds' : null) : null;
     if (mk) {
       const m = RC.buildMobilite(mk);
-      body += `<div class="bk-rf bk-mob"><p class="bk-h mono">${mk === 'avant' ? 'Avant la séance' : 'Dans la journée'}</p><p class="bk-rf-h"><b>${m.title}</b><span class="mono">${m.minutes} min · ${m.items.length} exercices</span></p>
-        <ol>${m.items.map((it) => `<li><span class="rf-mini">${RC.figureSvg(it.ex, 44, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></li>`).join('')}</ol></div>`;
+      rf += pli('mobilite', `Mobilité · ${m.minutes} min`, `<div class="bk-rf bk-mob"><p class="bk-rf-h"><b>${m.title}</b><span class="mono">${mk === 'avant' ? 'avant la séance' : 'dans la journée'}</span></p>
+        <ol>${m.items.map((it) => `<li><span class="rf-mini">${RC.figureSvg(it.ex, 44, false)}</span><span class="nm">${it.ex.name}</span><span class="ds mono">${it.dose}</span></li>`).join('')}</ol></div>`);
     }
-    body += `<div class="sci"><span class="mono">La philosophie</span><p>${f.p}</p></div>${src([...f.s, ...(x.s2 || [])])}`;
-    const send = !past && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
     // jour de qualité : choisir une autre séance de qualité de la même semaine (proposées par le moteur, dans les mêmes limites)
-    if (!past && s.alt && s.alt.length && !s.cancel && !s.skipped && !s.manual && !s.nolio && (!s.st || s.st === 'p'))
-      body += `<div class="bk-alt"><p class="bk-h mono">Changer de séance</p><p class="bk-p small"><span>Pas envie de celle-ci ? Une autre séance de qualité, dans le même temps disponible.</span>${s.spec && s.spec.piste ? ' <span>Toujours sur la piste.</span>' : ''}</p><div class="chips3">${s.alt.map((x, j) => `<button type="button" class="ch3" data-act="alt" data-k="${j}"><span>${x.t}</span> <small class="mono">${fr(Math.round(x.km))} km</small></button>`).join('')}</div></div>`;
-    const canSkip = w === NOW && i <= TODAY && !s.nolio;
-    const act = past || s.f === 'r' ? '' : s.skipped ? `<button type="button" class="bk-done off" data-act="unskip">✕ Pas faite · annuler</button>` : s.cancel ? '' : s.manual ? `<button type="button" class="bk-done on" data-act="undo">✓ Faite · annuler</button>` : `<button type="button" class="bk-done" data-act="done">Séance faite</button>${canSkip ? '<button type="button" class="bk-done no" data-act="skip">Pas faite</button>' : ''}`;
+    const alt = !past && s.alt && s.alt.length && !s.cancel && !s.skipped && !s.manual && !s.nolio && (!s.st || s.st === 'p')
+      ? pli('alt', 'Changer de séance', `<div class="bk-alt"><p class="bk-p small"><span>Une autre séance de qualité, dans le même temps disponible.</span>${s.spec && s.spec.piste ? ' <span>Toujours sur la piste.</span>' : ''}</p><div class="chips3">${s.alt.map((x, j) => `<button type="button" class="ch3" data-act="alt" data-k="${j}"><span>${x.t}</span> <small class="mono">${fr(Math.round(x.km))} km</small></button>`).join('')}</div></div>`) : '';
     // ressenti : jours passés et semaine en cours (effort, fatigue, douleur, pas le temps, malade, blessé)
     const canFeel = !s.cancel && !s.nolio && (w < NOW || w === NOW) && !(s.f === 'r' && w < NOW);
     const isDone = s.f !== 'r' && ((past && s.st !== 'miss') || (s.manual && !s.skipped));
-    if (canFeel) body += feelHTML(s, isDone, !past && !s.manual && s.f !== 'r');
-    return `<div class="bk-top"><span class="mono">${JOURS[i]} ${d.getDate()} ${MOIS[d.getMonth()]}${stt ? ' · ' + stt[1].toLowerCase() : today ? ' · aujourd’hui' : ''}</span><button type="button" class="bk-flip" data-act="flip" aria-label="Retourner la carte">↺</button></div>
-      <p class="bk-t">${s.t}</p>${w === cur && movable(i) ? moveHTML(i, w) : ''}${body}<div class="bk-act">${act}${send}<button type="button" class="bk-back" data-act="flip">Retourner</button></div>`;
+    // l'envoi porte sur la séance du jour (Aujourd'hui › « Envoyer à la montre ») : les autres jours, rien ne partait
+    const send = w === NOW && i === TODAY && !past && !s.manual && !s.skipped && s.spec && !s.cancel && s.f !== 'race' ? `<button type="button" class="bk-back" data-act="watch">Vers la montre</button>` : '';
+    const canSkip = w === NOW && i <= TODAY && !s.nolio;
+    const act = past || s.f === 'r' ? '' : s.skipped ? `<button type="button" class="bk-done off" data-act="unskip">✕ Pas faite · annuler</button>` : s.cancel ? '' : s.manual ? `<button type="button" class="bk-done on" data-act="undo">✓ Faite · annuler</button>` : `<button type="button" class="bk-done" data-act="done">Séance faite</button>${canSkip ? '<button type="button" class="bk-done no" data-act="skip">Pas faite</button>' : ''}`;
+    if (act || send) body += `<div class="bk-act">${act}${send}</div>`;
+    body += (w === cur && movable(i) ? pli('move', 'Déplacer à un autre jour', moveHTML(i, w)) : '')
+      + (canFeel ? pli('feel', 'Ton ressenti', feelHTML(s, isDone, !past && !s.manual && s.f !== 'r')) : '') + alt + rf
+      + (s.spec && !s.cancel && past ? pli('prevu', 'Ce qui était prévu', stepsHTML(s)) : '')
+      + pli('why', 'Pourquoi cette séance', `<p class="bk-p">${s.why || x.why}</p>${window.TempoBody && !s.cancel ? window.TempoBody.forSession(s) : ''}<p class="bk-p">${f.p}</p>${src([...f.s, ...(x.s2 || [])])}`);
+    return `<div class="bk-top"><span>${JOURS[i]} ${d.getDate()} ${MOIS[d.getMonth()]}${stt && stt[0] !== 'p' ? ' · ' + stt[1].toLowerCase() : ''}</span><button type="button" class="bk-flip" data-act="flip" aria-label="Fermer la séance">×</button></div>
+      <p class="bk-t">${s.t}</p>${body}`;
   };
 
   /* ═════════ Ressenti manuel ═════════ */
@@ -514,7 +466,7 @@
     const F = s.feel || {}, P = F.pain || {};
     const chip = (act, v, label, on) => `<button type="button" class="ch3" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${label}</button>`;
     return `<div class="feel">
-      <p class="bk-h mono">Ton ressenti${F.saved ? ' · enregistré' : ''}</p>
+      ${F.saved ? '<p class="fl-l">Enregistré</p>' : ''}
       ${isDone ? `<p class="fl-l">Effort perçu</p><div class="chips3 rpe">${RPE.map((l, j) => chip('rpe', j + 1, l, F.rpe === j + 1)).join('')}</div>` : ''}
       <p class="fl-l">${isDone ? 'Et depuis ?' : 'Avant la séance'}</p>
       <div class="chips3">${chip('sig', 'fat', 'Fatigue', F.fat)}${chip('sig', 'pain', 'Douleur', P.on)}${planned ? chip('sig', 'tps', 'Pas le temps', F.tps != null) : ''}${chip('sig', 'mal', 'Malade', !!F.mal)}${chip('sig', 'bless', 'Blessé', F.bless)}</div>
@@ -669,7 +621,10 @@
     let box = $('.adapt', plan); const L = (LOG[cur] || []);
     if (!L.length) { if (box) box.remove(); return; }
     if (!box) { box = document.createElement('div'); box.className = 'adapt'; box.setAttribute('aria-live', 'polite'); $('#days').before(box); }
-    box.innerHTML = `<p class="mono a-k">Le plan s’est adapté</p>${L.slice().reverse().map((l) => `<div class="a-it"><p class="a-t">${l.title}</p>${l.items ? `<ul>${l.items.map((x) => `<li>${x}</li>`).join('')}</ul>` : l.changes.length ? `<ul>${l.changes.map((c) => `<li>${c.txt}</li>`).join('')}</ul>` : '<p class="a-n">Rien à changer dans le plan.</p>'}${l.notes.map((n) => `<p class="a-n">${n}</p>`).join('')}${l.srcs.length ? src(l.srcs) : ''}${l.changes.length ? `<button type="button" class="a-undo mono" data-log="${l.id}">Annuler cette adaptation</button>` : ''}</div>`).join('')}`;
+const un = (l) => `<details class="a-it"><summary><b>${l.title}</b><small>${l.changes.length ? `${l.changes.length} séance${l.changes.length > 1 ? 's' : ''} adaptée${l.changes.length > 1 ? 's' : ''}` : 'Voir pourquoi'}</small></summary>${l.items ? `<ul>${l.items.map((x) => `<li>${x}</li>`).join('')}</ul>` : l.changes.length ? `<ul>${l.changes.map((c) => `<li>${c.txt}</li>`).join('')}</ul>` : ''}${l.notes.map((n) => `<p class="a-n">${n}</p>`).join('')}${l.srcs.length ? src(l.srcs) : ''}${l.changes.length ? `<button type="button" class="a-undo" data-log="${l.id}">Annuler cette adaptation</button>` : ''}</details>`;
+    // la dernière adaptation sur une ligne ; les plus anciennes et leurs raisons au toucher
+    const R = L.slice().reverse();
+    box.innerHTML = un(R[0]) + (R.length > 1 ? `<details class="a-avant"><summary>${R.length - 1} plus ancienne${R.length > 2 ? 's' : ''}</summary>${R.slice(1).map(un).join('')}</details>` : '');
   }
   plan.addEventListener('click', (e) => {
     const u = e.target.closest('.a-undo'); if (!u) return;
@@ -709,7 +664,7 @@
       if (a !== 'flip') setTimeout(savePlan, 0); // le clic s'arrête ici : sans ça, au clavier, rien n'était enregistré
       if (a === 'flip') return flip(li, false);
       if (a === 'move') { const k = +act.dataset.k; if (k === i || !movable(i) || !movable(k)) return; flip(li, false); setTimeout(() => echanger(i, k), 620); return; }
-      if (a === 'watch') { toast(`« ${s.t} » envoyée sur ta montre COROS, avec ses étapes et ses allures.`); return; }
+      if (a === 'watch') { window.TempoFiche.fiche('fit'); return; }
       if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; window.TempoNav.go('muscu'); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
       if (a === 'skip') return skip(i);
       if (a === 'alt') {
@@ -821,22 +776,27 @@
     clearTimeout(t._h); t._h = setTimeout(() => { anim(t, [{ opacity: 1 }, { opacity: 0 }], { d: 400 }).onfinish = cacher; }, o.warn ? 9000 : 3600);
   }
   /* ═════════ Réglages : statique / dynamique, piste ═════════ */
-  const tog = $('.toggles2', plan);
+  const regl = $('#pl-regl'), reglX = $('#pl-regl-x'), fiche = $('#sheet'); let fiches = {};
+  $('#pl-regl-b').addEventListener('click', () => { openSheet('Plan', 'Réglages', ''); $('#sheet-b').appendChild(regl); regl.hidden = false; });
+  // la fiche se ferme ou change de contenu : le bloc est rangé dans le Plan, jamais perdu
+  const ranger = () => { if (regl.parentNode !== plan && (fiche.hidden || !$('#sheet-b').contains(regl))) { regl.hidden = true; plan.appendChild(regl); } };
+  new MutationObserver(ranger).observe(fiche, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+  regl.addEventListener('click', (e) => { if (e.target.closest('[data-goal-open],[data-jours]')) window.TempoFiche.fermer(); });
+  const tog = $('.toggles2', regl);
   if (tog) {
     const li = document.createElement('li'); li.className = 'mode-li';
-    li.innerHTML = `<div class="mode-top"><span><b>Type de plan</b><small>modifiable à tout moment</small></span>
+    li.innerHTML = `<div class="mode-top"><b>Type de plan</b>
       <div class="seg" role="radiogroup" aria-label="Type de plan"><button type="button" role="radio" aria-checked="false" data-m="statique">Statique</button><button type="button" role="radio" aria-checked="true" data-m="dynamique">Dynamique</button></div></div>
       <p class="mode-x"></p>`;
     tog.prepend(li);
     const X = {
-      dynamique: '<b>Dynamique</b> <span>Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité raccourcie, footings réduits si plusieurs séances sautent). Chaque lundi, Tempo fait le bilan de la semaine passée et adapte la semaine qui commence, sans refaire le plan. Il raccourcit les séances des jours suivants seulement si plusieurs signaux de récupération vont dans le même sens. Jamais de séance ajoutée ni de hausse : les garde-fous ne changent jamais.</span>',
-      statique: '<b>Statique</b> <span>Le plan reste celui du départ, semaine après semaine. Seuls tes échanges de jours le modifient. Une séance pas faite est notée, mais rien n’est recalculé pour les semaines suivantes.</span>'
+      dynamique: ['Chaque lundi, Tempo adapte la semaine à ce que tu as fait.', 'Tempo relit tes séances : faites, à côté ou pas faites, avec ta fatigue, ton cœur au repos et ta VFC. Une séance pas faite n’est jamais rattrapée : la semaine suivante s’adapte (sortie longue plafonnée, séance de qualité raccourcie, footings réduits si plusieurs séances sautent). Il raccourcit les séances des jours suivants seulement si plusieurs signaux de récupération vont dans le même sens. Jamais de séance ajoutée ni de hausse : les garde-fous ne changent jamais.'],
+      statique: ['Le plan reste celui du départ.', 'Seuls tes échanges de jours le modifient. Une séance pas faite est notée, mais rien n’est recalculé pour les semaines suivantes.']
     };
     const set = (m, a) => {
       mode = m; if (a) { try { localStorage.setItem('coach-mode', m); } catch (e) {} } // lu par le moteur adaptatif (v2/vrai.ts)
       $$('.seg button', li).forEach((b) => b.setAttribute('aria-checked', b.dataset.m === m));
-      $('.mode-x', li).innerHTML = X[m];
-      const r = $('.top .r', plan); if (r) r.innerHTML = m === 'dynamique' ? 'Plan dynamique<br>revu chaque lundi' : 'Plan statique<br>fixé au départ';
+      $('.mode-x', li).innerHTML = `<span>${X[m][0]}</span><details class="plus-d"><summary>En savoir plus</summary><p>${X[m][1]}</p></details>`;
       if (a) anim($('.mode-x', li), [{ opacity: 0, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
     };
     li.addEventListener('click', (e) => { const b = e.target.closest('.seg button'); if (b) set(b.dataset.m, true); });
@@ -867,8 +827,7 @@
   // l'ancien rendu de v2.js réécrit la liste en entrant dans l'onglet : on reprend la main aussitôt
   new MutationObserver(() => { const li = $('#days > li'); if (li && !li.classList.contains('v6')) render(0); }).observe($('#days'), { childList: true });
   const enter = () => {
-    $$('.tl-ch button', plan).forEach((b, k) => anim(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: 250 + k * 26, e: 'cubic-bezier(.34,1.4,.64,1)' }));
-    $$('.tl-p', plan).forEach((b, k) => anim(b, [{ opacity: 0 }, { opacity: 1 }], { d: 500, delay: 500 + k * 80 }));
+    $$('.tl-ch i', plan).forEach((b, k) => anim(b, [{ transform: 'scaleY(0)' }, { transform: 'none' }], { d: 700, delay: 250 + k * 26, e: 'cubic-bezier(.34,1.4,.64,1)' }));
   };
   let was = false;
   new MutationObserver(() => { const on = plan.classList.contains('active'); if (on && !was) enter(); was = on; }).observe(plan, { attributes: true, attributeFilter: ['class'] });
@@ -897,12 +856,11 @@
     const enS = (x) => { const p = String(x || '').split(':').map(Number); return p.length && !p.some(isNaN) ? p.reduce((a, b) => a * 60 + b, 0) || null : null; };
     const tg = gA ? (pl.targetAsked || enS(window.TempoOnboarding && window.TempoOnboarding.state && (window.TempoOnboarding.state().g || {}).target)) : pl.target;
     EST = gM && pr && pl.vdot ? { actuel, vdot: actuel ? vA : pl.vdot, goalM: gM, pred: pr, kmNow: pl.kmNow || 0, target: tg || null, src: pl.src } : null;
-    if (EST) { const dd = $$('.goal-kv .v', plan); if (dd[1]) dd[1].textContent = `${hmsT(EST.pred * 0.975)} – ${hmsT(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(prPlan); }
+    if (EST) { const dd = $$('.goal-kv .v', plan); if (dd[1]) dd[1].textContent = `${court(EST.pred * 0.975)} – ${court(EST.pred * 1.025)}`; if (dd[0] && !EST.target && /≈|venir/.test(dd[0].textContent)) dd[0].textContent = '≈ ' + hmsT(prPlan); }
     // le temps à viser part du niveau du plan, l'estimation du niveau d'aujourd'hui : quand ils diffèrent, on le dit
-    const ec = $('.goal-ec', plan); if (ec) ec.remove();
-    if (EST && EST.actuel && !EST.target && goalKv && Math.abs(vA - pl.vdot) >= 0.5) {
+    if (EST && EST.actuel && !EST.target && Math.abs(vA - pl.vdot) >= 0.5) {
       const v = (x) => String(Math.round(x * 10) / 10).replace('.', ',');
-      goalKv.insertAdjacentHTML('afterend', `<p class="goal-ec body-s"><span>Ton plan part d’un VDOT de ${v(pl.vdot)}, tu es à ${v(vA)} aujourd’hui.</span> <span>${vA > pl.vdot ? 'Il montera quand tes séances de qualité le confirmeront.' : 'Refais-le depuis « Modifier l’objectif » pour partir de ce niveau.'}</span></p>`);
+      EST.ecart = `<p><span>Ton plan part d’un VDOT de ${v(pl.vdot)}, tu es à ${v(vA)} aujourd’hui.</span> <span>${vA > pl.vdot ? 'Il montera quand tes séances de qualité le confirmeront.' : 'Refais-le depuis « Modifier l’objectif » pour partir de ce niveau.'}</span></p>`;
     }
     // trail : une allure au km n'a pas de sens avec du dénivelé ; durée estimée sur le km-effort, effort au ressenti
     RACE_TXT = pl.trail ? `durée estimée ${hmsT(pl.target || pl.pred)} · effort au ressenti` : pl.goalM ? `objectif ${hmsT(pl.target || pl.pred)} · départ à ${mmss((pl.target || pl.pred) / (pl.goalM / 1000))}/km` : '';
@@ -934,28 +892,32 @@
     if (pl.log) { Object.assign(LOG, pl.log); logId = Math.max(0, ...Object.values(LOG).flat().map((l) => l.id || 0)); }
     Object.assign(window.TempoPlan, { NOW, TODAY });
     RACEW = new Set(pl.weeks.filter((wk) => wk.days.some((x) => x.f === 'race')).map((wk) => wk.w));
-    tl.innerHTML = tlHTML(); showPh(phaseOf(NOW));
-    const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>${pl.statut === 'conditions' ? 'réalisable sous conditions' : pl.statut === 'finir' ? 'réalisable pour finir' : pl.statut === 'non' ? 'objectif non réalisable' : pl.goalAsked ? 'objectif adapté' : 'plan sur mesure'} · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · ${VOL[0]} → ${MAX} km/sem`;
+    tl.innerHTML = tlHTML();
+// le verdict ne s'affiche que s'il demande une décision ; « plan sur mesure » n'apprenait rien
+    const gs = $('.goal-st', plan), st = { conditions: 'Réalisable sous conditions', finir: 'Réalisable pour finir', non: 'Objectif non réalisable' }[pl.statut] || (pl.goalAsked ? 'Objectif adapté' : '');
+    if (gs) { gs.textContent = st; gs.hidden = !st; }
     goalExtras(pl);
     // Aujourd'hui : durée du renfo du jour, la même que dans Plan et Muscu
     renfoJour(); vu = JSON.stringify(W[NOW] || null);
     cur = NOW; render(0);
   }
   function renfoJour() {
-    const rl = $('#card-today .renfo-line'), rk = renfoKey(NOW, TODAY); if (rl) { if (rk) $('b', rl).textContent = `Renfo · ${RF_MIN[rk]} min`; else rl.style.display = 'none'; }
+    const rl = $('#card-today .renfo-line'), rk = renfoKey(NOW, TODAY); if (rl) { if (rk) $('b', rl).textContent = `+ Renfo ${RF_MIN[rk]} min`; else rl.style.display = 'none'; }
   }
   // sous l'objectif : les autres courses, « Modifier l'objectif », et la mise à jour d'un plan fait par un ancien moteur
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function goalExtras(pl) {
     $$('.goal-x', plan).forEach((x) => x.remove());
+    regl.classList.toggle('nolio', !!pl.nolio); reglX.innerHTML = '';
     const anchor = $('.goal-st', plan) || $('.goal-kv', plan); if (!anchor) return;
     if (pl.nolio) {
       const c = pl.course, gt = $('.goal-t', plan), lab = $('.goal-l > .mono', plan), kv = $('.goal-kv', plan);
       if (lab) lab.textContent = 'Plan de ton coach';
-      if (gt) gt.innerHTML = c ? `<span translate="no">${esc(c.name)}</span><br><span class="grey">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }))}</span>` : 'Séances de ton coach<br><span class="grey">lues sur Nolio</span>';
+      if (gt) gt.innerHTML = c ? `<span translate="no">${esc(c.name)}</span>` : 'Séances de ton coach';
+      const gd = $('.goal-d', plan); if (gd) gd.textContent = c ? new Date(c.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : 'lues sur Nolio';
       if (kv) kv.hidden = true;
-      const gs = $('.goal-st', plan); if (gs) gs.innerHTML = `<i></i>plan Nolio · ${TOTAL} semaine${TOTAL > 1 ? 's' : ''} · relu à chaque synchro`;
-      anchor.insertAdjacentHTML('afterend', '<div class="goal-x"><p class="goal-nolio"><span>Ton coach a préparé ce plan sur Nolio : Tempo l’affiche tel quel, sans le modifier ni le déplacer.</span> <span>Pour revenir au plan de Tempo, déconnecte Nolio dans Moi.</span></p></div>');
+      const gs = $('.goal-st', plan); if (gs) gs.hidden = true;
+      anchor.insertAdjacentHTML('afterend', '<div class="goal-x"><p class="goal-nolio"><span>Plan de ton coach, lu sur Nolio.</span> <span>Pour revenir au plan de Tempo, déconnecte Nolio dans Moi.</span></p></div>');
       return;
     }
     const kv0 = $('.goal-kv', plan); if (kv0) kv0.hidden = false;
@@ -963,20 +925,33 @@
     const cs = (pl.courses || []).filter((c) => c && c.date);
     const list = cs.length ? `<ul class="goal-cs">${cs.map((c) => `<li class="${c.prio === 'A' ? 'a' : ''}"><span class="mono">${esc(new Date(c.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(c.name)}</b><span class="mono">${c.prio === 'A' ? 'principale' : 'préparation'}</span></li>`).join('')}</ul>` : '';
     const vieux = !pl.v || pl.v < ((window.TempoOnboarding && window.TempoOnboarding.PLAN_V) || 8);
-    const maj = vieux ? `<div class="goal-maj"><p><b>Moteur revu.</b> <span>Tes allures sont celles de ton niveau actuel.</span> <span>Ta course reste le jour J, avec un statut clair.</span> <span>Tes durées sont tenues et tes footings ne sont plus émiettés en 3 km.</span> ${pl.v >= 16 ? '<b>Pauses selon Daniels.</b> <span>Après une pause, ton chrono baisse selon le tableau de Daniels (environ 2 % par semaine), et plus du tout si une séance faite depuis vaut autant.</span> <span>Un temps de la montre bien plus rapide que ton objectif est écarté.</span> ' : ''}${pl.v >= 12 ? '<b>Plus de progression.</b> <span>Sans facteur de risque, le volume peut monter de 10 % par semaine.</span> <span>Les séances suivent les limites de Daniels, sans plafond ajouté par Tempo.</span> <span>3 séances clés dès 6 mois de course et 6 sorties par semaine.</span> ' + (pl.v < 14 ? '<b>Plus de qualité.</b> <span>Coureur confirmé : 3 séances clés par semaine et une sortie longue qui travaille.</span> <span>Des séances dès la base, et jamais deux footings de suite.</span> <span>En marathon, un tempo à l’allure marathon chaque semaine.</span>' : '') + (pl.v === 12 ? ' <b>Niveau plus sûr.</b> ' : '') + (pl.v === 12 ? '<span>Une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus ton niveau ni tes allures.</span> <span>Et tu peux courir une course intermédiaire « en charge », sans affûtage.</span>' : '') : pl.v >= 8 ? '<b>Plan revu avec un coach.</b> ' + (pl.v >= 10 ? '' : '<span>Le nombre de séances par semaine est celui que tu as choisi, footings du matin compris.</span> <span>Plus de séance le lendemain d’un marathon.</span> <span>Le volume proposé garde toujours ton objectif préparable.</span> <span>Sortie longue de 35 km au plus, et jamais une trop grosse part de la semaine.</span> <span>Footings et seuil tirés de tes chronos de 3 km et plus.</span> <span>Trail : côtes, descentes et dénivelé dans la sortie longue.</span>') + '<span>Charge de chaque semaine estimée : jamais plus de 7 % d’une semaine à l’autre.</span> <span>Semaines légères vraiment plus légères, plus souvent dès 50 ans, après une blessure ou avec beaucoup d’autres sports.</span> <span>Une séance de qualité courte même avec peu de temps.</span> <span>Renfo selon ton expérience, et mobilité avant les séances dures.</span>' : pl.v === 7 ? '<b>Footings plus lents.</b> <span>Endurance recalculée depuis ton chrono, plus tranquille.</span>' : pl.v === 6 ? '<b>Allures tirées de tes chronos.</b> <span>Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.</span>' : pl.v === 5 ? '<b>Nouveau : allures variées et zones recalculées.</b> <span>Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.</span> <span>Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.</span>' : pl.v === 4 ? '<b>Nouveau : changer de séance.</b> <span>Les jours de qualité, tu peux choisir une autre séance de qualité.</span> <span>Et ton jour de piste ne porte plus que des séances sur la piste.</span>' : pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><p class="mono">Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p></div>` : '';
+    // une phrase et un bouton ; ce qui a changé se lit au toucher
+    const nouveau = `<p><b>Moteur revu.</b> <span>Tes allures sont celles de ton niveau actuel.</span> <span>Ta course reste le jour J, avec un statut clair.</span> <span>Tes durées sont tenues et tes footings ne sont plus émiettés en 3 km.</span> ${pl.v >= 16 ? '<b>Pauses selon Daniels.</b> <span>Après une pause, ton chrono baisse selon le tableau de Daniels (environ 2 % par semaine), et plus du tout si une séance faite depuis vaut autant.</span> <span>Un temps de la montre bien plus rapide que ton objectif est écarté.</span> ' : ''}${pl.v >= 12 ? '<b>Plus de progression.</b> <span>Sans facteur de risque, le volume peut monter de 10 % par semaine.</span> <span>Les séances suivent les limites de Daniels, sans plafond ajouté par Tempo.</span> <span>3 séances clés dès 6 mois de course et 6 sorties par semaine.</span> ' + (pl.v < 14 ? '<b>Plus de qualité.</b> <span>Coureur confirmé : 3 séances clés par semaine et une sortie longue qui travaille.</span> <span>Des séances dès la base, et jamais deux footings de suite.</span> <span>En marathon, un tempo à l’allure marathon chaque semaine.</span>' : '') + (pl.v === 12 ? ' <b>Niveau plus sûr.</b> ' : '') + (pl.v === 12 ? '<span>Une activité aberrante (vélo enregistré en course, GPS qui saute) ne fixe plus ton niveau ni tes allures.</span> <span>Et tu peux courir une course intermédiaire « en charge », sans affûtage.</span>' : '') : pl.v >= 8 ? '<b>Plan revu avec un coach.</b> ' + (pl.v >= 10 ? '' : '<span>Le nombre de séances par semaine est celui que tu as choisi, footings du matin compris.</span> <span>Plus de séance le lendemain d’un marathon.</span> <span>Le volume proposé garde toujours ton objectif préparable.</span> <span>Sortie longue de 35 km au plus, et jamais une trop grosse part de la semaine.</span> <span>Footings et seuil tirés de tes chronos de 3 km et plus.</span> <span>Trail : côtes, descentes et dénivelé dans la sortie longue.</span>') + '<span>Charge de chaque semaine estimée : jamais plus de 7 % d’une semaine à l’autre.</span> <span>Semaines légères vraiment plus légères, plus souvent dès 50 ans, après une blessure ou avec beaucoup d’autres sports.</span> <span>Une séance de qualité courte même avec peu de temps.</span> <span>Renfo selon ton expérience, et mobilité avant les séances dures.</span>' : pl.v === 7 ? '<b>Footings plus lents.</b> <span>Endurance recalculée depuis ton chrono, plus tranquille.</span>' : pl.v === 6 ? '<b>Allures tirées de tes chronos.</b> <span>Footings et sortie longue suivent maintenant ton chrono, plus le cardio de ta montre.</span>' : pl.v === 5 ? '<b>Nouveau : allures variées et zones recalculées.</b> <span>Pyramides et échelles changent d’allure selon la longueur, certaines séances de seuil finissent plus vite, et la sortie longue a parfois une fin soutenue.</span> <span>Zones cardiaques par ta FC de repos (Karvonen), et toutes les allures tirées de tes chronos.</span>' : pl.v === 4 ? '<b>Nouveau : changer de séance.</b> <span>Les jours de qualité, tu peux choisir une autre séance de qualité.</span> <span>Et ton jour de piste ne porte plus que des séances sur la piste.</span>' : pl.v >= 2 ? '<b>Allures corrigées.</b> <span>Footings et sortie longue sont maintenant calés sur ton cardio : l’allure à laquelle tu cours vraiment en zone 2.</span> ' + (pl.v === 2 ? '<span>Et une séance mal mesurée (GPS, vélo enregistré en course) ne fixe plus un niveau trop élevé.</span>' : '') : pl.v === 2 ? '<b>Allures corrigées.</b> <span>Une séance mal mesurée (GPS, vélo enregistré en course) pouvait fixer un niveau bien trop élevé et des allures impossibles. Tempo l’écarte maintenant.</span>' : '<b>Nouvelles séances disponibles.</b> <span>Ton plan a été fait avant les séances variées (pyramides, 30/30, fartleks) et avant la course posée à sa vraie date.</span>'}</p><p>Même objectif ; le plan repart de cette semaine, d’après tes données du jour.</p>`;
+    const maj = vieux ? `<div class="goal-maj"><p><b>Ton plan peut être mis à jour.</b> <span>Tempo calcule mieux tes séances.</span></p><div class="g-act"><button type="button" class="pill" data-plan-maj>Mettre à jour mon plan</button><button type="button" class="lien" data-maj-quoi>Ce qui change</button></div></div>` : '';
     // santé « stop » (cœur, hypertension, activité encadrée, douleur à la poitrine, malaise) : course suspendue jusqu'à l'accord du médecin
-    const sa = pl.sante && pl.sante.bloque ? `<div class="goal-maj"><p><b>Avis médical attendu.</b> ${pl.sante.niveau >= 4 ? '<span>Tu as signalé une douleur à la poitrine ou un malaise.</span> <span>Consulte un médecin avant de courir : Tempo ne prépare aucune séance d’ici là.</span>' : '<span>Tu as signalé un problème cardiaque, de l’hypertension ou une activité encadrée.</span> <span>En attendant l’avis de ton médecin : endurance douce, sans course ni intensité.</span>'}</p><button type="button" class="pill" data-sante-ouvre>Mon médecin m’a donné son accord</button><p class="mono">Le plan complet, avec ta course, repart alors de cette semaine.</p></div>`
-      : pl.sante && pl.sante.accord ? '<div class="goal-maj sante-ok"><p><b>Accord de ton médecin indiqué.</b> <span>Le plan complet est actif.</span> <span>Arrête la séance en cas de douleur à la poitrine, de malaise ou d’essoufflement inhabituel.</span></p><button type="button" class="pill ghost" data-sante-retire>Retirer cet accord</button></div>' : '';
+    const sa = pl.sante && pl.sante.bloque ? `<div class="goal-maj"><p><b>Avis médical attendu.</b> ${pl.sante.niveau >= 4 ? '<span>Tu as signalé une douleur à la poitrine ou un malaise.</span> <span>Consulte un médecin avant de courir : Tempo ne prépare aucune séance d’ici là.</span>' : '<span>Tu as signalé un problème cardiaque, de l’hypertension ou une activité encadrée.</span> <span>En attendant l’avis de ton médecin : endurance douce, sans course ni intensité.</span>'}</p><button type="button" class="pill" data-sante-ouvre>Mon médecin m’a donné son accord</button></div>`
+      : '';
+    // accord déjà donné : il se retire dans les réglages du plan
+    if (pl.sante && pl.sante.accord) reglX.innerHTML = '<div class="goal-maj sante-ok"><p><b>Accord de ton médecin indiqué.</b> <span>Arrête la séance en cas de douleur à la poitrine, de malaise ou d’essoufflement inhabituel.</span></p><button type="button" class="pill ghost" data-sante-retire>Retirer cet accord</button></div>';
     // course non réalisable : ce qui tiendrait, proposé d'office ; « Garder ma course » le range (choix de judo, 25 déc. 2026)
     const A = pl.statut === 'non' && pl.alternative, garde = (() => { try { return localStorage.getItem('tempo-alt-garde') === String(pl.cree || ''); } catch (e) { return false; } })();
-    const alt = A && !garde && !nolio ? `<div class="goal-maj goal-alt"><p><b>Ce qui tiendrait.</b> ${A.dist ? `<span>${esc(A.nom)} à la même date.</span> ` : ''}${A.weeks ? `<span>Ta course dans ${A.weeks} semaines.</span> ` : ''}<span>Tu peux aussi garder ta course : le plan la prépare au mieux.</span></p>${A.dist ? `<button type="button" class="pill" data-alt-dist="${esc(A.dist)}">Passer à ${esc(A.nom)}</button>` : ''}${A.weeks ? '<button type="button" class="pill" data-goal-open>Choisir une course plus tard</button>' : ''}<button type="button" class="pill" data-alt-garde>Garder ma course</button></div>` : '';
-    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${sa}${alt}${list}${maj}${nolio ? '' : '<button type="button" class="goal-edit" data-goal-open><span>Modifier l’objectif ou ajouter une course</span><span aria-hidden="true">→</span></button>'}</div>`);
+const options = A ? `<p><span>Tu peux aussi garder ta course : le plan la prépare au mieux.</span></p>${A.dist ? `<button type="button" class="pill" data-alt-dist="${esc(A.dist)}">Passer à ${esc(A.nom)}</button>` : ''}${A.weeks ? '<button type="button" class="pill" data-goal-open>Choisir une course plus tard</button>' : ''}<button type="button" class="pill ghost" data-alt-garde>Garder ma course</button>` : '';
+    const alt = A && !garde && !nolio ? `<div class="goal-maj goal-alt"><p><b>Ce qui tiendrait :</b> ${A.dist ? `<span>${esc(A.nom)} à la même date.</span> ` : ''}${A.weeks ? `<span>Ta course dans ${A.weeks} semaines.</span>` : ''}</p><button type="button" class="pill" data-alt-voir>Choisir</button></div>` : '';
+    anchor.insertAdjacentHTML('afterend', `<div class="goal-x">${list}${[sa, alt, maj].filter(Boolean).slice(0, 2).join('')}</div>`);
+    fiches = { options, nouveau };
   }
-  plan.addEventListener('click', (e) => {
-    const d = e.target.closest('[data-alt-dist]'); if (d && window.TempoOnboarding && window.TempoOnboarding.prendreDistance && !window.TempoOnboarding.prendreDistance(d.dataset.altDist)) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.');
-    if (e.target.closest('[data-alt-garde]')) { try { localStorage.setItem('tempo-alt-garde', String((ENGINE && ENGINE.cree) || '')); } catch (x) {} const b = e.target.closest('.goal-alt'); if (b) b.remove(); }
+  // ces boutons vivent dans le Plan et dans la fiche : écoutés sur la page entière
+  const passee = 'Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.';
+  document.addEventListener('click', (e) => {
+    const T = window.TempoOnboarding, q = (x) => e.target.closest(x);
+    if (q('[data-alt-voir]')) return openSheet('Ton objectif', 'Ce qui tiendrait', fiches.options);
+    if (q('[data-maj-quoi]')) return openSheet('Ton plan', 'Ce qui change', fiches.nouveau);
+    const d = q('[data-alt-dist]'); if (d && T && T.prendreDistance && !T.prendreDistance(d.dataset.altDist)) { window.TempoFiche.fermer(); toast(passee); }
+    if (q('[data-alt-garde]')) { try { localStorage.setItem('tempo-alt-garde', String((ENGINE && ENGINE.cree) || '')); } catch (x) {} const b = $('.goal-alt', plan); if (b) b.remove(); window.TempoFiche.fermer(); }
+    if (q('[data-plan-maj]') && T && !T.majPlan()) toast(passee);
   });
-  plan.addEventListener('click', (e) => { if (e.target.closest('[data-plan-maj]') && window.TempoOnboarding && !window.TempoOnboarding.majPlan()) toast('Mise à jour impossible : la date de ta course est passée. Modifie ton objectif.'); });
+  // en haut du Plan : au-delà d'une heure, une fourchette à la minute suffit (la fiche donne les secondes)
+  const court = (s) => { if (s < 3600) return hmsT(s); const m = Math.round(s / 60); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
   const hmsT = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')}` : `${m}:${String(x).padStart(2, '0')}`; };
   // plan enregistré sur le téléphone (clé tempo-profil) : ce que la personne coche ou adapte est gardé
   let saveT = 0, vu = '';
@@ -989,7 +964,7 @@
   };
   const savePlan = () => { if (!ENGINE || ENGINE.nolio) return; /* le plan du coach (Nolio) n'est jamais enregistré à la place du tien */ clearTimeout(saveT); saveT = setTimeout(ecrire, 400); };
   addEventListener('pagehide', () => { if (saveT) ecrire(); });
-  const kmFaits = () => { const SK = window.TempoVrai && window.TempoVrai.semaineKm; if (ENGINE && SK && cur === NOW) $('#wk-km').textContent = `${fr(SK.fait)} / ${fr(weekKm(cur))} km · ${runs(cur)} sorties`; };
+  const kmFaits = () => { if (ENGINE) $('#wk-km').textContent = kmTxt(); };
   document.addEventListener('tempo-plan-maj', () => { kmFaits(); renfoJour(); });
   plan.addEventListener('click', savePlan); plan.addEventListener('pointerup', savePlan);
   // ouvre le dos de la carte du jour sur le ressenti (bouton « Ton ressenti » d'Aujourd'hui)
@@ -998,7 +973,7 @@
     const li = $$('#days > li')[TODAY]; if (!li) return;
     li.scrollIntoView({ block: 'center' });
     if (!li.classList.contains('flipped')) flip(li, true);
-    setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
+    setTimeout(() => { const f = $('[data-pli="feel"]', li); if (f) { f.open = true; f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 700);
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; window.TempoNav.go('plan'); setTimeout(ressenti, 450); });
   window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOn, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };

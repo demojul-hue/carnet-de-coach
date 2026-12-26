@@ -1,46 +1,37 @@
 /* Le mot du coach */
-.mc{margin:6px 20px 0;padding:0 0 22px;border-bottom:1px solid var(--ink)}
+.mc{margin:6px 20px 0;padding:0 0 22px;border-bottom:0}
 .mc-cat{display:inline-flex;align-items:center;gap:8px;color:var(--ink);margin-top:10px}
-.mc-cat i{width:8px;height:8px;border-radius:50%;background:var(--acc)}
-.mc-t{margin:12px 0 0;font-size:2.75rem;line-height:.95;letter-spacing:-2px;overflow-wrap:break-word}
-.mc-x{margin:18px 0 0;font-size:1.125rem;line-height:1.45}
-.mc-a{margin:20px 0 0;padding:14px 16px;border-left:3px solid var(--acc);background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.mc-a .mono{color:var(--acc)}
+.mc-cat i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.mc-t{margin:12px 0 0;font-size:3.25rem;line-height:.95;letter-spacing:-2px;overflow-wrap:break-word}
+.mc-x{margin:18px 0 0;font-size:1.25rem;line-height:1.45}
+.mc-a{margin:20px 0 0;padding:14px 16px;border-left:3px solid var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.mc-a .mono{color:var(--ink)}
 .mc-a p{margin:6px 0 0;font-size:1rem;line-height:1.45;font-family:var(--serif, inherit);font-style:italic}
-.mc-src{margin:16px 0 0;font-size:0.75rem;line-height:1.5;color:var(--grey)}
 .mc-list{margin:0 20px}
 .mc-old{border-bottom:1px solid var(--line)}
 .mc-old summary{display:grid;grid-template-columns:78px 1fr 20px;align-items:center;gap:8px;min-height:52px;cursor:pointer;list-style:none}
 .mc-old summary::-webkit-details-marker{display:none}
-.mc-old summary b{font-weight:600;font-size:0.9375rem;line-height:1.25}
-.mc-old summary i{font-style:normal;color:var(--acc);font-family:var(--mono);transition:transform .25s}
+.mc-old summary b{font-weight:600;font-size:1rem;line-height:1.25}
+.mc-old summary i{font-style:normal;color:var(--ink);font-family:var(--mono);transition:transform .25s}
 .mc-old[open] summary i{transform:rotate(45deg)}
-.mc-old p{margin:0 0 10px;font-size:0.9062rem;line-height:1.45}
+.mc-old p{margin:0 0 10px;font-size:1rem;line-height:1.45}
 .mc-old .mc-a2{font-style:italic;color:var(--ink)}
 .mc-d{color:var(--grey)}
 /* « En détail » : plus de contexte sous le texte de la note */
-.mc-p{margin:18px 0 0;padding-top:12px;border-top:1px solid var(--line)}
-.mc-p .mono{color:var(--grey);font-size:0.75rem;text-transform:uppercase;letter-spacing:.05em}
-.mc-p p{margin:6px 0 0;font-size:1rem;line-height:1.55}
-.mc-p2{font-size:0.875rem;line-height:1.5;color:var(--grey)}
+.mc-p2{font-size:.875rem;line-height:1.5;color:var(--grey)}
 /* L'article de la semaine */
 .ar{margin:28px 20px 0}
 .ar .sec-h{margin-left:0;margin-right:0}
-.ar-t{margin:10px 0 8px;font-size:1.625rem;line-height:1.15;letter-spacing:-.01em}
-.ar-intro{margin:0;font-size:1.0625rem;line-height:1.55}
-.ar-fr{margin:0 0 8px;font-size:0.75rem;color:var(--grey)}
-.ar-d{margin:14px 0 0;border-top:1px solid var(--ink)}
+.ar-t{margin:10px 0 8px;font-size:1.75rem;line-height:1.15;letter-spacing:-.01em}
+.ar-intro{margin:0;font-size:1rem;line-height:1.55}
+.ar-fr{margin:0 0 8px;font-size:.875rem;color:var(--grey)}
+.ar-d{margin:14px 0 0;border-top:0}
 .ar-d > summary{display:flex;justify-content:space-between;align-items:center;min-height:48px;cursor:pointer;font-weight:600;list-style:none}
 .ar-d > summary::-webkit-details-marker{display:none}
 .ar-d[open] > summary{border-bottom:1px solid var(--line);margin-bottom:6px}
-.ar-h{margin:22px 0 6px;font-size:1.125rem;line-height:1.25}
+.ar-h{margin:22px 0 6px;font-size:1.25rem;line-height:1.25}
 .ar-d p,.ar-prec details p{font-size:1rem;line-height:1.6;margin:0 0 12px}
 .ar-prec{margin:20px 0 0}
-.ar-prec > .mono{font-size:0.75rem;color:var(--grey);text-transform:uppercase;letter-spacing:.05em;margin:0 0 4px}
+.ar-prec > .mono{font-size:.875rem;color:var(--grey);letter-spacing:.05em;margin:0 0 4px}
 
 /* Aujourd'hui : le mot du jour, en bas de l'écran */
-.mc-jour{display:flex;flex-direction:column;gap:6px;width:calc(100% - 40px);margin:28px 20px 0;padding:14px 16px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:0 16px 16px 0;background:none;text-align:left}
-.mc-jour[hidden]{display:none}
-.mc-jour b{font-size:1.25rem;line-height:1.15;letter-spacing:-.03em}
-.mc-jour .mc-e{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:.9375rem;line-height:1.45;color:var(--grey)}
-.mc-jour .mc-l{font-size:.875rem;font-weight:600}

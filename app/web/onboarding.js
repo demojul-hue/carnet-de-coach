@@ -238,7 +238,7 @@
     goal: () => `<path d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#C9C6BC" stroke-width="2" stroke-dasharray="4 6"/><path class="ob-route" pathLength="1000" d="M 30 310 C 120 310, 70 220, 185 222 S 300 160, 340 140" fill="none" stroke="#B8300E" stroke-width="3" stroke-linecap="round"/><circle cx="30" cy="310" r="5" fill="#111"/><path d="M 340 140 V 96" stroke="#111" stroke-width="1.5"/><path class="ob-flag" d="M 340 96 L 372 106 L 340 116 Z" fill="#B8300E"/>`,
     goaldet: () => { let c = ''; for (let r = 0; r < 3; r++) for (let d = 0; d < 7; d++) { const hit = r === 1 && d === 6; c += `<rect x="${60 + d * 40}" y="${104 + r * 26}" width="30" height="18" rx="3" fill="${hit ? '#111' : '#E5E2D9'}"/>`; } return c + '<circle class="ob-ringp" cx="315" cy="139" r="60" fill="none" stroke="#B8300E" stroke-width="1.5"/><circle cx="315" cy="139" r="15" fill="none" stroke="#B8300E" stroke-width="2"/>'; },
     volplan: () => BG.volume(),
-    dispo: () => DAYS_().map(([, d]) => d).map((d, i) => `<rect class="ob-barv" x="${52 + i * 44}" y="${110 + [40, 10, 52, 22, 70, 0, 30][i]}" width="24" height="${90 - [40, 10, 52, 22, 70, 0, 30][i]}" fill="${i === 5 ? '#B8300E' : '#C9C6BC'}" style="animation-delay:-${(i * 0.4).toFixed(1)}s"/><text x="${64 + i * 44}" y="218" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="11" fill="#5E5E5A">${d}</text>`).join('') + '<path d="M 40 200 H 350" stroke="#111"/>',
+    dispo: () => DAYS_().map(([, d]) => d).map((d, i) => `<rect class="ob-barv" x="${52 + i * 44}" y="${110 + [40, 10, 52, 22, 70, 0, 30][i]}" width="24" height="${90 - [40, 10, 52, 22, 70, 0, 30][i]}" fill="${i === 5 ? '#B8300E' : '#C9C6BC'}" style="animation-delay:-${(i * 0.4).toFixed(1)}s"/><text x="${64 + i * 44}" y="218" text-anchor="middle" font-family="Inter Tight" font-size="14" fill="#5E5E5A">${d}</text>`).join('') + '<path d="M 40 200 H 350" stroke="#111"/>',
     cross: () => { const wheel = (cx) => `<g transform="translate(${cx} 186)"><circle r="52" fill="none" stroke="#111" stroke-width="2"/><circle r="46" fill="none" stroke="#C9C6BC"/><g class="ob-wheel">${[0, 30, 60, 90, 120, 150].map((a) => `<path d="M ${(-46 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(-46 * Math.sin(a * Math.PI / 180)).toFixed(1)} L ${(46 * Math.cos(a * Math.PI / 180)).toFixed(1)} ${(46 * Math.sin(a * Math.PI / 180)).toFixed(1)}" stroke="#A9A69C"/>`).join('')}<circle r="46" fill="none" stroke="transparent"/></g><circle r="4" fill="#111"/></g>`; return '<g transform="translate(0 22)">' + wheel(98) + wheel(292) + '<path d="M 98 186 L 160 118 L 250 118 L 292 186 M 160 118 L 195 186 L 250 118 M 195 186 L 98 186 M 160 118 L 150 96 M 140 96 H 166 M 250 118 L 256 100 L 276 100" fill="none" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/><g transform="translate(195 186)"><g class="ob-wheel"><path d="M 0 0 L 0 -16 M 0 0 L 0 16" stroke="#B8300E" stroke-width="3"/><circle r="16" fill="none" stroke="transparent"/></g><circle r="6" fill="#B8300E"/></g><path d="M 20 246 H 370" stroke="#111"/></g>'; },
     langue: () => { let m = ''; for (let i = 0; i < 6; i++) m += `<ellipse cx="300" cy="170" rx="0" ry="120" fill="none" stroke="#C9C6BC"><animate attributeName="rx" values="120;0;120" dur="${(9 * (window.TempoSpeed || 1)).toFixed(1)}s" begin="-${(i * 1.5).toFixed(1)}s" repeatCount="indefinite"/></ellipse>`; return `<circle cx="300" cy="170" r="120" fill="none" stroke="#111" stroke-width="1.5"/>${m}${[-60, 0, 60].map((y) => `<ellipse cx="300" cy="${170 + y}" rx="${Math.round(Math.sqrt(120 * 120 - y * y))}" ry="${Math.round(Math.sqrt(120 * 120 - y * y) * 0.18)}" fill="none" stroke="#C9C6BC"/>`).join('')}<g class="ob-orbit2"><circle cx="300" cy="30" r="5" fill="#B8300E"/></g>`; },
     volume: () => { let b = ''; for (let i = 0; i < 22; i++) { const h = 20 + ((i * 37) % 60); b += `<rect class="ob-barv" x="${14 + i * 17}" y="${210 - h}" width="11" height="${h}" fill="${i === 21 ? '#B8300E' : '#DAD7CD'}" style="animation-delay:-${((i * 0.29) % 3).toFixed(2)}s"/>`; } return b + '<path d="M 0 210 H 390" stroke="#111"/>'; },
@@ -320,9 +320,9 @@
         <div class="ob-f" style="gap:4px"><span class="ob-lab" id="l-naiss">Date de naissance${W('naiss')}</span>
           <div role="group" aria-labelledby="l-naiss" style="display:flex;align-items:baseline;gap:8px">
             <input class="ob-inp" style="width:46px" inputmode="numeric" placeholder="JJ" aria-label="Jour" value="${esc(O.jj)}" data-in="jj" data-g="date">
-            <span style="color:#A9A69C;font-size:1.375rem">/</span>
+            <span style="color:#A9A69C;font-size:1.25rem">/</span>
             <input class="ob-inp" style="width:52px" inputmode="numeric" placeholder="MM" aria-label="Mois" value="${esc(O.mm)}" data-in="mm" data-g="date">
-            <span style="color:#A9A69C;font-size:1.375rem">/</span>
+            <span style="color:#A9A69C;font-size:1.25rem">/</span>
             <input class="ob-inp" style="width:84px" inputmode="numeric" placeholder="AAAA" aria-label="Année" value="${esc(O.aaaa)}" data-in="aaaa" data-g="date">
             <span class="ob-mono ink" id="ob-age" style="margin-left:auto"></span>
           </div>
@@ -364,7 +364,7 @@
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     refs: () => `${svCard('refs')}<div class="ob-f" style="margin-top:14px"><span class="ob-lab" id="l-since">Depuis ces temps, tu t’entraînes…</span><div class="ob-grid" role="group" aria-labelledby="l-since" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['moins', 'Moins'], ['autant', 'Autant'], ['plus', 'Plus']], O.since, 'since')}</div><span class="ob-mono" style="margin-top:4px">${O.fromWatch || SDONE() ? 'Tes séances le diront aussi : Tempo compare ton cardio d’alors et d’aujourd’hui.' : 'Sans montre, Tempo garde tes temps tels quels et réajuste après 2 à 3 semaines.'}</span></div><p class="ob-mono ink" style="margin:8px 0 0">Tempo part de ton meilleur temps, puis regarde comment ton entraînement a évolué depuis.</p>${O.fromWatch || SDONE() ? '<p class="ob-mono ink" style="margin:8px 0 0">' + NOTEW[step] + '</p>' : ''}<div class="ob-ref-h" style="margin-top:16px"><span class="ob-mono">Distance</span><span class="ob-mono">Meilleur temps</span><span class="ob-mono">Mois/année</span></div>
-      <div>${REFS.map((d) => { const v = O.refs[d[0]]; return `<div class="ob-ref"><div class="ob-ref-r">${d[0] === 'autre' ? `<span style="display:flex;align-items:baseline;gap:6px"><span class="ob-ref-n">Autre</span><input class="ob-inp s" style="width:52px;font-size:1.0625rem" inputmode="decimal" placeholder="21,1" aria-label="Autre distance en km" value="${esc(v.dist)}" data-in="dist" data-k="autre"><span class="ob-unit" style="font-size:0.875rem">km</span></span>` : `<span class="ob-ref-n">${d[1]}</span>`}<input class="ob-inp s" style="width:112px" inputmode="numeric" placeholder="${d[5]}" aria-label="Meilleur temps ${d[1]}" value="${esc(v.time)}" data-in="time" data-k="${d[0]}"><input class="ob-inp s" style="width:84px" inputmode="numeric" placeholder="11/2025" aria-label="Mois et année ${d[1]}" value="${esc(v.month && v.year ? String(v.month).padStart(2, '0') + '/' + v.year : v.year)}" data-in="year" data-k="${d[0]}"></div>${d[0] === 'autre' ? `<div style="display:flex;align-items:baseline;gap:6px;padding-bottom:4px"><label class="ob-lab" for="ob-dplus">Dénivelé positif · trail</label><input class="ob-inp s" id="ob-dplus" style="width:64px;font-size:1.0625rem" inputmode="numeric" placeholder="0" value="${esc(v.dplus)}" data-in="dplus" data-k="autre"><span class="ob-unit" style="font-size:0.875rem">m D+</span></div>` : ''}<span class="ob-msg bad" role="alert" data-err="${d[0]}" style="display:block;padding-bottom:4px"></span><span class="ob-msg" data-info="${d[0]}" style="display:block;padding-bottom:4px"></span></div>`; }).join('')}</div>
+      <div>${REFS.map((d) => { const v = O.refs[d[0]]; return `<div class="ob-ref"><div class="ob-ref-r">${d[0] === 'autre' ? `<span style="display:flex;align-items:baseline;gap:6px"><span class="ob-ref-n">Autre</span><input class="ob-inp s" style="width:52px;font-size:1rem" inputmode="decimal" placeholder="21,1" aria-label="Autre distance en km" value="${esc(v.dist)}" data-in="dist" data-k="autre"><span class="ob-unit" style="font-size:.875rem">km</span></span>` : `<span class="ob-ref-n">${d[1]}</span>`}<input class="ob-inp s" style="width:112px" inputmode="numeric" placeholder="${d[5]}" aria-label="Meilleur temps ${d[1]}" value="${esc(v.time)}" data-in="time" data-k="${d[0]}"><input class="ob-inp s" style="width:84px" inputmode="numeric" placeholder="11/2025" aria-label="Mois et année ${d[1]}" value="${esc(v.month && v.year ? String(v.month).padStart(2, '0') + '/' + v.year : v.year)}" data-in="year" data-k="${d[0]}"></div>${d[0] === 'autre' ? `<div style="display:flex;align-items:baseline;gap:6px;padding-bottom:4px"><label class="ob-lab" for="ob-dplus">Dénivelé positif · trail</label><input class="ob-inp s" id="ob-dplus" style="width:64px;font-size:1.0625rem" inputmode="numeric" placeholder="0" value="${esc(v.dplus)}" data-in="dplus" data-k="autre"><span class="ob-unit" style="font-size:0.875rem">m D+</span></div>` : ''}<span class="ob-msg bad" role="alert" data-err="${d[0]}" style="display:block;padding-bottom:4px"></span><span class="ob-msg" data-info="${d[0]}" style="display:block;padding-bottom:4px"></span></div>`; }).join('')}</div>
       <div class="ob-sp"></div>${nextBtn()}`,
     sante: () => `<span class="ob-mono" style="margin-top:10px;border-bottom:1px solid #111;padding-bottom:4px">8 questions · oui ou non</span>
       <button type="button" class="ob-seg ob-rien" aria-pressed="${SANTE.every((q) => O.sante[q[0]] === 'non')}" data-act="santerien">Aucun de ces cas</button>
@@ -400,20 +400,20 @@
       if (!P) return `<div class="ob-stack" style="margin-top:18px"><span class="ob-msg">Tempo n’a pas de proposition pour ce plan : il part de ton volume actuel.</span></div><div class="ob-sp"></div>${nextBtn()}`;
       const v = g.peakMoi || P.conseil;
       return `<div class="ob-stack" style="margin-top:18px;gap:16px">
-        <div class="ob-est"><span class="ob-mono">Ce que Tempo voit</span><ul class="ob-adapt">
-          ${P.vdot ? `<li><span>${P.cible ? `Ton objectif (${P.objectif || 'ta course'} au chrono visé, VDOT ${String(P.vdotBut).replace('.', ',')})` : `Ton objectif (${P.objectif || 'ta course'} à ton niveau, VDOT ${P.vdotEstime ? '≈ ' + Math.round(P.vdot) + ' (estimé)' : String(P.vdot).replace('.', ',')})`} : environ ${P.niveau} km par semaine au pic. C’est la base de la proposition.</span></li>` : ''}
-          <li>${P.moyAn != null ? `<span>Pour repère, tes 12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
-          ${P.picMin && P.faisable ? `<li><span>Pour préparer ton ${P.objectif} avec tes séances, il faut au moins ${P.picMin} km par semaine au pic.</span></li>` : ''}${P.faisable === false ? `<li><span>Même au plus haut sans risque, ton ${P.objectif} n’est pas préparable dans ce délai : Tempo préparera une distance plus courte. Une course plus lointaine le permettrait.</span></li>` : ''}
-          <li><span>Avec tes ${g.sessions} séances et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
-        </ul></div>
+        ${P.faisable === false ? `<span class="ob-msg" role="note">Même au plus haut sans risque, ton ${P.objectif} n’est pas préparable dans ce délai : Tempo préparera une distance plus courte. Une course plus lointaine le permettrait.</span>` : ''}
         <div class="ob-f"><span class="ob-lab" id="l-pv">Volume au plus haut de ton plan</span>
           <div class="ob-grid" role="group" aria-labelledby="l-pv" style="grid-template-columns:repeat(2,minmax(0,1fr))">${segs([['tempo', 'Proposé par Tempo'], ['moi', 'Mon volume']], g.vol, 'gvol')}</div></div>
         ${g.vol === 'moi' ? `<div class="ob-vol"><span class="ob-vol-n" id="ob-pv-n" aria-live="polite">${v}</span><span class="ob-unit">km<br>par semaine</span></div>
           <input type="range" class="ob-range" id="ob-pv" min="15" max="250" step="1" value="${v}" data-in="gpeak" aria-labelledby="l-pv">
           <span class="ob-msg" id="ob-m-pv" aria-live="polite">${pvMsg(v, P)}</span>`
         : `<div class="ob-vol"><span class="ob-vol-n">${P.conseil}</span><span class="ob-unit">km<br>par semaine</span></div>
-          <span class="ob-msg"><span>Fourchette conseillée : ${P.bas} à ${P.haut} km par semaine.</span> <span>Le plan y monte par paliers, avec une semaine plus légère toutes les 4 semaines.</span></span>`}
-        <span class="ob-msg"><span>C’est toi qui choisis : Tempo propose d’après ton objectif, sans plafond pour ton choix.</span></span>
+          <span class="ob-msg"><span>Fourchette conseillée : ${P.bas} à ${P.haut} km.</span></span>`}
+        <details class="ob-note"><summary><span>Pourquoi ce volume</span><i aria-hidden="true">+</i></summary><ul class="ob-adapt">
+          ${P.vdot ? `<li><span>${P.cible ? `Ton objectif (${P.objectif || 'ta course'} au chrono visé, VDOT ${String(P.vdotBut).replace('.', ',')})` : `Ton objectif (${P.objectif || 'ta course'} à ton niveau, VDOT ${P.vdotEstime ? '≈ ' + Math.round(P.vdot) + ' (estimé)' : String(P.vdot).replace('.', ',')})`} : environ ${P.niveau} km par semaine au pic. C’est la base de la proposition.</span></li>` : ''}
+          <li>${P.moyAn != null ? `<span>Pour repère, tes 12 derniers mois${P.semAn < 52 ? ` (${P.semAn} semaines de séances)` : ''} : ${P.moyAn} km par semaine en moyenne, jusqu’à ${P.hautAn} km sur 8 semaines.</span>` : `<span>Pas de séances sur les 12 derniers mois : Tempo part de ton volume actuel, ${P.kmNow} km par semaine.</span>`}</li>
+          ${P.picMin && P.faisable ? `<li><span>Pour préparer ton ${P.objectif} avec tes séances, il faut au moins ${P.picMin} km par semaine au pic.</span></li>` : ''}
+          <li><span>Avec tes ${g.sessions} séances et ton temps, ton plan peut monter jusqu’à ${P.secu} km par semaine sans risque.</span>${P.secu < P.niveau ? ' <span>Pour aller plus haut : une sortie de plus ou plus de temps en semaine.</span>' : ''}</li>
+        </ul></details>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
     cross: () => {
@@ -989,7 +989,7 @@
     $$('#s-plan > *').forEach((e) => { if (!e.matches('header.top')) mark(e); });
     if (false) $('#s-jour').insertAdjacentHTML('beforebegin', `<section class="np-empty np-jour"><div class="sec-h"><span class="mono">Ton plan</span><span class="mono">pas encore défini</span></div><article class="np-card"><h2 class="np-t" data-np-title>Pas encore<br>de plan.</h2><p class="np-p" data-np-text>Dis à Tempo ce que tu vises : il construira ton plan à partir de ton profil et de tes données.</p><button type="button" class="ob-btn" data-goal-open><span>Définir mon objectif</span><span aria-hidden="true">→</span></button><p class="mono" style="margin:10px 0 0">En attendant, cours librement : chaque séance affine ton profil.</p></article></section>`);
     const top = $('#s-plan > header.top');
-    if (top) top.insertAdjacentHTML('afterend', `<section class="np-empty np-plan"><h2 class="np-big" data-np-title>Ton plan<br>commence par<br>un objectif.</h2><p class="np-p" data-np-text>Une course, une distance à améliorer ou juste courir régulièrement : c’est toi qui choisis.</p><button type="button" class="ob-btn" data-goal-open><span>Définir mon objectif</span><span aria-hidden="true">→</span></button></section>`);
+    if (top) top.insertAdjacentHTML('afterend', `<section class="np-empty np-plan"><h2 class="np-big" data-np-title>Ton plan commence par un objectif</h2><p class="np-p" data-np-text>Une course, une distance à améliorer ou juste courir régulièrement : c’est toi qui choisis.</p><button type="button" class="ob-btn" data-goal-open><span>Définir mon objectif</span><span aria-hidden="true">→</span></button></section>`);
   }
   // état de l'écran Aujourd'hui selon ce qu'on sait : plan, montre/Strava sans objectif, ou débutant
   const jourState = (on) => (!on ? 'plan' : (O.fromWatch || SDONE() ? 'noobj' : 'deb'));
@@ -1002,19 +1002,20 @@
     const g = O.g, d = GDIST.find((x) => x[0] === g.dist);
     const course = g.type === 'course', weeks = course ? Math.max(1, gWeeks()) : 12;
     const name = d ? (g.dist === 'trail' ? 'Trail ' + g.km + ' km' : g.dist === 'autre' ? 'Course de ' + g.km + ' km' : d[1] === 'Semi' ? 'Semi-marathon' : d[1]) : '';
-    const sub = course ? new Date(g.date + 'T12:00:00').toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' }) : g.type === 'progres' ? 'cycle de 12 semaines' : 'sans date';
+    const sub = course ? new Date(g.date + 'T12:00:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long' }) : g.type === 'progres' ? 'cycle de 12 semaines' : 'sans date';
     const title = g.type === 'regulier' ? 'Régularité' : g.type === 'reprise' ? 'Reprise' : g.type === 'progres' ? 'Progresser · ' + name : (g.name.trim() || name);
     const subFull = course ? [g.name.trim() ? name : '', g.lieu.trim(), sub].filter(Boolean).join(' · ') : sub;
-    const gt = $('#s-plan .goal-t'); if (gt) gt.innerHTML = esc(title) + '<br><span class="grey">' + esc(subFull) + '</span>';
-    const gn = $('#s-plan .goal-n'); if (gn) { gn.textContent = weeks; gn.setAttribute('aria-label', 'Dans ' + weeks + ' semaines'); }
+    const gt = $('#s-plan .goal-t'); if (gt) gt.textContent = title;
+    // la date et ce qui reste, sur une ligne : « 20 mars · dans 12 semaines »
+    const jr = course ? Math.round((new Date(g.date + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5) : null;
+    const reste = jr == null || jr < 0 ? '' : jr === 0 ? 'aujourd’hui' : jr === 1 ? 'demain' : jr < 14 ? 'dans ' + jr + ' jours' : 'dans ' + Math.round(jr / 7) + ' semaines';
+    const gd = $('#s-plan .goal-d'); if (gd) gd.innerHTML = [...(course ? [g.name.trim() ? name : '', g.lieu.trim(), sub] : [sub]).filter(Boolean).map(esc), reste].filter(Boolean).map((x) => '<span>' + x + '</span>').join(' · ');
     const dds = $$('#s-plan .goal-kv .v'); const p = d ? predict() : null;
     const dts = $$('#s-plan .goal-kv .n');
     if (dds[0]) dds[0].textContent = g.target || (p ? '≈ ' + hms(p.t) : 'à venir');
-    if (dts[0]) dts[0].textContent = g.target ? 'Visé' : 'À viser · Tempo';
+    if (dts[0]) { dts[0].textContent = g.target ? 'Visé' : 'À viser · Tempo'; dts[0].parentElement.hidden = !g.target; } // sans temps choisi, l'estimation suffit
     if (dds[1]) dds[1].textContent = p ? hms(p.t * 0.975) + ' – ' + hms(p.t * 1.025) : 'après 2–3 semaines';
     const lab = $('#s-plan .goal-l > .mono'); if (lab) lab.textContent = course ? 'Objectif principal' : 'Ton objectif';
-    const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine';
-    const now = $('#s-plan .ph-now'); if (now) now.style.left = '1%';
     setNoPlan(false);
   }
   function planSteps() {
@@ -1098,13 +1099,18 @@
   }
   function buildPlan() {
     effacerTraces();
-    const { list } = planSteps();
+    let { list } = planSteps();
     let EP = null; try { EP = window.TempoEngine && window.TempoEngine.buildPlan(engineInput()); } catch (e) { console.error(e); }
     const weeks = EP ? EP.weeks.length : planSteps().weeks;
     if (EP) { const dk = list.findIndex((x) => /^Découpage|^Cycle de|^Préparation courte/.test(x.t)); if (dk > -1) list[dk] = { t: 'Découpage en ' + weeks + ' semaine' + (weeks > 1 ? 's' : ''), d: EP.phases.map((p) => p.n + ' ' + (p.b - p.a + 1) + ' sem.').join(' → ') + '. Volume ' + EP.weeks[0].vol + ' → ' + Math.max(...EP.weeks.map((w) => w.vol)) + ' km par semaine, allures calées sur un VDOT de ' + String(EP.vdot).replace('.', ',') + ' (' + EP.src.vdot + ').' }; }
     if (EP) { [...EP.warn.map((t) => ({ t: 'Données qui ne collent pas', d: t })), ...EP.notes.map((x) => ({ t: { faisable: 'Objectif adapté', temps: 'Ton temps disponible', cible: 'Ton chrono visé', sante: 'Ta santé', niveau: 'Ton niveau', court: 'Préparation courte', long: 'Course lointaine', jours: 'Tes jours' }[x.k] || 'À savoir', d: x.t }))].reverse().forEach((x) => list.splice(1, 0, x)); }
+    // à l'écran : les alertes ouvertes, puis quatre lignes ; tout le reste du calcul dans une seule, au toucher
+    const ALERTE = /^(Données qui ne collent pas|Objectif adapté|Ta santé|Ton temps disponible)$/, CLE = /^(Volume au plus haut|Découpage|Cycle de|Préparation courte|Ta semaine type|Ton chrono visé|Ce que tu peux viser)/;
+    const reste = list.filter((x) => !ALERTE.test(x.t) && !CLE.test(x.t));
+    list = [...list.filter((x) => ALERTE.test(x.t)), ...list.filter((x) => !ALERTE.test(x.t) && CLE.test(x.t)), ...(reste.length ? [{ t: 'Le reste du calcul', reste }] : [])];
+    const corps = (x) => (x.reste ? x.reste.map((r) => `<small><b>${esc(r.t)}</b> <span>${esc(r.d)}</span></small>`).join('') : `<small>${esc(x.d)}</small>`);
     step = 'build'; panelNotes();
-    root.innerHTML = `<div class="ob-launch" style="overflow-y:auto" id="ob-bl"><div class="ob-in" style="min-height:auto"><header class="ob-hdr"><span class="ob-wm">Tempo<span>.</span></span><span class="ob-mono ink" id="ob-lt" aria-live="polite">Construction · 0/${list.length}</span></header><h1 class="ob-h1" style="margin-top:28px;font-size:2.75rem">On construit<br>ton plan.</h1><p class="ob-mono" style="margin:10px 0 0">Voici comment, étape par étape.</p><ol class="ob-tasks ob-steps">${list.map((x) => `<li><i aria-hidden="true"></i><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></li>`).join('')}</ol><button type="button" class="ob-btn" id="ob-see" style="margin-top:22px;visibility:hidden"><span>Voir mon plan</span><span aria-hidden="true">→</span></button></div></div>`;
+    root.innerHTML = `<div class="ob-launch" style="overflow-y:auto" id="ob-bl"><div class="ob-in" style="min-height:auto"><header class="ob-hdr"><span class="ob-wm">Tempo<span>.</span></span><span class="ob-mono ink" id="ob-lt" aria-live="polite">Construction · 0/${list.length}</span></header><h1 class="ob-h1" style="margin-top:28px;font-size:3.25rem">On construit<br>ton plan.</h1><ol class="ob-tasks ob-steps">${list.map((x) => `<li><i aria-hidden="true"></i><details${ALERTE.test(x.t) ? ' open' : ''}><summary><b>${esc(x.t)}</b></summary>${corps(x)}</details></li>`).join('')}</ol><button type="button" class="ob-btn" id="ob-see" style="margin-top:22px;visibility:hidden"><span>Voir mon plan</span><span aria-hidden="true">→</span></button></div></div>`;
     const lis = $$('.ob-tasks li'), lt = $('#ob-lt'), bl = $('#ob-bl'), see = $('#ob-see'), sp = speedNow(), T0 = performance.now(), STEP = 0.8;
     const CH = lis.map((_, i) => 0.7 + i * STEP), END = CH[CH.length - 1] + 0.3;
     let last = -1;
@@ -1125,7 +1131,6 @@
       if (EP && window.TempoPlan && window.TempoPlan.load) window.TempoPlan.load(EP);
       persist(EP, 'plan');
       window.TempoNav.go('plan');
-      setTimeout(() => { const wk = $('#wk-k'); if (wk) wk.textContent = 'Semaine 1 sur ' + weeks + ' · cette semaine'; }, 80);
       root.classList.add('out'); setTimeout(cleanup, 480 * sp);
     });
     requestAnimationFrame(frame);
@@ -1134,8 +1139,6 @@
   /* ---------- sortie vers l'appli ---------- */
   function personalize() {
     const name = O.prenom.trim();
-    const hello = $('#s-jour .hello .hi-n');
-    if (hello) hello.textContent = name ? name + '.' : 'à toi.';
     const av = $('#s-jour .avatar'); if (av) av.textContent = name ? name[0].toUpperCase() : '·';
     const mn = $('#s-moi .me-n'); if (mn) mn.textContent = name || 'Toi';
     const ma = $('#s-moi .me-av'); if (ma) ma.textContent = name ? name[0].toUpperCase() : '·';
