@@ -41,24 +41,16 @@ writeFileSync(join(APP, 'renfo-core.js'), await bundle('app/src/core/strength.ts
 const I18N = { en: JSON.parse(rd('i18n/en.json')), pt: JSON.parse(rd('i18n/pt.json')) };
 writeFileSync(join(APP, 'i18n.js'), 'window.TEMPO_I18N=' + JSON.stringify(I18N).replace(/<\//g, '<\\/') + ';');
 const marque = (html, suffixe = '') => html.replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="tempo-version" content="${version}-${stamp}${suffixe}">`);
-// version simplifiée (option de Moi) : page simple.html, fichiers à la racine
-writeFileSync(join(APP, 'simple.html'), marque(rd('app/web/index.html'), '-simple'));
-// version de base, par défaut : page index.html, ses propres écrans dans classique/.
-// app/classique ne garde que les écrans qui diffèrent ; le reste, le moteur et les données sont communs.
-const CLA = join(ROOT, 'app/classique');
-cpSync(CLA, join(APP, 'classique'), { recursive: true });
-rmSync(join(APP, 'classique/index.html'));
-const base = { name: 'ecrans-classique', enforce: 'pre', resolveId: (id) => (id === './ecrans' ? join(ROOT, 'app/src/v2/ecrans-classique.ts') : null) };
-writeFileSync(join(APP, 'classique/donnees.js'), await bundle('app/src/main-v2.ts', 'TempoDonnees', [base]));
-const dansClassique = (f) => f === 'donnees.js' || existsSync(join(CLA, f));
-writeFileSync(join(APP, 'index.html'), marque(rd('app/classique/index.html'))
-  .replace(/((?:href|src)=")([\w./-]+\.(?:css|js))"/g, (m, a, f) => dansClassique(f) ? `${a}classique/${f}"` : m)
-  .replace(/var L = \[[^\]]*\]/, (L) => L.replace(/"([\w.-]+\.js)"/g, (m, f) => dansClassique(f) ? `"classique/${f}"` : m)));
-// adresse de la version de base pendant la journée de bêta (26 déc. 2026) : renvoie à la racine
-writeFileSync(join(APP, 'classique.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Tempo</title><script>location.replace("./"+location.search+location.hash)</script>');
+writeFileSync(join(APP, 'index.html'), marque(rd('app/web/index.html')));
+// version débutant : appli à part (app/debutant pour la page et le style, app/src/debutant pour le code), sur la même adresse
+cpSync(join(ROOT, 'app/debutant/debutant.css'), join(APP, 'debutant.css'));
+writeFileSync(join(APP, 'debutant.html'), marque(rd('app/debutant/index.html'), '-debutant'));
+writeFileSync(join(APP, 'debutant.js'), await bundle('app/src/debutant/main.ts', 'TempoDebutant'));
+// adresses de la journée du 26 déc. 2026 (bêta, puis version simplifiée) : renvoient à la version de base
+for (const f of ['classique', 'simple']) writeFileSync(join(APP, f + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Tempo</title><script>location.replace("./"+location.search+location.hash)</script>');
 // service worker : tous les fichiers de l'appli en cache (hors connexion), nouvelle version à chaque build
 const files = readdirSync(APP, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js')
-  .map((f) => './' + join(f.parentPath ?? f.path, f.name).slice(APP.length + 1).replace(/\\/g, '/')).filter((f) => !['./index.html', './simple.html', './classique.html'].includes(f)).sort(); // simple.html se met en cache à l'usage (Cloudflare la sert par une redirection, qu'un cache ne peut pas rendre)
+  .map((f) => './' + join(f.parentPath ?? f.path, f.name).slice(APP.length + 1).replace(/\\/g, '/')).filter((f) => !['./index.html', './debutant.html', './simple.html', './classique.html'].includes(f)).sort(); // debutant.html se met en cache à l'usage (Cloudflare la sert par une redirection, qu'un cache ne peut pas rendre)
 const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'tempo-${version}-${stamp}';`)
   .replace(/const SHELL = \[[\s\S]*?\];/, `const SHELL = ${JSON.stringify(['./', './index.html', ...files], null, 2)};`);
 writeFileSync(join(APP, 'sw.js'), sw);

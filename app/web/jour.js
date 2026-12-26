@@ -14,21 +14,30 @@
   const V = window.TempoVrai || {};
   // vraie semaine du plan (app/src/v2/vrai.ts) : fait, aujourd'hui, à venir, manqué
   const fr = (n) => (n % 1 ? n.toFixed(1).replace('.', ',') : String(n));
-  const anchor = $('#demain'); // après la séance du jour et celle de demain : la séance d'abord
+  const anchor = $('#s-jour > .link-row[data-tab="plan"]'); // après la séance du jour et celle de demain : la séance d'abord
   const semaine = () => {
     const old = $('.wk7', jour); if (old) old.remove();
     const WK = V.semaine || [];
-    const SK = V.semaineKm || { fait: 0, prevu: 0 }, r1 = (n) => Math.round(n * 10) / 10, done = r1(SK.fait), tot = r1(SK.prevu), max = Math.max(1, ...WK.map((x) => x[1]));
-    if (anchor && WK.length) anchor.insertAdjacentHTML('afterend', `<button type="button" class="row-l wk7" data-show="plan" data-tab="plan" aria-label="Voir le plan de la semaine : ${fr(done)} sur ${fr(tot)} kilomètres"><span><small>Cette semaine</small><b>${fr(done)} sur ${fr(tot)} km</b></span><span class="wk7-c" aria-hidden="true">${WK.map(([, km, , st]) => `<i class="${st}" style="height:${km ? Math.max(12, km / max * 100).toFixed(0) : 8}%"></i>`).join('')}</span></button>`);
+    const SK = V.semaineKm || { fait: 0, prevu: 0, nFait: 0, nPrevu: 0 }, r1 = (n) => Math.round(n * 10) / 10;
+    const done = r1(SK.fait), tot = r1(SK.prevu), nDone = SK.nFait, nAll = SK.nPrevu;
+    if (anchor && WK.length) anchor.insertAdjacentHTML('beforebegin', `
+    <section class="wk7" data-show="plan" aria-label="Ta semaine">
+      <div class="sec-h"><span class="mono">Ta semaine</span><span class="mono"><b class="ink">${fr(done)}</b> / ${fr(tot)} km · ${nDone} / ${nAll} sorties</span></div>
+      <button type="button" class="wk7-row" data-tab="plan" aria-label="Voir le plan de la semaine : ${fr(done)} sur ${fr(tot)} kilomètres">
+        ${WK.map(([d, km, f, st]) => `<span class="wk7-d ${st} fam-${f}"><span class="wk7-c">${km ? `<i class="wk7-b" style="height:${Math.max(14, km / 18 * 100).toFixed(0)}%"></i>` : '<i class="wk7-r"></i>'}</span><b>${d}</b><small>${st === 'today' ? 'auj.' : km ? fr(km) : '—'}</small></span>`).join('')}
+      </button>
+      <div class="wk7-p" aria-hidden="true"><i style="width:${(tot ? Math.min(100, done / tot * 100) : 0).toFixed(1)}%"></i></div>
+    </section>`);
   };
 
   // 3. Pourquoi cette séance, et à quoi on reconnaît qu'elle est réussie
-  // lu dans la fiche de la séance (v2.js) : l'écran d'accueil ne garde que la séance elle-même
   const pourquoi = () => {
+  const old = $('#card-today .why-box'); if (old) old.remove();
+  const kv = $('#card-today .card-kv');
   const x = V.seance, P = (V.plan && V.plan.wk && V.plan.wk.paces) || (V.profil && V.profil.EP && V.profil.EP.paces); // allures de la semaine en cours
   const mm = (v) => { v = Math.round(v); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; }; // arrondi d'abord : jamais « 3:60 »
   const WHY = {
-    facile: x && x.hr === 'au ressenti' ? ['Fartlek veut dire « jeu de vitesse » en suédois : des accélérations au ressenti, sans pression de chrono. Ludique, il réveille les jambes sans fatiguer.', ['Accélérations franches mais relâchées', 'Le reste vraiment facile']] : ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? (x && x.rec && P.REC ? `${mm(P.REC)}/km ou plus lent` : `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km`) : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
+    facile: ['Du volume facile : il construit l’endurance sans laisser de fatigue pour la séance suivante.', [P ? (x && x.rec && P.REC ? `${mm(P.REC)}/km ou plus lent` : `Allure entre ${mm(P.E[0])} et ${mm(P.E[1])}/km`) : 'Allure facile', x && x.hr ? x.hr : 'Tu peux parler en courant']],
     longue: ['La sortie longue développe l’endurance musculaire et l’économie de course.', ['Départ lent, allure facile tout du long', x && x.hr ? x.hr : 'Cardio stable', 'Tu finis sans avoir puisé dans tes réserves']],
     seuil: ['Courir autour du seuil le fait reculer : tu tiendras une allure plus rapide plus longtemps.', [P ? `Blocs entre ${mm(P.T * 0.985)} et ${mm(P.T * 1.015)}/km` : 'Blocs réguliers', x && x.hr ? x.hr : 'Cardio stable sur les blocs', 'Le dernier bloc n’est pas plus rapide']],
     vo2: ['Des répétitions près de la VMA accumulent du temps près de la VO2 max, le stimulus qui la développe.', [P ? `Répétitions entre ${mm(P.I * 0.98)} et ${mm(P.I * 1.02)}/km` : 'Répétitions régulières', 'Récupérations respectées', 'Tu pourrais en faire une de plus']],
@@ -36,13 +45,26 @@
   };
   const wy = x && WHY[x.f];
   const dj = V.plan && V.plan.wk && V.plan.wk.days[V.plan.jour]; // séance cochée faite, pas faite ou annulée : plus de « réussie si »
-  return wy && !V.faite && !(dj && (dj.manual || dj.skipped || dj.cancel || dj.f === 'r')) ? { pourquoi: wy[0], reussie: wy[1] } : null;
+  if (kv && wy && !V.faite && !(dj && (dj.manual || dj.skipped || dj.cancel))) ($('#card-today .adapt-j') || kv).insertAdjacentHTML('afterend', `
+    <div class="why-box">
+      <div class="why-k"><span class="mono">Pourquoi</span><p>${wy[0]}</p></div>
+      <div class="why-k"><span class="mono">Réussie si</span><ul>${wy[1].map((t) => `<li>${t}</li>`).join('')}</ul></div>
+    </div>`);
   };
-  window.TempoJour = { pourquoi };
-  semaine();
-  document.addEventListener('tempo-plan-maj', semaine); // plan changé : la semaine suit
+  semaine(); pourquoi();
+  document.addEventListener('tempo-plan-maj', () => { semaine(); pourquoi(); }); // plan changé : ces deux blocs suivent
 
-  // 4. Toucher une séance passée : le détail, le verdict expliqué, la science et sa source
+  // 4. La voix du coach, signée
+  $$('#s-jour > p.coach').forEach((p) => {
+    const l = document.createElement('span');
+    l.className = 'coach-sig mono reveal';
+    if (p.dataset.show) l.dataset.show = p.dataset.show;
+    l.textContent = 'Le coach · d\'après tes 7 dernières séances';
+    p.before(l);
+  });
+
+
+  // 5. Toucher une séance passée : le détail, le verdict expliqué, la science et sa source
   const SRC = {
     seiler: 'Seiler 2010, Int J Sports Physiol Perform 5:276-291',
     esteve: 'Esteve-Lanao et al. 2007, J Strength Cond Res 21:943-949',

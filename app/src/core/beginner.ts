@@ -52,7 +52,7 @@ export function joursValides(j: unknown, n: 2 | 3): number[] | null {
 }
 const DAY = 86400000;
 
-export const etageDepart = (n: Niveau): number => [0, 2, 3, 5, 7][n];
+export const etageDepart = (n: Niveau): number => [0, 1, 3, 5, 7][n]; // « quelques minutes » part de 2 min : on ne sait pas si c'est 1 ou 5
 
 function lundiDe(date: string): number {
   const t = Date.parse(date + 'T00:00:00Z'); const d = (new Date(t).getUTCDay() + 6) % 7; return t - d * DAY;
@@ -64,7 +64,7 @@ function blocs(etage: number, allegee: boolean): Bloc[] {
     const c = allegee ? Math.max(5, Math.round((e.course * 0.75) / 5) * 5) : e.course;
     return [{ type: 'marche', min: 5 }, { type: 'course', min: c }, { type: 'marche', min: 5 }];
   }
-  const reps = allegee ? Math.max(1, Math.round(e.reps * 0.75)) : e.reps;
+  const reps = allegee ? Math.max(1, Math.floor(e.reps * 0.75)) : e.reps;
   const out: Bloc[] = [{ type: 'marche', min: 5 }];
   for (let r = 0; r < reps; r++) { out.push({ type: 'course', min: e.course }); if (r < reps - 1) out.push({ type: 'marche', min: e.marche }); }
   out.push({ type: 'marche', min: 5 });

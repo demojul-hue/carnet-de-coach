@@ -18,20 +18,20 @@
 
 /* sélecteur de fond (panneau et Moi) */
 .bg-pick{display:flex;flex-wrap:wrap;gap:8px}
-.bg-sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer;font:.875rem var(--mono);color:var(--grey);min-width:44px}
+.bg-sw{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0;padding:0;cursor:pointer;font:0.75rem var(--mono);color:var(--grey);min-width:44px}
 .bg-sw i{display:block;width:38px;height:38px;border-radius:50%;border:1px solid var(--ink);box-shadow:inset 0 0 0 3px var(--stage, #DCD9D0);transition:transform .3s var(--out)}
 .bg-sw:hover i{transform:scale(1.08)}
 .bg-sw[aria-pressed="true"]{color:var(--ink);font-weight:500}
-.bg-sw[aria-pressed="true"] i{box-shadow:inset 0 0 0 3px var(--stage, #DCD9D0),0 0 0 2px var(--ink)}
+.bg-sw[aria-pressed="true"] i{box-shadow:inset 0 0 0 3px var(--stage, #DCD9D0),0 0 0 2px var(--acc)}
 .toggles2 li:has(.bg-pick){flex-direction:column;align-items:stretch;gap:6px}
 .toggles2 .bg-pick{gap:0;justify-content:space-between}
 .toggles2 .bg-sw i{width:28px;height:28px;box-shadow:none}
 .toggles2 .bg-sw{flex:1;min-width:0;max-width:48px;min-height:44px;justify-content:center}
 .toggles2 li:has(.bg-pick) b{white-space:nowrap}
 .toggles2 .bg-pick{flex-wrap:nowrap}
-.toggles2 .bg-sw[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
+.toggles2 .bg-sw[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--acc)}
 .toggles2 .bg-sw span{display:none}
-.panel .bg-title{font:.875rem var(--mono);color:var(--grey);margin:4px 0 -6px}
+.panel .bg-title{font:0.75rem var(--mono);color:var(--grey);margin:4px 0 -6px}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 
 /* ---------- Nuit : un ciel par page ---------- */
@@ -45,10 +45,12 @@
 @keyframes sk-draw{to{stroke-dashoffset:0}}
 .sk-cs{opacity:0;transform-box:fill-box;transform-origin:center;animation:sk-pop calc(.7s*var(--s)) cubic-bezier(.34,1.56,.64,1) forwards}
 @keyframes sk-pop{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:none}}
+.sk-name{font:0.75rem var(--mono);fill:rgba(235,225,210,.55);letter-spacing:.3px;opacity:0;animation:sk-fade calc(.8s*var(--s)) ease forwards;animation-delay:calc(1.4s*var(--s))}
 @keyframes sk-fade{to{opacity:1}}
+.sk-planet{opacity:.85;animation:sk-float calc(12s*var(--s)) ease-in-out infinite alternate}
 @keyframes sk-float{from{transform:translateY(-4px)}to{transform:translateY(6px)}}
 .sk-mw{animation:sk-drift calc(60s*var(--s)) linear infinite alternate;transform-box:view-box}
 @keyframes sk-drift{from{opacity:.85}to{opacity:1}}
-@media (prefers-reduced-motion: reduce){.sk-tw,.sk-mw{animation:none}.sk-line{animation:none;stroke-dashoffset:0}.sk-cs{animation:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.sk-tw,.sk-planet,.sk-mw{animation:none}.sk-line{animation:none;stroke-dashoffset:0}.sk-cs,.sk-name{animation:none;opacity:1}}
 
 .viewport[data-bg="nuit"] .pr-zones .z5 .zt{color:#111}

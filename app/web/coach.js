@@ -23,18 +23,19 @@
   const minutes = (a) => Math.max(1, Math.round(mots(a) / 200)); // environ 200 mots par minute de lecture
   const corps = (a) => `${a.parts.map((x) => `<h3 class="ar-h" translate="no">${esc(x.h)}</h3>${x.p.map((p) => `<p translate="no">${esc(p)}</p>`).join('')}`).join('')}
     <div class="mc-a"><span class="mono">Pour toi</span><p translate="no">${esc(a.toi)}</p></div>
-    ${window.TempoSources(`<span translate="no">${a.src.map(esc).join(' ; ')}</span>`)}`;
+    <p class="mc-src mono"><span>Sources</span> · <span translate="no">${a.src.map(esc).join(' ; ')}</span></p>`;
   function articleHTML(auj) {
     if (!AR.length) return '';
     const w = semaine(auj), a = AR[w % AR.length], fr = lang() === 'fr';
     const prec = Array.from({ length: Math.min(w, AR.length - 1, 8) }, (_, i) => AR[(w - i - 1) % AR.length]);
     return `<section class="ar" aria-label="L’article de la semaine">
-      <h2 class="pr-h3"><span>L’article de la semaine</span></h2>
+      <div class="sec-h"><span class="mono">L’article de la semaine</span><span class="mono">${minutes(a)} min de lecture</span></div>
+      <span class="mc-cat mono"><i></i><span>${CAT[a.c] || ''}</span></span>
       <h2 class="ar-t" translate="no">${esc(a.t)}</h2>
       ${fr ? '' : '<p class="ar-fr mono">Article en français : la traduction arrive.</p>'}
       <p class="ar-intro" translate="no">${esc(a.intro)}</p>
       <details class="ar-d"><summary><span>Lire l’article</span><span class="mono">${minutes(a)} min</span></summary>${corps(a)}</details>
-      ${prec.length ? `<div class="ar-prec"><h2 class="pr-h3"><span>Les articles précédents</span></h2>${prec.map((x) => `<details class="mc-old"><summary><span class="mono mc-d">${minutes(x)} min</span><b translate="no">${esc(x.t)}</b><i aria-hidden="true">+</i></summary><p class="ar-intro" translate="no">${esc(x.intro)}</p>${corps(x)}</details>`).join('')}</div>` : ''}
+      ${prec.length ? `<div class="ar-prec"><p class="mono">Les articles précédents</p>${prec.map((x) => `<details class="mc-old"><summary><span class="mono mc-d">${minutes(x)} min</span><b translate="no">${esc(x.t)}</b><i aria-hidden="true">+</i></summary><p class="ar-intro" translate="no">${esc(x.intro)}</p>${corps(x)}</details>`).join('')}</div>` : ''}
     </section>`;
   }
   function rendre() {
@@ -42,19 +43,19 @@
     $('#mc-date').textContent = auj.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
     const avant = Array.from({ length: 6 }, (_, i) => { const d = new Date(auj.getTime() - (i + 1) * 864e5); return { d, m: note(n - i - 1) }; });
     const bas = $('#mc-jour'); // le mot du jour, en bas d'Aujourd'hui
-    if (bas) { bas.hidden = false; bas.innerHTML = '<b>Le mot du coach</b><span class="arr" aria-hidden="true">›</span>'; }
+    if (bas) { bas.hidden = false; bas.innerHTML = `<span class="mono">Le mot du coach</span><b translate="no">${esc(t.t)}</b><span class="mc-e" translate="no">${esc(t.x)}</span><span class="mc-l"><span>Lire la suite</span> <span class="arr" aria-hidden="true">→</span></span>`; }
     root.innerHTML = `
       <article class="mc">
-        <span class="mc-cat"><span>${CAT[m.c] || ''}</span></span>
+        <span class="mc-cat mono"><i></i><span>${CAT[m.c] || ''}</span></span>
         <h1 class="hello mc-t" translate="no">${esc(t.t)}</h1>
         <p class="mc-x" translate="no">${esc(t.x)}</p>
-        ${plus(m) ? `<details class="pr-more"><summary><span>En détail</span><i>+</i></summary><div><p translate="no">${esc(plus(m))}</p></div></details>` : ''}
+        ${plus(m) ? `<div class="mc-p"><span class="mono">En détail</span><p translate="no">${esc(plus(m))}</p></div>` : ''}
         <div class="mc-a"><span class="mono">Pour toi</span><p translate="no">${esc(t.a)}</p></div>
-        ${window.TempoSources(`<span translate="no">${esc(m.s)}</span>`)}
+        <p class="mc-src mono"><span>Source</span> · <span translate="no">${esc(m.s)}</span></p>
       </article>
       ${articleHTML(auj)}
-      <h2 class="pr-h3"><span>Les jours précédents</span></h2>
-      <div class="mc-list">${avant.map(({ d, m: mm }) => { const tt = txt(mm); return `<details class="mc-old"><summary><span class="mono mc-d">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(tt.t)}</b><i aria-hidden="true">+</i></summary><p translate="no">${esc(tt.x)}</p>${plus(mm) ? `<p class="mc-p2" translate="no">${esc(plus(mm))}</p>` : ''}<p class="mc-a2" translate="no">${esc(tt.a)}</p>${window.TempoSources(`<span translate="no">${esc(mm.s)}</span>`)}</details>`; }).join('')}</div>`;
+      <div class="sec-h"><span class="mono">Les jours précédents</span><span class="mono">un mot par jour</span></div>
+      <div class="mc-list">${avant.map(({ d, m: mm }) => { const tt = txt(mm); return `<details class="mc-old"><summary><span class="mono mc-d">${esc(d.toLocaleDateString(loc(), { weekday: 'short', day: 'numeric', month: 'short' }))}</span><b translate="no">${esc(tt.t)}</b><i aria-hidden="true">+</i></summary><p translate="no">${esc(tt.x)}</p>${plus(mm) ? `<p class="mc-p2" translate="no">${esc(plus(mm))}</p>` : ''}<p class="mc-a2" translate="no">${esc(tt.a)}</p><p class="mc-src mono" translate="no">${esc(mm.s)}</p></details>`; }).join('')}</div>`;
   }
   rendre();
   document.addEventListener('tempo-langue', rendre);

@@ -9,7 +9,7 @@ export const VERSION = 1;
 /** clés jamais sauvegardées ni restaurées : accès et caches */
 export const EXCLUES = new Set(['coach-sync', 'coach-hk', 'coach-hk-wrap', 'carnet-session', 'carnet-sync', 'coach-wx-fc', 'carnet-weather', 'coach-nav-last',
   // V2 : code d'administration, clé de suivi des retours, photo (lourde, gardée sur le téléphone), états d'écran
-  'tempo-admin', 'tempo-feedback-mes', 'tempo-photo', 'tempo-i18n-collecte', 'tempo-onglet', 'tempo-gl-ready', 'tempo-pret', 'tempo-version']);
+  'tempo-admin', 'tempo-feedback-mes', 'tempo-photo', 'tempo-i18n-collecte', 'tempo-onglet', 'tempo-gl-ready', 'tempo-pret', 'tempo-version', 'tempo-debutant-seance']);
 // « tempo- » : clés de la V2 (profil, réponses de l'onboarding et plan dans tempo-profil, test d'effort…)
 const PREFIXES = ['coach-', 'carnet-', 'tempo-'];
 const MAX = 200 * 1024 * 1024;

@@ -27,7 +27,8 @@
   function accueil() {
     const n = (window.TempoVrai && window.TempoVrai.analyses || []).length;
     root.innerHTML = `<section class="bi-card" aria-label="Bilan complet">
-      <p class="bi-t"><span>Toutes tes sorties relues d’un coup : ce qui t’a freiné, quoi changer, ce que ça donnerait.</span></p>
+      <p class="bi-k mono"><span>Bilan complet</span></p>
+      <p class="bi-t"><span>Toutes tes sorties relues d’un coup : ce qui a pu freiner ta progression, quoi mettre en place, et ce que ça pourrait donner.</span></p>
       ${(() => { try { const a = JSON.parse(localStorage.getItem('tempo-bilan') || 'null'); return a && a.date ? `<p class="bi-n mono"><span>Dernier bilan :</span> <span>${jour(a.date)}</span></p>` : ''; } catch { return ''; } })()}
       <button type="button" class="bi-go" data-bilan="go"${n || (TD.historique && TD.historique().length) ? '' : ' disabled'}><span>Lancer le bilan complet</span></button>
     </section>`;
@@ -45,7 +46,7 @@
 
   function erreur(e, i) {
     return `<details class="an-s bi-e${e.confirme ? '' : ' bi-afc'}">
-      <summary><i class="an-band" aria-hidden="true" style="--fam:${e.confirme ? 'var(--ink)' : 'var(--grey)'}"></i><span class="an-dt mono">${i + 1}</span>
+      <summary><i class="an-band" aria-hidden="true" style="--fam:${e.confirme ? 'var(--acc)' : 'var(--grey)'}"></i><span class="an-dt mono">${i + 1}</span>
         <span class="an-t"><b>${esc(e.titre)}</b>${e.confirme ? '' : '<small><span>à confirmer</span></small>'}</span>
         <span class="bi-g" aria-label="Gravité"><i style="width:${Math.round(e.gravite * 100)}%"></i></span></summary>
       <p class="an-r1">${phr(e.constat)}</p>
@@ -53,20 +54,20 @@
         <p class="an-h mono"><span>Pourquoi ça freine</span></p><p class="bi-p">${phr(e.pourquoi)}</p>
         ${quand(e)}
         <div class="an-c"><span class="mono">À mettre en place</span><p class="serif">${phr(e.action)}</p></div>
-        ${window.TempoSources(`<span>Jugé sur ${esc(e.base)}</span> · ${src(e.src)}${e.terrain ? ' · <span>seuils : règles de terrain</span>' : ''}`)}
+        <p class="an-src mono"><span>Jugé sur ${esc(e.base)}</span> · <span>Sources</span> · ${src(e.src)}${e.terrain ? ' · <span>seuils : règles de terrain</span>' : ''}</p>
       </div>
     </details>`;
   }
   function profond(p, i) {
     return `<details class="an-s bi-e">
-      <summary><i class="an-band" aria-hidden="true" style="--fam:${p.alerte ? 'var(--ink)' : 'var(--grey)'}"></i><span class="an-dt mono">${i + 1}</span>
+      <summary><i class="an-band" aria-hidden="true" style="--fam:${p.alerte ? 'var(--acc)' : 'var(--ink)'}"></i><span class="an-dt mono">${i + 1}</span>
         <span class="an-t"><b>${esc(p.titre)}</b>${p.alerte ? '<small><span>point à corriger</span></small>' : ''}</span><span></span></summary>
       <p class="an-r1">${phr(p.constat)}</p>
       <div class="an-d">
         <p class="bi-p">${phr(p.lecture)}</p>
         ${tableau(p.tableau)}
         ${p.action ? `<div class="an-c"><span class="mono">À mettre en place</span><p class="serif">${phr(p.action)}</p></div>` : ''}
-        ${window.TempoSources(`<span>Jugé sur ${esc(p.base)}</span> · ${src(p.src)}${p.terrain ? ' · <span>seuils : règles de terrain</span>' : ''}`)}
+        <p class="an-src mono"><span>Jugé sur ${esc(p.base)}</span> · <span>Sources</span> · ${src(p.src)}${p.terrain ? ' · <span>seuils : règles de terrain</span>' : ''}</p>
       </div>
     </details>`;
   }
@@ -87,7 +88,7 @@
         ? `<span>Calcul : modèle forme–fatigue de Banister calé sur tes ${M.n} courses, chronos et tests (forme ${M.tau1} j, fatigue ${M.tau2} j${M.perso ? ', constantes calées sur toi' : ', constantes usuelles'} ; il explique ${Math.round(Math.max(0, M.r2) * 100)} % de tes écarts de niveau, erreur ± ${fr1(M.sigma)} point).</span> <span>« Avec les actions » : plus de semaines creuses ni d’arrêts évitables, et le gain publié d’une meilleure répartition des intensités si elle te concerne.</span>`
         : `<span>Ton historique ne suffit pas pour le modèle personnel : ${esc(P.raison || '')}.</span> <span>« Sans changement » : ton niveau actuel gardé, aucun progrès supposé.</span> <span>« Avec les actions », repères publiés : la perte de VDOT de tes arrêts évitée (table de Daniels) et le gain d’une meilleure répartition des intensités (Muñoz 2014).</span>`}
         <span>C’est une estimation, pas une promesse.</span></p>
-      ${window.TempoSources(src(P.src))}
+      <p class="an-src mono"><span>Sources</span> · ${src(P.src)}</p>
     </div>`;
   }
   function donnees(D) {

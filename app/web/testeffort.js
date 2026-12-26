@@ -14,13 +14,13 @@
   function bloc() {
     if (!TT()) return '';
     const t = lire();
-    if (!t) return `<button type="button" class="row-l row-1" data-test="ouvrir"><b>Saisir un test d’effort</b><span class="arr" aria-hidden="true">›</span></button>`;
+    if (!t) return `<button type="button" class="pr-test pr-in" data-test="ouvrir"><span><b>Tu as fait un test d’effort ?</b><small>Saisis tes seuils : ils remplacent les estimations.</small></span><span aria-hidden="true">→</span></button>`;
     const z = TT().zones(t), err = TT().controle(t);
     // plan fait avant l'enregistrement du test : on propose de le recalculer (le moteur lit input.test)
     let ep = null; try { const j = JSON.parse(get('tempo-profil') || 'null'); ep = j && j.EP && !j.EP.nolio ? j.EP : null; } catch (e) { ep = null; }
     const at = +(get('tempo-test-at') || 0), aJour = ep && ep.cree && at && ep.cree >= at;
-    const btn = !err.length && ep && !aJour && window.TempoOnboarding ? `<button type="button" class="pill te-plan" data-test="plan">Recalculer mon plan avec ce test</button><p class="pr-n te-plan-n"><span>Même objectif.</span> <span>Le plan repart de cette semaine, avec tes seuils et tes allures mesurés.</span></p>` : '';
-    return btn + `<button type="button" class="row-l" data-test="ouvrir"><span><b>Ton test d’effort${t.date ? ` · <span>${dateTxt(t.date)}</span>` : ''}</b><small>${err.length ? '<span>Valeurs à vérifier : elles ne sont pas utilisées.</span>' : `<span>Utilisé pour tes zones et tes allures de Progrès.</span>${z && z.main ? ' <span>Zones corrigées à la main.</span>' : ''}`}</small></span><span class="arr" aria-hidden="true">›</span></button>`;
+    const btn = !err.length && ep && !aJour && window.TempoOnboarding ? `<button type="button" class="pill te-plan pr-in" data-test="plan">Recalculer mon plan avec ce test</button><p class="pr-n pr-in te-plan-n"><span>Même objectif.</span> <span>Le plan repart de cette semaine, avec tes seuils et tes allures mesurés.</span></p>` : '';
+    return btn + `<button type="button" class="pr-test on pr-in" data-test="ouvrir"><span><b>Ton test d’effort${t.date ? ` · <span>${dateTxt(t.date)}</span>` : ''}</b><small>${err.length ? '<span>Valeurs à vérifier : elles ne sont pas utilisées.</span>' : `<span>Utilisé pour tes zones et tes allures de Progrès.</span>${z && z.main ? ' <span>Zones corrigées à la main.</span>' : ''}`}</small></span><span aria-hidden="true">Modifier</span></button>`;
   }
 
   const CH = [['date', 'Date du test', 'date', ''], ['hrMax', 'FC max (bpm)', 'numeric', '192'], ['hrRest', 'FC de repos (bpm)', 'numeric', '48'],
@@ -60,7 +60,7 @@
         <button type="button" class="te-lien mono" data-test="recalc">Recalculer depuis les seuils</button></div>
       <p class="nl-err te-err" role="alert" hidden></p>
       <div class="te-act"><button type="button" class="pill" data-test="ok">Enregistrer</button>${lire() ? '<button type="button" class="pill ghost" data-test="suppr">Effacer mon test</button>' : ''}</div>
-      ${window.TempoSources('Seuils SV1 et SV2 : modèle à 3 zones de Seiler (2010). Découpage en 5 zones : règle de terrain de Tempo.')}`);
+      <p class="src">Seuils SV1 et SV2 : modèle à 3 zones de Seiler (2010). Découpage en 5 zones : règle de terrain de Tempo.</p>`);
     const sh = $('#sheet'); if (sh) verifier(sh);
   }
   document.addEventListener('input', (e) => {

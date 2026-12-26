@@ -35,18 +35,18 @@ self.addEventListener('fetch', (event) => {
   // Les autres adresses de la même origine (/coros/login, /ping…) appartiennent au serveur : jamais en cache.
   const root = new URL('./', self.location).pathname;
   const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
-  const simple = url.origin === self.location.origin && /\/simple(\.html)?$/.test(url.pathname); // version simplifiée, en option
-  const cacheable = (appFile && !/\/classique\.html$/.test(url.pathname)) || simple || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
+  const debutant = url.origin === self.location.origin && /\/debutant(\.html)?$/.test(url.pathname); // version débutant
+  const cacheable = (appFile && !/\/(classique|simple)\.html$/.test(url.pathname)) || debutant || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
   if (!cacheable) return;
   // La page de l'appli : réseau d'abord (la dernière version s'affiche dès qu'il y a du réseau), copie locale hors connexion
   // ou si le réseau met plus de 4 secondes à répondre.
-  if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname === root || (url.pathname.endsWith('/index.html') || simple)))) {
-    const page = simple ? './simple.html' : './index.html';
+  if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname === root || (url.pathname.endsWith('/index.html') || debutant)))) {
+    const page = debutant ? './debutant.html' : './index.html';
     event.respondWith(caches.open(VERSION).then(async (cache) => {
       const net = fetch(req, { cache: 'no-store' }).then((res) => { if (res && res.ok) cache.put(page, res.clone()); return res; });
       const slow = new Promise((ok) => setTimeout(ok, 4000)).then(() => cache.match(page));
       try { return (await Promise.race([net, slow])) || (await net); }
-      catch { return (await cache.match(page)) || (await cache.match('./index.html')) || Response.error(); } // version simplifiée jamais ouverte et pas de réseau : la version de base répond
+      catch { return (await cache.match(page)) || (await cache.match('./index.html')) || Response.error(); } // version débutant jamais ouverte et pas de réseau : la version de base répond
     }));
     return;
   }
