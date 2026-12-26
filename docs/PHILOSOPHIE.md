@@ -50,6 +50,10 @@ Ce que le coach de Tempo applique, d'où ça vient, et ce qui reste une règle d
 - **≈ 80 % du temps en endurance facile**, deux séances de qualité par semaine au plus (Seiler 2010 ; Stöggl & Sperlich 2014 ;
   Casado 2022 : répartition pyramidale chez les meilleurs, le seuil au centre).
 - **Quantités par séance** (Daniels) : seuil ≤ 10 % du volume de la semaine, VMA ≤ 8 %, vitesse ≤ 5 %.
+- **Seuil à la norvégienne** (choix de Julien, 26 déc. 2026) : le coureur confirmé du 10 km au semi fait 2 séances de seuil
+  fractionné par semaine (n × 1000 m récup. 1 min, n × 400 m récup. 30 s, n × 6 min récup. 1 min), chacune dans la limite
+  de Daniels pour le seuil ; au marathon, 1 séance plus le tempo à l'allure marathon. Haugen 2022 : 2 à 3 séances au seuil
+  par semaine chez les coureurs de classe mondiale. Formes et nombres de répétitions = *règle de terrain*.
 - **Pas de VMA sous 25 km/sem ou sous VDOT 35** : on construit la base d'abord (Daniels).
 - **Bloc spécifique** (5 à 8 semaines selon la distance) : allure de course de plus en plus présente.
 - **Sans piste** : mêmes séances sur route ; répétitions ≥ 600 m au GPS, ≤ 400 m au temps.
