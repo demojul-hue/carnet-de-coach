@@ -1,5 +1,5 @@
 /* Onglet Feedback : un bug, une idée, envoyés au serveur avec ce qui aide à corriger (version, écran d'où l'on vient,
-   appareil, langue). Moi › Administration : la liste des retours, lue avec le code administrateur (ADMIN_CODE),
+   appareil, langue). Moi › Lire les retours (administrateur) : la liste des retours, lue avec le code administrateur (ADMIN_CODE),
    gardé sur ce téléphone. Serveur : worker/src/feedback.js. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -93,13 +93,12 @@
   });
 
   /* ═════ Moi › Administration : les retours reçus ═════ */
-  const moi = $('#s-moi');
-  if (moi) {
-    moi.insertAdjacentHTML('beforeend', `<div class="sec-h reveal"><span class="mono">Administration</span><span class="mono">retours des utilisateurs</span></div>
-      <button type="button" class="link-row reveal" data-fb="admin"><span>Lire les retours</span><span class="arr" aria-hidden="true">→</span></button>`);
-  }
+  // visible seulement sur le téléphone de l'administrateur : code déjà gardé, ou cinq touches sur le titre « Moi »
   const CODE = 'tempo-admin';
   const code = () => { try { return localStorage.getItem(CODE) || ''; } catch (e) { return ''; } };
+  const la = $('#moi-admin'); let coups = [];
+  if (la) la.hidden = !code();
+  const tm = $('#moi-t'); if (tm) tm.addEventListener('click', () => { coups = [...coups.filter((t) => Date.now() - t < 3000), Date.now()]; if (coups.length >= 5) { coups = []; la.hidden = false; admin(); } });
   const dateTxt = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ST = { nouveau: 'Nouveau', vu: 'Vu', corrige: 'Corrigé' };
   async function admin(action) {

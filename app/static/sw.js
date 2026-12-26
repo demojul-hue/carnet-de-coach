@@ -35,16 +35,18 @@ self.addEventListener('fetch', (event) => {
   // Les autres adresses de la même origine (/coros/login, /ping…) appartiennent au serveur : jamais en cache.
   const root = new URL('./', self.location).pathname;
   const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
-  const cacheable = appFile || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
+  const classique = url.origin === self.location.origin && /\/classique(\.html)?$/.test(url.pathname); // l'ancienne interface, le temps de la bêta
+  const cacheable = appFile || classique || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
   if (!cacheable) return;
   // La page de l'appli : réseau d'abord (la dernière version s'affiche dès qu'il y a du réseau), copie locale hors connexion
   // ou si le réseau met plus de 4 secondes à répondre.
-  if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname === root || url.pathname.endsWith('/index.html')))) {
+  if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname === root || (url.pathname.endsWith('/index.html') || classique)))) {
+    const page = classique ? './classique.html' : './index.html';
     event.respondWith(caches.open(VERSION).then(async (cache) => {
-      const net = fetch(req, { cache: 'no-store' }).then((res) => { if (res && res.ok) cache.put('./index.html', res.clone()); return res; });
-      const slow = new Promise((ok) => setTimeout(ok, 4000)).then(() => cache.match('./index.html'));
+      const net = fetch(req, { cache: 'no-store' }).then((res) => { if (res && res.ok) cache.put(page, res.clone()); return res; });
+      const slow = new Promise((ok) => setTimeout(ok, 4000)).then(() => cache.match(page));
       try { return (await Promise.race([net, slow])) || (await net); }
-      catch { return (await cache.match('./index.html')) || Response.error(); }
+      catch { return (await cache.match(page)) || (await cache.match('./index.html')) || Response.error(); } // ancienne interface jamais ouverte et pas de réseau : la nouvelle s'affiche
     }));
     return;
   }

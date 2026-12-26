@@ -23,9 +23,9 @@
   function majMoi(txt) {
     const ul = document.getElementById('services'); if (!ul || !(D().connecte && D().connecte())) return;
     let b = document.getElementById('sync-now');
-    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'sync-now'; b.className = 'link-row reveal in'; ul.after(b); }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = 'sync-now'; b.className = 'row-l row-1'; ul.after(b); }
     let last = null; try { last = JSON.parse(localStorage.getItem('coach-sync') || '{}').last; } catch (e) { /* */ }
-    b.innerHTML = `<span><span>Synchroniser maintenant</span> <span class="mono sync-l">${txt || 'dernière synchro ' + ilya(last)}</span></span><span class="arr" aria-hidden="true">↻</span>`;
+    b.innerHTML = `<span><b>Synchroniser</b><small class="sync-l">${txt || ilya(last)}</small></span><span class="arr" aria-hidden="true">↻</span>`;
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('#sync-now'); if (!b || b.disabled) return;

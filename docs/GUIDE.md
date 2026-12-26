@@ -1,8 +1,13 @@
 ## Navigation (décembre 2026)
 
 - **Barre du bas, 5 rubriques** : Aujourd’hui, Plan, Progrès, Muscu, Nutrition. Touche une rubrique, ou glisse le doigt sur la barre.
-- **Progrès** a 5 pages : Sorties (analyse de chaque sortie et bilan complet), Niveau, Évolution, Allures, Plus.
-- **Moi** s’ouvre par le rond en haut à droite : montres, données, fond, langue, « Écrire à l’équipe de Tempo ».
+- **Version bêta** : l’interface épurée est proposée à tout le monde. *Moi › Revenir à l’ancienne version* rouvre l’ancienne, avec les mêmes séances et le même plan ; *Moi › Essayer la nouvelle version* y ramène. Le choix est gardé sur le téléphone.
+- **Aujourd’hui** : touche la disponibilité pour voir les six indicateurs, touche la séance pour son détail (réussite, étapes, pourquoi).
+- **Plan** : les réglages (objectif, type de plan, jours, renfo, piste) sont derrière l’icône en haut. Touche un jour pour sa séance.
+- **Progrès** tient sur une page. Touche ton niveau pour ses sources et les données reçues. Dessous : Toutes les sorties, Mes allures et mes zones, Records et projections, Bilan complet.
+- **Nutrition** a 3 pages : Jour, Recettes, Course. Le poids et le régime sont derrière l’icône en haut.
+- **Moi** s’ouvre par le rond en haut à droite : services reliés, « Ajouter un service », fond (Auto, Clair, Nuit), langue, export, avis.
+- **Retours des utilisateurs (administrateur)** : dans Moi, touche cinq fois le titre « Moi », puis saisis le code. La ligne reste ensuite visible sur ce téléphone.
 - **Le mot du coach** est en bas d’Aujourd’hui.
 - **Bouton retour du téléphone** : il ferme la fiche ouverte, puis revient à l’écran d’avant.
 - **Sans montre** : *Ajouter une sortie* (Aujourd’hui, ou *Toutes tes séances*) note la durée, la distance si tu la connais et ton ressenti. Elle compte dans ta semaine et ton plan, pas dans ton niveau.
@@ -143,14 +148,14 @@ Coureur, triathlète, rouleur ou nageur. Il choisit les statistiques : le VDOT, 
 
 **Nutrition (rubrique de la barre du bas) :**
 - **Jour** : glucides, protéines et eau du jour selon la séance prévue (repos, léger, modéré, grosse journée, veille de course). Puis les repas : petit-déjeuner, avant et après la séance, déjeuner, collation, dîner, avec les portions ajustées. Touche un repas pour voir la recette. Pour les séances de plus de 70 min, le ravitaillement pendant l’effort.
-- **Semaine** : les menus des 7 prochains jours et la liste de courses (pour 1 à 4 personnes), avec « Copier la liste » et « Partager » (Notes, WhatsApp, messages). 200 recettes : aucun plat ne revient deux fois dans la même semaine (du lundi au dimanche), et le menu d’un jour ne change pas d’une visite à l’autre.
+- **Semaine** (en haut de Jour) : les menus des 7 jours et la liste de courses, avec « Copier la liste ». 250 recettes : aucun plat ne revient deux fois dans la même semaine (du lundi au dimanche), et le menu d’un jour ne change pas d’une visite à l’autre.
 - **Illustrations** : chaque plat a un dessin de sa famille (bol, pâtes, poisson, wrap…).
 - **Autre idée** : sur chaque repas, ce bouton propose une autre recette du même type, jamais un plat déjà prévu dans la semaine.
-- **Poids** (poids de forme) : tu choisis ton poids cible et un rythme (doux ≈ 0,25 % ou normal ≈ 0,5 % du poids par semaine). Les portions des jours de repos et des jours faciles baissent d’au plus 30 %, jamais celles d’avant et d’après la séance, ni les jours de séance dure, de sortie longue, d’affûtage ou de course ; les protéines montent. Un graphique montre la perte prévue et la date estimée, recalées à chaque pesée. « Objectif atteint » remet le plan normal. La zone santé de l’OMS (IMC 18,5 à 25) est affichée en kilos pour ta taille comme repère, et le mode est proposé si ton bilan dit « Perdre du poids ». Refusé sous un IMC de 18,5, au-delà de 15 % du poids, ou si ton bilan signale une perte de poids non voulue, une absence de règles ou une fatigue persistante (Garthe 2011, Hall 2011, REDs).
-- **Recettes** : une quarantaine de recettes, filtrables par moment (petit-déjeuner, récupération, veille de course…).
-- **Hydratation** : test de transpiration par la pesée ; les conseils de boisson en tiennent compte.
+- **Poids** (poids de forme, derrière l’icône des réglages) : tu choisis ton poids cible et un rythme (doux ≈ 0,25 % ou normal ≈ 0,5 % du poids par semaine). Les portions des jours de repos et des jours faciles baissent d’au plus 30 %, jamais celles d’avant et d’après la séance, ni les jours de séance dure, de sortie longue, d’affûtage ou de course ; les protéines montent. Un graphique montre la perte prévue et la date estimée, recalées à chaque pesée. « Objectif atteint » remet le plan normal. La zone santé de l’OMS (IMC 18,5 à 25) est affichée en kilos pour ta taille comme repère, et le mode est proposé si ton bilan dit « Perdre du poids ». Refusé sous un IMC de 18,5, au-delà de 15 % du poids, ou si ton bilan signale une perte de poids non voulue, une absence de règles ou une fatigue persistante (Garthe 2011, Hall 2011, REDs).
+- **Recettes** : 250 recettes, filtrables par moment (petit-déjeuner, récupération, veille de course…).
+- **Hydratation** (dans Course) : test de transpiration par la pesée ; les conseils de boisson en tiennent compte.
 - **Course** : recharge en glucides, petit-déjeuner du jour J, ravitaillement et caféine, calculés pour ton objectif.
-- **Régime** : omnivore, flexitarien, pescétarien, végétarien, végétalien ou halal, plus les intolérances et les allergies (gluten, lactose, lait, œuf, arachide, fruits à coque, soja, poisson). Les recettes s’adaptent toutes seules : un ingrédient exclu est remplacé, et c’est signalé par ↻.
+- **Régime** (derrière l’icône des réglages) : omnivore, flexitarien, pescétarien, végétarien, végétalien ou halal, plus les intolérances et les allergies (gluten, lactose, lait, œuf, arachide, fruits à coque, soja, poisson). Les recettes s’adaptent toutes seules : un ingrédient exclu est remplacé, et c’est signalé par ↻.
 
 Repères : position commune ACSM et nutritionnistes du sport (Thomas 2016), protéines (Jäger 2017), recharge (Burke 2011), ravitaillement (Jeukendrup 2014), hydratation (Sawka 2007), caféine (Guest 2021). Volontairement, il n’y a pas de compteur de calories ; la perte de poids n’existe que si tu la demandes, avec les garde-fous ci-dessus.
 

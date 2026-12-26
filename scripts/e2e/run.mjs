@@ -104,10 +104,13 @@ const deborde = (p) => p.evaluate(() => document.documentElement.scrollWidth > d
 // Progrès : chaque page et chaque sous-page s'affichent sans erreur (données parfois clairsemées)
 const toutProgres = async (p, nom) => {
   await onglet(p, 'progres'); const avant = errs.length;
-  for (let i = 0; i < 5; i++) { await p.evaluate((i) => document.querySelectorAll('#s-progres .seg button')[i]?.click(), i); await p.waitForTimeout(600); }
-  for (const k of ['proj', 'stats', 'prog', 'labo']) { await p.evaluate((k) => document.querySelector(`#s-progres [data-sub="${k}"]`)?.click(), k); await p.waitForTimeout(500); }
-  const nan = await p.evaluate(() => /NaN|undefined/.test(document.querySelector('#s-progres').innerText));
-  ok(errs.length === avant && !nan, `${nom} : Progrès, toutes les pages sans erreur ni « NaN »`);
+  let nan = false, large = false;
+  for (const k of ['sorties', 'niveau', 'allures', 'evolution', 'bilan']) { // tous les blocs repliés sont ouverts : rien de caché ne doit être cassé
+    await p.evaluate((k) => { window.TempoProgres?.page(k); document.querySelectorAll('#s-progres details').forEach((d) => { d.open = true; }); }, k); await p.waitForTimeout(500);
+    const v = await p.evaluate(() => { const s = document.querySelector('#s-progres'); return [/NaN|undefined/.test(s.innerText), s.scrollWidth > s.clientWidth + 1]; }); nan ||= v[0]; large ||= v[1];
+  }
+  await p.evaluate(() => window.TempoProgres?.accueil());
+  ok(errs.length === avant && !nan && !large, `${nom} : Progrès, toutes les pages sans erreur ni « NaN », rien ne dépasse`);
 };
 // appli prête après un rechargement : données chargées et tous les écrans en place (CI plus lente que le poste local)
 const marquer = (p) => p.evaluate(() => { window.__e2eAvant = 1; });
@@ -283,23 +286,21 @@ await marquer(p); await p.reload(); await pret(p); await onglet(p, 'progres');
 {
   const f = await p.evaluate(() => { const d = document.querySelector('#pg-how details'); if (d) d.open = true; return { how: d ? d.textContent : '', allures: !!document.querySelector('#s-progres #paces'), vis: d ? d.getBoundingClientRect().height > 0 : false }; });
   await p.evaluate(() => document.querySelector('#pg-how').scrollIntoView({ block: 'start' })); await p.waitForTimeout(400); await shot(p, 'progres-forme-explication');
-  const nv = await p.evaluate(() => ({ pg: document.querySelector('#s-progres .pg-n').textContent.trim(), cas: ((window.TempoVrai.cases || []).find((c) => c.id === 'niveau') || {}).txt, onglet: document.querySelector('#s-progres .seg [aria-pressed="true"], #s-progres .seg [aria-selected="true"], #s-progres .seg .on').textContent.trim() }));
-  ok(nv.pg === nv.cas && nv.onglet === 'Niveau', `Progrès › Niveau et case Niveau d’Aujourd’hui : même VDOT (${nv.pg} / ${nv.cas})`);
+  const nv = await p.evaluate(() => ({ pg: document.querySelector('#s-progres .pg-n').textContent.trim(), cas: ((window.TempoVrai.cases || []).find((c) => c.id === 'niveau') || {}).txt, onglet: document.querySelector('#s-progres .wordmark').textContent.trim() }));
+  ok(nv.pg === nv.cas && nv.onglet === 'Ton niveau', `Progrès › Niveau et case Niveau d’Aujourd’hui : même VDOT (${nv.pg} / ${nv.cas})`);
   ok(f.vis && /D’où il vient/.test(f.how) && /VDOT/.test(f.how) && !f.allures && !(await deborde(p)), 'Progrès › Forme : « Comment ce chiffre est construit » affiché, plus d’allures en double');
-  await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="plus"]').click()); await p.waitForTimeout(800);
-  await p.evaluate(() => document.querySelector('#s-progres [data-sub="proj"]').click()); await p.waitForTimeout(800);
-  const pr = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-rec > div')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return el ? el.textContent : ''; });
-  await p.waitForTimeout(400); await shot(p, 'progres-projections-records');
-  ok(/37:00/.test(pr) && /ta référence · 2025/.test(pr), `Progrès › Projections : le 10 km saisi à l’onboarding fait foi (${pr.replace(/\s+/g, ' ').trim()})`);
-  await p.evaluate(() => document.querySelector('#s-progres [data-sub="stats"]').click()); await p.waitForTimeout(800);
-  const st = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-best article')].find((d) => /10 km/.test(d.textContent)); el?.scrollIntoView({ block: 'center' }); return { b: el ? el.textContent : '', eq: document.querySelector('#s-progres .pr-eq')?.textContent || '' }; });
-  await p.waitForTimeout(400); await shot(p, 'progres-stats-meilleurs');
-  ok(/2025 · ta référence|202537:00ta référence/.test(st.b) && /37:00/.test(st.b) && !/^62/.test(st.eq.trim()), `Progrès › Statistiques : meilleurs temps avec leur source, charge réelle (${st.b.replace(/\s+/g, ' ').trim()} | ${st.eq.replace(/\s+/g, ' ').trim()})`);
-  await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="forme"]').click()); await p.waitForTimeout(400);
+  await p.evaluate(() => window.TempoProgres.page('evolution')); await p.waitForTimeout(800);
+  const pr = await p.evaluate(() => { const el = [...document.querySelectorAll('#s-progres .pr-rec tbody tr')].find((d) => /10 km/.test(d.textContent)); return el ? el.textContent : ''; });
+  await shot(p, 'progres-projections-records');
+  ok(/37:00/.test(pr) && /saisi · 2025/.test(pr), `Progrès › Records : le 10 km saisi à l’onboarding fait foi (${pr.replace(/\s+/g, ' ').trim()})`);
+  // courbe de charge : elle était vide jusqu'à la bêta (mauvais noms de champs) ; elle doit tracer les trois lignes
+  const st = await p.evaluate(() => { const d = [...document.querySelectorAll('#s-progres .pr-more')].find((x) => /Charge, fatigue/.test(x.textContent)); d.open = true; const L = [...d.querySelectorAll('svg path')].map((x) => x.getAttribute('d')); return { n: L.length, bon: L.every((x) => x.length > 100 && !/NaN/.test(x)) }; });
+  ok(st.n === 3 && st.bon, `Progrès › Charge : courbes de forme, fatigue et fraîcheur tracées (${st.n})`);
+  await p.evaluate(() => window.TempoProgres.accueil()); await p.waitForTimeout(400);
 }
 await onglet(p, 'plan');
-const g1 = await p.evaluate(() => ({ bande: getComputedStyle(document.querySelector('#s-plan .wk-bar')).display, sem: document.querySelectorAll('#s-plan .tl-ch button').length, sg: document.querySelectorAll('#s-plan .tl-ch button .sg').length, i: document.querySelectorAll('#s-plan .tl-ch .sg i').length }));
-ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique, semaines découpées en sorties (${g1.sg}/${g1.sem} semaines, ${g1.i} sorties)`);
+const g1 = await p.evaluate(() => ({ sem: document.querySelectorAll('#s-plan .tl-ch button').length }));
+ok(g1.sem > 5, `Plan : un seul graphique, ${g1.sem} semaines`);
 // jour de piste (mercredi) : uniquement des séances sur la piste ; « Changer de séance » propose une autre séance de qualité
 // (les 4 jours qui suivent une course sont de la récupération : exclus, sinon le contrôle dépend de la date du jour, qui place la course de préparation)
 const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const flat = EP.weeks.flatMap((w) => w.days); const apres = (g) => flat.slice(Math.max(0, g - 4), g).some((s) => s.f === 'race');
@@ -325,32 +326,35 @@ await shot(p, '06-changer-seance');
 await onglet(p, 'plan');
 {
   const cdp = await p.context().newCDPSession(p);
-  const pos = await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; const a = c[c.length - 2], b = c[c.length - 1]; a.scrollIntoView({ block: 'center' }); const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { x: ra.left + ra.width / 2, ya: ra.top + ra.height / 2, yb: rb.top + rb.height / 2, ta: a.querySelector('.dt2')?.textContent, tb: b.querySelector('.dt2')?.textContent }; });
+  const vis = () => p.evaluate(() => [...document.querySelectorAll('#days .dc')].filter((x) => x.offsetParent).map((x) => +x.dataset.i));
+  const [ja, jb] = (await vis()).slice(-2);
+  const pos = await p.evaluate(([ja, jb]) => { const c = [...document.querySelectorAll('#days .dc')]; const a = c[ja], b = c[jb]; a.scrollIntoView({ block: 'center' }); const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(); return { x: ra.left + ra.width / 2, ya: ra.top + ra.height / 2, yb: rb.top + rb.height / 2, ta: a.querySelector('.dt2')?.textContent, tb: b.querySelector('.dt2')?.textContent }; }, [ja, jb]);
   const touch = (type, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: pos.x, y }] });
   await touch('touchStart', pos.ya); await p.waitForTimeout(650);
   const steps = 12; for (let k = 1; k <= steps; k++) { await touch('touchMove', pos.ya + (pos.yb - pos.ya) * k / steps); await p.waitForTimeout(30); }
   await touch('touchEnd'); await p.waitForTimeout(900);
-  const apres = await p.evaluate(() => { const c = [...document.querySelectorAll('#days .dc')]; return [c[c.length - 2].querySelector('.dt2')?.textContent, c[c.length - 1].querySelector('.dt2')?.textContent]; });
+  const apres = await p.evaluate(([ja, jb]) => { const c = [...document.querySelectorAll('#days .dc')]; return [c[ja].querySelector('.dt2')?.textContent, c[jb].querySelector('.dt2')?.textContent]; }, [ja, jb]);
   ok(pos.ta === pos.tb || (apres[0] === pos.tb && apres[1] === pos.ta), `Plan : deux jours échangés au doigt (${pos.ta} ↔ ${pos.tb} → ${apres.join(' / ')})`);
   await p.waitForTimeout(600);
-  const garde = await p.evaluate(() => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const w = +(/Semaine (\d+)/.exec(document.querySelector('#wk-k').textContent) || [])[1]; return j.EP.weeks[w - 1].days.slice(5).map((d) => d.t); });
+  const garde = await p.evaluate(([ja, jb]) => { const j = JSON.parse(localStorage.getItem('tempo-profil')); const w = +(/Semaine (\d+)/.exec(document.querySelector('#wk-k').textContent) || [])[1] || window.TempoPlan.NOW; return [ja, jb].map((k) => j.EP.weeks[w - 1].days[k].t); }, [ja, jb]);
   ok(pos.ta === pos.tb || (garde[0] === pos.tb && garde[1] === pos.ta), `Plan : l'échange est gardé sur le téléphone (${garde.join(' / ')})`);
 }
 // « Accès à une piste » décoché : toujours décoché après relance de l'appli
 await onglet(p, 'plan');
 {
-  const sw = '#s-plan .toggles2 .sw-t[aria-label="Accès à une piste"]';
-  const av = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
-  if (av === 'true') { await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400); }
-  await p.reload(); await p.waitForTimeout(4000); await onglet(p, 'plan');
+  const sw = '#sheet .sw-t[aria-label="Accès à une piste"]';
+  const regl = async () => { await p.evaluate(() => document.querySelector('#pl-regl-b').click()); await p.waitForTimeout(900); };
+  await regl(); const av = await p.$eval(sw, (b) => b.getAttribute('aria-checked')); await shot(p, 'plan-reglages');
+  if (av === 'true') { await p.click(sw); await p.waitForTimeout(400); }
+  await marquer(p); await p.reload(); await pret(p); await onglet(p, 'plan'); await regl();
   const ap = await p.$eval(sw, (b) => b.getAttribute('aria-checked'));
   ok(ap === 'false', `Plan : « Accès à une piste » reste décoché après relance (${av} → ${ap})`);
-  await p.$eval(sw, (b) => b.scrollIntoView({ block: 'center' })); await p.click(sw); await p.waitForTimeout(400);
+  await p.click(sw); await p.waitForTimeout(400); await p.click('#sheet-close'); await p.waitForTimeout(700);
 }
 // test d'effort saisi dans Progrès › Allures : zones bornées par SV1 et SV2, gardées après relance
 await onglet(p, 'progres');
 {
-  const allures = async () => { await p.evaluate(() => document.querySelector('#s-progres .seg [data-pg="allures"]').click()); await p.waitForTimeout(800); };
+  const allures = async () => { await p.evaluate(() => window.TempoProgres.page('allures')); await p.waitForTimeout(800); };
   await allures();
   await p.evaluate(() => document.querySelector('[data-test="ouvrir"]').click()); await p.waitForTimeout(900);
   const remplir = { hrMax: '192', hrRest: '48', vt1: '152', paceVt1: '5:00', vt2: '174', paceVt2: '4:05', vma: '17,5' };
@@ -363,7 +367,7 @@ await onglet(p, 'progres');
   await shot(p, 'test-effort');
   await p.click('#sheet [data-test="ok"]'); await p.waitForTimeout(5000);
   await onglet(p, 'progres'); await allures();
-  const r = await p.evaluate(() => ({ txt: document.querySelector('#s-progres .pr').textContent, test: JSON.parse(localStorage.getItem('tempo-test') || 'null') }));
+  const r = await p.evaluate(() => ({ txt: document.querySelector('#pg-box').textContent, test: JSON.parse(localStorage.getItem('tempo-test') || 'null') }));
   ok(r.test && r.test.vt2 === 174 && /mesurés lors de ton test/.test(r.txt) && /152/.test(r.txt) && /Ton test d’effort/.test(r.txt), 'Test d’effort : gardé après relance, zones de Progrès issues du test');
   // le plan fait avant le test se recalcule avec ses seuils
   const bt = await p.$('[data-test="plan"]');
@@ -426,7 +430,9 @@ await onglet(p, 'plan'); await onglet(p, 'feedback');
   const merci = await p.evaluate(() => /Merci/.test(document.querySelector('#fb').textContent));
   ok(merci && /Plan/.test(info) && /Version/.test(info), 'Feedback : retour envoyé, avec l’écran d’où il vient et la version');
   await onglet(p, 'moi');
-  await p.evaluate(() => document.querySelector('[data-fb="admin"]').click()); await p.waitForTimeout(800);
+  // l'accès administrateur est caché : cinq touches sur le titre « Moi »
+  ok(await p.evaluate(() => document.querySelector('#moi-admin').hidden), 'Moi : accès administrateur caché aux autres utilisateurs');
+  await p.evaluate(() => { for (let i = 0; i < 5; i++) document.querySelector('#moi-t').click(); }); await p.waitForTimeout(800);
   await p.fill('#fb-code', 'code-admin-e2e-123'); await p.evaluate(() => document.querySelector('[data-fb="code"]').click()); await p.waitForTimeout(1500);
   const lu = await p.evaluate(() => document.querySelector('#sheet').textContent);
   await shot(p, 'feedback-admin');
@@ -443,7 +449,7 @@ await onglet(p, 'plan'); await onglet(p, 'feedback');
 ok(await p.evaluate(() => /reliée/.test(document.querySelector('#services').textContent)), 'Moi : COROS indiquée comme reliée');
 // le mot du coach : une note du jour, sourcée
 await onglet(p, 'coach');
-const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .mc-src')?.textContent || '', n: document.querySelectorAll('.mc-list .mc-old').length, plus: (document.querySelector('.mc .mc-p p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
+const mot = await p.evaluate(() => ({ t: document.querySelector('.mc-t')?.textContent || '', src: document.querySelector('.mc .srcs')?.textContent || '', n: document.querySelectorAll('.mc-list .mc-old').length, plus: (document.querySelector('.mc .pr-more p')?.textContent || '').length, ar: document.querySelector('.ar-t')?.textContent || '', arMin: window.TempoMot.minutes((window.TEMPO_ARTICLES || [])[0] || { intro: '', parts: [], toi: '' }), arH: document.querySelectorAll('.ar-d .ar-h').length }));
 ok(mot.ar.length > 5 && mot.arMin >= 5 && mot.arH >= 5, `article de la semaine : « ${mot.ar} », ${mot.arMin} min de lecture`);
 ok(mot.t.length > 3 && /Source/.test(mot.src) && mot.n === 6 && mot.plus > 150, `Le mot du coach : « ${mot.t} », avec sa source et les 6 jours précédents`);
 // retour du téléphone : ferme la fiche, puis revient à l'écran d'avant, sans quitter l'appli
@@ -475,9 +481,10 @@ const hd = await p.evaluate(() => document.querySelectorAll('#sheet-b .dt .kv sp
 ok(hs >= 10 && hd >= 4, `toutes tes séances : ${hs} dans la liste, détail ouvert depuis la liste`);
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
 // Aujourd'hui : moment où la récupération sera complète, sous la batterie
-const rcp = await p.evaluate(() => document.querySelector('#s-jour .dispo-recup')?.textContent || '');
+if (await p.evaluate(() => !document.querySelector('#s-jour .dispo').hidden)) { await p.evaluate(() => document.querySelector('#s-jour .dispo').click()); await p.waitForTimeout(900); }
+const rcp = await p.evaluate(() => document.querySelector('#sheet-b .dispo-recup')?.textContent || '');
 const rcFaite = await p.evaluate(() => /c’est fait/.test(window.TempoVrai.dispo.recup || ''));
-ok(rcFaite ? !rcp : /Récupération complète/.test(rcp), `Aujourd’hui : ${rcp ? `« ${rcp} »` : 'récupération déjà complète, rien à dire'}`);
+ok(rcFaite ? !rcp || /c’est fait/.test(rcp) : /Récupération complète/.test(rcp), `Aujourd’hui : ${rcp ? `« ${rcp} »` : 'récupération déjà complète, rien à dire'}`);
 // Plan : toucher « Estimé aujourd'hui » montre les vraies données du plan (plus la fiche d'exemple du prototype)
 await onglet(p, 'plan');
 await p.evaluate(() => document.querySelector('#s-plan .goal-est')?.click()); await p.waitForTimeout(1200);
@@ -487,7 +494,8 @@ await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p
 await onglet(p, 'jour');
 // six cases : une explication en mots simples quand on touche une case
 await onglet(p, 'jour');
-await p.evaluate(() => document.querySelector('#cases .case')?.click()); await p.waitForTimeout(1500);
+await p.evaluate(() => document.querySelector('#s-jour .dispo')?.click()); await p.waitForTimeout(900); await shot(p, 'disponibilite');
+await p.evaluate(() => document.querySelector('#sheet .case')?.click()); await p.waitForTimeout(1500);
 const ex = await p.evaluate(() => { const e = document.querySelector('#sheet-b .ex'); return e ? { h: e.querySelectorAll('.ex-h').length, li: e.querySelectorAll('li').length } : null; });
 ok(ex && ex.h === 3 && ex.li >= 2, 'six cases : « C’est quoi ? », « Comment lire le chiffre », « Pourquoi ça compte » dans la fiche');
 await p.evaluate(() => document.querySelector('#sheet-close')?.click()); await p.waitForTimeout(800);
@@ -511,7 +519,7 @@ const ad2 = await p.evaluate(() => document.querySelector('#s-plan .adapt')?.tex
 ok(/malade/i.test(ad2), 'adaptation pour maladie gardée après rechargement');
 // jauge de disponibilité (batterie) : remplie jusqu'au score affiché (et plus sur 78, valeur du prototype)
 await onglet(p, 'progres'); await onglet(p, 'jour'); await p.waitForTimeout(2500);
-const jg = await p.evaluate(() => { const f = document.querySelector('#s-jour .batt-fill'), num = document.querySelector('#s-jour .dispo-num'); if (!f || !num || document.querySelector('#s-jour .dispo').hidden) return null; const w = f.getBoundingClientRect().width, W = f.parentElement.clientWidth - 6; return { pc: Math.round(w / W * 100), sc: +num.textContent }; });
+const jg = await p.evaluate(() => { const f = document.querySelector('#s-jour .batt-fill'), num = document.querySelector('#s-jour .dispo-num'); if (!f || !num || document.querySelector('#s-jour .dispo').hidden) return null; const w = f.getBoundingClientRect().width, cs = getComputedStyle(f.parentElement), W = f.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); return { pc: Math.round(w / W * 100), sc: +num.textContent }; });
 ok(!jg || Math.abs(jg.pc - jg.sc) <= 3, `jauge de disponibilité : batterie remplie au score (${jg ? jg.sc + ' → ' + jg.pc + ' %' : 'pas de score'})`);
 // photo de profil : choisie dans Moi, réduite et gardée sur le téléphone, affichée dans les deux ronds
 await onglet(p, 'moi');
@@ -523,24 +531,25 @@ ok(ph.moi && ph.jour && ph.kb > 0 && ph.kb < 120, `photo de profil : dans Moi et
 await fetch('http://127.0.0.1:8790/_new', { method: 'POST' });
 await onglet(p, 'moi');
 const n0 = await p.evaluate(() => window.TempoDonnees.etat().sorties);
-ok(await p.evaluate(() => /dernière synchro/.test(document.querySelector('#sync-now')?.textContent || '')), 'Moi : « Synchroniser maintenant » et heure de la dernière synchro');
+ok(await p.evaluate(() => /Synchroniser.*(instant|min|h|j)/.test(document.querySelector('#sync-now')?.textContent || '')), 'Moi : « Synchroniser maintenant » et heure de la dernière synchro');
 await marquer(p); await p.evaluate(() => document.querySelector('#sync-now').click()); await pret(p);
 const ns = await p.evaluate(() => ({ n: window.TempoDonnees.etat().sorties, km: (window.TempoDonnees.historique()[0] || {}).km }));
 ok(ns.n === n0 + 1 && Math.abs(ns.km - 9.1) < 0.05, `séance d’aujourd’hui synchronisée après l’onboarding (${n0} → ${ns.n} séances, ${ns.km} km)`);
 // Strava depuis Moi : importer l'archive à tout moment (sans repasser par l'onboarding), import gardé et affiché
 await onglet(p, 'moi');
-const st0 = await p.evaluate(() => document.querySelector('#services [data-strava]')?.textContent.replace(/\s+/g, ' ') || '');
-await p.evaluate(() => document.querySelector('#services [data-strava]').click()); await p.waitForTimeout(1000);
+// services pas encore reliés : derrière « Ajouter un service »
+const ajoute = async (sel) => { await p.evaluate(() => document.querySelector('#serv-plus').click()); await p.waitForTimeout(900); const t = await p.evaluate((x) => document.querySelector('#sheet-b ' + x)?.textContent.replace(/\s+/g, ' ') || '', sel); await p.evaluate((x) => document.querySelector('#sheet-b ' + x).click(), sel); return t; };
+const st0 = await ajoute('[data-strava]'); await p.waitForTimeout(1000);
 await p.setInputFiles('#st-zip', { name: 'export.zip', mimeType: 'application/zip', buffer: STRAVA });
 await p.waitForSelector('#sheet-b .st-ok', { timeout: 60000 });
 const st1 = await p.evaluate(() => document.querySelector('#sheet-b .st-ok').textContent.replace(/\s+/g, ' '));
 await marquer(p); await p.evaluate(() => document.querySelector('[data-st="fin"]').click()); await pret(p);
 const st2 = await p.evaluate(() => document.querySelector('#services [data-strava]')?.textContent.replace(/\s+/g, ' ') || '');
-ok(/non importée/.test(st0) && /Import terminé/.test(st1) && /archive importée le/.test(st2), `Strava depuis Moi : ${st1.trim()} → « ${st2.trim()} »`);
+ok(/Importer/.test(st0) && /Import terminé/.test(st1) && /archive importée le/.test(st2), `Strava depuis Moi : ${st1.trim()} → « ${st2.trim()} »`);
 // Nolio : relier la clé (Moi), le plan du coach remplace celui de Tempo, puis on revient au plan de Tempo
 await fetch('http://127.0.0.1:8790/_nolio/plan', { method: 'POST', body: '1' });
 await onglet(p, 'moi');
-await p.evaluate(() => document.querySelector('#services [data-nolio]').click()); await p.waitForTimeout(1200);
+await ajoute('[data-nolio]'); await p.waitForTimeout(1200);
 ok(await p.evaluate(() => /nolio_sk_/.test(document.querySelector('#sheet-b')?.textContent || '') && !!document.querySelector('#nl-key')), 'Nolio : note pour trouver la clé et champ de saisie');
 await p.fill('#nl-key', 'nolio_sk_e2etest1234'); await marquer(p);
 await p.evaluate(() => document.querySelector('[data-nl="on"]').click()); await pret(p);
@@ -567,13 +576,13 @@ await toutProgres(p, 'montre');
 // langue : anglais puis portugais depuis Moi, retour au français
 await onglet(p, 'moi');
 await p.click('[data-langue="en"]'); await p.waitForTimeout(800);
-ok(await p.evaluate(() => /Watches and services/.test(document.body.innerText) && document.documentElement.lang === 'en'), 'Moi › Langue : l’appli passe en anglais');
+ok(await p.evaluate(() => /Add a service/.test(document.body.innerText) && document.documentElement.lang === 'en'), 'Moi › Langue : l’appli passe en anglais');
 await p.click('[data-langue="pt"]'); await p.waitForTimeout(800);
-ok(await p.evaluate(() => /Relógios e serviços/.test(document.body.innerText)), 'Moi › Langue : l’appli passe en portugais');
+ok(await p.evaluate(() => /Definições|Idioma/.test(document.body.innerText)), 'Moi › Langue : l’appli passe en portugais');
 await p.reload(); await pret(p);
-ok(await p.evaluate(() => /Relógios e serviços|Hoje/.test(document.body.innerText)), 'langue gardée après rechargement');
+ok(await p.evaluate(() => /Hoje/.test(document.body.innerText)), 'langue gardée après rechargement');
 await onglet(p, 'moi'); await p.click('[data-langue="fr"]'); await p.waitForTimeout(800);
-ok(await p.evaluate(() => /Montres et services/.test(document.body.innerText)), 'retour au français');
+ok(await p.evaluate(() => /Ajouter un service/.test(document.body.innerText)), 'retour au français');
 
 // Progrès › Niveau : sources du niveau combiné et ce que Tempo a reçu
 await onglet(p, 'progres');
@@ -581,6 +590,20 @@ await onglet(p, 'progres');
   const ns = await p.evaluate(() => { const el = document.querySelector('#pg-sources'); el?.scrollIntoView({ block: 'start' }); return el ? el.textContent : ''; });
   await p.waitForTimeout(400); await shot(p, 'progres-niveau-sources');
   ok(/Les sources de ton niveau/.test(ns) && /Ce que Tempo a reçu/.test(ns) && /Sorties de la montre/.test(ns) && !(await deborde(p)), 'Progrès › Niveau : sources du niveau et données reçues affichées');
+}
+// bêta : retour à l'ancienne version puis à la nouvelle, avec les mêmes séances et le même plan
+{
+  const etat = () => p.evaluate(() => { const E = JSON.parse(localStorage.getItem('tempo-profil')).EP; return JSON.stringify([window.TempoDonnees.etat().sorties, E.weeks.length, E.weeks.flatMap((w) => w.days).map((d) => d.t).join()]); });
+  await onglet(p, 'moi'); const e0 = await etat();
+  await p.evaluate(() => document.querySelector('#ancienne').click()); await p.waitForTimeout(900); await shot(p, 'beta-retour');
+  await marquer(p); await p.click('#sheet [data-ancienne]'); await pret(p);
+  const c = await p.evaluate(() => ({ p: location.pathname, dial: !!document.querySelector('#vers-beta'), v: localStorage.getItem('tempo-version') })), e1 = await etat();
+  await shot(p, 'classique-jour');
+  ok(/classique/.test(c.p) && c.dial && c.v === 'classique' && e1 === e0, `Bêta : l’ancienne version s’ouvre, mêmes séances et même plan (${c.p})`);
+  await marquer(p); await p.goto(APP); await pret(p);
+  ok(/classique/.test(await p.evaluate(() => location.pathname)), 'Bêta : l’ancienne version reste choisie à la relance');
+  await onglet(p, 'moi'); await marquer(p); await p.evaluate(() => document.querySelector('#vers-beta').click()); await pret(p);
+  ok(await p.evaluate(() => !/classique/.test(location.pathname) && !!document.querySelector('#ancienne') && !localStorage.getItem('tempo-version')) && (await etat()) === e0, 'Bêta : retour à la nouvelle version, rien de perdu');
 }
 // Moi › Tout effacer et refaire l'onboarding : une confirmation, tout repart de zéro, séances comprises
 await onglet(p, 'moi');

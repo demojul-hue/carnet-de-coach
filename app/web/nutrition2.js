@@ -1,8 +1,7 @@
-/* Nutrition · reprise de l'ancienne appli (core/nutrition.ts, foods.ts, recettes.ts, poids.ts compilés dans nutri-core.js)
-   + 50 recettes (recettes-plus.js) = 250 recettes, au style v2. Vues : Jour, Semaine, Recettes, Hydratation, Course,
-   Poids, Régime. Inspirations : bibliothèque filtrable et favoris (Paprika, Mealime), mode cuisine pas à pas avec
-   minuteurs (Kitchen Stories), portions ajustables et liste de courses (Mealime, Whisk). Les illustrations sont
-   dessinées à partir des ingrédients de chaque recette (pas de photos : il faudrait une banque d'images sous licence). */
+/* Nutrition : trois pages, Jour, Recettes et Course (audit de design, 26 déc. 2026). La semaine tient dans la bande des
+   jours, l'hydratation dans Course, le régime et le poids de forme dans les réglages (icône du haut). Sous un plat, une
+   seule information : le temps de préparation. Calculs : core/nutrition.ts, foods.ts, recettes.ts, poids.ts compilés dans
+   nutri-core.js + 50 recettes (recettes-plus.js). Les illustrations sont dessinées à partir des ingrédients. */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = $('#s-nutrition'), N = window.TempoNutriCore, P = N && N.poids; if (!root || !N) return;
@@ -135,55 +134,48 @@
   }
 
   /* ═════════ Écran ═════════ */
-  $$('#s-nutrition > :not(header)').forEach((n) => { n.hidden = true; n.classList.add('nu-old'); });
-  const view0 = document.createElement('div'); view0.className = 'nu'; root.appendChild(view0);
-  const VIEWS = [['jour', 'Jour'], ['semaine', 'Semaine'], ['recettes', 'Recettes'], ['eau', 'Hydratation'], ['course', 'Course'], ['poids', 'Poids'], ['regime', 'Régime']];
-  const tabs = `<div class="nu-tabs" role="tablist">${VIEWS.map(([v, l]) => `<button type="button" role="tab" data-v="${v}" aria-selected="${view === v}">${l}${v === 'poids' && poids.obj ? ' ●' : ''}</button>`).join('')}</div>`;
+  const view0 = $('#nu');
+  const VIEWS = [['jour', 'Jour'], ['recettes', 'Recettes'], ['course', 'Course']], REGL = { poids: 'Poids de forme', regime: 'Régime et allergies' };
+  let jeton = null; // réglages ouverts : « retour » revient au jour
+  const quitter = () => { if (jeton) { window.TempoRetour.ferme(jeton); jeton = null; } view = 'jour'; render(); root.scrollTop = 0; };
+  const reglage = (v) => { view = v; render(); root.scrollTop = 0; if (!jeton) jeton = window.TempoRetour.ouvre(() => { jeton = null; view = 'jour'; render(); }); };
+  $('#nu-regl').addEventListener('click', () => window.openSheet('Nutrition', 'Réglages', `<button type="button" class="row-l row-1" data-nu="regime"><b>Régime et allergies</b><span class="row-v"><span class="grey">${N.DIETS.find(([k]) => k === prefs.diet)[1]}</span> <span class="arr" aria-hidden="true">›</span></span></button><button type="button" class="row-l row-1" data-nu="poids"><b>Poids de forme</b><span class="row-v"><span class="grey">${poids.obj ? fr(poids.obj.cible, 1) + ' kg' : ''}</span> <span class="arr" aria-hidden="true">›</span></span></button>`));
+  $('#nu-back').addEventListener('click', quitter);
+  document.addEventListener('click', (e) => { const b = e.target.closest('#sheet [data-nu]'); if (b) { window.closeSheet(); reglage(b.dataset.nu); } });
+  const pli = (t, x) => `<details class="pr-more"><summary><span>${t}</span><i>+</i></summary><div>${x}</div></details>`;
+  const kvs = (L) => `<div class="kv">${L.map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('')}</div>`;
+  const tabs = `<div class="nu-tabs" role="tablist">${VIEWS.map(([v, l]) => `<button type="button" role="tab" data-v="${v}" aria-selected="${view === v}">${l}</button>`).join('')}</div>`;
   const SRC = { besoins: 'Thomas et al. 2016, position ACSM / AND / DC · Burke 2011 · Jäger 2017 (ISSN, protéines)', pendant: 'Jeukendrup 2014, Sports Med 44:25-33 · Thomas 2016', eau: 'Sawka et al. 2007, Med Sci Sports Exerc 39:377-390', cafe: 'Guest et al. 2021, J Int Soc Sports Nutr 18:1', poids: 'Garthe et al. 2011 (≈ 0,7 %/sem garde la masse maigre) · Hall 2011 · Jäger 2017 · Mountjoy et al. 2023 (REDs)' };
-  const srcL = (k) => `<p class="nu-src mono">Repères : ${SRC[k]}.</p>`;
+  const srcL = (k) => window.TempoSources(`${SRC[k]}.`);
 
   function render() {
-    const W = week();
-    const top = $('#s-nutrition .top .r'); const dp0 = plan(day); if (top) top.innerHTML = `${JOURS[day]} · ${LOAD[dp0.needs.load].toLowerCase()}`;
-    let h = tabs;
-    if (view === 'jour') h += vJour(); else if (view === 'semaine') h += vSemaine(); else if (view === 'recettes') h += vRecettes(); else if (view === 'eau') h += vEau(); else if (view === 'course') h += vCourse(); else if (view === 'poids') h += vPoids(); else h += vRegime();
-    view0.innerHTML = h;
+    const rg = REGL[view];
+    $('#nu-back').hidden = !rg; $('#nu-regl').hidden = !!rg; $('#s-nutrition .wordmark').textContent = rg || 'Nutrition';
+    view0.innerHTML = (rg ? '' : tabs) + ({ jour: vJour, recettes: vRecettes, course: vCourse, poids: vPoids, regime: vRegime })[view]();
     $$('.nu-tabs button', view0).forEach((b) => b.setAttribute('aria-selected', b.dataset.v === view));
-    const t = $('.nu-tabs [aria-selected="true"]', view0); if (t) t.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
-  /* ——— Jour ——— */
+  /* ——— Jour : la semaine en haut, les besoins, les quatre repas ——— */
   function vJour() {
     const W = week(), dp = plan(day), n = dp.needs;
-    const strip = `<div class="nu-days">${W.map((d, i) => { const l = N.loadDuJour(d, W[i + 1]); return `<button type="button" data-day="${i}" class="${i === day ? 'on' : ''} l-${l === 'élevé' || l === 'recharge' ? 'hi' : l === 'modéré' ? 'mid' : 'lo'}"><span>${JOURS[i].slice(0, 3)}</span><b>${+DATES[i].slice(8)}</b><i></i></button>`; }).join('')}</div>`;
+    const strip = `<div class="nu-days">${W.map((d, i) => { const l = N.loadDuJour(d, W[i + 1]); return `<button type="button" data-day="${i}" class="${i === day ? 'on' : ''} ${i === TODAY ? 'auj' : ''} l-${l === 'élevé' || l === 'recharge' ? 'hi' : l === 'modéré' ? 'mid' : 'lo'}" aria-label="${JOURS[i]} ${+DATES[i].slice(8)}"><span>${JOURS[i].slice(0, 3)}</span><b>${+DATES[i].slice(8)}</b><i></i></button>`; }).join('')}</div>`;
     const meals = dp.meals.map((m) => { const d = m.dish; return `<article class="nu-meal" data-open="${d.id}" data-f="${m.factor}">
         <div class="nu-th">${illu(d)}</div>
-        <div class="nu-mt"><span class="mono">${N.SLOT_LBL[m.slot]}</span><b>${d.name}</b><small class="mono">${m.factor !== 1 ? `portion × ${fr(m.factor, 2)} · ` : ''}${m.C} g glucides · ${m.P} g protéines · ${kcal(d, m.factor)} kcal · ${d.min} min</small></div>
+        <div class="nu-mt"><small>${N.SLOT_LBL[m.slot]}</small><b>${d.name}</b><small>${d.min} min</small></div>
         <button type="button" class="nu-swap" data-swap="${m.slot}" aria-label="Autre idée pour ${N.SLOT_LBL[m.slot].toLowerCase()}">↻</button></article>`; }).join('');
-    const dur = dp.during ? `<div class="sec-h"><span class="mono">Pendant la séance</span><span class="mono">${dp.during.min} min</span></div>
-      <div class="nu-fuel"><div class="fl-bar">${Array.from({ length: Math.max(1, dp.during.gels) }, (_, i) => `<i style="left:${(20 + i * (dp.during.min - 20) / Math.max(1, dp.during.gels)) / dp.during.min * 100}%"></i>`).join('')}</div>
-      <p>${dp.during.gPerH} g de glucides par heure dès la 20e minute, soit <b>${dp.during.total} g</b> (≈ ${dp.during.gels} gels de 25 g). Boire environ <b>${fr(dp.during.fluidPerH / 1000, 2)} L par heure</b>.</p></div>${srcL('pendant')}` : '';
+    const dur = dp.during ? pli('Pendant la séance', `<p class="nu-n0"><span>${dp.during.gPerH} g de glucides par heure dès la 20e minute, soit <b>${dp.during.total} g</b> (≈ ${dp.during.gels} gels de 25 g).</span> <span>Boire environ <b>${fr(dp.during.fluidPerH / 1000, 2)} L par heure</b>.</span></p>${srcL('pendant')}`) : '';
     return `${strip}
-      <h2 class="hello nu-h">${W[day].k === 'X' ? 'Jour de repos.' : W[day].title.replace(/ · .*$/, '') + '.'}</h2>
       <div class="nu-needs">
-        <div><b data-cnt="${n.carbs}">${n.carbs}</b><small>g de glucides</small><span class="mono">${fr(n.cPerKg, 1)} g/kg</span></div>
-        <div><b>${n.prot}</b><small>g de protéines</small><span class="mono">${fr(n.pPerKg, 1)} g/kg</span></div>
-        <div><b>${fr(n.fluid / 1000, 1)}</b><small>L d’eau</small><span class="mono">dont l’effort</span></div>
+        <div><b data-cnt="${n.carbs}">${n.carbs} g</b><small>glucides</small></div>
+        <div><b>${n.prot} g</b><small>protéines</small></div>
+        <div><b>${fr(n.fluid / 1000, 1)} L</b><small>eau</small></div>
       </div>
-      <p class="nu-load mono">${LOAD[n.load]} · ${dp.kcal} kcal${dp.kcalCut ? ` · −${dp.kcalCut} kcal (poids de forme)` : ''} · pour ${fr(KG, 1)} kg${KG_ESTIME ? ' (poids estimé : ajoute ta pesée)' : ''}</p>
-      ${dp.notes.map((x) => `<p class="nu-note">${x}</p>`).join('')}
-      <div class="sec-h"><span class="mono">Tes repas</span><span class="mono">↻ pour une autre idée</span></div>
-      <div class="nu-meals">${meals}</div>${dur}
-      ${!poids.obj ? `<button type="button" class="nu-cta" data-go="poids"><b>Viser mon poids de forme</b><span>Portions un peu plus petites les jours faciles, rien les jours durs.</span><i>→</i></button>` : ''}
-      ${srcL('besoins')}`;
-  }
-  /* ——— Semaine ——— */
-  function vSemaine() {
-    const W = week(), plans = W.map((_, i) => plan(i));
-    return `<h2 class="hello nu-h">La semaine.</h2>
-      <ol class="nu-week">${plans.map((dp, i) => `<li><button type="button" data-day="${i}" data-go="jour"><span class="wd"><b>${JOURS[i].slice(0, 3)}</b><small>${+DATES[i].slice(8)}</small></span><span class="wb"><i style="width:${dp.needs.cPerKg / 10 * 100}%" class="${dp.needs.cPerKg >= 8 ? 'hi' : dp.needs.cPerKg >= 6 ? 'mid' : ''}"></i></span><span class="wt"><b>${fr(dp.needs.cPerKg, 1)} g/kg</b><small>${LOAD[dp.needs.load]}</small></span><span class="wm">${dp.meals.map((m) => m.dish.name).join(' · ')}</span></button></li>`).join('')}</ol>
-      <p class="nu-n">Les glucides suivent la charge de chaque jour : plus la séance est longue ou dure, plus l’assiette en contient. Les protéines restent stables.</p>
-      <div class="card-actions nu-pad"><button type="button" class="pill" data-a="courses">Liste de courses de la semaine</button></div>${srcL('besoins')}`;
+      <div class="nu-meals">${meals}</div>
+      <div class="nu-plis">${dur}
+      ${pli('Pourquoi ces quantités', `${kvs([['Journée', LOAD[n.load]], ['Séance', W[day].k === 'X' ? 'Repos' : W[day].title.replace(/ · .*$/, '')], ['Énergie', `${dp.kcal} kcal${dp.kcalCut ? ` (−${dp.kcalCut})` : ''}`], ['Glucides', `${fr(n.cPerKg, 1)} g/kg`], ['Protéines', `${fr(n.pPerKg, 1)} g/kg`], [KG_ESTIME ? 'Poids estimé' : 'Ton poids', `${fr(KG, 1)} kg`]])}
+        <p class="nu-n0">Les glucides suivent la charge de chaque jour. Les protéines restent stables.</p>
+        ${dp.notes.map((x) => `<p class="nu-n0">${x}</p>`).join('')}${srcL('besoins')}`)}
+      <button type="button" class="row-l row-1" data-a="courses"><b>Liste de courses de la semaine</b><span class="arr" aria-hidden="true">›</span></button></div>`;
   }
   /* ——— Recettes ——— */
   let q = '', filt = new Set(), shown = 24;
@@ -196,46 +188,41 @@
   }
   function vRecettes() {
     const list = recipes();
-    return `<h2 class="hello nu-h">250 recettes.</h2>
-      <label class="nu-search"><span class="mono">Chercher</span><input type="search" value="${q.replace(/"/g, '&quot;')}" placeholder="Poulet, riz, banane, curry…" aria-label="Chercher une recette ou un ingrédient"></label>
+    return `<label class="nu-search"><span class="sr">Chercher</span><input type="search" value="${q.replace(/"/g, '&quot;')}" placeholder="Poulet, riz, banane, curry…" aria-label="Chercher une recette ou un ingrédient"></label>
       <div class="nu-filt">${FILT.map(([k, l]) => `<button type="button" data-f="${k}" aria-pressed="${filt.has(k)}">${l}</button>`).join('')}</div>
-      <p class="nu-load mono">${list.length} recette${list.length > 1 ? 's' : ''} · adaptées à ton régime (${N.DIETS.find(([k]) => k === prefs.diet)[1].toLowerCase()}${prefs.excl.length ? ', ' + prefs.excl.length + ' exclusion' + (prefs.excl.length > 1 ? 's' : '') : ''})</p>
-      <div class="nu-grid">${list.slice(0, shown).map((d) => `<button type="button" class="nu-rc" data-open="${d.id}" data-f="1">${illu(d)}<span class="rn">${d.name}</span><span class="rm mono">${d.min} min · ${kcal(d)} kcal · ${Math.round(d.P)} g prot.</span>${favs.has(d.id) ? '<i class="hf">♥</i>' : ''}${d.swapped ? '<i class="sw mono">adaptée</i>' : ''}</button>`).join('')}</div>
+      <p class="nu-load">${list.length} recette${list.length > 1 ? 's' : ''}</p>
+      <div class="nu-grid">${list.slice(0, shown).map((d) => `<button type="button" class="nu-rc" data-open="${d.id}" data-f="1">${illu(d)}<span class="rn">${d.name}</span><span class="rm">${d.min} min</span>${favs.has(d.id) ? '<i class="hf">♥</i>' : ''}${d.swapped ? '<i class="sw mono">adaptée</i>' : ''}</button>`).join('')}</div>
       ${list.length > shown ? `<div class="card-actions nu-pad"><button type="button" class="pill ghost" data-a="more">Voir ${Math.min(24, list.length - shown)} de plus</button></div>` : ''}
-      <p class="nu-src mono">Valeurs nutritionnelles calculées à partir des ingrédients (tables Ciqual/ANSES, NUBEL), arrondies : elles servent à proportionner, pas à compter. Illustrations dessinées à partir des ingrédients.</p>`;
+      ${window.TempoSources('Valeurs nutritionnelles calculées à partir des ingrédients (tables Ciqual/ANSES, NUBEL), arrondies : elles servent à proportionner, pas à compter. Illustrations dessinées à partir des ingrédients.')}`;
   }
   /* ——— Hydratation ——— */
   function vEau() {
     const dp = plan(day);
-    return `<h2 class="hello nu-h">Boire juste.</h2>
-      <div class="nu-needs two"><div><b>${fr(dp.needs.fluid / 1000, 1)}</b><small>L aujourd’hui</small><span class="mono">≈ 35 ml/kg + l’effort</span></div><div><b>${fr(prefs.sweat || 0.6, 2)}</b><small>L de sueur par heure</small><span class="mono">${prefs.sweat ? 'mesuré' : 'estimé'}</span></div></div>
-      <div class="sec-h"><span class="mono">Ton taux de transpiration</span><span class="mono">à mesurer une fois</span></div>
-      <div class="nu-form">
-        <p class="nu-n">Pèse-toi nu avant et après une sortie d’environ une heure, sans aller aux toilettes entre les deux. Note ce que tu as bu.</p>
-        <label><span>Poids avant (kg)</span><input inputmode="decimal" data-sw="a" value="68,0"></label>
-        <label><span>Poids après (kg)</span><input inputmode="decimal" data-sw="b" value="67,2"></label>
-        <label><span>Bu pendant (ml)</span><input inputmode="numeric" data-sw="c" value="500"></label>
-        <label><span>Durée (min)</span><input inputmode="numeric" data-sw="d" value="75"></label>
+    return pli('Boire juste', `${kvs([['Aujourd’hui', `${fr(dp.needs.fluid / 1000, 1)} L`], [prefs.sweat ? 'Sueur, mesurée' : 'Sueur, estimée', `${fr(prefs.sweat || 0.6, 2)} L par heure`]])}
+      <ul class="pr-ul"><li><b>Perdre moins de 2 % de ton poids</b> pendant l’effort (${fr(KG * 0.02, 1)} kg pour toi).</li><li><b>Ne pas boire plus que ce que tu perds</b> : prendre du poids pendant une course longue expose à l’hyponatrémie.</li><li><b>Au-delà de 2 h ou par forte chaleur</b> : du sel dans la boisson (300 à 600 mg de sodium par litre).</li><li><b>Après</b> : 1,25 à 1,5 L par kg perdu, sur les heures qui suivent.</li></ul>${srcL('eau')}`)
+      + pli('Mesurer ta transpiration', `<div class="nu-form">
+        <p class="nu-n0">Pèse-toi nu avant et après une sortie d’environ une heure, sans aller aux toilettes entre les deux. Note ce que tu as bu.</p>
+        <label><span>Poids avant (kg)</span><input inputmode="decimal" data-sw="a" placeholder="68,0"></label>
+        <label><span>Poids après (kg)</span><input inputmode="decimal" data-sw="b" placeholder="67,2"></label>
+        <label><span>Bu pendant (ml)</span><input inputmode="numeric" data-sw="c" placeholder="500"></label>
+        <label><span>Durée (min)</span><input inputmode="numeric" data-sw="d" placeholder="75"></label>
         <button type="button" class="pill" data-a="sweat">Calculer</button><p class="nu-out" aria-live="polite"></p>
-      </div>
-      <div class="sec-h"><span class="mono">Les repères</span><span class="mono"></span></div>
-      <ul class="nu-list"><li><b>Perdre moins de 2 % de ton poids</b> pendant l’effort : au-delà, la performance baisse (${fr(KG * 0.02, 1)} kg pour toi).</li><li><b>Ne pas boire plus que ce que tu perds</b> : prendre du poids pendant une course longue expose à l’hyponatrémie.</li><li><b>Au-delà de 2 h ou par forte chaleur</b> : du sel dans la boisson (300 à 600 mg de sodium par litre).</li><li><b>Après</b> : 1,25 à 1,5 L par kg perdu, sur les heures qui suivent.</li></ul>
-      ${srcL('eau')}`;
+      </div>`);
   }
   /* ——— Course ——— */
   function vCourse() {
     const g = O.g || {}, tps = EP && EP.goalM ? (EP.target || EP.pred) : null;
-    if (!tps) return `<h2 class="hello nu-h">Ta course.</h2><p class="nu-load">Le plan de la semaine de course apparaît quand ton objectif est une course.</p>`;
+    if (!tps) return `<p class="nu-n">Le plan de la semaine de course apparaît quand ton objectif est une course.</p><div class="nu-plis">${vEau()}</div>`;
     const min = Math.round(tps / 60), hh = (x) => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), z = x % 60; return h ? `${h}:${String(m).padStart(2, '0')}:${String(z).padStart(2, '0')}` : `${m}:${String(z).padStart(2, '0')}`; };
     const rw = N.raceWeek(min, KG, prefs.sweat);
     const quand = g.date ? new Date(g.date + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : '';
-    return `<h2 class="hello nu-h">${({ '5k': '5 km', '10k': '10 km', semi: 'Semi', mara: 'Marathon', trail: 'Trail' })[g.dist] || 'Course'}${quand ? '<br>' + quand + '.' : '.'}</h2>
-      <p class="nu-load mono">Objectif ${hh(tps)} · ≈ ${min} min d’effort · pour ${fr(KG, 1)} kg</p>
-      <ol class="nu-race">${rw.days.map((d) => `<li><span class="mono">J${d.offset}</span><div><b>${d.label}</b><small class="mono">${d.cPerKg} g/kg · ≈ ${Math.round(d.cPerKg * KG)} g de glucides</small>${d.tips.map((t) => `<p>${t}</p>`).join('')}</div></li>`).join('')}
-        <li><span class="mono">J-0</span><div><b>Le matin</b><small class="mono">${rw.morning.hBefore} h avant · ≈ ${rw.morning.carbs} g de glucides</small><p>Petit-déjeuner riche en glucides, pauvre en fibres, déjà testé avant une sortie longue.</p>${prefs.caffeine ? `<p>Caféine : environ ${Math.round(KG * 3)} mg (3 mg/kg) 60 min avant le départ, si tu y es habitué.</p>` : ''}</div></li>
-        ${rw.during ? `<li><span class="mono">Course</span><div><b>Pendant</b><small class="mono">${rw.during.gPerH} g/h · ${rw.during.total} g au total · ≈ ${rw.during.gels} gels</small><p>Un gel toutes les 20 à 25 minutes dès le km 5, avec quelques gorgées d’eau. Boire ≈ ${fr(rw.during.fluidPerH / 1000, 2)} L par heure.</p><p>Au-delà de 60 g/h, prends des produits glucose + fructose et entraîne ton intestin pendant les sorties longues.</p></div></li>` : ''}</ol>
-      <div class="sec-h"><span class="mono">Recettes de veille de course</span><span class="mono">peu de fibres</span></div>
-      <div class="nu-grid">${N.dishes(prefs).filter((d) => d.roles.includes('veille')).slice(0, 6).map((d) => `<button type="button" class="nu-rc" data-open="${d.id}" data-f="1.5">${illu(d)}<span class="rn">${d.name}</span><span class="rm mono">${d.min} min · ${Math.round(d.C * 1.5)} g glucides</span></button>`).join('')}</div>
+    const nom = ({ '5k': '5 km', '10k': '10 km', semi: 'Semi', mara: 'Marathon', trail: 'Trail' })[g.dist] || 'Course';
+    return `<h2 class="nu-h">${nom}</h2><p class="nu-load">${quand ? `<span>${quand}</span> · ` : ''}<span>${hh(tps)}</span></p>
+      <div class="nu-plis">${rw.days.map((d) => pli(`${d.label} · ${Math.round(d.cPerKg * KG)} g de glucides`, `<ul class="pr-ul">${d.tips.map((t) => `<li>${t}</li>`).join('')}</ul>`)).join('')}
+        ${pli(`Le matin · ${rw.morning.carbs} g de glucides`, `<ul class="pr-ul"><li>${rw.morning.hBefore} h avant le départ.</li><li>Petit-déjeuner riche en glucides, pauvre en fibres, déjà testé avant une sortie longue.</li>${prefs.caffeine ? `<li>Caféine : environ ${Math.round(KG * 3)} mg (3 mg/kg) 60 min avant le départ, si tu y es habitué.</li>` : ''}</ul>`)}
+        ${rw.during ? pli(`Pendant · ${rw.during.gPerH} g de glucides par heure`, `<ul class="pr-ul"><li>${rw.during.total} g au total, environ ${rw.during.gels} gels.</li><li>Un gel toutes les 20 à 25 minutes dès le km 5, avec quelques gorgées d’eau. Boire ≈ ${fr(rw.during.fluidPerH / 1000, 2)} L par heure.</li><li>Au-delà de 60 g/h, prends des produits glucose + fructose et entraîne ton intestin pendant les sorties longues.</li></ul>`) : ''}
+        ${pli('Recettes de veille de course', `<div class="nu-grid">${N.dishes(prefs).filter((d) => d.roles.includes('veille')).slice(0, 6).map((d) => `<button type="button" class="nu-rc" data-open="${d.id}" data-f="1.5">${illu(d)}<span class="rn">${d.name}</span><span class="rm">${d.min} min</span></button>`).join('')}</div>`)}
+        ${vEau()}</div>
       ${srcL('pendant')}`;
   }
   /* ——— Poids de forme ——— */
@@ -244,9 +231,8 @@
     const oms = P.zoneOMS(TAILLE), kgNow = poids.pesees.length ? poids.pesees[poids.pesees.length - 1].kg : KG;
     if (!poids.obj) {
       const chk = cible ? P.verifier(+String(cible).replace(',', '.'), kgNow, TAILLE, {}) : null;
-      return `<h2 class="hello nu-h">Poids<br>de forme.</h2>
-        <p class="nu-n">Tu choisis ton poids cible. Les portions des jours de repos et des jours faciles diminuent un peu, les protéines montent pour garder le muscle. <b>Rien ne change les jours de séance dure, pendant l’affûtage ni la semaine de course.</b></p>
-        <div class="nu-needs two"><div><b>${fr(kgNow, 1)}</b><small>kg aujourd’hui</small><span class="mono">dernière pesée</span></div><div><b>${fr(oms[0], 0)}–${fr(oms[1], 0)}</b><small>kg, repère OMS</small><span class="mono">IMC 18,5 à 25 pour ${TAILLE} cm</span></div></div>
+      return `<p class="nu-n">Tu choisis ton poids cible. Les portions des jours de repos et des jours faciles diminuent un peu, les protéines montent pour garder le muscle. <b>Rien ne change les jours de séance dure, pendant l’affûtage ni la semaine de course.</b></p>
+        <div class="nu-needs two"><div><b>${fr(kgNow, 1)}</b><small>kg aujourd’hui</small></div><div><b>${fr(oms[0], 0)}–${fr(oms[1], 0)}</b><small>kg, repère OMS</small></div></div>
         <div class="nu-form">
           <label><span>Poids visé (kg)</span><input inputmode="decimal" data-p="cible" value="${cible}" placeholder="66"></label>
           <p class="fl-l">Rythme</p><div class="seg2">${[['doux', 'Doux · 0,25 %/sem'], ['normal', 'Normal · 0,5 %/sem']].map(([k, l]) => `<button type="button" role="radio" data-r="${k}" aria-checked="${rythme === k}">${l}</button>`).join('')}</div>
@@ -259,12 +245,12 @@
     const t0 = Date.parse(o.debut), pts = pr.pts, tEnd = pts[pts.length - 1].t, pes = poids.pesees.filter((p) => Date.parse(p.date) >= t0 - 7 * 864e5);
     const kgs = [o.cible, o.depart, ...pes.map((p) => p.kg), ...pts.map((p) => p.kg)], lo = Math.floor(Math.min(...kgs) - 0.5), hi = Math.ceil(Math.max(...kgs) + 0.5);
     const x = (t) => 34 + (t - t0) / Math.max(1, tEnd - t0) * 270, y = (k) => 12 + (hi - k) / Math.max(0.5, hi - lo) * 130;
-    return `<h2 class="hello nu-h">Objectif<br>${fr(o.cible, 1)} kg.</h2>
-      <div class="nu-needs"><div><b>${fr(kgNow, 1)}</b><small>kg aujourd’hui</small><span class="mono">départ ${fr(o.depart, 1)}</span></div><div><b>${fr(KG * P.RYTHME[o.rythme], 2)}</b><small>kg par semaine</small><span class="mono">rythme ${o.rythme}</span></div><div><b>${pr.semaines ?? '—'}</b><small>semaines</small><span class="mono">estimation</span></div></div>
+    return `<h2 class="nu-h">${fr(o.cible, 1)} kg</h2>
+      <div class="nu-needs"><div><b>${fr(kgNow, 1)}</b><small>kg aujourd’hui</small></div><div><b>${fr(KG * P.RYTHME[o.rythme], 2)}</b><small>kg par semaine</small></div><div><b>${pr.semaines ?? '—'}</b><small>semaines</small></div></div>
       <svg class="nu-chart" viewBox="0 0 320 170" role="img" aria-label="Projection du poids et pesées"><line x1="34" x2="304" y1="${y(o.cible)}" y2="${y(o.cible)}" class="cb"/><text x="306" y="${y(o.cible) + 3}" class="tl">${fr(o.cible, 1)}</text>
         <polyline points="${pts.map((p) => `${x(p.t).toFixed(1)},${y(p.kg).toFixed(1)}`).join(' ')}" class="pj"/>${pes.map((p) => `<circle cx="${x(Date.parse(p.date)).toFixed(1)}" cy="${y(p.kg).toFixed(1)}" r="3.5" class="ps"/>`).join('')}
         <text x="34" y="164" class="tl">${new Date(t0).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</text><text x="304" y="164" class="tl" text-anchor="end">${new Date(tEnd).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}</text></svg>
-      <div class="sec-h"><span class="mono">Cette semaine</span><span class="mono">déficit par jour</span></div>
+      <h3 class="pr-h3"><span>Déficit de la semaine</span></h3>
       <ol class="nu-def">${def.map((d, i) => `<li><span>${JOURS[i].slice(0, 3)}</span><i style="width:${d / 3}%"></i><b class="mono">${d ? '−' + d + ' kcal' : 'aucun'}</b></li>`).join('')}</ol>
       <p class="nu-n">Le déficit porte sur les jours de repos et faciles, jamais sur les jours durs. Les protéines montent de 0,3 g/kg.</p>
       <div class="nu-form"><label><span>Nouvelle pesée (kg)</span><input inputmode="decimal" data-p="pesee" placeholder="${fr(kgNow, 1)}"></label><button type="button" class="pill" data-a="peser">Enregistrer</button><button type="button" class="pill ghost" data-a="atteint">Objectif atteint</button></div>
@@ -272,11 +258,10 @@
   }
   /* ——— Régime ——— */
   function vRegime() {
-    return `<h2 class="hello nu-h">Ton régime.</h2>
-      <div class="nu-opts">${N.DIETS.map(([k, l]) => `<button type="button" data-diet="${k}" aria-pressed="${prefs.diet === k}">${l}</button>`).join('')}</div>
-      <div class="sec-h"><span class="mono">Intolérances et allergies</span><span class="mono">les recettes s’adaptent</span></div>
+    return `<div class="nu-opts">${N.DIETS.map(([k, l]) => `<button type="button" data-diet="${k}" aria-pressed="${prefs.diet === k}">${l}</button>`).join('')}</div>
+      <h3 class="pr-h3"><span>Intolérances et allergies</span></h3>
       <div class="nu-filt">${N.EXCLUSIONS.map(([k, l]) => `<button type="button" data-ex="${k}" aria-pressed="${prefs.excl.includes(k)}">${l}</button>`).join('')}</div>
-      <div class="sec-h"><span class="mono">Préférences</span><span class="mono"></span></div>
+      <h3 class="pr-h3"><span>Préférences</span></h3>
       <ul class="toggles2 nu-pad0"><li><span><b>Recettes rapides</b><small>20 min au plus</small></span><button type="button" class="sw-t" role="switch" data-pref="quick" aria-checked="${!!prefs.quick}" aria-label="Recettes rapides"></button></li>
         <li><span><b>Caféine avant les séances dures</b><small>3 mg/kg, si tu y es habitué</small></span><button type="button" class="sw-t" role="switch" data-pref="caffeine" aria-checked="${!!prefs.caffeine}" aria-label="Caféine"></button></li>
         <li><span><b>Personnes à table</b><small>pour la liste de courses</small></span><span class="nu-step"><button type="button" data-pers="-1">−</button><b>${prefs.persons}</b><button type="button" data-pers="1">+</button></span></li></ul>
@@ -295,9 +280,7 @@
       o.innerHTML = `<div class="nr-hero">${illu(d)}<button type="button" class="mq-x nr-x" data-r="close" aria-label="Fermer">×</button><button type="button" class="mq-x nr-fav ${favs.has(d.id) ? 'on' : ''}" data-r="fav" aria-label="Favori">♥</button></div>
         <p class="mono nr-k">${d.roles.map((r) => ({ pdj: 'Petit-déjeuner', repas: 'Repas', recup: 'Récupération', avant: 'Avant l’effort', collation: 'Collation', veille: 'Veille de course', pendant: 'Pendant l’effort' })[r]).join(' · ')}${d.swapped ? ' · adaptée à ton régime' : ''}</p>
         <h2 class="lv-t sm">${d.name}</h2>
-        <div class="nr-kv"><span><b>${d.min}</b><small>min</small></span><span><b>${kcal(d, f)}</b><small>kcal</small></span><span><b>${per(d.C)}</b><small>g gluc.</small></span><span><b>${per(d.P)}</b><small>g prot.</small></span><span><b>${per(d.F)}</b><small>g lip.</small></span></div>
-        <p class="nr-por mono">${f !== 1 ? `Portion ajustée à ta journée : × ${fr(f, 2)}` : 'Portion de base'} · par personne</p>
-        <div class="nr-pers"><span>Personnes</span><button type="button" data-r="p-">−</button><b>${pers}</b><button type="button" data-r="p+">+</button></div>
+        <div class="nr-kv"><span><b>${d.min}</b><small>min</small></span><span class="nr-pers"><button type="button" data-r="p-" aria-label="Une personne de moins">−</button><span><b>${pers}</b><small>${pers > 1 ? 'personnes' : 'personne'}</small></span><button type="button" data-r="p+" aria-label="Une personne de plus">+</button></span></div>
         <p class="bk-h mono">Ingrédients</p>
         <ul class="nr-ing">${D.lines.map((l) => `<li><b>${l.piece && l.g >= l.piece[0] * 0.75 ? `${fr(l.g / l.piece[0], 1)} ${l.piece[1]}${l.g / l.piece[0] >= 1.5 ? 's' : ''}` : `${l.g} ${l.ml ? 'ml' : 'g'}`}</b><span>${l.name}${l.was ? ` <em>à la place de ${l.was.toLowerCase()}</em>` : ''}</span></li>`).join('')}</ul>
         <p class="nr-sp mono">+ sel, poivre, épices et herbes à ton goût</p>
@@ -305,7 +288,7 @@
         <ol class="nr-steps">${D.steps.map((s, i) => `<li class="${done.has(i) ? 'ok' : ''}"><button type="button" data-r="st" data-i="${i}" aria-pressed="${done.has(i)}"><span class="mono">${String(i + 1).padStart(2, '0')}</span><span>${s}</span></button>${/(\d+)\s*(?:à\s*\d+\s*)?minutes?/.test(s) ? `<button type="button" class="nr-tm mono" data-r="tm" data-m="${s.match(/(\d+)\s*(?:à\s*\d+\s*)?minutes?/)[1]}">⏱ ${s.match(/(\d+)\s*(?:à\s*\d+\s*)?minutes?/)[1]} min</button>` : ''}</li>`).join('')}</ol>
         ${d.tip ? `<div class="sci"><span class="mono">L’astuce</span><p>${d.tip}</p></div>` : ''}
         <div class="card-actions"><button type="button" class="pill ghost" data-r="cart">${cart.has(d.id) ? '✓ Dans la liste de courses' : 'Ajouter à la liste de courses'}</button></div>
-        <p class="nu-src mono">Valeurs par personne, calculées à partir des ingrédients (Ciqual/ANSES).</p>`;
+        ${pli('Valeurs par personne', `${kvs([['Énergie', kcal(d, f) + ' kcal'], ['Glucides', per(d.C) + ' g'], ['Protéines', per(d.P) + ' g'], ['Lipides', per(d.F) + ' g'], ...(f !== 1 ? [['Portion ajustée à ta journée', '× ' + fr(f, 2)]] : [])])}${window.TempoSources('Calculées à partir des ingrédients (Ciqual/ANSES).')}`)}`;
     };
     let tmr = null;
     o.addEventListener('click', (e) => {
@@ -352,8 +335,7 @@
     const t = e.target.closest('.nu-tabs button'); if (t) { view = t.dataset.v; render(); anim(view0.children[1], [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { d: 400 }); return; }
     const sw = e.target.closest('[data-swap]'); if (sw) { e.stopPropagation(); const sl = sw.dataset.swap; swaps[day] = swaps[day] || {}; const nid = equivalent(day, sl); if (nid) { const st = swaps[day][sl] || { seen: [] }; st.seen.push(nid); st.id = nid; swaps[day][sl] = st; } render(); const m = $(`[data-swap="${sw.dataset.swap}"]`, view0)?.closest('.nu-meal'); if (m) anim(m, [{ opacity: 0, transform: 'rotateX(80deg)' }, { opacity: 1, transform: 'none' }], { d: 500 }); return; }
     const op = e.target.closest('[data-open]'); if (op) return recette(op.dataset.open, op.dataset.f);
-    const dy = e.target.closest('[data-day]'); if (dy) { day = +dy.dataset.day; if (dy.dataset.go) view = dy.dataset.go; render(); return; }
-    const go = e.target.closest('[data-go]'); if (go) { view = go.dataset.go; render(); return; }
+    const dy = e.target.closest('[data-day]'); if (dy) { day = +dy.dataset.day; render(); return; }
     const f = e.target.closest('[data-f]'); if (f && view === 'recettes') { filt.has(f.dataset.f) ? filt.delete(f.dataset.f) : filt.add(f.dataset.f); shown = 24; render(); return; }
     const di = e.target.closest('[data-diet]'); if (di) { prefs.diet = di.dataset.diet; save(); render(); return; }
     const ex = e.target.closest('[data-ex]'); if (ex) { const k = ex.dataset.ex; prefs.excl = prefs.excl.includes(k) ? prefs.excl.filter((x) => x !== k) : [...prefs.excl, k]; save(); render(); return; }
@@ -363,7 +345,7 @@
     const a = e.target.closest('[data-a]'); if (!a) return;
     if (a.dataset.a === 'more') { shown += 24; render(); }
     if (a.dataset.a === 'courses') courses();
-    if (a.dataset.a === 'sweat') { const v = (k) => +String($(`[data-sw="${k}"]`, view0).value).replace(',', '.'); const r = N.sweatRate(v('a'), v('b'), v('c'), v('d')); if (r > 0) { prefs.sweat = Math.round(r * 100) / 100; save(); render(); $('.nu-out', view0).textContent = `Tu perds environ ${fr(r, 2)} L par heure. Enregistré : la boisson conseillée pendant l’effort en tient compte.`; } }
+    if (a.dataset.a === 'sweat') { const v = (k) => +String($(`[data-sw="${k}"]`, view0).value).replace(',', '.'); const r = N.sweatRate(v('a'), v('b'), v('c'), v('d')); const o0 = $('.nu-out', view0); if (!(v('a') > 0 && v('b') > 0 && v('d') > 0 && r > 0)) o0.textContent = 'Remplis les quatre cases avec tes mesures.'; else { prefs.sweat = Math.round(r * 100) / 100; save(); render(); $('.nu-out', view0).closest('details').open = true; $('.nu-out', view0).textContent = `Tu perds environ ${fr(r, 2)} L par heure. Enregistré : la boisson conseillée pendant l’effort en tient compte.`; } }
     if (a.dataset.a === 'poids-go') { const c = +String(cible).replace(',', '.'); const kgNow = poids.pesees.length ? poids.pesees[poids.pesees.length - 1].kg : KG; if (!P.verifier(c, kgNow, TAILLE, {}).refus.length) { poids.obj = { cible: c, depart: kgNow, debut: DATES[TODAY], rythme }; save(); render(); } }
     if (a.dataset.a === 'peser') { const k = +String($('[data-p="pesee"]', view0).value).replace(',', '.'); if (k > 30 && k < 250) { poids.pesees = [...poids.pesees.filter((p) => p.date !== DATES[TODAY]), { date: DATES[TODAY], kg: k }]; save(); render(); } }
     if (a.dataset.a === 'atteint') { poids.obj = null; save(); render(); }
@@ -378,6 +360,6 @@
     $$('.nu-meal', view0).forEach((el, i) => anim(el, [{ opacity: 0, transform: 'translateX(-16px)' }, { opacity: 1, transform: 'none' }], { d: 600, delay: 450 + i * 70 }));
   };
   let was = false;
-  new MutationObserver(() => { const on = root.classList.contains('active'); if (on && !was) { render(); enter(); } was = on; }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(() => { const on = root.classList.contains('active'); if (on && !was) { render(); enter(); } if (!on && was && REGL[view]) quitter(); was = on; }).observe(root, { attributes: true, attributeFilter: ['class'] });
   window.TempoNutri = { render, recette, illu };
 })();

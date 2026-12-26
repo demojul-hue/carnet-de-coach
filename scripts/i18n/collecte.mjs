@@ -64,6 +64,11 @@ for (const t of ['jour', 'plan', 'muscu', 'nutrition', 'progres', 'moi', 'coach'
     }
   }
 }
+// pages de Progrès et de Nutrition, avec tous les blocs repliés ouverts
+await p.evaluate(() => window.TempoNav.go('progres')); await p.waitForTimeout(1500);
+for (const v of ['sorties', 'niveau', 'allures', 'evolution', 'bilan']) { await p.evaluate((v) => { window.TempoProgres?.page(v); document.querySelectorAll('.screen.active summary').forEach((x) => { x.parentElement.open = true; }); }, v); await p.waitForTimeout(600); await prendre(); }
+await p.evaluate(() => window.TempoNav.go('nutrition')); await p.waitForTimeout(1500);
+for (let i = 0; i < 3; i++) { await p.evaluate((i) => { document.querySelectorAll('.nu-tabs button')[i]?.click(); document.querySelectorAll('.screen.active summary').forEach((x) => { x.parentElement.open = true; }); }, i); await p.waitForTimeout(600); await prendre(); }
 writeFileSync(OUT, JSON.stringify([...ALL].sort(), null, 1));
 console.log(`${ALL.size} phrases sans traduction → ${OUT}`);
 if (NAN.size) console.log('NaN / undefined affichés :\n' + [...NAN].join('\n'));
