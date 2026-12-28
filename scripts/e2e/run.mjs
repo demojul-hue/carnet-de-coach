@@ -236,12 +236,27 @@ await p.fill('.ob input[data-in="ga-name"][data-i="0"]', '10 km du parc'); await
 await act(p, 'gaprio', '0:C');
 ok(!(await disabled(p)) && /Course en charge/.test(await p.textContent('[data-ga-m="0"]')), 'objectif : une course en charge se remplit et se valide');
 await shot(p, '05-course-en-charge');
-await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
+await act(p, 'next'); await act(p, 'next');
+// jours sans course (demande de judo, 28 déc. 2026) : une semaine de ski dans 3 semaines, du lundi au dimanche
+const ski = await p.evaluate(() => { const n = new Date(), l = new Date(n.getFullYear(), n.getMonth(), n.getDate() - (n.getDay() + 6) % 7 + 21), f = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; return [f(l), f(new Date(l.getFullYear(), l.getMonth(), l.getDate() + 6))]; });
+await act(p, 'abadd'); ok(await disabled(p), 'jours sans course : une période vide bloque « Continuer »');
+await p.fill('.ob input[data-in="ab-de"]', ski[0]); await p.waitForTimeout(200);
+ok((await p.inputValue('.ob input[data-in="ab-a"]')) === ski[0], 'jours sans course : le dernier jour suit le premier');
+await p.fill('.ob input[data-in="ab-a"]', ski[1]); await p.waitForTimeout(300);
+ok(!(await disabled(p)) && /7 jours · semaine 4 du plan/.test(await p.textContent('[data-ab-m="0"]')) && !(await deborde(p)), 'jours sans course : une semaine se remplit et se valide');
+await p.evaluate(() => document.querySelector('#ob-abs').scrollIntoView({ block: 'center' })); await shot(p, '05-jours-sans-course');
+await act(p, 'next'); await act(p, 'next'); await act(p, 'next', null, 1500);
 await p.waitForSelector('#ob-see', { state: 'visible', timeout: 30000 }); await p.waitForTimeout(12000);
 await marquer(p); await p.evaluate(() => document.querySelector('#ob-see').click()); await pret(p);
 const ga = await p.evaluate((d10) => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, d = new Date(d10 + 'T12:00:00'); const w = Math.floor((d - new Date(EP.debut)) / (7 * 864e5)), i = (d.getDay() + 6) % 7;
-  return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
+  return { s: EP.weeks[w] && EP.weeks[w].days[i], li: document.querySelectorAll('#s-plan .goal-cs:first-of-type li').length, v: EP.v, edit: !!document.querySelector('#s-plan [data-goal-open]') }; }, d10);
 ok(ga.s && ga.s.f === 'race' && ga.s.t === '10 km du parc · en charge' && ga.s.charge && ga.li === 1 && ga.v >= 2 && ga.edit, `course en charge dans le plan, à sa date, listée sous l’objectif (${ga.s && ga.s.t})`);
+{ // la semaine de ski : aucune séance, semaine légère, reprise ensuite, rappelée dans le Plan
+  const A = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP, W = EP.weeks; return { off: W[3].days.every((d) => d.off && d.f === 'r'), l: W[3].light && W[4].light, dur: W[4].days.some((d) => ['q', 'v'].includes(d.f)), v: [W[2].vol, W[3].vol, W[4].vol, W[5].vol], li: [...document.querySelectorAll('#s-plan .goal-cs li b')].some((b) => /Sans course/.test(b.textContent)) }; });
+  ok(A.off && A.l && !A.dur && A.li, `jours sans course : semaine vide, reprise facile, rappel dans le Plan (${A.v.join(' → ')} km)`);
+  await p.evaluate(() => document.querySelector('#s-plan .tl-ch button[data-w="4"]').click()); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => (document.querySelector('#days')?.textContent.match(/Jour sans course/g) || []).length === 7 && /Semaine sans course, comme prévu/.test(document.querySelector('#s-plan .coach')?.textContent || '')) && !(await deborde(p)), 'Plan › semaine sans course : lisible jour par jour'); await shot(p, '05-plan-sans-course');
+}
 // « Mettre à jour mon plan » : même volume de départ (montre + Strava réunies), sans retour au plan d'avant (retiré le 24 déc. 2026)
 const pv = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; return { v: EP.weeks[0].vol, n: EP.weeks.length, c: (EP.courses || []).length }; });
 await marquer(p); await p.evaluate(() => window.TempoOnboarding.majPlan()); await pret(p);
@@ -307,7 +322,7 @@ ok(g1.bande === 'none' && g1.sg > 0 && g1.i >= g1.sg, `Plan : un seul graphique,
 // jour de piste (mercredi) : uniquement des séances sur la piste ; « Changer de séance » propose une autre séance de qualité
 // (les 4 jours qui suivent une course sont de la récupération : exclus, sinon le contrôle dépend de la date du jour, qui place la course de préparation)
 const pi = await p.evaluate(() => { const EP = JSON.parse(localStorage.getItem('tempo-profil')).EP; const flat = EP.weeks.flatMap((w) => w.days); const apres = (g) => flat.slice(Math.max(0, g - 4), g).some((s) => s.f === 'race');
-  const me = EP.weeks.map((w, k) => ({ s: w.days[2], g: k * 7 + 2 })).filter(({ s, g }) => s.f !== 'race' && !/course|^Footing court/.test(s.t) && !apres(g)).map(({ s }) => s);
+  const me = EP.weeks.map((w, k) => ({ s: w.days[2], g: k * 7 + 2 })).filter(({ s, g }) => s.f !== 'race' && !/course|^Footing (court|de reprise)/.test(s.t) && !apres(g)).map(({ s }) => s);
   return { n: me.length, hors: me.filter((s) => !(s.spec && s.spec.piste)).map((s) => s.t) }; });
 ok(pi.n > 5 && !pi.hors.length, `jour de piste respecté : ${pi.n} mercredis sur la piste${pi.hors.length ? ' — hors piste : ' + pi.hors.join(', ') : ''}`);
 // toutes les séances de qualité affichent une fourchette d'allure (jamais une allure seule)

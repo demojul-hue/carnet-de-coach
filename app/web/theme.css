@@ -4,6 +4,7 @@
 .viewport[data-bg="beton"]{--paper:#E3E4E1;--paper2:#D7D9D5;--card:#F2F3F0;--line:#C2C5C0;--faint:#9EA29C}
 .viewport[data-bg="sauge"]{--paper:#E1E7DE;--paper2:#D3DCCF;--card:#F1F4EF;--line:#BFCABA;--faint:#97A391}
 .viewport[data-bg="nuit"]{--paper:#0E1118;--paper2:#171B24;--card:#1A1F2A;--ink:#ECEAE3;--grey:#A1A7B3;--line:#2E3442;--faint:#5D6475;--acc:#F26A42;color:var(--ink)}
+.viewport[data-bg="nuit"] input[type="date"]{color-scheme:dark} /* sinon l’icône du calendrier est noire sur noir */
 .viewport[data-bg="nuit"] .screen{background:transparent}
 .viewport[data-bg="nuit"] .ob-scr{background-color:var(--paper);background-image:radial-gradient(1px 1px at 12% 8%,rgba(255,255,255,.55),transparent),radial-gradient(1px 1px at 78% 14%,rgba(255,255,255,.4),transparent),radial-gradient(1.4px 1.4px at 44% 31%,rgba(255,255,255,.5),transparent),radial-gradient(1px 1px at 22% 62%,rgba(255,255,255,.4),transparent)}
 .viewport[data-bg="nuit"] [stroke="#111"], .viewport[data-bg="nuit"] [stroke="#111111"]{stroke:var(--ink)}

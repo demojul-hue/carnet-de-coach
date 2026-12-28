@@ -259,3 +259,8 @@ input[type="date"].ob-inp{font-size:1.25rem;letter-spacing:-.3px}
 
 /* écran du prénom : entrée de la version débutant */
 .ob-deb{display:block;position:relative;min-height:48px;margin-top:18px;padding:8px 0;text-align:left;background:var(--paper);border:0;font-weight:600;font-size:1rem;color:var(--ink);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+
+/* jours sans course : deux dates côte à côte, l'une sous l'autre sur un petit écran */
+.ob-ab{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.ob-ab label{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ob-ab .ob-inp{width:100%;min-height:44px}
