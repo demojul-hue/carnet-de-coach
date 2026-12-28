@@ -63,3 +63,17 @@ test('Jours sans course : 200 profils, à quatre moments du plan, respectent tou
   });
   assert.deepEqual(bad, []);
 });
+
+test('Jours où l’on court un peu : 3 sorties au plus par semaine, footings de 20 à 40 min, longue raccourcie, sans séance dure ni reprise', () => {
+  const B = buildPlan(M), P = buildPlan(avec(M, sem(7).map((x) => ({ ...x, peu: true })))), w = (k: number) => P.weeks[k - 1];
+  const runs = w(7).days.filter((s: any) => s.f !== 'r');
+  assert.ok(runs.length >= 2 && runs.length <= 3, String(runs.length)); assert.ok(!runs.some(court), 'pas de séance dure');
+  assert.ok(runs.filter((s: any) => s.f === 'e').every((s: any) => s.sec >= 19 * 60 && s.sec <= 41 * 60), runs.map((s: any) => s.sec).join());
+  const L = runs.find((s: any) => s.f === 'l'), L0 = B.weeks[6].days.find((s: any) => s.f === 'l');
+  assert.ok(L && L0 && L.km < L0.km && L.sec <= 91 * 60 && /raccourcie/.test(L.t), 'longue raccourcie');
+  assert.ok(w(7).light && w(7).peu && !w(7).off); assert.ok(!w(8).reprise, 'pas de reprise : on a couru');
+  assert.ok(P.notes.some((n: any) => n.k === 'absence' && /cours un peu/.test(n.t)));
+  assert.deepEqual(check(P, avec(M, sem(7).map((x) => ({ ...x, peu: true })))).filter((x: any) => x.rule === 'absence'), []);
+  // un jour sans course du tout l'emporte sur un jour « un peu »
+  assert.deepEqual(joursAbsence([{ de: '2027-01-04', a: '2027-01-05', peu: true }, { de: '2027-01-05', a: '2027-01-05' }], '2027-01-04'), [{ w: 1, d: 0, peu: true }, { w: 1, d: 1 }]);
+});

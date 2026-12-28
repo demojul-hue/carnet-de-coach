@@ -727,6 +727,7 @@
     if (k === 'gkm') { O.g.km = String(i.value).replace(/[^0-9.,]/g, '').slice(0, 5); i.value = O.g.km; }
     if (k === 'gdplus') { O.g.dplus = digits(i.value, 5); i.value = O.g.dplus; }
     if (k === 'gtarget') { O.g.target = fmtTime(i.value); i.value = O.g.target; }
+    if (k === 'ab-peu' && O.g && O.g.abs && O.g.abs[+i.dataset.i]) { if (i.checked) O.g.abs[+i.dataset.i].peu = true; else delete O.g.abs[+i.dataset.i].peu; }
     if ((k === 'ab-de' || k === 'ab-a') && O.g && O.g.abs && O.g.abs[+i.dataset.i]) { const it = O.g.abs[+i.dataset.i]; if (k === 'ab-a') it.a = i.value; else { it.de = i.value; if (!it.a || it.a < it.de) { it.a = it.de; const f = $(`[data-in="ab-a"][data-i="${i.dataset.i}"]`); if (f) f.value = it.a; } } }
     if (k && k.startsWith('ga-') && O.g && O.g.autres && O.g.autres[+i.dataset.i]) { const it = O.g.autres[+i.dataset.i];
       if (k === 'ga-name') it.name = i.value.slice(0, 60);
@@ -818,11 +819,12 @@
   function absHTML() {
     const g = O.g; if (!g.abs) g.abs = [];
     return `<div class="ob-f ob-autres" id="ob-abs"><span class="ob-lab" id="l-abs">Jours où tu ne pourras pas courir · facultatif</span>
-      <span class="ob-msg"><span>Vacances, ski, déplacement : Tempo ne prévoit rien ces jours-là et place ta semaine légère à ce moment.</span></span>
+      <span class="ob-msg"><span>Vacances, ski, déplacement : Tempo ne prévoit rien ces jours-là et place ta semaine légère à ce moment.</span> <span>Si tu peux courir un peu, coche la case : quelques footings courts, sans séance dure.</span></span>
       ${g.abs.map((p, i) => `<div class="ob-ga" role="group" aria-label="Période ${i + 1}">
         <div class="ob-ga-h"><b>Période ${i + 1}</b><button type="button" class="ob-link" data-act="abdel" data-v="${i}">Retirer</button></div>
         <div class="ob-ab"><label><span class="ob-lab">Premier jour</span><input class="ob-inp s" type="date" value="${esc(p.de)}" min="${iso(new Date())}"${finPlan() ? ` max="${esc(finPlan())}"` : ''} data-in="ab-de" data-i="${i}"></label>
         <label><span class="ob-lab">Dernier jour</span><input class="ob-inp s" type="date" value="${esc(p.a)}" min="${iso(new Date())}"${finPlan() ? ` max="${esc(finPlan())}"` : ''} data-in="ab-a" data-i="${i}"></label></div>
+        <label class="ob-consent ob-peu"><input type="checkbox" data-in="ab-peu" data-i="${i}"${p.peu ? ' checked' : ''}><span>Je peux courir un peu</span></label>
         <span class="ob-msg" data-ab-m="${i}" aria-live="polite"></span>
       </div>`).join('')}
       ${g.abs.length < 10 ? '<button type="button" class="ob-btn ghost" data-act="abadd" style="margin-top:6px"><span>Ajouter des jours sans course</span><span aria-hidden="true">+</span></button>' : ''}</div>`;
@@ -1091,7 +1093,7 @@
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
     EP.courses = g.type === 'course' ? autresValides().map((a) => ({ name: a.name.trim() || GA_DIST.find((x) => x[0] === a.dist)[1], date: a.date, prio: a.prio === 'A' ? 'A' : a.prio === 'C' ? 'C' : 'B', km: gaKm(a) })) : [];
     EP.raceDate = g.type === 'course' ? g.date : null;
-    EP.absences = absValides().map((p) => ({ de: p.de, a: p.a }));
+    EP.absences = absValides().map((p) => ({ de: p.de, a: p.a, ...(p.peu ? { peu: true } : {}) }));
   }
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
