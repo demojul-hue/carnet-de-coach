@@ -14,9 +14,12 @@ export function phraseSemaine(days: (JourPlan & { st?: string })[], o: OptSemain
   }
   if (o.medical) return 'En attendant l’avis de ton médecin : que du doux, sans course ni intensité.';
   if (D.some((s) => s.f === 'race' && !(s as any).charge)) return 'Semaine de course : peu de kilomètres, juste assez pour garder des jambes vives.';
-  if (!court.length) return 'Pas de course cette semaine.';
+  const off = D.filter((s) => (s as any).off).length; // jours sans course indiqués dans l'objectif (core/absences.ts)
+  if (!court.length) return off ? 'Semaine sans course, comme prévu. Rien à rattraper.' : 'Pas de course cette semaine.';
   if (D.some((s) => /^(Douleur|Blessure|Malade|Rhume)/.test(String(s.adapted || '')))) return 'Semaine adaptée à ce que tu as signalé. Le plus important : ne pas forcer.';
   if (o.affutage) return 'Moins de volume pour arriver frais. L’intensité prévue reste, en petite dose.';
+  if (off >= 2 && o.legere) return `Semaine légère autour de tes ${off} jours sans course. Rien à rattraper.`;
+  if (court.some((s) => /^Footing de reprise/.test(String(s.t || '')))) return 'Reprise en douceur après tes jours sans course : que du facile, et plus court.';
   if (o.legere) return 'Semaine légère : moins de kilomètres, pour que le corps assimile les semaines précédentes.';
   if (court.some((s) => s.spec?.seq?.some((g: any) => g.k === 'walk'))) return 'Course et marche en alternance : la régularité compte plus que la vitesse.';
   const q = court.filter((s) => s.f === 'q' || s.f === 'v').length, l = court.some((s) => s.f === 'l');

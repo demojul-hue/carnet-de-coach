@@ -172,6 +172,7 @@
 /* Sous l'objectif : autres courses, mise à jour du plan, « Modifier l'objectif » */
 .goal-x{margin:12px 0 0;display:flex;flex-direction:column;gap:10px}
 .goal-cs{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.goal-cs + .goal-cs{border-top:0}
 .goal-cs li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line)}
 .goal-cs li .mono{font-size:0.75rem;color:var(--grey)}
 .goal-cs li b{font-size:0.875rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -392,6 +392,7 @@
         <div class="ob-f"><span class="ob-lab" id="l-long">Sortie longue</span><div class="ob-grid" role="group" aria-labelledby="l-long" style="grid-template-columns:repeat(3,minmax(0,1fr))">${segs([['sa', 'Samedi'], ['di', 'Dimanche'], ['any', 'Peu importe']], g.long, 'glong')}</div></div>
         <div class="ob-f"><span class="ob-lab" id="l-dur">Durée max en semaine</span><div class="ob-grid" role="group" aria-labelledby="l-dur" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['30', '30 min'], ['45', '45 min'], ['60', '1 h'], ['90', '1 h 30']], g.dur, 'gdur')}</div></div>
         <div class="ob-f"><span class="ob-lab" id="l-durwe">Durée max le week-end (sortie longue)</span><div class="ob-grid" role="group" aria-labelledby="l-durwe" style="grid-template-columns:repeat(4,minmax(0,1fr))">${segs([['60', '1 h'], ['90', '1 h 30'], ['120', '2 h'], ['180', '3 h']], g.durWe, 'gdurwe')}</div></div>
+        ${absHTML()}
         <span class="ob-msg" id="ob-m-dispo" aria-live="polite"></span>
       </div><div class="ob-sp"></div>${nextBtn()}`;
     },
@@ -676,6 +677,7 @@
       declared: { fcmax: (() => { try { return +localStorage.getItem('tempo-fcmax') || null; } catch (e) { return null; } })(), age: pe.date.ok ? pe.date.age : null, sexe: O.sexe, poids: num(O.poids) || null, taille: num(O.taille) || null, kmv: O.kmv, km: O.km, cur: O.cur, dur: O.dur, refs, since: O.since, sante: O.sante, santeAccord: O.santeAccord || null, niveauConnu: jamais ? null : (() => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return j && j.EP && !j.EP.nolio && j.EP.vdot > 15 ? j.EP.vdot : null; } catch (e) { return null; } })(), sports: O.sports, h: O.h, ed: { naiss: !!O.ed.naiss, sexe: !!O.ed.sexe, poids: !!O.ed.poids } },
       goal: { type: g.type, dist: g.dist, km: num(g.km) || null, dplus: +g.dplus || 0, weeks: O.g ? gWeeks() : null,
         raceDay: g.type === 'course' && g.date ? dowOf(g.date) : undefined,
+        off: window.TempoEngine && window.TempoEngine.joursAbsence ? window.TempoEngine.joursAbsence(absValides(), iso(lundiNow())) : [], // jours sans course (core/absences.ts)
         others: g.type === 'course' ? autresValides().map((a) => { const w = gWeeksOf(a.date); return { m: gaKm(a) * 1000, w, d: dowOf(a.date), prio: a.prio === 'A' ? 'A' : a.prio === 'C' ? 'C' : 'B', target: secs(a.target) || null, name: a.name.trim() || null }; }) : [], target: secs(g.target) || null, sessions: +g.sessions || 3, days: g.days, long: g.long, dur: +g.dur || 60, durWe: +g.durWe || null, piste: g.piste, pisteDays: g.pisteDays, bi: g.bi, doubles: +g.doubles || 0,
         ...(sansPic || !needVol() ? {} : (() => { if (g.vol === 'moi' && +g.peakMoi > 0) return { peak: +g.peakMoi, peakSrc: 'moi' }; const P = propVol(); return P ? { peak: P.conseil, peakSrc: 'tempo' } : {}; })()) } };
   }
@@ -725,6 +727,7 @@
     if (k === 'gkm') { O.g.km = String(i.value).replace(/[^0-9.,]/g, '').slice(0, 5); i.value = O.g.km; }
     if (k === 'gdplus') { O.g.dplus = digits(i.value, 5); i.value = O.g.dplus; }
     if (k === 'gtarget') { O.g.target = fmtTime(i.value); i.value = O.g.target; }
+    if ((k === 'ab-de' || k === 'ab-a') && O.g && O.g.abs && O.g.abs[+i.dataset.i]) { const it = O.g.abs[+i.dataset.i]; if (k === 'ab-a') it.a = i.value; else { it.de = i.value; if (!it.a || it.a < it.de) { it.a = it.de; const f = $(`[data-in="ab-a"][data-i="${i.dataset.i}"]`); if (f) f.value = it.a; } } }
     if (k && k.startsWith('ga-') && O.g && O.g.autres && O.g.autres[+i.dataset.i]) { const it = O.g.autres[+i.dataset.i];
       if (k === 'ga-name') it.name = i.value.slice(0, 60);
       if (k === 'ga-date') it.date = i.value;
@@ -799,6 +802,30 @@
         <span class="ob-msg" data-ga-m="${i}" aria-live="polite"></span>
       </div>`).join('')}
       <button type="button" class="ob-btn ghost" data-act="gaadd" style="margin-top:6px"><span>Ajouter une course</span><span aria-hidden="true">+</span></button></div>`;
+  }
+  // jours où la personne ne pourra pas courir (vacances, ski, déplacement) : le plan se construit autour (demande de judo, 28 déc. 2026)
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const finPlan = () => (O.g && O.g.type === 'course' ? O.g.date || null : null);
+  function evalAbs() {
+    const TE = window.TempoEngine, auj = iso(new Date());
+    return ((O.g && O.g.abs) || []).map((p) => {
+      const m = TE && TE.erreurPeriode ? TE.erreurPeriode(p, auj, finPlan()) : null; if (m) return { ok: false, m, vide: !p.de };
+      const n = Math.round((Date.parse(p.a + 'T12:00:00Z') - Date.parse(p.de + 'T12:00:00Z')) / 864e5) + 1, a = gWeeksOf(p.de), b = gWeeksOf(p.a);
+      return { ok: true, m: n + ' jour' + (n > 1 ? 's' : '') + ' · ' + (a === b ? 'semaine ' + a : 'semaines ' + a + ' à ' + b) + ' du plan' };
+    });
+  }
+  const absValides = () => { const E = evalAbs(); return ((O.g && O.g.abs) || []).filter((_, i) => E[i].ok); };
+  function absHTML() {
+    const g = O.g; if (!g.abs) g.abs = [];
+    return `<div class="ob-f ob-autres" id="ob-abs"><span class="ob-lab" id="l-abs">Jours où tu ne pourras pas courir · facultatif</span>
+      <span class="ob-msg"><span>Vacances, ski, déplacement : Tempo ne prévoit rien ces jours-là et place ta semaine légère à ce moment.</span></span>
+      ${g.abs.map((p, i) => `<div class="ob-ga" role="group" aria-label="Période ${i + 1}">
+        <div class="ob-ga-h"><b>Période ${i + 1}</b><button type="button" class="ob-link" data-act="abdel" data-v="${i}">Retirer</button></div>
+        <div class="ob-ab"><label><span class="ob-lab">Premier jour</span><input class="ob-inp s" type="date" value="${esc(p.de)}" min="${iso(new Date())}"${finPlan() ? ` max="${esc(finPlan())}"` : ''} data-in="ab-de" data-i="${i}"></label>
+        <label><span class="ob-lab">Dernier jour</span><input class="ob-inp s" type="date" value="${esc(p.a)}" min="${iso(new Date())}"${finPlan() ? ` max="${esc(finPlan())}"` : ''} data-in="ab-a" data-i="${i}"></label></div>
+        <span class="ob-msg" data-ab-m="${i}" aria-live="polite"></span>
+      </div>`).join('')}
+      ${g.abs.length < 10 ? '<button type="button" class="ob-btn ghost" data-act="abadd" style="margin-top:6px"><span>Ajouter des jours sans course</span><span aria-hidden="true">+</span></button>' : ''}</div>`;
   }
   const isG = (s) => GOAL_STEPS.includes(s);
   const needDet = () => O.g && (O.g.type === 'course' || O.g.type === 'progres');
@@ -927,7 +954,7 @@
       if (O.g.type === 'course') evalAutres().forEach((x, i) => { const m = $(`[data-ga-m="${i}"]`); if (m) { m.textContent = x.m; m.classList.toggle('bad', !x.ok && !!(O.g.autres[i].dist || O.g.autres[i].date)); } });
       setBtn(r.ok, r.ok ? 'Continuer' : 'Complète ton objectif');
     }
-    if (step === 'dispo') { const r = evalDispo(); const m = $('#ob-m-dispo'); if (m) m.textContent = r.m; if (m) m.classList.toggle('bad', !!r.m && !r.m.startsWith('Le biquotidien') && !r.m.startsWith('Piste et sortie')); setBtn(r.ok, r.ok ? 'Continuer' : 'Complète tes disponibilités'); }
+    if (step === 'dispo') { const r = evalDispo(); const eA = evalAbs(); eA.forEach((x, i) => { const el = $(`[data-ab-m="${i}"]`); if (el) { el.textContent = x.m; el.classList.toggle('bad', !x.ok && !x.vide); } }); if (r.ok && eA.some((x) => !x.ok)) { r.ok = false; r.m = 'Complète tes jours sans course, ou retire la période.'; } const m = $('#ob-m-dispo'); if (m) m.textContent = r.m; if (m) m.classList.toggle('bad', !!r.m && !r.m.startsWith('Le biquotidien') && !r.m.startsWith('Piste et sortie')); setBtn(r.ok, r.ok ? 'Continuer' : 'Complète tes disponibilités'); }
     if (step === 'cross') { const r = evalCross(); const m = $('#ob-m-cx'); if (m) { m.textContent = r.m; m.classList.toggle('bad', !!r.bad); } setBtn(r.ok, r.ok ? 'Créer mon plan' : 'Complète ton à-côté'); }
   }
   function actGoal(a, v) {
@@ -948,6 +975,8 @@
     else if (a === 'gaadd') { if (!g.autres) g.autres = []; if (g.autres.length < 6) g.autres.push({ name: '', dist: null, km: '', date: '', target: '', prio: 'B' }); }
     else if (a === 'gadel') g.autres.splice(+v, 1);
     else if (a === 'gadist' || a === 'gaprio') { const [i, x] = String(v).split(':'); const it = g.autres[+i]; if (it) { if (a === 'gadist') it.dist = x; else it.prio = x; } }
+    else if (a === 'abadd') { if (!g.abs) g.abs = []; if (g.abs.length < 10) g.abs.push({ de: '', a: '' }); }
+    else if (a === 'abdel') g.abs.splice(+v, 1);
     else if (a === 'gsess') g.sessions = v;
     else if (a === 'gvol') { g.vol = v; if (v === 'moi' && !g.peakMoi) { const P = propVol(); g.peakMoi = P ? P.conseil : O.kmv || 40; } }
     else if (a === 'gbi') { g.bi = v; if (v === 'non') { g.doubles = null; if (+g.sessions > 7) g.sessions = '7'; } }
@@ -967,15 +996,18 @@
     if (a === 'gday') g.autoDays = false;
     rerender();
   }
-  function openGoal(at) {
+  function openGoal(at, vers) {
     const sess = { '0': '3', '10': '3', '25': '4', '40': '5', '60': '6' };
     rafraichirMesures();
     // volume actuel relu dans les séances (montre et Strava réunies) tant que la personne ne l'a pas réglé elle-même
     O.kmvProp = null; O.kmvVol = null; try { const R = D().resume(); if (R && R.kmv != null && R.n > 0) { O.kmvProp = R.kmv; O.kmvVol = R.vol || null; } } catch (e) { /* données pas prêtes */ }
     if (!O.ed.kmv && O.kmvProp != null) { O.kmv = O.kmvProp; O.km = KMB(O.kmv); O.kmUnknown = false; if (O.sv) delete O.sv.kmv; }
     if (O.g && !O.g.autres) O.g.autres = [];
-    if (!O.g) O.g = { autres: [], type: null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
+    if (O.g) { const auj = iso(new Date()); O.g.abs = (O.g.abs || []).filter((p) => p.de && (p.a || p.de) >= auj); } // périodes finies : retirées
+    if (O.g && vers === '#ob-abs' && !O.g.abs.length) O.g.abs.push({ de: '', a: '' }); // ouvert pour ça : une période prête à remplir
+    if (!O.g) O.g = { autres: [], abs: [], type: null, name: '', lieu: '', cx: null, cxSports: [], cxN: null, piste: null, pisteDays: [], autoDays: false, dist: null, km: '', dplus: '', date: '', target: '', touched: false, sessions: sess[O.km] || '3', bi: 'non', doubles: null, days: [], long: 'di', dur: null };
     root.hidden = false; step = null; render(at && O.g.type && O.g.type !== 'analyse' ? at : 'goal');
+    if (vers) { const v = $(vers); if (v) v.scrollIntoView({ block: 'center' }); }
   }
   function closeGoal() { root.classList.add('out'); setTimeout(cleanup, 480 * speedNow()); }
   function setAnalyse() {
@@ -1059,6 +1091,7 @@
     EP.v = PLAN_V; EP.cree = Date.now(); EP.debut = lundiNow().getTime();
     EP.courses = g.type === 'course' ? autresValides().map((a) => ({ name: a.name.trim() || GA_DIST.find((x) => x[0] === a.dist)[1], date: a.date, prio: a.prio === 'A' ? 'A' : a.prio === 'C' ? 'C' : 'B', km: gaKm(a) })) : [];
     EP.raceDate = g.type === 'course' ? g.date : null;
+    EP.absences = absValides().map((p) => ({ de: p.de, a: p.a }));
   }
   // plan fait avec un ancien moteur : même objectif, plan refait à partir de cette semaine (bouton du Plan)
   // accord du médecin indiqué dans Plan (santé « stop ») : gardé dans les réponses, puis plan refait avec la course
@@ -1102,7 +1135,7 @@
     let EP = null; try { EP = window.TempoEngine && window.TempoEngine.buildPlan(engineInput()); } catch (e) { console.error(e); }
     const weeks = EP ? EP.weeks.length : planSteps().weeks;
     if (EP) { const dk = list.findIndex((x) => /^Découpage|^Cycle de|^Préparation courte/.test(x.t)); if (dk > -1) list[dk] = { t: 'Découpage en ' + weeks + ' semaine' + (weeks > 1 ? 's' : ''), d: EP.phases.map((p) => p.n + ' ' + (p.b - p.a + 1) + ' sem.').join(' → ') + '. Volume ' + EP.weeks[0].vol + ' → ' + Math.max(...EP.weeks.map((w) => w.vol)) + ' km par semaine, allures calées sur un VDOT de ' + String(EP.vdot).replace('.', ',') + ' (' + EP.src.vdot + ').' }; }
-    if (EP) { [...EP.warn.map((t) => ({ t: 'Données qui ne collent pas', d: t })), ...EP.notes.map((x) => ({ t: { faisable: 'Objectif adapté', temps: 'Ton temps disponible', cible: 'Ton chrono visé', sante: 'Ta santé', niveau: 'Ton niveau', court: 'Préparation courte', long: 'Course lointaine', jours: 'Tes jours' }[x.k] || 'À savoir', d: x.t }))].reverse().forEach((x) => list.splice(1, 0, x)); }
+    if (EP) { [...EP.warn.map((t) => ({ t: 'Données qui ne collent pas', d: t })), ...EP.notes.map((x) => ({ t: { faisable: 'Objectif adapté', temps: 'Ton temps disponible', cible: 'Ton chrono visé', sante: 'Ta santé', niveau: 'Ton niveau', court: 'Préparation courte', long: 'Course lointaine', jours: 'Tes jours', absence: 'Tes jours sans course' }[x.k] || 'À savoir', d: x.t }))].reverse().forEach((x) => list.splice(1, 0, x)); }
     step = 'build'; panelNotes();
     root.innerHTML = `<div class="ob-launch" style="overflow-y:auto" id="ob-bl"><div class="ob-in" style="min-height:auto"><header class="ob-hdr"><span class="ob-wm">Tempo<span>.</span></span><span class="ob-mono ink" id="ob-lt" aria-live="polite">Construction · 0/${list.length}</span></header><h1 class="ob-h1" style="margin-top:28px;font-size:2.75rem">On construit<br>ton plan.</h1><p class="ob-mono" style="margin:10px 0 0">Voici comment, étape par étape.</p><ol class="ob-tasks ob-steps">${list.map((x) => `<li><i aria-hidden="true"></i><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></li>`).join('')}</ol><button type="button" class="ob-btn" id="ob-see" style="margin-top:22px;visibility:hidden"><span>Voir mon plan</span><span aria-hidden="true">→</span></button></div></div>`;
     const lis = $$('.ob-tasks li'), lt = $('#ob-lt'), bl = $('#ob-bl'), see = $('#ob-see'), sp = speedNow(), T0 = performance.now(), STEP = 0.8;
@@ -1341,6 +1374,7 @@
     }
     const b = e.target.closest('[data-ob-goto]'); if (b) { start(b.dataset.obGoto, false); return; }
     if (e.target.closest('[data-goal-open]')) { openGoal(); return; }
+    if (e.target.closest('[data-absences]')) { openGoal('dispo', '#ob-abs'); return; } // Plan › Jours sans course
     if (e.target.closest('[data-jours]')) { openGoal('dispo'); return; } // Plan › Jours de sortie
     if (e.target.closest('#ob-restart, #ob-mini')) start('langue', true);
   });
