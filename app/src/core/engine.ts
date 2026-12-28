@@ -580,14 +580,16 @@ function core(input: any): any {
      légère de son bloc : le cycle repart après elle, et aucune semaine légère ne la précède ni ne la suit d'office. */
   const jCourses = new Set<number>((Array.isArray(G.others) && !stop ? G.others : []).filter((o: any) => o && o.m > 0 && o.w >= 1).map((o: any) => (o.w - 1) * 7 + o.d));
   if (course && !input.noRace) jCourses.add((weeks - 1) * 7 + (Number.isInteger(G.raceDay) ? G.raceDay : dayIdx(longDay)));
-  const OFF = new Set<number>((Array.isArray(G.off) ? G.off : []).filter((x: any) => x && x.w >= 1 && x.w <= weeks && x.d >= 0 && x.d <= 6).map((x: any) => (x.w - 1) * 7 + x.d).filter((g: number) => !jCourses.has(g)));
+  const offG = (peu: boolean) => new Set<number>((Array.isArray(G.off) ? G.off : []).filter((x: any) => x && x.w >= 1 && x.w <= weeks && x.d >= 0 && x.d <= 6 && !!x.peu === peu).map((x: any) => (x.w - 1) * 7 + x.d).filter((g: number) => !jCourses.has(g)));
+  // PEU = « je peux courir un peu » (choix de judo, 28 déc. 2026) : footings courts, pas de séance dure, longue raccourcie
+  const OFF = offG(false), PEU = offG(true);
   const blocsOff = blocs([...OFF]), REPR = repriseApres(blocsOff), absW = new Set<number>(), absTot = new Set<number>();
-  if (OFF.size) for (let w = 1; w <= weeks; w++) {
-    const g0 = (w - 1) * 7, libres = days.filter((d: any) => !OFF.has(g0 + dayIdx(d)));
+  if (OFF.size || PEU.size) for (let w = 1; w <= weeks; w++) {
+    const g0 = (w - 1) * 7, libres = days.filter((d: any) => !OFF.has(g0 + dayIdx(d)) && !PEU.has(g0 + dayIdx(d)));
     // sortie longue perdue sans autre jour du week-end pour l'accueillir : c'est aussi un allègement
     const sansLongue = n >= 3 && OFF.has(g0 + dayIdx(longDay)) && !libres.some((d: any) => (d === 'sa' || d === 'di') && durOf(d) >= 5400);
     if (sansLongue || Math.max(0, n - libres.length) / n >= 0.3 || libres.some((d: any) => REPR.has(g0 + dayIdx(d)))) absW.add(w);
-    if (!libres.length) absTot.add(w);
+    if (!days.some((d: any) => !OFF.has(g0 + dayIdx(d)))) absTot.add(w);
   }
   const VOL = [], LIGHT = new Set(), LTYPE = new Map<number, string>(), fulls: number[] = [];
   let since = 0;
@@ -1124,7 +1126,7 @@ function core(input: any): any {
     if (ph < 3 && !light) { prevActual = volW + coupe; prevReal = volW; }
     longs.push(Math.max(Lavant, ...out.filter((s: any) => s.f !== 'race').map((s: any) => s.km)));
   }
-  if (OFF.size) poserAbsences();
+  if (OFF.size || PEU.size) poserAbsences();
   /* —— jours sans course : rien ces jours-là ; la sortie longue puis la qualité passent sur un autre jour choisi par la
      personne (libre, ou à la place d'un footing), sans deux séances dures de suite et dans le temps de ce jour ; sinon elles
      sont perdues, jamais rattrapées. Puis la reprise : des footings, plus courts. —— */
@@ -1148,6 +1150,21 @@ function core(input: any): any {
             .sort((x, y) => (wk.days[x].f === 'r' ? 0 : 1) - (wk.days[y].f === 'r' ? 0 : 1) || Math.abs(x - i) - Math.abs(y - i));
           if (ok.length) { wk.days[ok[0]] = s; s.deplacee = DAYS[i]; } // jour d'origine, pour l'expliquer
         });
+      }
+      // « je peux courir un peu » : 3 sorties au plus ces jours-là, la longue d'abord, puis des footings de 20 à 40 min ;
+      // aucune séance dure (rien n'est déplacé ni rattrapé) ; les autres jours de la période deviennent des repos
+      const peuI = DAYS.map((_, i) => i).filter((i) => PEU.has(g0 + i) && !['r', 'race'].includes(wk.days[i].f));
+      if (peuI.length) {
+        wk.peu = peuI.length; const pE = KT.paceMid('E');
+        const garde = peuI.slice().sort((x, y) => (wk.days[x].f === 'l' ? 0 : 1) - (wk.days[y].f === 'l' ? 0 : 1) || x - y).slice(0, 3);
+        peuI.forEach((i) => {
+          const s = wk.days[i];
+          if (!garde.includes(i)) { wk.days[i] = { ...S.repos(), t: 'Repos pendant ton séjour', peu: true }; return; }
+          const x = s.f === 'l' ? S.longue(Math.max(3, Math.min(Math.round(s.km * 0.6), Math.floor(90 * 60 / P.E[0]))), null, { title: 'Sortie longue raccourcie' })
+            : S.footing(Math.max(Math.ceil(20 * 60 / pE), Math.min(Math.round(s.km), Math.floor(40 * 60 / pE))), { title: 'Footing court' });
+          x.peu = true; wk.days[i] = x;
+        });
+        wk.doubles = (wk.doubles || []).filter(([i]: any) => !PEU.has(g0 + i));
       }
     });
     // première séance après 3 jours sans courir ou plus : un footing
@@ -1600,6 +1617,12 @@ function core(input: any): any {
   const reachedT = Math.round(Math.max(0, ...avantAffut.flatMap((w: any) => w.days.filter((s: any) => s.f !== 'race').map((s: any) => s.sec || 0))) / 60);
   const longueOk = reached >= need * 0.95 && (!TR || reachedT >= needT * 0.95), volumeOk = beginner || picAtteint >= picMinObjectif * 0.95;
   const feasible = !course || (beginner ? rwWeeks.length >= 6 && (goalM <= 5000 || (longueOk && picAtteint >= picMinObjectif * 0.95)) : longueOk && volumeOk);
+  // les passes sur la sortie longue (part de la semaine, +10 %) la recréent : son nom de séjour lui est rendu ici
+  if (PEU.size) weeksOut.forEach((wk: any, wi: number) => wk.days.forEach((s: any, i: number) => { if (s.f === 'l' && PEU.has(wi * 7 + i)) s.t = 'Sortie longue raccourcie'; }));
+  if (PEU.size && !sansSeance) {
+    const wP = [...absW].filter((w) => weeksOut[w - 1] && weeksOut[w - 1].peu && !weeksOut[w - 1].off);
+    notes.push({ k: 'absence', t: `${PEU.size} jour${PEU.size > 1 ? 's' : ''} où tu cours un peu : 3 sorties par semaine au plus, des footings de 20 à 40 minutes et une sortie longue raccourcie (1 h 30 au plus), sans séance dure.${wP.length ? ` ${wP.length > 1 ? 'Les semaines ' + wP.slice(0, -1).join(', ') + ' et ' + wP[wP.length - 1] + ' deviennent des semaines légères' : 'La semaine ' + wP[0] + ' devient une semaine légère'} de ton plan.` : ''} Après une journée de ski, garde le footing du lendemain très facile : tes cuisses ont travaillé.` });
+  }
   if (OFF.size && !sansSeance) {
     const S_ = (n0: number, m: string) => `${n0} ${m}${n0 > 1 ? 's' : ''}`, wOff = [...absW].filter((w) => weeksOut[w - 1] && weeksOut[w - 1].off), max = Math.max(...blocsOff.map((b) => b.n));
     const aff = blocsOff.some((b) => course && Math.floor(b.b / 7) + 1 > build), J = (weeks - 1) * 7;
@@ -1837,8 +1860,8 @@ export function check(plan: any, input: any): { rule: string; w: number; msg: st
     if ((plan.stop || G.healthStop) && hardSec > 0) add('santé', wk.w, 'intensité malgré une réponse santé à vérifier');
     // cahier du coach : séances annoncées = séances placées (footings du matin compris), hors semaines de course
     const nDbl = (wk.doubles || []).length;
-    if (plan.seances && !wk.days.some((s: any) => s.f === 'race') && !wk.recup && !wk.moinsUne && !wk.off && !wk.reprise && !(plan.sante && plan.sante.niveau === 4) && runs.length + nDbl !== plan.seances) add('séances-total', wk.w, `${runs.length + nDbl} séances placées pour ${plan.seances} annoncées`);
-    if (Array.isArray(G.off)) G.off.forEach((o: any) => { if (o.w === wk.w && wk.days[o.d] && !['r', 'race'].includes(wk.days[o.d].f)) add('absence', wk.w, `${wk.days[o.d].t} un jour sans course (${dayN[o.d]})`); });
+    if (plan.seances && !wk.days.some((s: any) => s.f === 'race') && !wk.recup && !wk.moinsUne && !wk.off && !wk.peu && !wk.reprise && !(plan.sante && plan.sante.niveau === 4) && runs.length + nDbl !== plan.seances) add('séances-total', wk.w, `${runs.length + nDbl} séances placées pour ${plan.seances} annoncées`);
+    if (Array.isArray(G.off)) G.off.forEach((o: any) => { if (o.peu) { const s = wk.days[o.d]; if (o.w === wk.w && s && (['q', 'v'].includes(s.f) || (s.sec || 0) > 91 * 60)) add('absence', wk.w, `${s.t} un jour où tu cours peu (${dayN[o.d]})`); return; } if (o.w === wk.w && wk.days[o.d] && !['r', 'race'].includes(wk.days[o.d].f)) add('absence', wk.w, `${wk.days[o.d].t} un jour sans course (${dayN[o.d]})`); });
     wk.doubles && wk.doubles.forEach(([i]: any) => { if (wk.days[i].f === 'r') add('matin', wk.w, `footing du matin un jour de repos (${dayN[i]})`); });
     if (plan.sante && plan.sante.bloque && wk.days.some((s: any) => s.f === 'race')) add('santé', wk.w, 'course au programme malgré un avis médical attendu');
     if (plan.sante && plan.sante.niveau === 4 && (runs.length || nDbl)) add('santé', wk.w, 'séance malgré un symptôme signalé');
