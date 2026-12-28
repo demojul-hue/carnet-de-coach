@@ -161,13 +161,17 @@
   };
   // Profil de la séance : largeur = durée, hauteur = intensité
   const H_ = { E: 0.32, REC: 0.22, M: 0.55, T: 0.72, I: 0.9, R: 1, hill: 0.95, fart: 0.6, rec: 0.16 };
-  const shape = (s) => {
-    const sp = s.spec; if (!sp) return '';
-    const parts = []; sp.seq.forEach((g) => {
+  const segments = (s) => {
+    const parts = []; s.spec.seq.forEach((g) => {
       if (g.k === 'rep') for (let i = 0; i < g.n; i++) { parts.push([g.t || (g.d / 1000 * paceMid(g.p)), g.p, 1]); if (i < g.n - 1 && g.rec) parts.push([recSec(g), 'rec', 0]); }
       else if (g.k === 'strides') parts.push([g.n * 60, 'E', 0]);
       else if (g.k !== 'drills') parts.push([segSec(g), g.p || 'E', 0]);
     });
+    return parts;
+  };
+  const shape = (s) => {
+    if (!s.spec) return '';
+    const parts = segments(s);
     const tot = parts.reduce((a, p) => a + p[0], 0); let x = 0;
     return `<svg class="shp" viewBox="0 0 100 16" preserveAspectRatio="none" aria-hidden="true">${parts.map(([t, p, hard]) => { const w = t / tot * 100, h = (H_[p] || .3) * 16; const r = `<rect x="${x.toFixed(2)}" y="${(16 - h).toFixed(2)}" width="${Math.max(0.4, w - 0.3).toFixed(2)}" height="${h.toFixed(2)}" class="${hard ? 'hd' : ''}"/>`; x += w; return r; }).join('')}</svg>`;
   };
@@ -698,6 +702,31 @@
       (toBack ? $('.bk-flip', li) : c).focus({ preventScroll: true });
     };
   };
+  // jour de qualité : une autre séance de la même semaine prend la place
+  const changerSeance = (i, k) => {
+    const s = W[cur].days[i], nv = s.alt && s.alt[k]; if (!nv) return;
+    const garde = (x) => ({ t: x.t, f: x.f, k: x.k, spec: x.spec, km: x.km, sec: x.sec, renfo: x.renfo });
+    const changer = (j, x, n) => { const o = W[cur].days[j]; W[cur].days[j] = { ...garde(x), renfo: o.renfo, det: o.det, st: o.st, d: o.d, alt: [garde(o), ...o.alt.filter((_, m) => m !== n)] }; };
+    changer(i, nv, k);
+    // l'autre séance de qualité de la semaine, si elle travaille la même chose, passe à une autre forme (pas deux fois la même séance)
+    const redo = [i];
+    if (nv.k) W[cur].days.forEach((o, j) => {
+      if (j === i || o.k !== nv.k || !o.alt || isPastS(o) || o.manual || o.skipped || (o.st && o.st !== 'p')) return;
+      const n = o.alt.findIndex((x) => x.k && x.k !== nv.k); if (n < 0) return;
+      changer(j, o.alt[n], n); redo.push(j);
+      setTimeout(() => toast(`${JOURS[j]} adapté : ${W[cur].days[j].t}.`), 1600);
+    });
+    render(0, redo); setTimeout(savePlan, 0);
+    toast(`Séance changée : ${nv.t}.`);
+  };
+  const noterRessenti = (i, F) => {
+    const r = adaptWeek(cur, i, F); setTimeout(savePlan, 0);
+    const title = `${JOURS[i]} · ${[F.rpe ? 'effort ' + RPE[F.rpe - 1].toLowerCase() : '', F.fat ? 'fatigue' : '', F.pain.on ? `douleur ${F.pain.lvl}/10${F.pain.zone ? ' (' + F.pain.zone.toLowerCase() + ')' : ''}` : '', F.tps != null ? (F.tps ? `${F.tps} min disponibles` : 'pas le temps') : '', F.mal ? (F.mal === 'bas' ? 'malade (fièvre ou sous le cou)' : 'rhume') : '', F.bless ? 'blessé' : ''].filter(Boolean).join(', ')}`;
+    (LOG[cur] = LOG[cur] || []).push({ id: ++logId, title, ...r });
+    render(0, r.changes.map((c) => W[cur].days.indexOf(c.s)));
+    const box = $('.adapt', plan); if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); anim(box, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { d: 500 }); }
+    toast(r.changes.length ? `${r.changes.length} séance${r.changes.length > 1 ? 's' : ''} adaptée${r.changes.length > 1 ? 's' : ''}.` : 'Ressenti noté. Rien à changer dans ta semaine.');
+  };
   let suppressClick = false, drag = null;
   const daysEl = $('#days');
   daysEl.addEventListener('input', (e) => { const r = e.target.closest('.pain-r'); if (r) r.closest('label').querySelector('.pv').textContent = r.value; });
@@ -710,25 +739,14 @@
       if (a !== 'flip') setTimeout(savePlan, 0); // le clic s'arrête ici : sans ça, au clavier, rien n'était enregistré
       if (a === 'flip') return flip(li, false);
       if (a === 'move') { const k = +act.dataset.k; if (k === i || !movable(i) || !movable(k)) return; flip(li, false); setTimeout(() => echanger(i, k), 620); return; }
-      if (a === 'watch') { toast(`« ${s.t} » envoyée sur ta montre COROS, avec ses étapes et ses allures.`); return; }
+      if (a === 'watch') { // seule la séance du jour part vers la montre (fiche « Vers la montre » d'Aujourd'hui) ; avant, ce bouton annonçait un envoi qui n'avait pas lieu
+        if (cur === NOW && i === TODAY) { const b = document.createElement('button'); b.dataset.fiche = 'fit'; b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); } else toast('L’envoi vers la montre se fait le jour de la séance.');
+        return;
+      }
       if (a === 'renfo') { const k = act.dataset.k, ex = act.dataset.ex; window.TempoNav.go('muscu'); setTimeout(() => window.TempoRenfo && window.TempoRenfo.focus(k, ex), 650); return; }
       if (a === 'skip') return skip(i);
       if (a === 'alt') {
-        const k = +act.dataset.k, nv = s.alt && s.alt[k]; if (!nv) return;
-        const garde = (x) => ({ t: x.t, f: x.f, k: x.k, spec: x.spec, km: x.km, sec: x.sec, renfo: x.renfo });
-        const changer = (j, x, n) => { const o = W[cur].days[j]; W[cur].days[j] = { ...garde(x), renfo: o.renfo, det: o.det, st: o.st, d: o.d, alt: [garde(o), ...o.alt.filter((_, m) => m !== n)] }; };
-        changer(i, nv, k);
-        // l'autre séance de qualité de la semaine, si elle travaille la même chose, passe à une autre forme (pas deux fois la même séance)
-        const redo = [i];
-        if (nv.k) W[cur].days.forEach((o, j) => {
-          if (j === i || o.k !== nv.k || !o.alt || isPastS(o) || o.manual || o.skipped || (o.st && o.st !== 'p')) return;
-          const n = o.alt.findIndex((x) => x.k && x.k !== nv.k); if (n < 0) return;
-          changer(j, o.alt[n], n); redo.push(j);
-          setTimeout(() => toast(`${JOURS[j]} adapté : ${W[cur].days[j].t}.`), 1600);
-        });
-        render(0, redo); setTimeout(savePlan, 0);
-        toast(`Séance changée : ${nv.t}.`);
-        return;
+        changerSeance(i, +act.dataset.k); return;
       }
       if (a === 'unskip') return unskip(i);
       if (a === 'done' || a === 'undo') { s.manual = a === 'done'; render(0, [i]); toast(a === 'done' ? 'Séance notée comme faite. Sans données de montre, Tempo ne peut pas la juger.' : 'Séance remise à « prévue ».'); return; }
@@ -741,13 +759,7 @@
       if (a === 'save') {
         const F = readFeel($('.feel', li)); s.feel = F;
         if (!F.rpe && !F.fat && !F.pain.on && F.tps == null && !F.mal && !F.bless) { s.feel.saved = !!F.note; flip(li, false); toast(F.note ? 'Ressenti noté. Rien à changer dans ta semaine.' : 'Choisis au moins un ressenti à enregistrer.'); return; }
-        const r = adaptWeek(cur, i, F); setTimeout(savePlan, 0);
-        const title = `${JOURS[i]} · ${[F.rpe ? 'effort ' + RPE[F.rpe - 1].toLowerCase() : '', F.fat ? 'fatigue' : '', F.pain.on ? `douleur ${F.pain.lvl}/10${F.pain.zone ? ' (' + F.pain.zone.toLowerCase() + ')' : ''}` : '', F.tps != null ? (F.tps ? `${F.tps} min disponibles` : 'pas le temps') : '', F.mal ? (F.mal === 'bas' ? 'malade (fièvre ou sous le cou)' : 'rhume') : '', F.bless ? 'blessé' : ''].filter(Boolean).join(', ')}`;
-        (LOG[cur] = LOG[cur] || []).push({ id: ++logId, title, ...r });
-        render(0, r.changes.map((c) => W[cur].days.indexOf(c.s)));
-        const box = $('.adapt', plan); if (box) { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); anim(box, [{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { d: 500 }); }
-        toast(r.changes.length ? `${r.changes.length} séance${r.changes.length > 1 ? 's' : ''} adaptée${r.changes.length > 1 ? 's' : ''}.` : 'Ressenti noté. Rien à changer dans ta semaine.');
-        return;
+        noterRessenti(i, F); return;
       }
     }
     if (e.target.closest('.dc-back')) { e.stopImmediatePropagation(); return; }
@@ -815,6 +827,7 @@
     let t = $('.pl-toast', plan); if (!t) { t = document.createElement('p'); t.className = 'pl-toast'; t.setAttribute('role', 'status'); $('.wk-head', plan).before(t); }
     if (o.warn) t.innerHTML = msg; else t.textContent = msg;
     t.classList.toggle('warn', !!o.warn); t.hidden = false;
+    document.dispatchEvent(new CustomEvent('tempo-dit', { detail: t.innerHTML })); // mode simplifié : le message s'affiche en bas de l'écran
     if (o.warn) { t.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     anim(t, [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { d: 400 });
     // le message est au-dessus des jours : s'il disparaissait pendant un échange au doigt, les jours remonteraient et le geste raterait sa cible
@@ -1006,5 +1019,36 @@
     setTimeout(() => { const f = $('.feel', li); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 700);
   };
   document.addEventListener('click', (e) => { if (!e.target.closest('[data-ressenti]')) return; window.TempoNav.go('plan'); setTimeout(ressenti, 450); });
-  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOn, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti };
+  /* ═════════ Mode simplifié (simple.js) : les mêmes données et les mêmes actions, sans passer par les cartes ═════════ */
+  const RANG = { E: 0, REC: 0, rec: 0, M: 1, T: 2, I: 2, R: 2, K3: 2, K5: 2, K10: 2, hill: 2, fart: 1 }; // 0 facile, 1 soutenu, 2 dur
+  const montrer = (w) => { if (w !== cur) { cur = w; render(0); } };
+  const simple = {
+    vue: () => ({ total: TOTAL, vol: VOL.slice(), legeres: [...LIGHT], max: MAX, courses: [...RACEW], est: EST, moteur: ENGINE, nolio: !!(ENGINE && ENGINE.nolio), now: NOW, today: TODAY }),
+    semaine: (w) => { montrer(w); return { w, lundi: monday(w), km: weekKm(w), log: (LOG[w] || []).length, jours: W[w].days.map((s, i) => simple.jour(w, i)) }; },
+    jour: (w, i) => { montrer(w); const s = W[w].days[i]; return { w, i, s, date: dayDate(w, i), auj: w === NOW && i === TODAY, passe: isPastS(s), statut: status(s), sous: subText(s, false), bouge: movable(i), sec: s.sec || (s.spec ? specSec(s.spec) : 0), renfo: renfoKey(w, i),
+      cocher: !isPastS(s) && s.f !== 'r' && !s.cancel, passer: w === NOW && i <= TODAY && !s.nolio, sentir: !s.cancel && !s.nolio && w <= NOW && !(s.f === 'r' && w < NOW) }; },
+    profil: (s) => (s.spec ? segments(s).map(([t, p]) => ({ t, h: H_[p] || 0.3, r: RANG[p] ?? 0 })) : []),
+    /** footing de récupération : l'allure à ne pas dépasser, comme dans le mode pro ; '' sinon */
+    lente: (s) => (s.spec && s.spec.seq.length === 1 && s.spec.seq[0].k === 'run' && s.spec.seq[0].p === 'REC' ? mmss(PACE.REC) : ''),
+    etapes: (s) => (s.spec ? s.spec.seq.map((g) => {
+      const al = (p) => (p === 'hill' ? 'fort' : p === 'fart' ? 'vif' : mmss(paceMid(p))), mn = (x) => dur(x);
+      if (g.k === 'wu') return { n: 'Échauffement', d: mn(segSec(g)), a: al('E'), r: 0 };
+      if (g.k === 'cd') return { n: 'Retour au calme', d: mn(segSec(g)), a: al('REC'), r: 0 };
+      if (g.k === 'drills') return { n: 'Gammes', d: '5 min', a: '', r: 0 };
+      if (g.k === 'strides') return { n: `${g.n} lignes droites`, d: '80 m', a: 'vif', r: 1 };
+      if (g.k === 'walk') return { n: 'Course et marche', d: `${g.n} fois`, a: '', r: 0 };
+      if (g.k === 'run') return { n: g.label || `${fr(g.km)} km`, d: mn(s.spec.lp && g.p === 'E' ? g.km * s.spec.lp : segSec(g)), a: s.spec.lp && g.p === 'E' ? mmss(s.spec.lp) : al(g.p || 'E'), r: RANG[g.p] ?? 0 };
+      return { n: repName(g), d: g.rec && g.n > 1 ? recTxt(g.rec) : '', a: al(g.p), r: 2, rec: !!(g.rec && g.n > 1) };
+    }) : []),
+    pourquoi: (w, i) => { montrer(w); const s = W[w].days[i], x = (GEN[s.f] || GEN.e)(s), f = FAM[s.f] || FAM.e; return { why: s.why || x.why, ok: isPastS(s) || s.cancel ? '' : x.ok || '', adaptee: s.adapted || '', plus: `${s.spec && !s.cancel ? stepsHTML(s) : ''}${window.TempoBody && !s.cancel ? window.TempoBody.forSession(s) : ''}<div class="sci"><span class="mono">La philosophie</span><p>${f.p}</p></div>${src([...f.s, ...(x.s2 || [])])}` }; },
+    risque: (w, i, k) => { montrer(w); return pairesDures(w, i, k).length > pairesDures(w, i, i).length; },
+    faite: (w, i, oui) => { montrer(w); W[w].days[i].manual = oui; render(0, [i]); savePlan(); },
+    passer: (w, i, oui) => { montrer(w); if (oui) skip(i); else unskip(i); savePlan(); },
+    deplacer: (w, i, k) => { montrer(w); if (k !== i && movable(i) && movable(k)) echanger(i, k); },
+    changer: (w, i, k) => { montrer(w); changerSeance(i, k); savePlan(); },
+    zones: ZONES,
+    /** ressenti : { fat, tps, mal: 'haut' | 'bas', bless, pain: { on, zone, lvl }, rpe } — la semaine s'adapte comme dans le mode pro */
+    sentir: (w, i, x) => { montrer(w); const F = { rpe: null, fat: false, pain: { on: false, zone: null, lvl: 3 }, tps: null, mal: null, bless: false, note: '', saved: true, ...x }; W[w].days[i].feel = F; noterRessenti(i, F); }
+  };
+  window.TempoPlan = { W, NOW, TODAY, brief, specSec, renfoKey, renfoOn, renfoOpts, RF_MIN, RF_T, phaseOf, load, ressenti, simple };
 })();

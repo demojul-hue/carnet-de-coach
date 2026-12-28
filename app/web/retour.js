@@ -48,7 +48,9 @@
   function inertie() {
     const ob = document.getElementById('ob'), sh = document.getElementById('sheet');
     const plein = !!vp.querySelector(':scope > .mu-ov') || (ob && !ob.hidden), fiche = sh && !sh.hidden;
-    vp.querySelectorAll(':scope > .screen, :scope > .tabbar5').forEach((el) => { el.inert = !!(plein || fiche); });
+    const pages = vp.querySelectorAll(':scope > .sp-pg'); // mode simplifié : pages posées par-dessus une rubrique (simple.js)
+    vp.querySelectorAll(':scope > .screen, :scope > .tabbar5').forEach((el) => { el.inert = !!(plein || fiche || pages.length); });
+    pages.forEach((el, i) => { el.inert = !!(plein || fiche || i < pages.length - 1); });
   }
   T.inertie = inertie;
   new MutationObserver((ms) => {

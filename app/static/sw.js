@@ -36,7 +36,7 @@ self.addEventListener('fetch', (event) => {
   const root = new URL('./', self.location).pathname;
   const appFile = url.origin === self.location.origin && (url.pathname === root || /\/[^/]+\.[a-z0-9]+$/i.test(url.pathname));
   const debutant = url.origin === self.location.origin && /\/debutant(\.html)?$/.test(url.pathname); // version débutant
-  const cacheable = (appFile && !/\/(classique|simple)\.html$/.test(url.pathname)) || debutant || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
+  const cacheable = (appFile && !/\/(classique|simple|simplifie)\.html$/.test(url.pathname)) || debutant || url.hostname.endsWith('googleapis.com') || url.hostname.endsWith('gstatic.com');
   if (!cacheable) return;
   // La page de l'appli : réseau d'abord (la dernière version s'affiche dès qu'il y a du réseau), copie locale hors connexion
   // ou si le réseau met plus de 4 secondes à répondre.

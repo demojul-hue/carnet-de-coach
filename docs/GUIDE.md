@@ -1,7 +1,9 @@
 ## Navigation (décembre 2026)
 
 - **Barre du bas, 5 rubriques** : Aujourd’hui, Plan, Progrès, Muscu, Nutrition. Touche une rubrique, ou glisse le doigt sur la barre.
-- **Version débutant** : pour les personnes qui n’ont jamais couru. On y entre par « Je n’ai jamais couru » au premier lancement, par *Moi › Version débutant*, ou par l’adresse `/debutant`, à partager. Un programme en minutes, de une à trente minutes de course, une séance guidée à la voix, et des réponses simples. On en sort par *Réglages › Je cours déjà : version complète* ; les séances suivent.
+- **Trois modes**, les mêmes données : le **mode pro** (celui de tout le monde au départ), le **mode simplifié** et le **mode débutant**.
+- **Mode simplifié** : tout y est, en plus clair. Trois rubriques (Aujourd’hui, Plan, Progrès), un seul bouton par écran ; Renfo et Repas s’ouvrent depuis Aujourd’hui. Les écrans complets du mode pro restent à une touche : *Tout voir*, *Tout le plan et ses réglages*, *Tous les exercices*. On le choisit à l’écran du prénom, dans *Moi › Mode simplifié*, ou par l’adresse `/simplifie`. Retour : *Moi › Passer au mode pro*.
+- **Mode débutant** : pour les personnes qui n’ont jamais couru. On y entre par « Je n’ai jamais couru » au premier lancement, par *Moi › Mode débutant*, ou par l’adresse `/debutant`, à partager. Un programme en minutes, de une à trente minutes de course, une séance guidée à la voix, et des réponses simples. On en sort par *Réglages › Je cours déjà : version complète* ; les séances suivent.
 - **Progrès** a 5 pages : Sorties (analyse de chaque sortie et bilan complet), Niveau, Évolution, Allures, Plus.
 - **Moi** s’ouvre par le rond en haut à droite : montres, données, fond, langue, « Écrire à l’équipe de Tempo ».
 - **Le mot du coach** est en bas d’Aujourd’hui.

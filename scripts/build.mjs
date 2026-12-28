@@ -48,9 +48,11 @@ writeFileSync(join(APP, 'debutant.html'), marque(rd('app/debutant/index.html'), 
 writeFileSync(join(APP, 'debutant.js'), await bundle('app/src/debutant/main.ts', 'TempoDebutant'));
 // adresses de la journée du 26 déc. 2026 (bêta, puis version simplifiée) : renvoient à la version de base
 for (const f of ['classique', 'simple']) writeFileSync(join(APP, f + '.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Tempo</title><script>location.replace("./"+location.search+location.hash)</script>');
+// adresse à partager du mode simplifié : le téléphone retient le choix, puis l'appli s'ouvre
+writeFileSync(join(APP, 'simplifie.html'), '<!DOCTYPE html><meta charset="utf-8"><title>Tempo</title><script>try{localStorage.setItem("tempo-version","simplifie")}catch(e){}location.replace("./"+location.search+location.hash)</script>');
 // service worker : tous les fichiers de l'appli en cache (hors connexion), nouvelle version à chaque build
 const files = readdirSync(APP, { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && f.name !== 'sw.js')
-  .map((f) => './' + join(f.parentPath ?? f.path, f.name).slice(APP.length + 1).replace(/\\/g, '/')).filter((f) => !['./index.html', './debutant.html', './simple.html', './classique.html'].includes(f)).sort(); // debutant.html se met en cache à l'usage (Cloudflare la sert par une redirection, qu'un cache ne peut pas rendre)
+  .map((f) => './' + join(f.parentPath ?? f.path, f.name).slice(APP.length + 1).replace(/\\/g, '/')).filter((f) => !['./index.html', './debutant.html', './simple.html', './classique.html', './simplifie.html'].includes(f)).sort(); // debutant.html se met en cache à l'usage (Cloudflare la sert par une redirection, qu'un cache ne peut pas rendre)
 const sw = rd('app/static/sw.js').replace("const VERSION = 'carnet-dev';", `const VERSION = 'tempo-${version}-${stamp}';`)
   .replace(/const SHELL = \[[\s\S]*?\];/, `const SHELL = ${JSON.stringify(['./', './index.html', ...files], null, 2)};`);
 writeFileSync(join(APP, 'sw.js'), sw);
