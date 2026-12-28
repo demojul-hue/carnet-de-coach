@@ -290,7 +290,7 @@
       ${tempo ? '<span class="ob-msg"><span>C’est toi qui choisis : touche « Mon volume » pour le changer.</span></span>' : `<div class="ob-grid" style="grid-template-columns:1fr;margin-top:6px">${segs([['unk', 'Je ne sais pas, Tempo estimera']], O.kmUnknown ? 'unk' : null, 'kmunk')}</div>`}
       <div class="ob-sp"></div>${nextBtn()}`;
     },
-    prenom: () => `<div class="ob-f" style="margin-top:56px"><input class="ob-inp big" id="ob-prenom" aria-label="Ton prénom" type="text" autocomplete="given-name" placeholder="${T('Prénom', 'p_prenom')}" value="${esc(O.prenom)}" data-in="prenom"></div><button type="button" class="ob-deb" data-debutant>Je n’ai jamais couru : version débutant</button><div class="ob-sp"></div>${nextBtn()}`,
+    prenom: () => `<div class="ob-f" style="margin-top:56px"><input class="ob-inp big" id="ob-prenom" aria-label="Ton prénom" type="text" autocomplete="given-name" placeholder="${T('Prénom', 'p_prenom')}" value="${esc(O.prenom)}" data-in="prenom"></div><button type="button" class="ob-deb" data-mode="simplifie" aria-pressed="${localStorage.getItem('tempo-version') === 'simplifie'}"><span>Mode simplifié : tout, en plus clair</span></button><button type="button" class="ob-deb" data-debutant>Je n’ai jamais couru : mode débutant</button><div class="ob-sp"></div>${nextBtn()}`,
     montre: () => {
       const w = !!NOMS[O.brand] && ouverte(), nm = NOMS[O.brand];
       return `<span class="ob-mono" id="l-montre" style="margin-top:14px;border-bottom:1px solid #111;padding-bottom:4px">Elle peut remplir une partie de ton profil</span>
@@ -1215,6 +1215,7 @@
     let N = null; try { N = window.TempoDonnees && window.TempoDonnees.nolioConnecte && window.TempoDonnees.nolioConnecte() ? window.TempoDonnees.planNolioEP() : null; } catch (e) { N = null; }
     if (N && window.TempoPlan && window.TempoPlan.load) { window.TempoPlan.load(N); setNoPlan(false); }
     else if (j.EP && window.TempoPlan && window.TempoPlan.load) { window.TempoPlan.load(j.EP); setNoPlan(false); } else if (!O.g || !O.g.type) setNoPlan(true);
+    document.dispatchEvent(new Event('tempo-plan-pret')); // mode simplifié (simple.js) : les écrans se dessinent à partir d'ici
     return true;
   }
   window.TempoProfil = { fait: () => { try { const j = JSON.parse(localStorage.getItem('tempo-profil') || 'null'); return !!(j && j.v === 2); } catch (e) { return false; } } };

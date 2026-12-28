@@ -4,7 +4,7 @@
 (function () {
   const D = () => window.TempoDonnees || {};
   const ongletActif = () => { const s = document.querySelector('.screen.active'); return s ? s.id.replace(/^s-/, '') : 'jour'; };
-  const occupe = () => { const sh = document.getElementById('sheet'), ob = document.getElementById('ob'); return (sh && !sh.hidden) || (ob && !ob.hidden && ob.innerHTML.trim()); };
+  const occupe = () => { const sh = document.getElementById('sheet'), ob = document.getElementById('ob'); return (sh && !sh.hidden) || (ob && !ob.hidden && ob.innerHTML.trim()) || !!document.querySelector('.sp-pg, .sp-plein'); };
   const recharger = () => { try { sessionStorage.setItem('tempo-onglet', ongletActif()); } catch (e) { /* */ } TempoRetour.recharge(); };
   function bandeau(n) {
     let b = document.getElementById('sync-b');

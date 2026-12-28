@@ -379,5 +379,11 @@
   };
   let was = false;
   new MutationObserver(() => { const on = root.classList.contains('active'); if (on && !was) { render(); enter(); } was = on; }).observe(root, { attributes: true, attributeFilter: ['class'] });
-  window.TempoNutri = { render, recette, illu };
+  // mode simplifié (simple.js) : la journée, un autre plat, une vue ouverte directement
+  const simple = {
+    jour: () => { const dp = plan(TODAY), n = dp.needs; return { charge: LOAD[n.load], C: n.carbs, P: n.prot, eau: n.fluid / 1000, kcal: dp.kcal, repas: dp.meals.map((m) => ({ slot: m.slot, nom: N.SLOT_LBL[m.slot], id: m.dish.id, plat: m.dish.name, f: m.factor, min: m.dish.min })), pendant: dp.during || null }; },
+    autre: (slot) => { swaps[TODAY] = swaps[TODAY] || {}; const nid = equivalent(TODAY, slot); if (!nid) return; const st = swaps[TODAY][slot] || { seen: [] }; st.seen.push(nid); st.id = nid; swaps[TODAY][slot] = st; render(); },
+    vue: (v) => { view = v; if (v === 'jour') day = TODAY; render(); }
+  };
+  window.TempoNutri = { render, recette, illu, simple };
 })();

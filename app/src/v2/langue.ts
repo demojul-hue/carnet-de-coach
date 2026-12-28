@@ -107,4 +107,6 @@ export function choisir(l: Lang): void {
 }
 export const locale = () => LOCS[LANG];
 export function lancer(): void { document.documentElement.lang = LANG; demarrer(); ACTIF = LANG !== 'fr'; if (ACTIF) trTree(document.body); }
-(window as any).TempoLangue = { choisir, tr, locale, get lang() { return LANG; }, manque: () => [...MANQUE].sort() };
+(window as any).TempoLangue = { choisir, tr, locale, get lang() { return LANG; }, manque: () => [...MANQUE].sort(),
+  /** Texte français d'un élément, même déjà traduit à l'écran (mode simplifié : reconnaître les groupes de Moi). */
+  origine: (el: Element) => [...el.childNodes].map((n) => ORIG.get(n) ?? n.textContent ?? '').join('').trim() };

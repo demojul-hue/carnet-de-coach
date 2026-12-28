@@ -22,13 +22,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: carnet-de-coach, path: dist/, retention-days: 14 }
 
-  # version de base (par défaut) et version simplifiée (option de Moi), chacune son parcours complet
+  # mode pro (par défaut), mode débutant et mode simplifié : chacun son parcours complet
   e2e:
     needs: tests
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { version: [base, debutant] }
+      matrix: { version: [base, debutant, simple] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
