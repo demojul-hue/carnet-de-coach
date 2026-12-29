@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lance tout le circuit en local et joue le test de bout en bout :
 #   faux Garmin + faux COROS (8790) → serveur réel sous wrangler dev (8787), qui sert aussi l'appli → Chromium.
-# Usage : bash scripts/e2e/all.sh [dossier-captures] ; mode débutant ou simplifié : E2E=debutant ou E2E=simple devant la commande
+# Usage : bash scripts/e2e/all.sh [dossier-captures] ; mode débutant ou simplifié : E2E=debutant, E2E=simple ou E2E=modules devant la commande
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$ROOT"
 STATE="$(mktemp -d)"; LOGS="${E2E_LOGS:-$STATE}"; PIDS=()
@@ -20,5 +20,5 @@ for i in $(seq 1 60); do
   [ "$i" = 60 ] && { echo "Les serveurs n’ont pas démarré :"; tail -20 "$LOGS"/*.log; exit 1; }
   sleep 1
 done
-case "${E2E:-base}" in debutant) SCRIPT=run-debutant ;; simple) SCRIPT=run-simple ;; *) SCRIPT=run ;; esac
+case "${E2E:-base}" in debutant) SCRIPT=run-debutant ;; simple) SCRIPT=run-simple ;; modules) SCRIPT=run-modules ;; *) SCRIPT=run ;; esac
 node "scripts/e2e/$SCRIPT.mjs" "$@"

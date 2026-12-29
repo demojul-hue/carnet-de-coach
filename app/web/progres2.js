@@ -383,4 +383,6 @@
   })();
   show();
   window.TempoProgres = { show, tD, page: ouvrir };
+  // version en modules (modules.js) : une page en HTML, le sous-onglet de « Plus », et ce que les tuiles affichent
+  window.TempoProgres.simple = { html: (k) => ({ evolution, allures, proj, stats, prog, labo })[k](), sous: (k) => { sub = k; if (page === 'plus') show(); }, recDe, vdot: vTxt, seuil: () => { const t = EP && EP.paces && !EP.nolio ? EP.paces.T : D.paces && D.paces.T; return t ? pace(t) : ''; } };
 })();

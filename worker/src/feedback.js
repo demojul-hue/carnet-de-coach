@@ -49,6 +49,7 @@ export async function mes(env, b) {
 
 export async function admin(env, b) {
   if (!estAdmin(env, b && b.code)) throw new HttpError(403, 'Code administrateur incorrect.');
+  if (b.action === 'verifier') return { ok: true }; // accès aux versions en test : le code seulement, sans lire les retours
   const L = (await kvGet(env, KEY)) || [];
   if (b.action === 'statut') {
     const it = L.find((x) => x.id === b.id); if (!it) throw new HttpError(404, 'Retour introuvable.');
