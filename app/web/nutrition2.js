@@ -383,7 +383,8 @@
   const simple = {
     jour: () => { const dp = plan(TODAY), n = dp.needs; return { charge: LOAD[n.load], C: n.carbs, P: n.prot, eau: n.fluid / 1000, kcal: dp.kcal, repas: dp.meals.map((m) => ({ slot: m.slot, nom: N.SLOT_LBL[m.slot], id: m.dish.id, plat: m.dish.name, f: m.factor, min: m.dish.min })), pendant: dp.during || null }; },
     autre: (slot) => { swaps[TODAY] = swaps[TODAY] || {}; const nid = equivalent(TODAY, slot); if (!nid) return; const st = swaps[TODAY][slot] || { seen: [] }; st.seen.push(nid); st.id = nid; swaps[TODAY][slot] = st; render(); },
-    vue: (v) => { view = v; if (v === 'jour') day = TODAY; render(); }
+    vue: (v) => { view = v; if (v === 'jour') day = TODAY; render(); },
+    etat: () => ({ recettes: N.RECIPES.length, kg: KG_ESTIME && !poids.pesees.length ? null : (poids.pesees.length ? poids.pesees[poids.pesees.length - 1].kg : KG), vise: !!poids.obj, excl: prefs.excl.length })
   };
   window.TempoNutri = { render, recette, illu, simple };
 })();

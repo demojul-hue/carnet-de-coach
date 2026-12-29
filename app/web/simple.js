@@ -265,12 +265,13 @@
       <div class="sp-esp">${btn(d.n > 1 ? 'Série faite' : 'Exercice fait', 'data-sp="rf-serie"')}</div>
       <div class="sp-ls">${lien('Remplacer', 'data-sp="rf-autre"')}${lien('Passer', 'data-sp="rf-passe"')}</div>${liens}`;
   }
-  function rfSuite() { const F = RF; F.n = 0; F.k++; if (F.k >= F.items.length) { F.k = 0; F.fini = true; } dessiner('muscu'); $('#s-muscu').scrollTop = 0; }
+  const rfMaj = () => (MD ? redessiner() : dessiner('muscu')); // en modules, l'exercice est une page posée sur la rubrique
+  function rfSuite() { const F = RF; F.n = 0; F.k++; if (F.k >= F.items.length) { F.k = 0; F.fini = true; } rfMaj(); $('#s-muscu').scrollTop = 0; }
   function rfAutre() {
     const it = RF.items[RF.k], pris = new Set(RF.items.map((x) => x.ex.id)), vus = (RF.vus = RF.vus || new Set()); vus.add(it.ex.id);
     const L = RC.EXERCISES.filter((e) => e.cat === it.ex.cat && e.eq <= eq() && !pris.has(e.id) && !!e.hold === !!it.ex.hold), x = L.find((e) => !vus.has(e.id)) || L[0];
     if (!x) return dire('Pas d’autre exercice du même type avec ton matériel.');
-    RF.items[RF.k] = { ex: x, dose: it.dose }; dessiner('muscu');
+    RF.items[RF.k] = { ex: x, dose: it.dose }; rfMaj();
   }
 
   /* ═════ Repas ═════ */
@@ -319,6 +320,11 @@
 
   /* ═════ Les deux faces d'une rubrique ═════ */
   const FACES = { jour, plan: planVue, progres, muscu: renfo, nutrition: repas, moi };
+  // version en test « modules » (modules.js) : d'autres faces, posées sur les mêmes pages ; null dans le mode simplifié
+  const MD = window.TempoModulesEcrans && document.documentElement.classList.contains('modules') ? window.TempoModulesEcrans({
+    V, TP, P, $, $$, esc, fr, duree, hm, jourLong, jourCourt, JOURS, JC, avecPlan, ic, btn, lien, rang, nom, allure, profil, avis, sortieDuJour, dateIx, groupes, titreG, rfSeance, eq,
+    plein: (...a) => plein(...a), dessiner: (id) => dessiner(id), ouvrirPage: (...a) => ouvrirPage(...a), fermerPages: () => fermerPages(), base: { ...FACES } }) : null;
+  if (MD) { Object.assign(FACES, MD.faces); Object.assign(PAGES, MD.pages); }
   const TITRE = { coach: 'Le mot du coach', feedback: 'Aide et avis' };
   Object.keys(FACES).forEach((id) => {
     const s = $('#s-' + id); if (!s) return; s.dataset.sp = '1';
@@ -333,6 +339,7 @@
     if (id === 'progres' && window.TempoProgres && o.p) window.TempoProgres.page(o.p);
     if (id === 'nutrition' && window.TempoNutri) window.TempoNutri.simple.vue(o.p || 'jour');
     if (id === 'muscu' && window.TempoRenfo) window.TempoRenfo.render();
+    if (MD) { MD.ferme(s); if (o.module) s.dataset.module = o.module; }
     s.classList.add('sp-plein'); $('.sp-tete .sp-ht', s).textContent = o.t || '';
     $$(':scope > .sp-seul', s).forEach((e) => e.classList.remove('sp-seul')); s.classList.toggle('sp-filtre', !!o.seuls); (o.seuls || []).forEach((e) => e.classList.add('sp-seul'));
     if (!s.classList.contains('active')) window.TempoNav.go(id, true);
@@ -354,7 +361,7 @@
   Object.keys(FACES).forEach((id) => { const s = $('#s-' + id); if (!s) return; let t = 0; new MutationObserver(() => { if (!t && s.classList.contains('sp-plein')) t = setTimeout(() => { t = 0; courts(s); }, 0); }).observe(s, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
   function fermerPlein(id) {
     const s = $('#s-' + id); if (jetons[id]) { const j = jetons[id]; jetons[id] = null; window.TempoRetour.ferme(j); }
-    if (!s || !s.classList.contains('sp-plein')) return; s.classList.remove('sp-plein', 'sp-filtre'); dessiner(id); s.scrollTop = 0;
+    if (!s || !s.classList.contains('sp-plein')) return; s.classList.remove('sp-plein', 'sp-filtre'); if (MD) MD.ferme(s); dessiner(id); s.scrollTop = 0;
   }
   // une rubrique qui s'ouvre est redessinée ; en la quittant, elle revient à sa face simple
   const etaient = {};
@@ -362,7 +369,7 @@
   Object.keys(FACES).forEach((id) => { const s = $('#s-' + id); if (s) new MutationObserver(() => suivre(id)).observe(s, { attributes: true, attributeFilter: ['class'] }); });
 
   // le renfo touché dans le plan complet ouvre l'exercice dans la face complète
-  if (window.TempoRenfo) { const f0 = window.TempoRenfo.focus; window.TempoRenfo.focus = (k, ex) => { plein('muscu', { t: 'Tous les exercices' }); f0(k, ex); }; }
+  if (window.TempoRenfo) { const f0 = window.TempoRenfo.focus; window.TempoRenfo.focus = (k, ex) => { if (MD) MD.ouvrir('renfo-semaine'); else plein('muscu', { t: 'Tous les exercices' }); f0(k, ex); }; }
 
   /* ═════ Message bref en bas de l'écran ═════ */
   let tm = 0;
@@ -388,18 +395,20 @@
     garder: () => { const b = $('#card-today .adapt-j-undo'); if (b) b.click(); },
     semaine: (b) => { sem = +b.dataset.v; const f = b.classList.contains('sp-fl') ? b.getAttribute('aria-label') : null; dessiner('plan'); const n = f ? $$('#s-plan .sp-fl').find((x) => (x.dataset.i18nAriaLabel || x.getAttribute('aria-label')) === f) : $('#s-plan .sp-sem .sel'); if (n) n.focus({ preventScroll: true }); },
     dist: (b) => { dist = +b.dataset.v; dessiner('progres'); const n = $('#s-progres .sp-ch [aria-pressed="true"]'); if (n) n.focus({ preventScroll: true }); },
-    'rf-serie': () => { const d = dose(RF.items[RF.k].dose); if (++RF.n >= d.n) rfSuite(); else dessiner('muscu'); }, 'rf-passe': rfSuite, 'rf-autre': rfAutre, 'rf-debut': () => { RF = null; dessiner('muscu'); }, 'rf-fiche': (b) => window.TempoRenfo.sheet(b.dataset.v),
+    'rf-serie': () => { const d = dose(RF.items[RF.k].dose); if (++RF.n >= d.n) rfSuite(); else rfMaj(); }, 'rf-passe': rfSuite, 'rf-autre': rfAutre, 'rf-debut': () => { RF = null; rfMaj(); }, 'rf-fiche': (b) => window.TempoRenfo.sheet(b.dataset.v),
     recette: (b) => window.TempoNutri.recette(b.dataset.v, b.dataset.f), 'autre-repas': (b) => { const v = b.dataset.v; window.TempoNutri.simple.autre(v); dessiner('nutrition'); const n = $(`#s-nutrition [data-sp="autre-repas"][data-v="${v}"]`); if (n) n.focus({ preventScroll: true }); },
     'moi-groupe': (b) => { const g = groupes()[+b.dataset.v]; if (g) plein('moi', { t: b.dataset.t, seuls: g.els.slice(1) }); },
     photo: () => { const a = $('#s-moi .me-av'); if (a) a.click(); },
     reponses: () => window.TempoOnboarding.start()
   };
+  if (MD) Object.assign(ACT, MD.act);
   // avant tout le monde : ce que le mode pro ouvre sur ses écrans s'ouvre ici sur la face complète ou une page simple
   window.addEventListener('click', (e) => {
     if (!e.target.closest) return;
     if (e.target.closest('[data-ressenti]') && avecPlan()) { e.stopPropagation(); fermerPages(); ouvrirPage('ressenti', { w: TP.NOW, i: TP.TODAY }); return; }
-    if (e.target.closest('[data-analyse]')) { window.TempoFiche.fermer(); plein('progres', { p: 'sorties', t: 'Toutes les sorties et le bilan' }); return; }
+    if (e.target.closest('[data-analyse]')) { window.TempoFiche.fermer(); if (MD) { fermerPages(); MD.ouvrir('sorties'); return; } plein('progres', { p: 'sorties', t: 'Toutes les sorties et le bilan' }); return; }
     const t = e.target.closest('[data-tab]'); if (!t) return; const id = t.dataset.tab;
+    if (MD && (id === 'analyses' || id === 'niveau')) { MD.ouvrir(id === 'niveau' ? 'niveau' : 'sorties'); e.stopPropagation(); return; }
     if (id === 'analyses' || id === 'niveau') { plein('progres', { p: id === 'niveau' ? 'forme' : 'sorties', t: id === 'niveau' ? 'Mon niveau' : 'Toutes les sorties et le bilan' }); e.stopPropagation(); return; }
     fermerPages(); if (t.closest('#tabbar')) { const s = $('#s-' + id); if (s && s.classList.contains('active')) { fermerPlein(id); s.scrollTop = 0; } }
   }, true);
@@ -410,5 +419,5 @@
 
   const act = $('.screen.active'); if (act) suivre(act.id.slice(2));
   document.documentElement.classList.add('sp-pret'); // jusqu'ici, les écrans restent masqués (simple.css) : rien du mode pro ne clignote
-  window.TempoSimple = { dessiner, plein, page: ouvrirPage, nom };
+  window.TempoSimple = { dessiner, plein, page: ouvrirPage, nom, modules: MD };
 })();

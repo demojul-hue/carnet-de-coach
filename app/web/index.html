@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tempo</title>
 <script>/* version débutant choisie : on y va avant d'afficher quoi que ce soit */
-try{var tv=localStorage.getItem('tempo-version');if(tv==='debutant')location.replace('./debutant.html'+location.search+location.hash);if(tv==='simplifie')document.documentElement.classList.add('simplifie')}catch(e){} /* mode simplifié : simple.js, simple.css */</script>
+try{var tv=localStorage.getItem('tempo-version');if(tv==='debutant')location.replace('./debutant.html'+location.search+location.hash);if(tv==='simplifie')document.documentElement.classList.add('simplifie');if(tv==='modules'&&localStorage.getItem('tempo-admin'))document.documentElement.classList.add('simplifie','modules')}catch(e){} /* mode simplifié : simple.js, simple.css */</script>
 <meta name="theme-color" content="#EFEDE6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -32,6 +32,7 @@ try{var tv=localStorage.getItem('tempo-version');if(tv==='debutant')location.rep
 <link rel="stylesheet" href="coach.css">
 <link rel="stylesheet" href="analyses.css">
 <link rel="stylesheet" href="simple.css">
+<link rel="stylesheet" href="modules.css">
 <script type="importmap">
 { "imports": {
   "three": "./vendor/three/three.module.js",
@@ -415,7 +416,7 @@ try{var tv=localStorage.getItem('tempo-version');if(tv==='debutant')location.rep
   </aside>
 </div>
 <script>/* mode simplifié : trois rubriques en bas ; Renfo et Repas s'ouvrent depuis Aujourd'hui */
-if (document.documentElement.classList.contains('simplifie')) document.querySelectorAll('#tabbar [data-tab="muscu"],#tabbar [data-tab="nutrition"]').forEach(function (b) { b.remove(); });</script>
+if (document.documentElement.classList.contains('simplifie') && !document.documentElement.classList.contains('modules')) document.querySelectorAll('#tabbar [data-tab="muscu"],#tabbar [data-tab="nutrition"]').forEach(function (b) { b.remove(); });</script>
 <script src="vendor/pako.min.js"></script>
 <script src="vendor/d3.min.js"></script>
 <script src="i18n.js"></script>
@@ -423,7 +424,7 @@ if (document.documentElement.classList.contains('simplifie')) document.querySele
 <script>
 /* écrans chargés une fois les vraies données prêtes (TempoDonnees.pret) : ils lisent window.TempoVrai et window.TEMPO_A */
 (function () {
-  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "sorties.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "fichiers.js", "sync.js", "dial.js"].concat(document.documentElement.classList.contains('simplifie') ? ["simple.js"] : []), i = 0;
+  var L = ["font.js", "retour.js", "v2.js", "onboarding.js", "sorties.js", "theme.js", "sky.js", "jour.js", "engine.js", "plan.js", "body.js", "renfo-core.js", "renfo.js", "nutri-core.js", "recettes-plus.js", "nutrition2.js", "testeffort.js", "progres2.js", "mots.js", "mots-plus.js", "articles.js", "coach.js", "analyses.js", "bilan.js", "photo.js", "nolio.js", "feedback.js", "strava.js", "fichiers.js", "sync.js", "dial.js"].concat(document.documentElement.classList.contains('modules') ? ["modules.js"] : [], document.documentElement.classList.contains('simplifie') ? ["simple.js"] : []), i = 0;
   function suite() { if (i >= L.length) { document.dispatchEvent(new Event("tempo-pret")); return; } var s = document.createElement("script"); s.src = L[i++]; s.onload = suite; s.onerror = suite; document.body.appendChild(s); }
   window.TempoDonnees.pret().catch(function (e) { console.error(e); }).then(suite);
 })();
@@ -433,7 +434,7 @@ if (document.documentElement.classList.contains('simplifie')) document.querySele
 /* version débutant : depuis le premier écran ou depuis Moi ; la page retient le choix */
 document.addEventListener('click', function (e) { if (e.target.closest('[data-debutant]')) location.replace('./debutant.html'); });
 /* simple.js absent ou en erreur : les écrans du mode pro s'affichent, jamais une page vide */
-document.addEventListener('tempo-pret', function () { if (!window.TempoSimple) document.documentElement.classList.remove('simplifie'); });
+document.addEventListener('tempo-pret', function () { if (!window.TempoSimple) document.documentElement.classList.remove('simplifie', 'modules'); });
 /* mode pro (par défaut) ou mode simplifié (simple.js) : mêmes données ; dans l'onboarding, le choix s'applique à la fin (la page se recharge) */
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-mode]'); if (!b) return;

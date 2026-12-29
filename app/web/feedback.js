@@ -96,10 +96,25 @@
   const moi = $('#s-moi');
   if (moi) {
     moi.insertAdjacentHTML('beforeend', `<div class="sec-h reveal"><span class="mono">Administration</span><span class="mono">retours des utilisateurs</span></div>
-      <button type="button" class="link-row reveal" data-fb="admin"><span>Lire les retours</span><span class="arr" aria-hidden="true">→</span></button>`);
+      <button type="button" class="link-row reveal" data-fb="admin"><span>Lire les retours</span><span class="arr" aria-hidden="true">→</span></button>
+      <button type="button" class="link-row reveal" data-fb="modules" hidden><span></span><span class="arr" aria-hidden="true">→</span></button>`);
   }
   const CODE = 'tempo-admin';
   const code = () => { try { return localStorage.getItem(CODE) || ''; } catch (e) { return ''; } };
+  /* Version en test « modules » (modules.js), réservée à l'administrateur : proposée seulement si un code est gardé ici, ouverte et
+     gardée seulement si le serveur accepte ce code. Un code refusé retire la version et le code ; hors ligne, rien ne change. */
+  const enTest = () => document.documentElement.classList.contains('modules');
+  const TXT_TEST = () => enTest() ? 'Revenir au mode pro' : 'Essayer le mode pro en modules (en test)';
+  const majTest = () => { const b = moi && $('[data-fb="modules"]', moi); if (b) { b.hidden = !code(); b.firstElementChild.textContent = TXT_TEST(); } };
+  const choisir = (v) => { try { if (v) localStorage.setItem('tempo-version', v); else localStorage.removeItem('tempo-version'); sessionStorage.setItem('tempo-onglet', 'jour'); } catch (e) { /* */ } window.TempoRetour.recharge(); };
+  const refuse = (x) => { if (!/incorrect/.test(x.message)) return false; try { localStorage.removeItem(CODE); } catch (e) { /* */ } majTest(); return true; };
+  async function modules() {
+    if (enTest()) { choisir(''); return; }
+    try { await appel('/feedback/admin', { code: code(), action: 'verifier' }); choisir('modules'); }
+    catch (x) { refuse(x); window.openSheet('Administration', 'Impossible d’ouvrir', `<p>${esc(navigator.onLine === false ? 'Pas de connexion : réessaie quand tu as du réseau.' : x.message)}</p>`); }
+  }
+  majTest();
+  if (enTest()) appel('/feedback/admin', { code: code(), action: 'verifier' }).catch((x) => { if (refuse(x)) choisir(''); });
   const dateTxt = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const ST = { nouveau: 'Nouveau', vu: 'Vu', corrige: 'Corrigé' };
   async function admin(action) {
@@ -113,10 +128,11 @@
     let j;
     try { j = await appel('/feedback/admin', { code: c, ...(action || {}) }); }
     catch (x) {
-      if (/incorrect/.test(x.message)) { try { localStorage.removeItem(CODE); } catch (e) { /* */ } }
+      refuse(x);
       window.openSheet('Administration', 'Impossible de lire', `<p>${esc(x.message)}</p>`); return;
     }
-    window.openSheet('Administration', `${j.items.length} retour${j.items.length > 1 ? 's' : ''}`, `<p class="body-s grey"><span>${j.nouveaux} nouveau${j.nouveaux > 1 ? 'x' : ''}.</span></p>
+    majTest();
+    window.openSheet('Administration', `${j.items.length} retour${j.items.length > 1 ? 's' : ''}`, `<div class="te-act"><button type="button" class="pill" data-fb="modules">${TXT_TEST()}</button></div><p class="body-s grey"><span>${j.nouveaux} nouveau${j.nouveaux > 1 ? 'x' : ''}.</span></p>
       <ol class="fb-list">${j.items.map((it) => `<li class="st-${it.statut}"><div class="fb-h mono"><span>${{ bug: 'Bug', idee: 'Idée', autre: 'Autre' }[it.type] || it.type} · ${esc(NOMS[it.ecran] || it.ecran || '—')}</span><span>${dateTxt(it.at)}</span></div>
         <p class="fb-m" translate="no">${esc(it.msg)}</p>
         <p class="fb-meta mono" translate="no">${esc([it.contact && 'contact : ' + it.contact, it.compte && 'compte ' + it.compte, it.version, it.appareil, it.lang].filter(Boolean).join(' · '))}</p>
@@ -126,6 +142,7 @@
     const b = e.target.closest('[data-fb]'); if (!b || scr.contains(b)) return;
     const a = b.dataset.fb;
     if (a === 'admin') admin();
+    else if (a === 'modules') modules();
     else if (a === 'code') { const v = ($('#fb-code') || {}).value || ''; if (v.length < 12) { const er = $('#fb-code-err'); er.textContent = 'Code trop court (12 caractères au moins).'; er.hidden = false; return; } try { localStorage.setItem(CODE, v); } catch (x) { /* */ } admin(); }
     else if (a === 'statut') admin({ action: 'statut', id: b.dataset.id, statut: b.dataset.v });
     else if (a === 'effacer') admin({ action: 'effacer', id: b.dataset.id });

@@ -47,3 +47,11 @@ test('Feedback : l’auteur relit le statut de ses retours avec sa clé, personn
   j = await (await worker.fetch(post('/feedback/mes', { ids: [{ id: a.id, cle: a.cle }] }), E)).json();
   assert.equal(j.items[0].statut, 'efface');
 });
+
+test('Version en test : le code administrateur est vérifié par le serveur, sans donner les retours', async () => {
+  const E = env();
+  let r = await worker.fetch(post('/feedback/admin', { code: 'mauvais-code-long', action: 'verifier' }), E);
+  assert.equal(r.status, 403);
+  r = await worker.fetch(post('/feedback/admin', { code: 'code-admin-tres-long', action: 'verifier' }), E);
+  assert.deepEqual(await r.json(), { ok: true });
+});

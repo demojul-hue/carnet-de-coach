@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix: { version: [base, debutant, simple] }
+      matrix: { version: [base, debutant, simple, modules] }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
