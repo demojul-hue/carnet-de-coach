@@ -1,17 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aujourdhui, changerJours, demarrer, ecoule, effacer, fait, lireEtat, noter, nouveau, ou, passer, pauser, permis, plusLongCouru, position, programme, progres, reculer, refaire, resume, terminer, type Etat, type Reglages } from '../src/core/debutant.ts';
+import { derouler } from '../src/core/renfodebutant.ts';
+import { ajouter, aujourdhui, avancer, calendrier, changerJours, demarrer, ecoule, effacer, etapes, fait, lireEtat, mesurer, noter, nouveau, nouvelObjectif, ou, passer, pauser, permis, plusLongCouru, position, programme, progres, reculer, refaire, renfoDuJour, resume, rythme, semaines, serie, terminer, tropFacile, verdict, type Etat, type Reglages } from '../src/core/debutant.ts';
 
 const LUN = new Date(2026, 11, 28, 9).getTime(), DAY = 864e5; // lundi 28 décembre 2026
-const R = (x: Partial<Reglages> = {}): Reglages => ({ prenom: 'Nadia', but: '30min', niveau: 0, jours: [0, 2, 5], sante: [], accord: null, cree: LUN, voix: true, ...x });
-const faire = (e: Etat, t: number, part = 1): Etat => { const P = position(e), b = P.semaines[P.i].blocs, s = resume(b).min * 60 * part; return terminer(e, { date: t, blocs: b, faitS: s, longMin: plusLongCouru(b, s), marche: false }); };
+const R = (x: Partial<Reglages> = {}): Reglages => ({ prenom: 'Nadia', but: '30min', niveau: 0, jours: [0, 2, 5], sante: [], accord: null, cree: LUN, voix: true, gps: true, ...x });
+const faire = (e: Etat, t: number, part = 1): Etat => { const P = position(e), b = P.semaines[P.i].seances[P.k].blocs, s = resume(b).min * 60 * part; return terminer(e, { date: t, blocs: b, faitS: s, longMin: plusLongCouru(b, s), marche: false }); };
 const semaine = (e: Etat, t: number) => [0, 2, 5].reduce((a, d) => faire(a, t + d * DAY), e);
 
 test('programme : de 1 min de course à 30 min sans marcher, un cran à la fois', () => {
   const S = programme({ R: R(), refaites: [] });
   assert.equal(S[0].long, 1); assert.equal(S[S.length - 1].long, 30);
   S.forEach((w, i) => { if (i) assert.ok(w.etage - S[i - 1].etage <= 1); assert.ok(w.minutes >= 20 && w.minutes <= 45, `${w.minutes} min`); });
-  assert.deepEqual(resume(S[0].blocs), { course: 1, marche: 2, fois: 8, avant: 5, apres: 5, min: 32 });
+  assert.deepEqual(resume(S[0].blocs), { course: 1, marche: 2, fois: 8, avant: 5, apres: 5, min: 32, morceaux: Array(8).fill(1), egales: true, vite: 0 });
 });
 test('on avance par séances faites, jamais par le calendrier', () => {
   let e = nouveau(R()); assert.equal(position(e).i, 0);
@@ -50,7 +51,7 @@ test('fin du programme, puis entretien ; 2 ou 3 séances', () => {
     while (!position(e).fini && n++ < 100) { e = faire(e, t); t += 2 * DAY; }
     assert.equal(n, programme(e).length * jours.length); assert.equal(progres(e).longue, 30);
     assert.equal(aujourdhui(e, t).type, 'fini');
-    const s = aujourdhui({ ...e, entretien: true }, t + 6 * DAY); assert.ok(s.type === 'seance' && resume(s.blocs).course === 30);
+    const s = aujourdhui({ ...e, entretien: true }, t + 6 * DAY); assert.ok(s.type === 'seance' && s.k === 0 && s.genre !== 'longue');
     assert.equal(position(changerJours(e, jours.length === 2 ? [0, 2, 5] : [1, 5])).fini, true);
   }
 });
@@ -86,4 +87,57 @@ test('journal : noter, effacer ; état relu du téléphone', () => {
   const r = reculer(e, 0); assert.deepEqual([position(effacer(r, r.F[0].id)).i, position(effacer(r, r.F[0].id)).k], [1, 0], 'effacer une séance ancienne ne déplace pas la position');
   assert.deepEqual(lireEtat(JSON.parse(JSON.stringify(e))), e);
   for (const x of [null, {}, { R: {} }, { R: { ...R(), jours: [1, 2] } }, { R: { ...R(), but: 'x' } }]) assert.equal(lireEtat(x), null);
+});
+
+test('séances d’une semaine : la dernière est la plus longue, les autres ne courent jamais plus', () => {
+  for (const but of ['30min', '5k', '10k', 'forme'] as const) for (const niveau of [0, 1, 2, 3, 4] as const) for (const jours of [[1, 5], [0, 2, 5]]) {
+    const S = programme({ R: R({ but, niveau, jours }), refaites: [] }); assert.ok(S.length >= 3);
+    for (const w of S) {
+      assert.equal(w.seances.length, jours.length); const l = w.seances[w.seances.length - 1]; assert.equal(l.blocs, w.blocs);
+      for (const s of w.seances) { assert.ok(s.course <= l.course, `${s.genre} ${s.course} > ${l.course}`); assert.equal(s.blocs[0].type, 'marche'); assert.equal(s.blocs[s.blocs.length - 1].type, 'marche'); assert.ok(s.minutes <= 75); }
+      if (w.douce) assert.ok(w.seances.every((s) => s.genre === 'douce'));
+    }
+    const max = Math.max(...S.map((w) => w.long)); assert.ok(max >= { '30min': 30, '5k': 35, '10k': 60, forme: 30 }[but]);
+  }
+  const s = programme({ R: R({ niveau: 3 }), refaites: [] })[0].seances; assert.deepEqual(s.map((x) => x.genre), ['tranquille', 'accel', 'longue']);
+  assert.equal(resume(s[1].blocs).vite, 5); assert.equal(s[1].long, 20, 'une accélération ne coupe pas la course'); assert.equal(plusLongCouru(s[1].blocs, 9e4), 20);
+});
+test('calendrier : les jours choisis, un repos entre deux ; date de fin', () => {
+  const e = nouveau(R()), C = calendrier(e, LUN); assert.equal(C.length, programme(e).length * 3); assert.ok(C.every((x) => [1, 3, 6].includes(new Date(x.date).getDay())));
+  C.forEach((x, i) => { if (i) assert.ok(x.date - C[i - 1].date >= 1.9 * DAY); });
+  const f = calendrier(faire(e, LUN), LUN + 36e5); assert.equal(f.length, C.length - 1); assert.equal(new Date(f[0].date).getDay(), 3);
+});
+test('course prévue : prête, ou à finir en marchant un peu', () => {
+  const e = { ...nouveau(R({ but: '5k' })), course: { nom: '', date: LUN + 200 * DAY, km: 5 } }; assert.equal(verdict(e, LUN)!.quoi, 'pret');
+  const v = verdict({ ...e, course: { ...e.course, date: LUN + 21 * DAY } }, LUN)!; assert.ok(v.quoi === 'marche' && v.tenue < v.besoin && v.quand! > LUN + 21 * DAY);
+  assert.equal(verdict({ ...e, course: { ...e.course, date: LUN - DAY } }, LUN)!.quoi, 'passee'); assert.equal(verdict(nouveau(R()), LUN), null);
+});
+test('trop facile trois fois : avancer proposé ; objectif suivant repart du niveau atteint', () => {
+  let e = semaine(nouveau(R()), LUN); assert.equal(tropFacile(e), false); e.F.forEach((f) => { e = noter(e, f.id, 'facile'); }); assert.equal(tropFacile(e), true); assert.equal(tropFacile({ ...e, douleur: LUN }), false);
+  assert.deepEqual([position(avancer(e)).i, position(avancer(e)).k], [2, 0]);
+  let t = LUN; let d = nouveau(R({ niveau: 3 })); for (let i = 0; i < 100 && !position(d).fini; i++) { d = faire(d, t); t += 2 * DAY; }
+  assert.equal(avancer(d), d); const n = nouvelObjectif(d, '10k'); assert.equal(position(n).fini, false); assert.deepEqual([position(n).i, position(n).k], [0, 0]); assert.equal(programme(n)[0].long, 30); assert.equal(progres(n).depart, 20, 'le point de départ reste celui du premier jour');
+});
+test('sorties libres, distance, étapes et semaines', () => {
+  let e = semaine(nouveau(R()), LUN); e = ajouter(e, { date: LUN + 6 * DAY, min: 60, km: 5.2, type: 'marche' });
+  assert.equal(position(e).i, 1); assert.equal(aujourdhui(e, LUN + 7 * DAY).type, 'seance', 'une marche libre ne demande pas de repos');
+  assert.equal(aujourdhui(ajouter(e, { date: LUN + 6 * DAY + 1, min: 20, type: 'course' }), LUN + 7 * DAY).type, 'repos');
+  assert.equal(progres(e).km, 5.2); assert.equal(semaines(e, LUN + 6 * DAY)[7].seances, 4); assert.equal(serie(e, LUN + 8 * DAY), 1); assert.equal(serie(e, LUN + 15 * DAY), 0);
+  const x = Object.fromEntries(etapes(e).map((y) => [y.id, y.date])); assert.ok(x.s1 === LUN && x.k5 && !x.l5 && !x.w4 && !x.r1);
+  assert.deepEqual(rythme({ ...e.F[0], min: 30, km: 3, kmc: 2, mc: 14 }), { s: 420, course: true }); assert.deepEqual(rythme({ ...e.F[0], min: 30, km: 3 }), { s: 600, course: false }); assert.equal(rythme({ ...e.F[0], min: 30, km: 60 }), null);
+  assert.equal(mesurer(e, e.F[0].id, 4).F[0].km, 4); assert.equal('km' in mesurer(mesurer(e, e.F[0].id, 4), e.F[0].id, null).F[0], false);
+  for (let w = 1; w < 4; w++) e = semaine(e, LUN + w * 7 * DAY); assert.ok(etapes(e).find((y) => y.id === 'w4')!.date! >= LUN + 21 * DAY);
+});
+test('renforcement : deux fois par semaine, en alternance, jamais sans feu vert', () => {
+  let e = nouveau(R()); assert.equal(renfoDuJour(e, LUN), 'hanches'); e = { ...e, renfo: [{ id: 'r1', date: LUN, min: 10, r: 'hanches' }] };
+  assert.equal(renfoDuJour(e, LUN + DAY), null); assert.equal(renfoDuJour(e, LUN + 2 * DAY), 'tronc'); e = { ...e, renfo: [...e.renfo, { id: 'r2', date: LUN + 2 * DAY, min: 10, r: 'tronc' }] };
+  assert.equal(renfoDuJour(e, LUN + 5 * DAY), null); assert.equal(renfoDuJour(e, LUN + 7 * DAY), 'hanches');
+  assert.equal(renfoDuJour(nouveau(R({ sante: ['coeur'] })), LUN), null); assert.equal(renfoDuJour({ ...nouveau(R()), douleur: LUN }, LUN), null);
+});
+test('état enregistré avant le 28 décembre 2026 : relu sans rien perdre', () => {
+  let e = semaine(nouveau(R()), LUN) as any; const v = JSON.parse(JSON.stringify(e)); delete v.renfo; delete v.course; delete v.depart; delete v.R.gps; v.F.forEach((f: any) => { delete f.genre; });
+  const l = lireEtat(v)!; assert.equal(position(l).i, 1); assert.deepEqual([l.renfo, l.course, l.depart, l.R.gps], [[], null, null, true]);
+});
+test('routines de renforcement : une pause avant chaque effort, moins de 12 minutes', () => {
+  for (const r of ['hanches', 'tronc', 'pieds', 'souplesse'] as const) { const d = derouler(r); assert.equal(d.pas.length, d.blocs.length); d.pas.forEach((p, i) => assert.equal(p.pause, i % 2 === 0)); assert.ok(d.minutes >= 4 && d.minutes <= 12, `${r} ${d.minutes}`); }
 });
